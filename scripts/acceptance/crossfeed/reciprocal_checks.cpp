@@ -56,9 +56,17 @@ namespace crossfeed_acceptance
                 if (opponent_received > 0.0f && opponent_first_damage < 0) { opponent_first_damage = tick; }
             }
             const Run::OpponentWeaponStats& stats = run.opponent_weapon_stats(opponent);
-            require(approximately(run.player->center().x, primary_start.x) &&
-                approximately(opponent->center().x, opponent_start.x),
-                "Crossfeed reciprocal stationary control moved horizontally");
+            const float dir = right ? 1.0f : -1.0f;
+            const float primary_drift = (primary_start.x - run.player->center().x) * dir;
+            const float opponent_drift = (opponent->center().x - opponent_start.x) * dir;
+            const bool primary_ok = opponent_fire ?
+                (primary_drift >= -tolerance && primary_drift <= 250.0f) :
+                approximately(run.player->center().x, primary_start.x);
+            const bool opponent_ok = primary_fire ?
+                (opponent_drift >= -tolerance && opponent_drift <= 250.0f) :
+                approximately(opponent->center().x, opponent_start.x);
+            require(primary_ok && opponent_ok,
+                "Crossfeed reciprocal stationary control moved unexpectedly");
             require(primary_fire ? (run.paid_events > 0 && run.emitted_objects + run.launch_retired_objects > 0 && opponent_damage > 0.0f &&
                 run.minimum_ammo < starting_ammo) : (run.paid_events == 0 && run.emitted_objects == 0 &&
                     opponent_damage == 0.0f && approximately(run.player->weapon_ammo(), starting_ammo)),

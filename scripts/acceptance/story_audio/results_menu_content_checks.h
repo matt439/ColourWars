@@ -25,7 +25,7 @@ namespace
 			menu.fill_box_size == labrador::Vector2F(700.0f, 120.0f) && menu.fill_box_y_offset == 380.0f &&
 			menu.team_fill_border == labrador::Vector2F(10.0f, 10.0f) &&
 			menu.team_fill_size == labrador::Vector2F(680.0f, 100.0f) &&
-			menu.team_fill_delay == 1.0f && menu.team_fill_time == 2.0f && menu.show_results_delay == 1.0f &&
+			menu.team_fill_delay == 0.35f && menu.team_fill_time == 1.35f && menu.show_results_delay == 0.25f &&
 			menu.team_mark_size == labrador::Vector2F(56.0f, 56.0f) && menu.team_mark_gap == 20.0f,
 			"Shipped results score track, reveal timings or team marks were not retained");
 

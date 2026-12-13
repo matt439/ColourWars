@@ -1,5 +1,7 @@
 #include "game/pch.h"
 #include "game/objects/level.h"
+#include "game/objects/countdown_cards.h"
+#include "game/objects/match_audio.h"
 #include "game/objects/match_opening.h"
 
 using namespace labrador;
@@ -28,6 +30,54 @@ bool Level::intro_showing() const
 bool Level::intro_playing() const
 {
 	return this->intro_showing();
+}
+
+bool Level::reveal_playing() const
+{
+	return this->state_ == LevelState::zoom_out || this->state_ == LevelState::overview;
+}
+
+void Level::start_for_timelapse()
+{
+	if (this->opening_ != nullptr)
+	{
+		this->opening_->restore_colours(this->players_);
+	}
+	this->state_ = LevelState::start_countdown;
+	this->intro_countdown_ = false;
+	this->countdown_started_ = false;
+	this->start_timer_ = 0.0f;
+	this->cards_->set_label(L"GO!");
+}
+
+void Level::enter_reveal_now(const LevelEndInfo& end_info)
+{
+	this->state_ = LevelState::overview;
+	this->zoom_out_timer_ = 0.0f;
+	this->overview_timer_ = this->tuning_->match().overview;
+	this->post_match_elapsed_ = 0.0f;
+	this->end_sting_pending_ = false;
+	this->audio_->stop_arena();
+	this->stop_player_sounds();
+	if (this->opening_ != nullptr)
+	{
+		this->opening_->start_reveal(end_info);
+	}
+	this->refresh_views();
+}
+
+void Level::finish_immediately()
+{
+	this->end_sting_pending_ = false;
+	this->audio_->stop_arena();
+	this->audio_->time_up_sound().stop();
+	this->audio_->zoom_out_sound().stop();
+	this->stop_player_sounds();
+	if (this->opening_ != nullptr)
+	{
+		this->opening_->skip_reveal();
+	}
+	this->state_ = LevelState::finished;
 }
 
 bool Level::skip_requested() const

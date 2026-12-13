@@ -109,10 +109,11 @@ const ProjectilePlanted* ProjectilePlanted::planted_sub() const
 	return this->takes_hits() ? this : nullptr;
 }
 
-void ProjectilePlanted::take_hit()
+void ProjectilePlanted::take_hit(float damage)
 {
 	if (!this->takes_hits()) { return; }
-	if (--this->hits_left_ <= 0) { this->set_for_deletion(true); }
+	this->hits_left_ = std::max(0, this->hits_left_ - Projectile::breakable_hit_cost(damage));
+	if (this->hits_left_ <= 0) { this->set_for_deletion(true); }
 }
 
 std::unique_ptr<Projectile> ProjectilePlanted::drop(const Vector2F& centre, const Vector2F& velocity) const

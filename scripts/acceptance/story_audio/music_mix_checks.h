@@ -233,8 +233,11 @@
 		world.level->update(world.idle, 0.001f);
 		world.level->update_music(mix.fade_in);
 		world.until([&] { return world.level->state() == LevelState::zoom_out; });
-		require(world.state(music) == SoundState::playing && world.plays(music) == 1 && world.plays(sting) == 1,
-			"Time up cut its loop before the fade or missed the ending sting");
+		require(world.state(music) == SoundState::playing && world.plays(music) == 1 && world.plays(sting) == 0,
+			"Time up cut its loop before the fade or collided the ending sting with time_up");
+		world.until([&] { return world.plays(sting) > 0 || world.level->state() == LevelState::overview; });
+		require(world.state(music) == SoundState::playing && world.plays(sting) == 1,
+			"Time up cut its loop before the fade or missed the staggered ending sting");
 		world.level->update_music(mix.fade_out * 0.5f);
 		require(world.state(music) == SoundState::playing &&
 			close_to(world.last_volume(music), stage->music_volume() * 0.4f * 0.5f),
@@ -289,7 +292,7 @@
 		short_level->resume();
 		short_level->update_music(mix.fade_out * 10.0f);
 		require(world.state(music) == SoundState::stopped && world.state(sting) == SoundState::stopped &&
-			world.plays(music) == 1 && world.plays(sting) == 1,
+			world.plays(music) == 1 && world.plays(sting) == 0,
 			"Overview resume/raw time resurrected forced-silent transition music");
 		world.set_music_volume(original_music);
 	}
@@ -332,4 +335,51 @@
 		}
 		require(recorded_sounds(world.device).size() == silent_calls,
 			"Missing-bank music fade/duck lifecycle reached an audible device");
+	}
+
+	void check_hurry_up_music(World& world)
+	{
+		const int original_music = world.preferences.music_volume;
+		const int original_sfx = world.preferences.sfx_volume;
+		world.set_music_volume(50);
+		world.set_sfx_volume(50);
+		const std::string primary = world.levels.get("crossfeed")->music_name();
+		const std::string hurry = world.tuning.match().hurry_up_sound.name;
+		const auto& mix = world.presentation.music_mix();
+		world.build(OpeningMode::off, 2, 31.0f, "crossfeed");
+		world.level->start_without_countdown();
+		world.level->update(world.idle, weapon_step);
+		world.level->update_music(mix.fade_in);
+		require(world.state(primary) == SoundState::playing && world.plays(hurry) == 0,
+			"Crossfeed did not begin on its primary showcase track before 0:30");
+		for (int tick = 0; tick < 80 && world.plays(hurry) == 0; ++tick)
+		{
+			world.level->update(world.idle, weapon_step);
+		}
+		require(world.plays(hurry) == 1 && world.state(hurry) == SoundState::playing &&
+			world.state(primary) == SoundState::stopped,
+			"Crossing 0:30 did not switch from arena music to looping music.hurry_up");
+		world.level->update_music(mix.fade_in);
+		const float full = world.tuning.match().hurry_up_sound.volume * 0.5f;
+		require(close_to(world.last_volume(hurry), full),
+			"Hurry-up music did not settle at its authored music volume");
+		world.level->set_music_ducked(true);
+		world.level->update_music(mix.duck_time);
+		require(close_to(world.last_volume(hurry), full * mix.pause_gain),
+			"Pause ducking did not reach the active hurry-up music voice");
+		world.level->set_music_ducked(false);
+		world.level->update_music(mix.restore_time);
+		require(close_to(world.last_volume(hurry), full),
+			"Unpausing did not restore the active hurry-up music voice");
+		// Verify PaintAudio fill burst and unlock cues resolve and play cleanly.
+		PaintAudio paint_audio(&world.tuning.paint(), &world.audio);
+		paint_audio.update(weapon_step);
+		world.begin = recorded_sounds(world.device).size();
+		paint_audio.fill_unlock();
+		paint_audio.fill_burst();
+		require(world.wave_plays(world.tuning.paint().fill.burst_sound.name) == 2,
+			"PaintAudio did not play paint.fill_burst for Act-3 unlock and flood-fill burst");
+		world.level.reset();
+		world.set_music_volume(original_music);
+		world.set_sfx_volume(original_sfx);
 	}

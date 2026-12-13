@@ -7,7 +7,7 @@
     {
       "players": 1,
       "path": "auditions/mix-1p.ogg",
-      "peak_dbfs": -4.440060982223118,
+      "peak_dbfs": -4.3959232133440285,
       "events": [
         {
           "cue": "room.tone",
@@ -361,7 +361,7 @@
           "cue": "player.hurt",
           "at_seconds": 23.0,
           "gain": 1,
-          "duration_seconds": 0.313718820861678
+          "duration_seconds": 0.18510204081632653
         },
         {
           "cue": "weapon.empty",
@@ -379,7 +379,7 @@
           "cue": "player.pop",
           "at_seconds": 29.8,
           "gain": 1,
-          "duration_seconds": 0.30401360544217687
+          "duration_seconds": 0.4508390022675737
         },
         {
           "cue": "player.redraw",
@@ -464,7 +464,7 @@
     {
       "players": 2,
       "path": "auditions/mix-2p.ogg",
-      "peak_dbfs": -3.743371168548947,
+      "peak_dbfs": -2.259502253503381,
       "events": [
         {
           "cue": "room.tone",
@@ -818,7 +818,7 @@
           "cue": "player.hurt",
           "at_seconds": 23.0,
           "gain": 1,
-          "duration_seconds": 0.313718820861678
+          "duration_seconds": 0.18510204081632653
         },
         {
           "cue": "weapon.empty",
@@ -1112,7 +1112,7 @@
           "cue": "player.hurt",
           "at_seconds": 23.073,
           "gain": 1,
-          "duration_seconds": 0.313718820861678
+          "duration_seconds": 0.18510204081632653
         },
         {
           "cue": "weapon.empty",
@@ -1130,7 +1130,7 @@
           "cue": "player.pop",
           "at_seconds": 29.8,
           "gain": 1,
-          "duration_seconds": 0.30401360544217687
+          "duration_seconds": 0.4508390022675737
         },
         {
           "cue": "player.redraw",
@@ -1215,7 +1215,7 @@
     {
       "players": 4,
       "path": "auditions/mix-4p.ogg",
-      "peak_dbfs": -2.888104220717997,
+      "peak_dbfs": -1.7283220429664579,
       "events": [
         {
           "cue": "room.tone",
@@ -1569,7 +1569,7 @@
           "cue": "player.hurt",
           "at_seconds": 23.0,
           "gain": 1,
-          "duration_seconds": 0.313718820861678
+          "duration_seconds": 0.18510204081632653
         },
         {
           "cue": "weapon.empty",
@@ -1863,7 +1863,7 @@
           "cue": "player.hurt",
           "at_seconds": 23.073,
           "gain": 1,
-          "duration_seconds": 0.313718820861678
+          "duration_seconds": 0.18510204081632653
         },
         {
           "cue": "weapon.empty",
@@ -2157,7 +2157,7 @@
           "cue": "player.hurt",
           "at_seconds": 23.146,
           "gain": 1,
-          "duration_seconds": 0.313718820861678
+          "duration_seconds": 0.18510204081632653
         },
         {
           "cue": "weapon.empty",
@@ -2307,7 +2307,7 @@
           "cue": "sniper.shot",
           "at_seconds": 11.219,
           "gain": 1,
-          "duration_seconds": 0.2587981859410431
+          "duration_seconds": 0.2863718820861678
         },
         {
           "cue": "bucket.throw",
@@ -2337,7 +2337,7 @@
           "cue": "sniper.shot",
           "at_seconds": 16.719,
           "gain": 1,
-          "duration_seconds": 0.2587981859410431
+          "duration_seconds": 0.2863718820861678
         },
         {
           "cue": "bucket.throw",
@@ -2367,7 +2367,7 @@
           "cue": "sniper.shot",
           "at_seconds": 22.219,
           "gain": 1,
-          "duration_seconds": 0.2587981859410431
+          "duration_seconds": 0.2863718820861678
         },
         {
           "cue": "bucket.throw",
@@ -2397,7 +2397,7 @@
           "cue": "sniper.shot",
           "at_seconds": 28.219,
           "gain": 1,
-          "duration_seconds": 0.2587981859410431
+          "duration_seconds": 0.2863718820861678
         },
         {
           "cue": "bucket.throw",
@@ -2427,7 +2427,7 @@
           "cue": "player.hurt",
           "at_seconds": 23.219,
           "gain": 1,
-          "duration_seconds": 0.313718820861678
+          "duration_seconds": 0.18510204081632653
         },
         {
           "cue": "weapon.empty",
@@ -2445,7 +2445,7 @@
           "cue": "player.pop",
           "at_seconds": 29.8,
           "gain": 1,
-          "duration_seconds": 0.30401360544217687
+          "duration_seconds": 0.4508390022675737
         },
         {
           "cue": "player.redraw",

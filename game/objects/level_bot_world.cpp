@@ -30,8 +30,10 @@ namespace
 }
 
 LevelBotWorld::LevelBotWorld(const Scene& scene, const std::vector<Player*>& players,
-    const LevelStructures& structures, const std::vector<Projectile*>& projectiles, const PaintFill* fill) :
-    fill_(fill), scene_(scene), players_(players), structures_(structures), projectiles_(projectiles)
+    const LevelStructures& structures, const std::vector<Projectile*>& projectiles,
+    const PaintFill* fill, const float* timer, bool practice) :
+    fill_(fill), timer_(timer), practice_(practice),
+    scene_(scene), players_(players), structures_(structures), projectiles_(projectiles)
 {
 }
 
@@ -85,7 +87,7 @@ std::vector<PlayerTeam> LevelBotWorld::gate_permissions() const
 std::optional<BotFillObservation> LevelBotWorld::visible_fill(PlayerTeam viewer,
     const std::function<bool(Vector2F)>& sees) const
 {
-    if (!this->fill_ || viewer == PlayerTeam::none) { return std::nullopt; }
+    if (!this->fill_ || !this->fill_->unlocked() || viewer == PlayerTeam::none) { return std::nullopt; }
     const auto visible_tiles = [&](const std::vector<PaintSurfaceSample>& tiles)
     {
         std::vector<BotFillTile> visible;
@@ -115,6 +117,26 @@ std::optional<BotFillObservation> LevelBotWorld::visible_fill(PlayerTeam viewer,
     observed.ready = this->fill_->cooldown_remaining() <= 0.0f;
     observed.own_trigger_share = this->fill_->trigger_area(viewer) / this->fill_->trigger_total();
     return observed;
+}
+
+float LevelBotWorld::match_time_remaining() const
+{
+    return this->practice_ || this->timer_ == nullptr ? -1.0f : *this->timer_;
+}
+
+std::optional<Vector2F> LevelBotWorld::active_fill_beacon(PlayerTeam viewer) const
+{
+    if (this->fill_ == nullptr || viewer == PlayerTeam::none ||
+        !(this->fill_->unlock_time_remaining() > 0.0f) || !this->fill_->unlocked())
+    {
+        return std::nullopt;
+    }
+    if (this->fill_->last_team() == viewer || this->fill_->leader() == viewer ||
+        this->fill_->cooldown_remaining() > 3.0)
+    {
+        return std::nullopt;
+    }
+    return this->fill_->trigger_bounds().center();
 }
 
 std::vector<PaintSurfaceSample> LevelBotWorld::paint_surfaces() const

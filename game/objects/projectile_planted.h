@@ -44,7 +44,7 @@ public:
 		const labrador::Vector2F& normal, float penetration) override;
 	float player_damage() const override;
 	bool takes_hits() const override;
-	void take_hit() override;
+	void take_hit(float damage = Projectile::breakable_damage_unit) override;
 	// This, while it takes hits.
 	const ProjectilePlanted* planted_sub() const override;
 	// Which planted sub it is, for the bots' query (BotPlantedSub).

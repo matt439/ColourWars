@@ -30,12 +30,13 @@ void MatchBot::choose_ascent(const MatchBotObservation& view)
 	// this footing and unpainted ground: own paint here is no promise of own
 	// paint at the lip. A next step from a landing whose paint is not yet
 	// known assumes unpainted ground.
-	const MatchBotLocomotion::JumpArc here = this->locomotion_.jump(std::min(
+	const float here_speed = std::min(
 		this->locomotion_.ground(view.footing).initial,
-		this->locomotion_.ground(MatchBotFooting::none).initial));
-	const MatchBotLocomotion::JumpArc onward = this->locomotion_.jump(
 		this->locomotion_.ground(MatchBotFooting::none).initial);
-	float rise = here.rise, reach = here.reach;
+	const float onward_speed = this->locomotion_.ground(MatchBotFooting::none).initial;
+	const MatchBotLocomotion::JumpArc here = this->locomotion_.jump(here_speed);
+	const MatchBotLocomotion::JumpArc onward = this->locomotion_.jump(onward_speed);
+	float rise = here.rise, reach = here.reach, jump_speed = here_speed;
 	// Reuse the same local geometry test for a candidate's next step. A
 	// reachable dead-end shelf should not displace a continuing ascent chain.
 	const auto route = [&](Vector2F center, const MatchBotSupport& support,
@@ -74,11 +75,29 @@ void MatchBot::choose_ascent(const MatchBotObservation& view)
 		if (!floor) { return false; }
 		takeoff.x = launch_x;
 		approach = std::fabs(takeoff.x - center.x);
+		// A low solid ceiling along the crossing truncates the jump apex early
+		// and reduces the horizontal distance reachable at `climb` height.
+		float headroom = std::numeric_limits<float>::infinity();
+		const float body_top = takeoff.y - half.y;
+		const float span_left = std::min(takeoff.x, landing.x) - half.x;
+		const float span_right = std::max(takeoff.x, landing.x) + half.x;
+		for (const RectangleF& obstacle : view.obstacles)
+		{
+			if (obstacle == bounds || obstacle.bottom() > body_top ||
+				obstacle.right() <= span_left || obstacle.left() >= span_right) { continue; }
+			bool one_way = false;
+			for (const MatchBotSupport& platform : view.supports)
+			{ one_way = one_way || (platform.one_way && obstacle == platform.bounds); }
+			if (one_way) { continue; }
+			headroom = std::min(headroom, body_top - obstacle.bottom());
+		}
+		const float effective_reach = headroom < rise ?
+			this->locomotion_.jump_reach(jump_speed, climb, headroom) : reach;
 		// The approach is a checked walk on the known source floor. Only the
 		// airborne alignment consumes jump reach; a long supported walk must
 		// not make an otherwise adjacent jump unreachable.
 		if (approach > this->tuning_->bots().sight_distance ||
-			alignment > std::min(reach, this->tuning_->bots().sight_distance) ||
+			alignment > std::min(effective_reach, this->tuning_->bots().sight_distance) ||
 			!this->clear_standing(view, landing) || !this->clear_route(view, center, takeoff)) { return false; }
 		// Test a body-clear crossing just above the lip. Requiring the full
 		// held-jump apex rejects usable low-ceiling routes: normal collision may
@@ -101,22 +120,16 @@ void MatchBot::choose_ascent(const MatchBotObservation& view)
 	bool best_continues = false;
 	for (const MatchBotSupport& support : view.supports)
 	{
-		bool visited = false;
-		for (const MatchBotSupport& previous : this->visited_supports_)
-		{ visited = visited || same_support(previous, support); }
-		if (visited) { continue; }
+		if (this->is_visited(support)) { continue; }
 		Vector2F takeoff, landing;
 		float cost = 0.0f, approach = 0.0f;
-		rise = here.rise; reach = here.reach;
+		rise = here.rise; reach = here.reach; jump_speed = here_speed;
 		if (!route(view.center, support, takeoff, landing, cost, approach)) { continue; }
-		rise = onward.rise; reach = onward.reach;
+		rise = onward.rise; reach = onward.reach; jump_speed = onward_speed;
 		bool continues = false;
 		for (const MatchBotSupport& next : view.supports)
 		{
-			bool next_visited = false;
-			for (const MatchBotSupport& previous : this->visited_supports_)
-			{ next_visited = next_visited || same_support(previous, next); }
-			if (next_visited) { continue; }
+			if (this->is_visited(next)) { continue; }
 			Vector2F next_takeoff, next_landing;
 			float next_cost = 0.0f, next_approach = 0.0f;
 			if (route(landing, next, next_takeoff, next_landing, next_cost, next_approach))
@@ -154,10 +167,7 @@ void MatchBot::remember_descent(const MatchBotObservation& view, Vector2F goal)
 		if (!support.one_way || bounds.top() < view.center.y + view.size.y * 0.5f - 0.1f ||
 			bounds.top() > goal.y + view.size.y * 0.5f ||
 			view.center.x < bounds.left() || view.center.x > bounds.right()) { continue; }
-		bool visited = false;
-		for (const MatchBotSupport& previous : this->visited_supports_)
-		{ visited = visited || same_support(previous, support); }
-		if (!visited) { this->visited_supports_.push_back(support); }
+		if (!this->is_visited(support)) { this->mark_visited(support); }
 	}
 }
 
@@ -187,11 +197,35 @@ void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& in
 		{ present = true; one_way = support.one_way; paintable = support.paintable; this->ascent_support_ = support; }
 	}
 	const RectangleF& target = this->ascent_support_.bounds;
-	const Vector2F landing(std::clamp(this->ascent_takeoff_.x, target.left() + half.x,
+	Vector2F landing(std::clamp(this->ascent_takeoff_.x, target.left() + half.x,
 		target.right() - half.x), target.top() - half.y);
+	if (!one_way)
+	{
+		// If a higher one-way shelf sits right beside the solid lip, steer's
+		// 2-unit deadband can park the descending body slightly overhanging
+		// the edge and catch that shelf instead of landing on the target.
+		bool lip_shelf = false;
+		for (const MatchBotSupport& other : view.supports)
+		{
+			if (other.one_way && other.bounds.top() < target.top() &&
+				other.bounds.top() > target.top() - view.size.y &&
+				other.bounds.left() < landing.x + half.x + 3.0f &&
+				other.bounds.right() > landing.x - half.x - 3.0f &&
+				(other.bounds.left() >= landing.x + half.x - 1.0f ||
+					other.bounds.right() <= landing.x - half.x + 1.0f))
+			{ lip_shelf = true; break; }
+		}
+		if (lip_shelf)
+		{
+			const float land_inset = std::min(3.0f, std::max(0.0f, target.width * 0.5f - half.x));
+			const Vector2F inward(std::clamp(this->ascent_takeoff_.x, target.left() + half.x + land_inset,
+				target.right() - half.x - land_inset), landing.y);
+			if (this->clear_standing(view, inward)) { landing = inward; }
+		}
+	}
 	if (!present || !this->clear_standing(view, landing) || --this->ascent_steps_left_ <= 0)
 	{
-		if (present) { this->visited_supports_.push_back(this->ascent_support_); }
+		if (present) { this->mark_visited(this->ascent_support_); }
 		this->ascending_ = this->continue_ascent_ = false;
 		this->jump_left_ = 0;
 		this->react_in_ = 1;
@@ -207,7 +241,7 @@ void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& in
 	if (!view.grounded) { this->ascent_airborne_ = true; }
 	if (this->ascent_airborne_ && view.grounded)
 	{
-		this->visited_supports_.push_back(this->ascent_support_);
+		this->mark_visited(this->ascent_support_);
 		this->continue_ascent_ = std::fabs(feet - target.top()) < 0.1f &&
 			view.center.x + half.x > target.left() && view.center.x - half.x < target.right();
 		// The next decision opens a finishing window if the chain ends here.

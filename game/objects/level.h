@@ -120,6 +120,15 @@ public:
 	// by an update that steps (dt > 0) while the opening or its countdown plays,
 	// and dropped at the end of that update either way.
 	void request_intro_skip();
+	// Skip the post-match zoom-out or reveal after its brief safety guard.
+	void request_reveal_skip();
+	// Start directly at step 0 of live play while retaining MatchOpening so a
+	// post-match whole-arena time-lapse can flow seamlessly into the reveal.
+	void start_for_timelapse();
+	// Enter the post-match reveal immediately using the round's counted coverage.
+	void enter_reveal_now(const LevelEndInfo& end_info);
+	// Mark the level finished immediately (e.g., when a post-match time-lapse is skipped).
+	void finish_immediately();
 	// Feedback intents, retaining each Player's stable input slot. Drain once after
 	// a completed tick, including blocked bot/replay/keyboard events; this never
 	// changes simulation/RNG state. A lifecycle stop may explicitly discard them.
@@ -165,6 +174,8 @@ public:
 	bool match_started() const;
 	// The intro is on screen: A, B or Start skips it rather than pausing.
 	bool intro_playing() const;
+	// The post-match zoom-out or reveal is on screen: confirm/Start/Space skips it.
+	bool reveal_playing() const;
 	// The match ends on the person's monitor, which shows the winner and the
 	// coverage; the results page then keeps only the percentages.
 	bool revealed() const;
@@ -407,18 +418,44 @@ private:
 
 	// The marquee at the mouse pointer and where set_pointer last put it.
 	CursorMarkerOverlay cursor_marker_;
-	// See request_intro_skip.
+	// See request_intro_skip / request_reveal_skip.
 	bool intro_skip_requested_ = false;
+	bool reveal_skip_requested_ = false;
+	float post_match_elapsed_ = 0.0f;
 
 	// Practice lessons and their cards; empty unless this is practice.
 	PracticeLessons lessons_;
 
 	// Initialized from match tuning in the constructor.
 	float timer_ = 0.0f;
+	float initial_duration_ = 0.0f;
+	bool hurry_up_triggered_ = false;
 	float start_timer_ = 0.0f;
 	bool countdown_started_ = false;
 	float zoom_out_timer_ = 0.0f;
 	float overview_timer_ = 0.0f;
+	// Staggers the ending music sting after time_up so the two cues stay distinct.
+	bool end_sting_pending_ = false;
+	float end_sting_delay_ = 0.0f;
+	// Pure attacker-paint burst spawned on fatal projectile eliminations (REV#50).
+	ProjectileTuning elimination_burst_tuning_{};
+	labrador::RenderResources::SheetStrip elimination_burst_strip_;
+	std::uint32_t elimination_burst_seq_ = 0;
+	BackdropSplats* backdrop_splats_ = nullptr;
+	std::uint32_t backdrop_splat_seq_ = 0;
+
+	class GrenadeBurstAudio final : public colourwars::SoundBankObject
+	{
+	public:
+		GrenadeBurstAudio() = default;
+		GrenadeBurstAudio(const std::string& bank, const labrador::AudioResources* audio,
+			const std::string& wave_name);
+		void play(int owner, float volume);
+	private:
+		labrador::SoundBank::WaveHandle wave_;
+		std::uint32_t pitch_counter_ = 0;
+	};
+	GrenadeBurstAudio grenade_burst_audio_;
 
 	labrador::Camera zoom_out_camera_ = labrador::Camera::default_camera;
 
@@ -475,6 +512,9 @@ private:
 	// Admits the drops of every grenade (Projectile::take_burst) that retired
 	// this tick, after contacts settle and before the shot list follows the scene.
 	void burst_projectiles();
+	// Routes shooter-side hit/kill confirmation and spawns attacker-coloured
+	// elimination paint bursts when a fatal hit eliminates a player.
+	void dispatch_combat_events();
 	// Each enemy roller whose one-step volume this tick reaches a projectile
 	// that takes hits (a planted sprinkler or wall) is spent on it. Swept shots
 	// met those in resolve_projectile_movement(), along their path.

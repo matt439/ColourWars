@@ -10,6 +10,22 @@
         "end_sting_name": "music.end_sting.turbulence",
         "end_sting_volume": 0.65
     },
+    "paint_fill": {
+        "trigger": {
+            "object": "inspection_bridge",
+            "faces": ["left", "right"]
+        },
+        "target": {
+            "object": "inspection_bridge",
+            "face": "top"
+        },
+        "extra_targets": [
+            { "object": "inspection_landing_a", "face": "top" },
+            { "object": "inspection_landing_b", "face": "top" }
+        ],
+        "unlock_time_remaining": 30.0,
+        "cooldown": 12.0
+    },
     "spawn_locations": {
         "team_a": [
             {

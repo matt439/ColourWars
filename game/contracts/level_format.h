@@ -62,6 +62,7 @@ namespace level_format
 
 		inline constexpr const char* stations = "stations";
 		inline constexpr const char* paint_fill = "paint_fill";
+		inline constexpr const char* unlock_time_remaining = "unlock_time_remaining";
 		inline constexpr const char* lesson = "lesson";
 
 		// An object record.

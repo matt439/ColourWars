@@ -118,10 +118,10 @@ namespace crossfeed_acceptance
                 const Surface& far_floor = s.map.named(right ? "floor_paint_b" : "floor_paint_a");
                 for (const bool moving : { false, true })
                 {
-                    Run run(s, standing_on(s, floor, reflected(moving ? 1200.0f : 1250.0f, right)), team, type);
+                    Run run(s, standing_on(s, floor, reflected(moving ? 1120.0f : 1250.0f, right)), team, type);
                     Player* protected_player = run.add_opponent(standing_on(s, far_floor, reflected(2350.0f, right)));
                     run.settle();
-                    const float forward = type == WeaponType::bucket ? -0.4f :
+                    const float forward = type == WeaponType::bucket ? (moving ? -0.10f : -0.4f) :
                         type == WeaponType::sprayer ? -0.25f : 0.0f;
                     const float angle = right ? forward : pi - forward;
                     for (int tick = 0; moving && tick < 12; ++tick)

@@ -1,4 +1,5 @@
 #include "game/pch.h"
+#include "game/carried/pitch_variation.h"
 #include "game/objects/blocked_shot_feedback.h"
 #include "game/objects/player.h"
 #include "game/objects/projectile.h"
@@ -26,7 +27,11 @@ namespace
 
     bool feet_at(const RectangleF& body, float height)
     {
-        return coordinate_at(body.bottom(), height, body.height);
+        // Include horizontal world scale: narrow_phase SAT separates ramp slopes
+        // using dot products in world coordinates, whose float ULP scales with X.
+        const float extent = std::max({ body.height, std::abs(body.left()),
+            std::abs(body.right()), std::abs(body.top()) });
+        return coordinate_at(body.bottom(), height, extent);
     }
 
     // A contact as seen from self: the other body and the normal pointing
@@ -120,6 +125,7 @@ Player::Player(const RectangleF& rectangle,
     this->primary_->set_endless_paint(variant == MatchVariant::endless_paint);
     this->preferences_ = preferences;
     this->movement_feedback_look_ = movement_feedback;
+    this->view_shake_look_ = view_shake;
     this->person_ = person;
     this->respawn_look_ = respawn_redraw;
     const PlayerTuning& player = tuning->player();
@@ -209,6 +215,8 @@ Player::Player(const RectangleF& rectangle,
         this->resolve_wave(player.jump_sound.name);
     this->respawn_sound_ =
         this->resolve_wave(player.respawn_sound.name);
+    this->hit_confirm_sound_ =
+        this->resolve_wave(player.hit_confirm_sound.name);
     // A roster participant past the table is a builder bug; a device-slot
     // fallback (keyboard/mouse is slot 4) wraps onto the four cues.
     if (sound_index >= static_cast<int>(player.redraw_sounds.size()))
@@ -450,9 +458,14 @@ void Player::end_contacts(std::span<const Contact> contacts,
                 {
                     this->view_shake_.land(this->support_impact_speed_);
                 }
-                if (this->support_impact_speed_ >= this->movement_feedback_look_->landing_min_speed)
+                const float hard_landing_speed = this->view_shake_look_ != nullptr
+                    ? this->view_shake_look_->landing_min_speed : 800.0f;
+                if (this->support_impact_speed_ >= hard_landing_speed)
                 {
                     this->pending_rumble_.hard_landing = true;
+                }
+                if (this->support_impact_speed_ >= this->movement_feedback_look_->landing_min_speed)
+                {
                     this->start_action(PlayerAnimationState::landing);
                 }
             }
@@ -523,9 +536,11 @@ void Player::end_contacts(std::span<const Contact> contacts,
     const float distance = resolved_x * this->movement_requested_x_ > 0.0f ?
         std::min(std::abs(resolved_x), std::abs(this->movement_requested_x_)) : 0.0f;
     const std::optional<PaintedSupport> paint = this->painted_support();
+    const bool enemy_paint = paint.has_value() && paint->team != PlayerTeam::none &&
+        this->team_ != PlayerTeam::none && paint->team != this->team_;
     const MovementContactCues cues = this->movement_audio_.end_contacts(acting, this->supported_this_tick_,
         this->grounded(), this->support_impact_speed_, distance, this->movement_previous_velocity_,
-        this->input_.x_movement, this->movement_audio_dt_, paint.has_value());
+        this->input_.x_movement, this->movement_audio_dt_, paint.has_value(), enemy_paint);
     // Share the stride/reversal event with audio, including while muted. A
     // skid replaces that tick's step visually to keep the contact uncluttered.
     if (cues.skid || cues.step)
@@ -693,9 +708,16 @@ PlayerPaintUnderfootState Player::paint_underfoot_state() const
 float Player::underfoot_speed_multiplier() const
 {
     const PaintUnderfootTuning& effect = this->player_tuning().paint_underfoot;
-    if (!effect.enabled || this->underfoot_step_team_ == PlayerTeam::none ||
-        !this->can_act()) { return 1.0f; }
-    return this->underfoot_step_team_ == this->team_ ? effect.own_speed_multiplier : effect.enemy_speed_multiplier;
+    if (!effect.enabled || !this->can_act()) { return 1.0f; }
+    if (this->underfoot_step_team_ == this->team_ || this->air_own_paint_momentum_)
+    {
+        return effect.own_speed_multiplier;
+    }
+    if (this->underfoot_step_team_ != PlayerTeam::none)
+    {
+        return effect.enemy_speed_multiplier;
+    }
+    return 1.0f;
 }
 
 float Player::underfoot_ammo_multiplier() const
@@ -734,7 +756,8 @@ std::optional<Player::PaintedSupport> Player::painted_support() const
         {
             if (const auto colour = this->fixed_slab_support_->surface->top_paint_colour(point->x))
             {
-                return PaintedSupport{ *colour, *point };
+                const PlayerTeam team = this->fixed_slab_support_->surface->top_paint_team(point->x);
+                return PaintedSupport{ *colour, *point, team };
             }
         }
     }
@@ -750,13 +773,13 @@ std::optional<Player::PaintedSupport> Player::painted_support() const
                 this->rectangle_.height, std::abs(this->rectangle_.bottom()) });
         if (left < right && std::abs(this->rectangle_.bottom() - surface.top()) <= tolerance)
         {
-            if (const std::optional<Colour> colour =
-                support->top_paint_colour(left + (right - left) / 2.0f))
+            const float sample_x = left + (right - left) / 2.0f;
+            if (const std::optional<Colour> colour = support->top_paint_colour(sample_x))
             {
                 // A seam's resolving floor can be dry while this adjacent
                 // measured support is wet. Keep tint and origin together.
-                return PaintedSupport{ *colour,
-                    { left + (right - left) / 2.0f, surface.top() } };
+                const PlayerTeam team = support->top_paint_team(sample_x);
+                return PaintedSupport{ *colour, { sample_x, surface.top() }, team };
             }
         }
     }
@@ -988,11 +1011,20 @@ void Player::on_projectile_contact(Projectile& source,
     // tool's shot, the sub's for a grenade and its drops (ROAD#11).
     const float damage = source.player_damage() *
         this->tuning_->handicap(this->handicap_).damage_taken;
+    if (!(damage > 0.0f))
+    {
+        return;
+    }
     const bool vulnerable = this->can_act();
+    const CollisionLayer enemy_layer = this->team_ == PlayerTeam::a ?
+        collision_layers::projectile_team_b : this->team_ == PlayerTeam::b ?
+        collision_layers::projectile_team_a : CollisionLayer{ 0 };
+    const bool from_enemy = enemy_layer != 0 && source.layer() == enemy_layer;
     this->health_ -= damage;
     if (this->health_ <= 0.0f)
     {
         this->underfoot_support_team_ = this->underfoot_step_team_ = PlayerTeam::none;
+        this->air_own_paint_momentum_ = false;
         this->clear_carrier();
     }
     if (vulnerable && this->health_ <= 0.0f)
@@ -1001,20 +1033,54 @@ void Player::on_projectile_contact(Projectile& source,
         // Capture the fatal contact now: the dead state arrives next update.
         // Later hits cannot replace credit. This metadata changes no damage,
         // contact, feedback, timer, or random-number decision.
-        const CollisionLayer enemy_layer = this->team_ == PlayerTeam::a ?
-            collision_layers::projectile_team_b : this->team_ == PlayerTeam::b ?
-            collision_layers::projectile_team_a : CollisionLayer{ 0 };
         const int owner = source.player_num();
-        if (enemy_layer != 0 && source.layer() == enemy_layer &&
-            owner >= 0 && owner < paint_owners::count)
+        if (from_enemy && owner >= 0 && owner < paint_owners::count)
         {
             ++this->lethal_projectiles_.enemy_by_owner[static_cast<size_t>(owner)];
+            this->pending_shooter_hits_.push_back({ owner, true });
         }
         else { ++this->lethal_projectiles_.uncredited; }
+        if (from_enemy && source.team() != PlayerTeam::none)
+        {
+            this->fatal_attacker_ = EliminationBurst{
+                this->rectangle_.center(), source.team(), owner, source.team_colour() };
+        }
     }
 
     if (damage > 0.0f && this->can_act())
     {
+        if (from_enemy && source.player_num() >= 0)
+        {
+            this->pending_shooter_hits_.push_back({ source.player_num(), false });
+        }
+        // Directional knockback for impactful hits (Sniper, Bucket, Umbrella pellets,
+        // Roller, Grenade), clamped to player max_velocity so tunnelling bounds hold.
+        if (damage >= 0.05f)
+        {
+            const Vector2F shot_vel = source.shot_velocity();
+            const float speed_sq = shot_vel.x * shot_vel.x + shot_vel.y * shot_vel.y;
+            if (speed_sq > 1.0f)
+            {
+                const Vector2F dir = shot_vel / std::sqrt(speed_sq);
+                const float strength = std::clamp(damage * 900.0f, 70.0f, 480.0f);
+                const Vector2F max_vel = this->player_tuning().max_velocity;
+                const float new_vx = std::clamp(
+                    colourwars::MovingObject::velocity_x() + dir.x * strength,
+                    -max_vel.x, max_vel.x);
+                const float lift = damage >= 0.15f ? -std::min(160.0f, strength * 0.32f) : 0.0f;
+                const float new_vy = std::clamp(
+                    colourwars::MovingObject::velocity_y() + dir.y * strength * 0.45f + lift,
+                    -max_vel.y, max_vel.y);
+                colourwars::MovingObject::set_velocity_x(new_vx);
+                colourwars::MovingObject::set_velocity_y(new_vy);
+                if (lift < 0.0f && this->grounded())
+                {
+                    this->ramp_support_.reset();
+                    this->fixed_slab_support_.reset();
+                    this->set_move_state(PlayerMoveState::in_air);
+                }
+            }
+        }
         this->pending_rumble_.hit = true;
         this->start_action(PlayerAnimationState::hurt);
         this->combat_feedback_.hurt();
@@ -1025,7 +1091,9 @@ void Player::on_projectile_contact(Projectile& source,
 
     if (this->damage_sound_timer_ >= this->player_tuning().damage_sound_delay)
 	{
-		this->play_wave(this->damage_sound_, this->player_tuning().damage_sound.volume);
+		const float pitch = colourwars::deterministic_pitch_offset(
+			this->pitch_counter_, this->player_num_, 0.06f);
+		this->play_wave(this->damage_sound_, this->player_tuning().damage_sound.volume, pitch);
 		this->damage_sound_timer_ = 0.0f;
 	}
 }
@@ -1037,13 +1105,28 @@ void Player::update(float dt)
     if (!this->player_tuning().paint_underfoot.enabled || !this->can_act())
     {
         this->underfoot_support_team_ = this->underfoot_step_team_ = PlayerTeam::none;
+        this->air_own_paint_momentum_ = false;
     }
     else if (dt > 0.0f)
     {
         const bool fixed_slab_ground = this->is_on_ramp() && this->fixed_slab_support_.has_value();
-        this->underfoot_step_team_ = this->on_flat_ground() || fixed_slab_ground ?
+        const bool on_paintable_ground = this->on_flat_ground() || fixed_slab_ground;
+        this->underfoot_step_team_ = on_paintable_ground ?
             this->underfoot_support_team_ : PlayerTeam::none;
         this->underfoot_support_team_ = PlayerTeam::none;
+        if (on_paintable_ground)
+        {
+            this->air_own_paint_momentum_ = false;
+        }
+    }
+    if (dt > 0.0f && std::isfinite(dt))
+    {
+        this->hit_confirm_cooldown_ = std::max(0.0f, this->hit_confirm_cooldown_ - dt);
+        this->hit_confirm_combo_timer_ = std::max(0.0f, this->hit_confirm_combo_timer_ - dt);
+        if (this->hit_confirm_combo_timer_ <= 0.0f)
+        {
+            this->hit_confirm_combo_count_ = 0;
+        }
     }
     this->projected_ramp_support_ = false;
     this->projected_fixed_slab_support_ = false;
@@ -1077,6 +1160,15 @@ void Player::update(float dt)
         this->set_move_state(PlayerMoveState::in_air);
         this->start_action(PlayerAnimationState::elimination);
         this->pending_rumble_.elimination = true;
+        this->air_own_paint_momentum_ = false;
+        this->hit_confirm_combo_timer_ = 0.0f;
+        this->hit_confirm_combo_count_ = 0;
+        if (this->fatal_attacker_.has_value())
+        {
+            this->fatal_attacker_->origin = this->rectangle_.center();
+            this->pending_elimination_burst_ = this->fatal_attacker_;
+            this->fatal_attacker_.reset();
+        }
         this->combat_feedback_.eliminate(this->rectangle_);
         if (this->preferences_->view_shake_enabled(this->player_num_)) { this->view_shake_.eliminate(); }
         this->play_wave(this->death_sound_, this->player_tuning().death_sound.volume);
@@ -1242,9 +1334,9 @@ std::optional<WeaponCanopy> Player::canopy() const
     return this->can_act() ? this->primary_->canopy() : std::nullopt;
 }
 
-void Player::take_canopy_hit()
+void Player::take_canopy_hit(float damage)
 {
-    if (this->can_act()) { this->primary_->take_canopy_hit(); }
+    if (this->can_act()) { this->primary_->take_canopy_hit(damage); }
 }
 
 void Player::set_paint_audio(PaintAudio* audio)
@@ -1470,6 +1562,8 @@ void Player::do_jump(float dt)
 
 void Player::start_jump()
 {
+    this->air_own_paint_momentum_ = this->player_tuning().paint_underfoot.enabled &&
+        this->underfoot_step_team_ == this->team_;
     this->clear_carrier();
     this->ramp_support_.reset();
     this->fixed_slab_support_.reset();
@@ -1488,7 +1582,9 @@ void Player::start_jump()
         -this->player_tuning().max_velocity.y));
     this->set_air_time(0.0f);
     this->set_move_state(PlayerMoveState::jumping);
-    this->play_wave(this->jump_sound_, this->player_tuning().jump_sound.volume);
+    const float pitch = colourwars::deterministic_pitch_offset(
+        this->pitch_counter_, this->player_num_, 0.06f);
+    this->play_wave(this->jump_sound_, this->player_tuning().jump_sound.volume, pitch);
 }
 
 const MovementFeedback& Player::movement_feedback() const
@@ -1605,6 +1701,12 @@ void Player::place_at(const Vector2F& top_left)
     this->clear_rumble_events();
     this->clear_carrier();
     this->underfoot_support_team_ = this->underfoot_step_team_ = PlayerTeam::none;
+    this->air_own_paint_momentum_ = false;
+    this->fatal_attacker_.reset();
+    this->pending_elimination_burst_.reset();
+    this->hit_confirm_combo_timer_ = 0.0f;
+    this->hit_confirm_combo_count_ = 0;
+    this->hit_confirm_cooldown_ = 0.0f;
     this->view_shake_.clear();
     this->quiet_character_.reset();
     this->combat_feedback_.clear();
@@ -1646,7 +1748,51 @@ RumbleEvents Player::take_rumble_events() noexcept
 void Player::clear_rumble_events() noexcept
 {
     this->pending_rumble_ = {};
+    this->pending_shooter_hits_.clear();
     this->primary_->clear_rumble_events();
+}
+
+void Player::on_enemy_hit(bool fatal)
+{
+    if (fatal)
+    {
+        this->play_wave(this->hit_confirm_sound_,
+            this->player_tuning().hit_confirm_sound.volume, 0.25f);
+        this->pending_rumble_.kill_confirm = true;
+        if (this->preferences_->view_shake_enabled(this->player_num_))
+        {
+            this->view_shake_.kill_confirm();
+        }
+        this->hit_confirm_combo_timer_ = 0.45f;
+        this->hit_confirm_combo_count_ = std::min(this->hit_confirm_combo_count_ + 1, 8);
+        this->hit_confirm_cooldown_ = 0.065f;
+        return;
+    }
+    this->pending_rumble_.hit_confirm = true;
+    if (this->hit_confirm_cooldown_ <= 0.0f)
+    {
+        const float pitch = std::min(0.25f,
+            static_cast<float>(this->hit_confirm_combo_count_) * 0.035f);
+        this->play_wave(this->hit_confirm_sound_,
+            this->player_tuning().hit_confirm_sound.volume, pitch);
+        this->hit_confirm_combo_timer_ = 0.45f;
+        this->hit_confirm_combo_count_ = std::min(this->hit_confirm_combo_count_ + 1, 8);
+        this->hit_confirm_cooldown_ = 0.065f;
+    }
+}
+
+std::vector<ShooterHitEvent> Player::take_shooter_hit_events()
+{
+    std::vector<ShooterHitEvent> events;
+    events.swap(this->pending_shooter_hits_);
+    return events;
+}
+
+std::optional<EliminationBurst> Player::take_elimination_burst() noexcept
+{
+    const std::optional<EliminationBurst> burst = this->pending_elimination_burst_;
+    this->pending_elimination_burst_.reset();
+    return burst;
 }
 
 void Player::force_respawn()
@@ -1663,6 +1809,9 @@ void Player::kill()
     this->projected_fixed_slab_support_ = false;
     this->health_ = 0.0f;
     this->underfoot_support_team_ = this->underfoot_step_team_ = PlayerTeam::none;
+    this->air_own_paint_momentum_ = false;
+    this->fatal_attacker_.reset();
+    this->pending_elimination_burst_.reset();
     this->quiet_character_.reset();
     this->primary_->reset_motion();
 }

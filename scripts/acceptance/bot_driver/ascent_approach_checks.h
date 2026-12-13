@@ -116,8 +116,8 @@ namespace bot_ascent_approach_acceptance
                         // The walk is short, but the airborne gap from this
                         // source lip exceeds normal jump reach.
                         view.obstacles.front() = direction > 0.0f ?
-                            labrador::RectangleF(-500.0f, view.size.y * 0.5f, 800.0f, 100.0f) :
-                            labrador::RectangleF(-300.0f, view.size.y * 0.5f, 800.0f, 100.0f);
+                            labrador::RectangleF(-500.0f, view.size.y * 0.5f, 600.0f, 100.0f) :
+                            labrador::RectangleF(-100.0f, view.size.y * 0.5f, 600.0f, 100.0f);
                         view.supports.front().bounds = view.obstacles.front();
                     }
                     input = first_decision(rejected, view, tuning, difficulty);

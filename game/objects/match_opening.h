@@ -100,9 +100,14 @@ public:
 	// every figure in colour. The Level then goes straight to the
 	// split-screen countdown, from its start if it had not begun.
 	void skip(const std::vector<Player*>& players);
+	// Puts every figure back in full team colour without firing intro audio
+	// (used when rebuilding a level for the post-match whole-arena time-lapse).
+	void restore_colours(const std::vector<Player*>& players);
 	// Time up: the person comes back. The coverage is counted once, by the
 	// caller, and is what the click and the results agree on.
 	void start_reveal(const LevelEndInfo& end_info);
+	// Ends the reveal immediately and silences room tone and reaction cues.
+	void skip_reveal();
 	// One stepping tick of the reveal; true once the person has left.
 	bool update_reveal(float dt, const std::vector<Player*>& players);
 	// Chooses each figure's act for this moment and poses it. Every

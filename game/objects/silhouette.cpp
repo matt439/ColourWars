@@ -15,7 +15,7 @@ void Silhouette::draw(DrawList& draw_list, const RectangleF& screen,
     const OpeningPresentation& look = *this->look_;
     const SilhouetteArtPresentation& art = look.silhouette_art;
     // Seated height, from the bottom of the screen to the top of the head.
-    const float height = (persona.child ? look.child_height : look.adult_height) * screen.height;
+    const float height = (persona.child ? look.child_height : look.adult_height) * screen.height * pose.scale;
     if (height <= 0.0f) { return; }
     const float step = height * 0.025f;
     const float pen = height * art.pen_width;
@@ -23,7 +23,7 @@ void Silhouette::draw(DrawList& draw_list, const RectangleF& screen,
 
     // Standing lifts the whole figure; a sigh lifts it a little and drops it.
     const float lift = pose.stand * screen.height * 0.5f + pose.sigh * height * 0.05f;
-    const Vector2F base(screen.x + screen.width * 0.5f + pose.leave * screen.width * 0.8f,
+    const Vector2F base(screen.x + screen.width * pose.anchor_x + pose.leave * screen.width * 0.8f,
         screen.bottom() + height * 0.12f - lift);
 
     // Shoulders and back, a mound rising out of the bottom of the screen.

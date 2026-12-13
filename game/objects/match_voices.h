@@ -29,7 +29,7 @@ public:
 	bool valid() const;
 	// Whether the bank makes a noise at all; false for a silent bank.
 	bool audible() const;
-	void play(bool loop, float volume);
+	void play(bool loop, float volume, float pitch = 0.0f);
 	void set_volume(float volume);
 	labrador::SoundState state() const;
 

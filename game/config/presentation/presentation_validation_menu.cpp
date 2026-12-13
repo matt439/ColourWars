@@ -5,6 +5,7 @@
 // helpers Options and the settings pages share. The phase functions in
 // presentation_validation.cpp call these in diagnostic order.
 #include "game/config/presentation/presentation_validation.h"
+#include "game/config/drawable_text.h"
 #include "game/config/presentation/menu_geometry.h"
 #include "game/input/input_bindings.h"
 
@@ -73,6 +74,22 @@ void Presentation::Validation::validate_menu_chrome() const
 		check_menu_line(std::string("menu_text.prompts.") + menu_prompt_keys[index],
 			this->presentation.menu_text_.prompts[index], this->presentation.prompt_bar_.font, this->presentation.prompt_bar_.position,
 			design_resolution.y, this->presentation.prompt_bar_.shadow_offset);
+	}
+	const ArenaGagsText& gags = this->presentation.menu_text_.arena_gags;
+	const std::string& gag_font = this->presentation.debug_overlay_.font;
+	for (const auto& entry : {
+		std::pair{ "menu_text.arena_gags.cloud_marquee", &gags.cloud_marquee },
+		std::pair{ "menu_text.arena_gags.slot_sixteen", &gags.slot_sixteen },
+		std::pair{ "menu_text.arena_gags.sun_label", &gags.sun_label },
+		std::pair{ "menu_text.arena_gags.ctrl_z_sign", &gags.ctrl_z_sign },
+		std::pair{ "menu_text.arena_gags.drafts_label", &gags.drafts_label },
+		std::pair{ "menu_text.arena_gags.untitled_bar", &gags.untitled_bar } })
+	{
+		if (!entry.second->empty())
+		{
+			drawable_text::check_font_can_draw(&render, gag_font, *entry.second,
+				this->presentation.source_path_ + ": " + entry.first);
+		}
 	}
 }
 

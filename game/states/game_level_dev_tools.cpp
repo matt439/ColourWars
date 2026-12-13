@@ -56,7 +56,8 @@ bool GameLevel::debug_round_taped() const
 
 bool GameLevel::debug_timelapse_running() const
 {
-	return this->replay_phase_ != ReplayPhase::none && this->timelapse_speed_ > 0;
+	return this->replay_phase_ != ReplayPhase::none && this->timelapse_speed_ > 0 &&
+		!this->post_match_timelapse_;
 }
 
 void GameLevel::debug_arm_timelapse(int speed)

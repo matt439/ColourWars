@@ -3,8 +3,177 @@
 #include "game/states/results_menu.h"
 #include "game/carried/ui_text_drop_shadow.h"
 #include "game/states/player_label.h"
+#include "game/objects/crude_drawing.h"
+#include <array>
 
 using namespace labrador;
+
+namespace
+{
+	// Vivid MS-Paint team-colour accents on the Results card: a dripping
+	// winner header stripe, keylined colour swatch chips framing A/B, and
+	// team-colour ribbons anchoring the percentage plates and winner line.
+	class ResultsAccentArtwork final : public UiTexture
+	{
+	public:
+		ResultsAccentArtwork(const RectangleF& card_box,
+			const RectangleF& mark_a, const RectangleF& mark_b,
+			const RectangleF& plate_a, const RectangleF& plate_b,
+			const RectangleF& winner_bounds,
+			const LevelEndInfo& end_info,
+			const MenuStyle* style, const MenuPaperArtPresentation* art,
+			RenderResources* resources) :
+			UiTexture("results_accents", style->sprite_sheet, style->fill_frame, card_box, resources),
+			card_box_(card_box), mark_a_(mark_a), mark_b_(mark_b),
+			plate_a_(plate_a), plate_b_(plate_b), winner_bounds_(winner_bounds),
+			end_info_(end_info), art_(art)
+		{
+		}
+
+		void set_details_shown(bool shown) noexcept { this->details_shown_ = shown; }
+
+		void draw(DrawList& list) const override
+		{
+			if (this->hidden()) { return; }
+			const SpriteSheet* sheet = this->sprite_sheet();
+			const SpriteSheet::frame_handle px = this->frame();
+			const auto fill = [&](const RectangleF& rect, const Colour& colour)
+			{
+				if (!(rect.width > 0.0f && rect.height > 0.0f)) { return; }
+				sheet->draw(list, px, rect, CrudeDrawing::premultiplied(colour));
+			};
+			const float pen = this->art_->keyline_width;
+			const float shadow = this->art_->shadow_offset;
+			const Colour ink = this->art_->ink;
+			const Colour paper = this->art_->paper;
+			const Colour col_a = this->end_info_.team_colours.team_a;
+			const Colour col_b = this->end_info_.team_colours.team_b;
+			const PlayerTeam winner = this->end_info_.winning_team();
+
+			// 1. Celebratory Paint.exe header stripe + drips along the top of the card.
+			const RectangleF face(this->card_box_.x, this->card_box_.y,
+				this->card_box_.width - shadow, this->card_box_.height - shadow);
+			const float stripe_x = face.x + pen;
+			const float stripe_y = face.y + pen;
+			const float stripe_w = face.width - pen * 2.0f;
+			const float stripe_h = 20.0f;
+			const auto draw_header_band = [&](float x, float w, const Colour& col)
+			{
+				fill(RectangleF(x, stripe_y, w, stripe_h), col);
+				// Crisp specular shine along upper edge.
+				const Colour shine(col.r + (1.0f - col.r) * 0.4f,
+					col.g + (1.0f - col.g) * 0.4f, col.b + (1.0f - col.b) * 0.4f, 1.0f);
+				fill(RectangleF(x + 8.0f, stripe_y + 3.0f, std::max(0.0f, w - 16.0f), 3.0f), shine);
+			};
+			if (winner == PlayerTeam::a)
+			{
+				draw_header_band(stripe_x, stripe_w, col_a);
+			}
+			else if (winner == PlayerTeam::b)
+			{
+				draw_header_band(stripe_x, stripe_w, col_b);
+			}
+			else
+			{
+				draw_header_band(stripe_x, stripe_w * 0.5f, col_a);
+				draw_header_band(stripe_x + stripe_w * 0.5f, stripe_w * 0.5f, col_b);
+				fill(RectangleF(stripe_x + stripe_w * 0.5f - pen * 0.5f, stripe_y, pen, stripe_h), ink);
+			}
+			fill(RectangleF(stripe_x, stripe_y + stripe_h, stripe_w, pen), ink);
+
+			// Playful Paint.exe drips hanging from the header stripe near the outer corners
+			// (kept well clear of the centred heading text).
+			struct HeaderDrip { float frac; float w; float len; bool right_half; };
+			constexpr std::array<HeaderDrip, 8> drips{ {
+				{ 0.04f, 12.0f, 30.0f, false }, { 0.08f, 9.0f, 18.0f, false },
+				{ 0.14f, 13.0f, 38.0f, false }, { 0.20f, 9.0f, 20.0f, false },
+				{ 0.80f, 10.0f, 22.0f, true },  { 0.86f, 13.0f, 40.0f, true },
+				{ 0.92f, 9.0f, 19.0f, true },   { 0.96f, 11.0f, 28.0f, true },
+			} };
+			for (const HeaderDrip& d : drips)
+			{
+				const Colour col = winner == PlayerTeam::a ? col_a :
+					winner == PlayerTeam::b ? col_b : (d.right_half ? col_b : col_a);
+				const float cx = stripe_x + stripe_w * d.frac;
+				const float top = stripe_y + stripe_h;
+				const float stem_w = std::max(5.0f, d.w - 2.0f);
+				const float bulb_h = d.w;
+				const float bulb_top = top + d.len - bulb_h;
+				fill(RectangleF(cx - stem_w * 0.5f - 2.0f, top, stem_w + 4.0f, d.len - bulb_h + 4.0f), ink);
+				fill(RectangleF(cx - d.w * 0.5f - 2.0f, bulb_top + 2.0f, d.w + 4.0f, bulb_h - 2.0f), ink);
+				fill(RectangleF(cx - d.w * 0.5f, bulb_top, d.w, bulb_h + 2.0f), ink);
+				fill(RectangleF(cx - stem_w * 0.5f, top - 3.0f, stem_w, d.len - bulb_h + 5.0f), col);
+				fill(RectangleF(cx - d.w * 0.5f, bulb_top + 2.0f, d.w, bulb_h - 2.0f), col);
+				fill(RectangleF(cx - d.w * 0.5f + 2.0f, bulb_top, std::max(2.0f, d.w - 4.0f), bulb_h), col);
+			}
+
+			// 2. Bold keylined colour swatch chips framing the A and B labels
+			// (generous inner paper pad keeps ink letter contrast WCAG-safe for every palette).
+			const auto draw_team_chip = [&](const RectangleF& label_bounds, const Colour& col)
+			{
+				const float side = std::max({ label_bounds.width, label_bounds.height, 44.0f }) + 20.0f;
+				const Vector2F center = label_bounds.center();
+				const RectangleF outer(center.x - side * 0.5f, center.y - side * 0.5f, side, side);
+				fill(RectangleF(outer.x + 4.0f, outer.y + 4.0f, outer.width, outer.height), this->art_->shade);
+				fill(outer, ink);
+				RectangleF band = outer;
+				band.inflate(-pen);
+				fill(band, col);
+				RectangleF inner = band;
+				inner.inflate(-6.0f);
+				fill(inner, ink);
+				inner.inflate(-2.0f);
+				fill(inner, paper);
+			};
+			if (this->end_info_.team_a_played) { draw_team_chip(this->mark_a_, col_a); }
+			if (this->end_info_.team_b_played) { draw_team_chip(this->mark_b_, col_b); }
+
+			// 3. Vivid team-colour ribbons tucked cleanly inside the percentage plates and winner banner.
+			if (!this->details_shown_) { return; }
+			const auto draw_plate_ribbon = [&](const RectangleF& plate, const Colour& col)
+			{
+				const float rx = plate.x + pen * 2.5f;
+				const float rw = std::max(0.0f, plate.width - shadow - pen * 5.0f);
+				const float ry = plate.y + plate.height - shadow - pen - 11.0f;
+				fill(RectangleF(rx, ry - 2.0f, rw, 2.0f), ink);
+				fill(RectangleF(rx, ry, rw, 6.0f), col);
+			};
+			if (this->end_info_.team_a_played) { draw_plate_ribbon(this->plate_a_, col_a); }
+			if (this->end_info_.team_b_played) { draw_plate_ribbon(this->plate_b_, col_b); }
+
+			if (this->winner_bounds_.width > 0.0f && this->winner_bounds_.height > 0.0f)
+			{
+				RectangleF pill = this->winner_bounds_;
+				pill.inflate(Vector2F(36.0f, 12.0f));
+				const Colour banner_col = winner == PlayerTeam::a ? col_a :
+					winner == PlayerTeam::b ? col_b : this->art_->focus_fill;
+				fill(RectangleF(pill.x + 5.0f, pill.y + 5.0f, pill.width, pill.height), this->art_->shade);
+				fill(pill, ink);
+				RectangleF inside = pill;
+				inside.inflate(-pen);
+				fill(inside, paper);
+				// Coloured swatch tabs on both sides of the winner headline pill.
+				const float tab_w = 14.0f;
+				fill(RectangleF(inside.x, inside.y, tab_w, inside.height), banner_col);
+				fill(RectangleF(inside.x + tab_w, inside.y, 3.0f, inside.height), ink);
+				fill(RectangleF(inside.right() - tab_w, inside.y, tab_w, inside.height),
+					winner == PlayerTeam::none ? col_b : banner_col);
+				fill(RectangleF(inside.right() - tab_w - 3.0f, inside.y, 3.0f, inside.height), ink);
+			}
+		}
+
+	private:
+		RectangleF card_box_;
+		RectangleF mark_a_;
+		RectangleF mark_b_;
+		RectangleF plate_a_;
+		RectangleF plate_b_;
+		RectangleF winner_bounds_;
+		LevelEndInfo end_info_;
+		const MenuPaperArtPresentation* art_ = nullptr;
+		bool details_shown_ = false;
+	};
+}
 
 ResultsMenuPage::ResultsMenuPage(MenuContext* context,
 	const LevelEndInfo& end_info) :
@@ -101,9 +270,12 @@ void ResultsMenuInitial::update_page(float dt)
 				this->team_b_percentage_panel_->set_hidden(false);
 				this->team_b_percentage_->set_hidden(false);
 			}
-			// The reveal clicked the winner; a draw still needs its line.
-			this->winner_->set_hidden(this->revealed_ &&
-				this->level_end_info().winning_team() != PlayerTeam::none);
+			// Keep the winner headline visible with colour accents even after the reveal.
+			this->winner_->set_hidden(false);
+			if (auto* accents = dynamic_cast<ResultsAccentArtwork*>(this->accent_art_.get()))
+			{
+				accents->set_details_shown(true);
+			}
 			for (const std::unique_ptr<colourwars::UiTextDropShadow>& detail : this->details_)
 			{
 				detail->set_hidden(false);
@@ -300,6 +472,11 @@ void ResultsMenuInitial::init()
 	this->team_a_mark_->set_hidden(!end_info.team_a_played);
 	this->team_b_mark_->set_hidden(!end_info.team_b_played);
 
+	this->accent_art_ = std::make_unique<ResultsAccentArtwork>(
+		this->box_->rectangle(), this->team_a_mark_->bounds(), this->team_b_mark_->bounds(),
+		team_a_percentage_panel, team_b_percentage_panel, this->winner_->bounds(),
+		end_info, &style, &look.art, this->render_resources());
+
 	this->texture_container_ = std::make_unique<UiContainer>(
 		"texture_container");
 	this->texture_container_->add_child(this->box_.get());
@@ -309,6 +486,7 @@ void ResultsMenuInitial::init()
 	this->texture_container_->add_child(this->team_b_fill_.get());
 	this->texture_container_->add_child(this->team_a_percentage_panel_.get());
 	this->texture_container_->add_child(this->team_b_percentage_panel_.get());
+	this->texture_container_->add_child(this->accent_art_.get());
 
 	this->text_container_ = std::make_unique<UiContainer>(
 		"text_container");
@@ -426,16 +604,12 @@ void ResultsMenuInitial::init()
 
 	if (this->revealed_)
 	{
-		// The reveal already showed the numbers. Keep the bars hidden,
-		// but let the first update play the fanfare after the person has left.
+		// The reveal already showed the arena; keep the vivid team-coloured
+		// bars, colour swatch chips and winner accents immediately visible at
+		// full strength instead of stripping Results down to monochrome.
 		this->delay_timer_ = look.team_fill_delay;
 		this->fill_timer_ = look.team_fill_time;
-		this->fill_box_->set_hidden(true);
-		this->fill_track_->set_hidden(true);
-		this->team_a_fill_->set_hidden(true);
-		this->team_b_fill_->set_hidden(true);
-		this->team_a_mark_->set_hidden(true);
-		this->team_b_mark_->set_hidden(true);
+		this->update_fill_box();
 		return;
 	}
 	this->play_effect(this->fill_sound_, true, look.fill_sound.volume);

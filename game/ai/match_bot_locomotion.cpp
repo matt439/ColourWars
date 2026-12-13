@@ -83,3 +83,36 @@ MatchBotLocomotion::JumpArc MatchBotLocomotion::jump(float launch_speed) const
 	});
 	return arc;
 }
+
+float MatchBotLocomotion::jump_reach(float launch_speed, float climb, float headroom) const
+{
+	const PlayerTuning& movement = this->tuning_.player();
+	const int held_steps = this->held_jump_steps();
+	float vy = movement.jump_launch_velocity, height = 0.0f;
+	float vx = launch_speed, travelled = 0.0f;
+	float best_reach = -1.0f;
+	constexpr float dt = simulation::seconds_per_step;
+	for (int step = 0; step < 2 * simulation::simulation_hz; ++step)
+	{
+		if (step == 0) { vy = std::max(vy, -movement.max_velocity.y); }
+		else
+		{
+			vy = std::min(vy + movement.gravity * dt, movement.max_velocity.y);
+			if (step < held_steps && static_cast<float>(step - 1) * dt <= movement.jump_max_time)
+			{ vy += movement.jump_acceleration * dt; }
+			vy = std::max(vy, -movement.max_velocity.y);
+		}
+		height -= vy * dt;
+		if (height > headroom)
+		{
+			height = headroom;
+			if (vy < 0.0f) { vy = 0.0f; }
+		}
+		travelled += vx * dt;
+		vx = std::min(vx + movement.x_acceleration * dt, movement.max_velocity.x);
+		if (height >= climb) { best_reach = travelled; }
+		else if (vy > 0.0f && best_reach >= 0.0f) { break; }
+		if (height <= 0.0f) { break; }
+	}
+	return best_reach;
+}

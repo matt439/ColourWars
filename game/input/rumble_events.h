@@ -11,10 +11,14 @@ struct RumbleEvents
     bool elimination = false;
     bool hard_landing = false;
     bool dry_fire = false;
+    bool hit_confirm = false;
+    bool kill_confirm = false;
+    bool fire_heavy = false;
 
     bool empty() const noexcept
     {
-        return !hit && !elimination && !hard_landing && !dry_fire;
+        return !hit && !elimination && !hard_landing && !dry_fire &&
+            !hit_confirm && !kill_confirm && !fire_heavy;
     }
     bool contains(RumbleEvent event) const noexcept
     {
@@ -24,6 +28,9 @@ struct RumbleEvents
         case RumbleEvent::elimination: return elimination;
         case RumbleEvent::hard_landing: return hard_landing;
         case RumbleEvent::dry_fire: return dry_fire;
+        case RumbleEvent::hit_confirm: return hit_confirm;
+        case RumbleEvent::kill_confirm: return kill_confirm;
+        case RumbleEvent::fire_heavy: return fire_heavy;
         default: return false;
         }
     }
@@ -33,6 +40,9 @@ struct RumbleEvents
         elimination = elimination || other.elimination;
         hard_landing = hard_landing || other.hard_landing;
         dry_fire = dry_fire || other.dry_fire;
+        hit_confirm = hit_confirm || other.hit_confirm;
+        kill_confirm = kill_confirm || other.kill_confirm;
+        fire_heavy = fire_heavy || other.fire_heavy;
     }
     bool operator==(const RumbleEvents&) const = default;
 };

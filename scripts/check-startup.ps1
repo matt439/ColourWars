@@ -214,8 +214,14 @@ $result = [ordered]@{
     first_window_fits_monitor = $false
     first_save_reduce_effects_follows_windows = $false
     software_window_minimized_before_shutdown = $null
+    shutdown_minimize_ms = $null
     shutdown_close_acknowledged = $null
+    shutdown_close_send_ms = $null
+    shutdown_elapsed_ms = $null
     shutdown_window_present_on_timeout = $null
+    shutdown_cpu_before_ms = $null
+    shutdown_cpu_at_timeout_ms = $null
+    shutdown_threads_at_timeout = $null
     locale = $(if ($Locale) { $Locale } else { 'base' })
     audio_expectation = $(if ($RequireAudio) { 'published-bank' } elseif ($RequireNoAudio) { 'missing-bank' } else { 'optional' })
     graphics_expectation = $(if ($RequireRenderDeviceRefusal) { 'refusal' } elseif ($RequireSoftwareTestAdapter) { 'software-test' } else { 'default' })
@@ -341,24 +347,53 @@ try {
     if ($RequireSoftwareTestAdapter) {
         # Let the Win32 minimize path suspend rendering before closing the
         # software-test window. The startup assertions above exercise it first.
+        $minimizeTimer = [Diagnostics.Stopwatch]::StartNew()
         $result.software_window_minimized_before_shutdown = [ColourWars.StartupWindow]::MinimizeGame($window)
         if (-not $result.software_window_minimized_before_shutdown) {
             throw 'The D3D11 software-test window did not minimize before shutdown.'
         }
+        # Confirm the minimized message loop has turned over before destroying the window.
+        if (-not [ColourWars.StartupWindow]::Responds($window)) {
+            throw 'The D3D11 software-test window stopped responding after minimize.'
+        }
+        $result.shutdown_minimize_ms = [int]$minimizeTimer.ElapsedMilliseconds
     }
+    try {
+        $process.Refresh()
+        $result.shutdown_cpu_before_ms = [int][Math]::Round($process.TotalProcessorTime.TotalMilliseconds)
+    } catch {}
     # Address only the game window and account for delivery and teardown in
     # the same deadline. The acknowledged send also distinguishes their failures.
     $shutdownTimer = [Diagnostics.Stopwatch]::StartNew()
     $result.shutdown_close_acknowledged = [ColourWars.StartupWindow]::RequestGameClose($window, 10000)
+    $result.shutdown_close_send_ms = [int]$shutdownTimer.ElapsedMilliseconds
     $remainingMilliseconds = [int][Math]::Max(0, 10000 - $shutdownTimer.ElapsedMilliseconds)
     if (-not $process.WaitForExit($remainingMilliseconds)) {
+        $result.shutdown_elapsed_ms = [int]$shutdownTimer.ElapsedMilliseconds
         $result.shutdown_window_present_on_timeout =
             [ColourWars.StartupWindow]::FindGame($process.Id) -ne [IntPtr]::Zero
+        $threadSummary = @()
+        try {
+            $process.Refresh()
+            $result.shutdown_cpu_at_timeout_ms = [int][Math]::Round($process.TotalProcessorTime.TotalMilliseconds)
+            foreach ($thread in $process.Threads) {
+                try {
+                    $waitReason = if ($thread.ThreadState -eq [Diagnostics.ThreadState]::Wait) { $thread.WaitReason } else { 'none' }
+                    $threadSummary += "id=$($thread.Id) state=$($thread.ThreadState) wait=$waitReason cpu_ms=$([int][Math]::Round($thread.TotalProcessorTime.TotalMilliseconds))"
+                } catch {}
+            }
+            $result.shutdown_threads_at_timeout = $threadSummary
+        } catch {}
+        $cpuDelta = if ($null -ne $result.shutdown_cpu_before_ms -and $null -ne $result.shutdown_cpu_at_timeout_ms) {
+            $result.shutdown_cpu_at_timeout_ms - $result.shutdown_cpu_before_ms
+        } else { 'unknown' }
+        $detail = " (minimize_ms=$($result.shutdown_minimize_ms), close_send_ms=$($result.shutdown_close_send_ms), elapsed_ms=$($result.shutdown_elapsed_ms), cpu_delta_ms=$cpuDelta, window_present=$($result.shutdown_window_present_on_timeout), threads=$($threadSummary.Count): [$($threadSummary -join '; ')])"
         if (-not $result.shutdown_close_acknowledged) {
-            throw 'The game did not acknowledge WM_CLOSE or exit within 10 seconds.'
+            throw "The game did not acknowledge WM_CLOSE or exit within 10 seconds.$detail"
         }
-        throw 'The game acknowledged WM_CLOSE but did not exit within 10 seconds.'
+        throw "The game acknowledged WM_CLOSE but did not exit within 10 seconds.$detail"
     }
+    $result.shutdown_elapsed_ms = [int]$shutdownTimer.ElapsedMilliseconds
     $process.WaitForExit()
     if ($process.ExitCode -ne 0) {
         throw "The game failed during shutdown (code $($process.ExitCode))."

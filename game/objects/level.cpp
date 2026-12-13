@@ -1,9 +1,13 @@
 #include "game/pch.h"
 #include "game/objects/level.h"
+#include "game/objects/backdrop_splats.h"
+#include "game/carried/pitch_variation.h"
 #include "game/carried/removed_members.h"
 #include "game/config/presentation/presentation.h"
 #include "game/input/input_slots.h"
 #include "game/objects/structure.h"
+#include "game/objects/projectile_ball.h"
+#include "game/objects/projectile_grenade.h"
 #include "game/ai/match_bot_driver.h"
 #include "game/objects/level_bot_world.h"
 #include "game/objects/teammate_markers.h"
@@ -18,6 +22,20 @@
 
 using namespace labrador;
 
+Level::GrenadeBurstAudio::GrenadeBurstAudio(const std::string& bank,
+	const AudioResources* audio, const std::string& wave_name) :
+	colourwars::SoundBankObject(bank, audio),
+	wave_(this->resolve_wave(wave_name))
+{
+}
+
+void Level::GrenadeBurstAudio::play(int owner, float volume)
+{
+	if (!this->wave_.valid()) { return; }
+	const float pitch = colourwars::deterministic_pitch_offset(
+		this->pitch_counter_, owner, 0.06f);
+	this->play_wave(this->wave_, volume, pitch);
+}
 
 Level::Level(LevelWorld world, const LevelServices& services, LevelStage stage, LevelMatch round_setup) :
 	colourwars::SoundBankObject(stage.audio.sound_bank_name, services.audio_resources),
@@ -29,6 +47,7 @@ Level::Level(LevelWorld world, const LevelServices& services, LevelStage stage, 
 	resolution_manager_(services.resolution_manager),
 	viewport_manager_(services.viewport_manager),
 	cursor_marker_(services.presentation, services.resolution_manager),
+	backdrop_splats_(world.backdrop_splats),
 	team_colours_(round_setup.team_colours),
 	tuning_(services.tuning),
 	camera_bounds_(stage.camera_bounds),
@@ -69,7 +88,7 @@ Level::Level(LevelWorld world, const LevelServices& services, LevelStage stage, 
 	if (this->view_participants_.empty())
 	{ throw std::invalid_argument("Level requires at least one human view"); }
 	this->bot_world_ = std::make_unique<LevelBotWorld>(*this->scene_, this->players_, this->structures_,
-		this->projectiles_, this->paint_fill_.get());
+		this->projectiles_, this->paint_fill_.get(), &this->timer_, !stage.lessons.empty());
 	if (roster != nullptr && roster->bot_count() != 0)
 	{ this->bot_driver_ = std::make_unique<MatchBotDriver>(tuning, *roster, round_setup.random.bot_seed()); }
 	this->cards_ = std::make_unique<CountdownCards>(stage.name, &tuning->match(), presentation,
@@ -99,9 +118,23 @@ Level::Level(LevelWorld world, const LevelServices& services, LevelStage stage, 
 	const MatchTuning& match = tuning->match();
 
 	this->timer_ = round_setup.duration.value_or(match.duration);
+	this->initial_duration_ = this->timer_;
 	this->start_timer_ = match.countdown;
 	this->zoom_out_timer_ = match.zoom_out;
 	this->overview_timer_ = match.overview;
+	const SubTuning& grenade_sub = tuning->sub(SubType::grenade);
+	if (grenade_sub.burst_sound.has_value() && audio_resources != nullptr)
+	{
+		this->grenade_burst_audio_ = GrenadeBurstAudio(
+			grenade_sub.sound_bank, audio_resources, grenade_sub.burst_sound->name);
+	}
+	this->elimination_burst_tuning_ = tuning->sub(SubType::grenade).burst;
+	this->elimination_burst_tuning_.details.player_damage = 0.0f;
+	this->elimination_burst_tuning_.details.delete_timer = 0.45f;
+	this->elimination_burst_tuning_.details.size = { 42.0f, 42.0f };
+	this->elimination_burst_tuning_.details.col_rect_size = { 42.0f, 42.0f };
+	this->elimination_burst_strip_ = resolve_projectile_strip(
+		this->elimination_burst_tuning_, *render_resources);
 
 	this->debug_text_ = std::make_unique<DebugText>(
 		render_resources, services.resolution_manager,
@@ -158,6 +191,7 @@ void Level::update(const std::vector<PlayerInputData>& commands, float dt,
 		}
 	}
 	this->intro_skip_requested_ = false;
+	this->reveal_skip_requested_ = false;
 
 	// Refresh on every path so views and overlays reflect the completed tick.
 	this->refresh_views();
@@ -166,6 +200,11 @@ void Level::update(const std::vector<PlayerInputData>& commands, float dt,
 void Level::request_intro_skip()
 {
 	this->intro_skip_requested_ = true;
+}
+
+void Level::request_reveal_skip()
+{
+	this->reveal_skip_requested_ = true;
 }
 
 std::vector<SlotRumbleEvents> Level::take_rumble_events()
@@ -230,8 +269,10 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 			(starting ||
 				std::ceil(before) != std::ceil(this->start_timer_)))
 		{
+			const float beat = std::ceil(this->start_timer_);
+			const float pitch = std::clamp((2.0f - beat) * 0.15f, -0.15f, 0.15f);
 			this->audio_->countdown_sound().play(false,
-				this->tuning_->match().countdown_sound.volume);
+				this->tuning_->match().countdown_sound.volume, pitch);
 		}
 		if (this->start_timer_ > 0.0f)
 		{
@@ -273,18 +314,27 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 		if (this->practice()) { return; }
 
 		this->timer_ -= dt;
+		if (!this->hurry_up_triggered_ && this->initial_duration_ > 30.0f &&
+			this->timer_ > 0.0f && this->timer_ <= 30.0f)
+		{
+			this->hurry_up_triggered_ = true;
+			this->audio_->enter_hurry_up();
+		}
 		// Sound only the current displayed second, never missed seconds after a
 		// long update. Short matches also get their first positive clock cue.
 		const float second = std::ceil(this->timer_);
 		if (this->timer_ > 0.0f && second <= 10.0f && second != this->last_ten_second_)
 		{
 			this->last_ten_second_ = second;
+			const float t = std::clamp((10.0f - second) / 9.0f, 0.0f, 1.0f);
+			const float pitch = -0.10f + 0.40f * t;
 			this->audio_->last_ten_sound().play(false,
-				this->tuning_->match().last_ten_sound.volume);
+				this->tuning_->match().last_ten_sound.volume, pitch);
 		}
 		if (this->timer_ <= 0.0f)
 		{
 			this->state_ = LevelState::zoom_out;
+			this->post_match_elapsed_ = 0.0f;
 			this->blocked_shot_feedback_->clear();
 
 			// Seed the camera now: the zoom_out arm runs next tick, but refresh_views
@@ -292,7 +342,9 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 			this->zoom_out_camera_ = this->zoom_out_start_camera_;
 
 			this->audio_->end_music();
-			this->audio_->play_end_sting();
+			// Stagger the musical sting after time_up so the whistle and sting do not collide.
+			this->end_sting_pending_ = true;
+			this->end_sting_delay_ = 0.45f;
 			this->stop_player_sounds();
 			for (Player* player : this->players_)
 			{
@@ -315,15 +367,31 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 	}
 	else if (this->state_ == LevelState::zoom_out)
 	{
+		this->post_match_elapsed_ += dt;
+		if (this->reveal_skip_requested_ && this->post_match_elapsed_ >= 0.35f)
+		{
+			this->finish_immediately();
+			return;
+		}
 		this->zoom_out_timer_ -= dt;
 
 		if (this->zoom_out_timer_ <= 0.0f)
 		{
 			this->state_ = LevelState::overview;
 			this->zoom_out_timer_ = 0.0f;
+			this->end_sting_pending_ = false;
 			// Even a shortened glass transition leaves the returning person silent.
 			this->audio_->stop_arena();
 			// Let the glass cue's tail finish naturally; destruction still owns it.
+		}
+		else if (this->end_sting_pending_)
+		{
+			this->end_sting_delay_ -= dt;
+			if (this->end_sting_delay_ <= 0.0f)
+			{
+				this->end_sting_pending_ = false;
+				this->audio_->play_end_sting();
+			}
 		}
 
 		// refresh_layout refits the endpoints when the window changes size.
@@ -333,6 +401,12 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 	}
 	else if (this->state_ == LevelState::overview && this->opening_ != nullptr)
 	{
+		this->post_match_elapsed_ += dt;
+		if (this->reveal_skip_requested_ && this->post_match_elapsed_ >= 0.35f)
+		{
+			this->finish_immediately();
+			return;
+		}
 		if (this->opening_->update_reveal(dt, this->players_))
 		{
 			this->state_ = LevelState::finished;
@@ -340,6 +414,12 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 	}
 	else if (this->state_ == LevelState::overview)
 	{
+		this->post_match_elapsed_ += dt;
+		if (this->reveal_skip_requested_ && this->post_match_elapsed_ >= 0.35f)
+		{
+			this->finish_immediately();
+			return;
+		}
 		this->overview_timer_ -= dt;
 		if (this->overview_timer_ <= 0.0f)
 		{
@@ -404,6 +484,7 @@ void Level::update_level_logic(const std::vector<PlayerInputData>& commands,
 	// on its schedule.
 	this->strike_breakables();
 	this->burst_projectiles();
+	this->dispatch_combat_events();
 
 	// Loss of ground support is known only after all contacts have been dispatched.
 	for (Player* player : this->players_)
@@ -414,7 +495,13 @@ void Level::update_level_logic(const std::vector<PlayerInputData>& commands,
 	}
 
 	this->update_players_after_resolve();
-	if (this->paint_fill_) { this->paint_fill_->settle(dt); }
+	if (this->paint_fill_)
+	{
+		const PaintFill::Events events = this->paint_fill_->settle(
+			dt, this->practice() ? -1.0f : this->timer_);
+		if (events.burst) { this->paint_audio_->fill_burst(); }
+		else if (events.unlocked) { this->paint_audio_->fill_unlock(); }
+	}
 	for (size_t participant = 0; participant < this->players_.size(); ++participant)
 	{
 		if (was_dead[participant] && this->players_[participant]->state() == PlayerState::alive)
@@ -529,7 +616,7 @@ void Level::strike_breakables()
 				is_swept(shot->projectile_type()) ||
 				shot->team() == target->team() || !shot->travel_bounds().intersects(bounds)) { continue; }
 			shot->set_for_deletion(true);
-			target->take_hit();
+			target->take_hit(shot->player_damage());
 		}
 	}
 }
@@ -539,7 +626,37 @@ void Level::burst_projectiles()
 	std::vector<std::unique_ptr<Projectile>> drops;
 	for (Projectile* projectile : this->projectiles_)
 	{
-		for (auto& drop : projectile->take_burst())
+		std::vector<std::unique_ptr<Projectile>> burst = projectile->take_burst();
+		if (dynamic_cast<const ProjectileGrenade*>(projectile) != nullptr && !burst.empty())
+		{
+			if (const auto& sound = this->tuning_->sub(SubType::grenade).burst_sound)
+			{
+				this->grenade_burst_audio_.play(projectile->player_num(), sound->volume);
+			}
+		}
+		if (this->backdrop_splats_ != nullptr)
+		{
+			const PlayerTeam team = projectile->team();
+			if (team != PlayerTeam::none)
+			{
+				const Colour colour = this->team_colours_.team_colour(team);
+				if (burst.size() >= 8)
+				{
+					// Heavy Grenade explosion stamps a bold non-scoring splatter on the backdrop.
+					this->backdrop_splats_->stamp(projectile->bounds().center(), colour,
+						62.0f, ++this->backdrop_splat_seq_);
+				}
+				else if (projectile->for_deletion() &&
+					projectile->projectile_type() == ProjectileType::ball &&
+					projectile->bounds().width >= 70.0f)
+				{
+					// Heavy Bucket splash stamps a chunky backdrop splatter where it lands.
+					this->backdrop_splats_->stamp(projectile->bounds().center(), colour,
+						46.0f, ++this->backdrop_splat_seq_);
+				}
+			}
+		}
+		for (auto& drop : burst)
 		{
 			drops.push_back(std::move(drop));
 		}
@@ -563,6 +680,65 @@ void Level::burst_projectiles()
 		{
 			// Pending, like a tool's shot, until end_tick() admits it.
 			this->pending_projectiles_.push_back(this->scene_->add(std::move(drop)));
+		}
+	}
+}
+
+void Level::dispatch_combat_events()
+{
+	// Route hit and kill confirmations back to the attacking player (matched by
+	// primary weapon paint-owner index, covering both human seats and bots).
+	for (Player* victim : this->players_)
+	{
+		for (const ShooterHitEvent& hit : victim->take_shooter_hit_events())
+		{
+			for (Player* candidate : this->players_)
+			{
+				if (candidate->primary_weapon().player_num() == hit.attacker_owner)
+				{
+					candidate->on_enemy_hit(hit.fatal);
+					break;
+				}
+			}
+		}
+		const std::optional<EliminationBurst> burst = victim->take_elimination_burst();
+		if (!burst.has_value())
+		{
+			continue;
+		}
+		constexpr int burst_count = 12;
+		const float base_speed = this->tuning_->sub(SubType::grenade).burst_speed;
+		const std::uint32_t seq = ++this->elimination_burst_seq_;
+		if (this->backdrop_splats_ != nullptr)
+		{
+			this->backdrop_splats_->stamp(burst->origin, burst->colour,
+				74.0f, ++this->backdrop_splat_seq_ ^ (seq * 2654435761u));
+		}
+		const Vector2F size = this->elimination_burst_tuning_.details.col_rect_size;
+		for (int spoke = 0; spoke < burst_count; ++spoke)
+		{
+			const int angle_step = static_cast<int>((seq * 7u +
+				static_cast<std::uint32_t>(spoke) * 13u) % 11u) - 5;
+			const float angle = -pi / 2.0f +
+				2.0f * pi * static_cast<float>(spoke) / static_cast<float>(burst_count) +
+				static_cast<float>(angle_step) * 0.025f;
+			const int speed_step = static_cast<int>((seq * 11u +
+				static_cast<std::uint32_t>(spoke) * 5u) % 7u) - 3;
+			const float speed = base_speed * (1.0f + static_cast<float>(speed_step) * 0.05f);
+			const Vector2F velocity = Vector2F::unit_vec_from_angle(angle) * speed;
+			auto drop = std::make_unique<ProjectileBall>(
+				RectangleF(burst->origin, size), velocity,
+				burst->team, burst->owner, burst->colour,
+				this->render_resources_, this->elimination_burst_strip_,
+				&this->elimination_burst_tuning_);
+			drop->resolve_launch_obstruction(drop->bounds().center(),
+				this->structures_.projectile_targets(), this->structures_.target_flags(),
+				this->canopy_holders_);
+			drop->flush_paint_audio(*this->paint_audio_);
+			if (!drop->for_deletion())
+			{
+				this->pending_projectiles_.push_back(this->scene_->add(std::move(drop)));
+			}
 		}
 	}
 }

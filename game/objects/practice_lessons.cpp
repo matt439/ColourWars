@@ -19,6 +19,7 @@ PracticeLessons::PracticeLessons(std::vector<LevelLesson> lessons,
 	// The card is the controls reminder's: the menu's detail heading over the
 	// match's controls text, so a lesson reads like the reminder it extends.
 	const MenuStyle& menu = this->presentation_->menu();
+	const CountdownArtPresentation& paper_art = this->presentation_->match().countdown_art;
 	const ControlsTextPresentation& look = this->presentation_->match().controls_text;
 	for (const LevelLesson& lesson : this->lessons_)
 	{
@@ -27,7 +28,7 @@ PracticeLessons::PracticeLessons(std::vector<LevelLesson> lessons,
 		card.title = std::make_unique<colourwars::TextDropShadow>(
 			drawable_text::widen_drawable(lesson.title, where + ": title"),
 			menu.detail_font, Vector2F::zero, render_resources,
-			menu.highlight, menu.shadow_colour, menu.detail_shadow_offset);
+			paper_art.ink, paper_art.paper, menu.detail_shadow_offset);
 		card.text = std::make_unique<colourwars::TextDropShadow>(
 			drawable_text::widen_drawable(lesson.text, where + ": text"),
 			look.font, Vector2F::zero, render_resources,

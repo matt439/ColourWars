@@ -20,20 +20,20 @@ ROOT = Path(__file__).resolve().parents[2]
 PRODUCTION = ROOT / "game/audio/paint_exe"
 RATE = 44100
 REQUIRED = """
-music.menu music.close_quarters music.king_of_the_hill music.turbulence music.results music.end_sting
+music.menu music.close_quarters music.king_of_the_hill music.turbulence music.results music.crossfeed music.hurry_up music.end_sting
 match.count_beat match.go match.time_up match.glass_out match.glass_in match.reveal_hover
 match.reveal_click match.reveal_close match.celebrate match.slump match.colour_in match.skip
 match.undo match.last_ten room.sigh room.chair room.tone room.footsteps room.breath match.waver match.cheat
 player.jump player.land player.step player.skid player.hurt player.pop player.redraw player.respawn
-player.step_painted player.bonk player.drop player.hit_confirm
+player.step_painted player.step_enemy player.bonk player.drop player.hit_confirm
 sprayer.loop sprayer.start sprayer.stop roller.loop roller.start roller.stop roller.lift roller.settle
 weapon.empty weapon.recovered mister.loop mister.start mister.stop sniper.shot sniper.ready bucket.throw
-paint.splash paint.capture paint.dud paint.impact.sprayer paint.impact.roller paint.impact.mister
+paint.splash paint.capture paint.dud paint.fill_burst paint.impact.sprayer paint.impact.roller paint.impact.mister
 paint.impact.sniper paint.impact.bucket weapon.blocked bucket.slosh tool.drip
 world.ambience.close_quarters world.ambience.king_of_the_hill world.ambience.turbulence world.detail
 ui.move ui.confirm ui.cancel ui.error ui.ready ui.pause_open ui.unready ui.pad_lost ui.pad_back
 ui.count_in results.fill results.winner results.draw end.series ui.volume_preview
-sub.grenade.throw sub.sprinkler.throw sub.wall.set umbrella.shot umbrella.open umbrella.block umbrella.break
+sub.grenade.throw sub.grenade.burst sub.sprinkler.throw sub.wall.set umbrella.shot umbrella.open umbrella.block umbrella.break
 """.split()
 
 

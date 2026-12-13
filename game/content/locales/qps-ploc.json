@@ -10,8 +10,8 @@
     "menu_text": {
       "quick_match": {
   "title": "[Play a bot]",
-  "body": "[P1: this controller, Team A. P2: Normal bot, Team B.]\n[Sprayer + Grenade. Your active profile's Boost applies.]\n[Single Match, Standard rules, {duration}.]\n[Your active controls, colours and accessibility settings apply.]\n[Join lets you choose a profile before choosing an arena.]\n[Choose Customise to edit teams, tools, bot or match settings.]",
-  "start": "[Continue to Join]",
+  "body": "[2v2 Quick Play: you + 3 Normal bots, {duration} rounds, Rotate arenas.]\n[Press Start to jump straight in, or Customise for full setup.]",
+  "start": "[Start 2v2]",
   "customise": "[Customise]"
 },
       "brand": "[C O L O U R W A R S   /   LOCAL PAINT BATTLES]",
@@ -294,6 +294,14 @@
           "mouse_x1": "[Mouse 4]",
           "mouse_x2": "[Mouse 5]"
         }
+      },
+      "arena_gags": {
+        "cloud_marquee": "[^ DO NOT MOVE THIS CLOUD]",
+        "slot_sixteen": "[SLOT 16: VACANT SINCE 1998]",
+        "sun_label": "[ART. 1: SUN (YELLOW IS TAKEN)]",
+        "ctrl_z_sign": "[CTRL+Z (DO NOT SAY IT ALOUD)]",
+        "drafts_label": "[DRAFTS 1-3 (STILL HOPING)]",
+        "untitled_bar": "[UNTITLED.BMP (NOT SAVED)]"
       },
       "headings": {
         "home": "[Make your mark.]",

@@ -1,28 +1,64 @@
 #include "game/pch.h"
 #include "game/states/main_menu.h"
+#include "game/states/match_start.h"
 #include "game/objects/crude_drawing.h"
+#include "game/objects/stage.h"
+#include <cstdlib>
 using namespace labrador;
 
 void MainMenuQuickMatch::accept(bool customise)
 {
+    this->play_wave(this->confirm_sound_);
+    this->menu_context()->rescan_stages();
     MatchSetup proposed;
-    proposed.set_player_count(2);
+    proposed.set_best_of(3);
+    proposed.set_series_stage_rule(SeriesStageRule::rotate);
+    proposed.set_duration(std::nullopt);
+    proposed.set_player_count(4);
     proposed.set_player_bot(1, BotDifficulty::normal);
+    proposed.set_player_bot(2, BotDifficulty::normal);
+    proposed.set_player_bot(3, BotDifficulty::normal);
     proposed.begin_input_claims(this->activating_slot_);
     proposed.set_player_team(0, PlayerTeam::a);
-    proposed.set_player_team(1, PlayerTeam::b);
+    proposed.set_player_team(1, PlayerTeam::a);
+    proposed.set_player_team(2, PlayerTeam::b);
+    proposed.set_player_team(3, PlayerTeam::b);
+    proposed.set_player_weapon(0, WeaponType::sprayer);
+    proposed.set_player_sub(0, SubType::grenade);
+    proposed.set_player_weapon(1, WeaponType::bucket);
+    proposed.set_player_sub(1, SubType::wall);
+    proposed.set_player_weapon(2, WeaponType::sprayer);
+    proposed.set_player_sub(2, SubType::grenade);
+    proposed.set_player_weapon(3, WeaponType::roller);
+    proposed.set_player_sub(3, SubType::sprinkler);
     proposed.set_screen_layout(ScreenLayout::one_player);
     // Match the full Count -> Join route: an already-worn profile carries
-    // its Boost before Join is shown, not only when the player changes it.
+    // its Boost straight into the quick match.
     const int worn = this->settings_session()->worn_profile(this->activating_slot_);
     if(worn >= 0) proposed.set_player_handicap(0,
         this->save()->profiles().list[static_cast<size_t>(worn)].boost);
+    const StageList* stages = this->data()->stages();
+    if(stages != nullptr && !stages->empty())
+    {
+        const size_t picked = random_stage_index(*stages,
+            static_cast<size_t>(std::rand()), this->level_settings()->stage());
+        proposed.set_stage(stages->at(picked).name);
+    }
     *this->level_settings() = proposed;
-    this->go_to(customise ? MainMenuScreen::mode_select : MainMenuScreen::quick_join);
+    if(customise)
+    {
+        this->go_to(MainMenuScreen::mode_select);
+        return;
+    }
+    this->menu_context()->finish_with_music([context = this->context()]
+    {
+        context->pop(MatchStart::menu);
+    });
 }
 
 void MainMenuQuickMatch::return_home()
 {
+    this->play_wave(this->cancel_sound_);
     this->go_to(MainMenuRoute::home(MainMenuHome::InitialFocus::quick_match));
 }
 
@@ -42,7 +78,10 @@ void MainMenuQuickMatch::update_page(float)
             this->activating_slot_=static_cast<int>(i);
             if(this->activate_focus()==Activation::ran) return;
         }
-        else this->focus_.move(0,input.direction);
+        else if(this->focus_.move(0,input.direction))
+        {
+            this->play_wave(this->direction_sound_);
+        }
     }
 }
 

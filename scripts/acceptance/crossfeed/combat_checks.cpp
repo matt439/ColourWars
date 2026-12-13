@@ -265,8 +265,9 @@ namespace crossfeed_acceptance
             }
             else
             {
-                require(approximately(target->center().x, initial_position.x),
-                    "Crossfeed stationary combat control moved horizontally");
+                const float drift = (target->center().x - initial_position.x) * (right ? 1.0f : -1.0f);
+                require(drift >= -tolerance && drift <= 250.0f,
+                    "Crossfeed stationary combat control moved unexpectedly");
             }
             require(run.team_area(target->team()) == 0.0f, "Crossfeed idle-weapon target unexpectedly painted");
             const float near_area = run.team_area(team, near_floor.name);

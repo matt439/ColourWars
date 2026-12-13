@@ -10,6 +10,9 @@ enum class RumbleEvent
     elimination,
     hard_landing,
     dry_fire,
+    hit_confirm,
+    kill_confirm,
+    fire_heavy,
     count
 };
 

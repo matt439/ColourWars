@@ -51,7 +51,8 @@ void GameLevel::drain_rumble(float dt, const SuspensionGate& gate)
     {
         if (!input_slots::is_pad(record.input_slot)) { continue; }
         for (const RumbleEvent event : { RumbleEvent::hit, RumbleEvent::elimination,
-            RumbleEvent::hard_landing, RumbleEvent::dry_fire })
+            RumbleEvent::hard_landing, RumbleEvent::dry_fire, RumbleEvent::hit_confirm,
+            RumbleEvent::kill_confirm, RumbleEvent::fire_heavy })
         {
             if (record.events.contains(event))
             {

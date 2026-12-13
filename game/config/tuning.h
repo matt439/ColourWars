@@ -157,6 +157,7 @@ struct MatchTuning
 	SoundTuning go_sound;
 	SoundTuning time_up_sound;
 	SoundTuning last_ten_sound;
+	SoundTuning hurry_up_sound;
 	SoundTuning zoom_out_sound;
 	SoundTuning room_tone_sound;
 
@@ -208,6 +209,7 @@ struct PaintFillTuning
 {
 	float open_share = 0.0f;
 	float cooldown = 0.0f;
+	SoundTuning burst_sound;
 };
 
 // Paint coverage granularity, thickness, visuals and sound.
@@ -255,6 +257,7 @@ struct PlayerMovementSounds
 	std::vector<SoundTuning> land;
 	std::vector<SoundTuning> step;
 	std::vector<SoundTuning> step_painted;
+	SoundTuning step_enemy;
 	SoundTuning skid;
 	float landing_full_speed = 0.0f;
 	float landing_min_gain = 0.0f;
@@ -311,6 +314,7 @@ struct PlayerTuning
 	SoundTuning death_sound;
 	SoundTuning jump_sound;
 	SoundTuning respawn_sound;
+	SoundTuning hit_confirm_sound;
 	// One persistent redraw voice per roster seat, independent of input device.
 	std::array<SoundTuning, 4> redraw_sounds;
 	PlayerMovementSounds movement_sounds;
@@ -438,6 +442,8 @@ struct SubTuning
 
 	std::string sound_bank;
 	SoundTuning throw_sound;
+	// Played on grenade detonation when authored (grenade only).
+	std::optional<SoundTuning> burst_sound;
 	// Played when the button is pressed without the cost in the tank.
 	SoundTuning empty_sound;
 };

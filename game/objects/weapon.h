@@ -104,7 +104,7 @@ public:
 	virtual void prepare_canopy(PlayerInputData, const labrador::Vector2F&, bool, float) {}
 	virtual std::optional<WeaponCanopy> canopy() const { return std::nullopt; }
 	virtual WeaponCanopyState canopy_state() const { return {}; }
-	virtual void take_canopy_hit() {}
+	virtual void take_canopy_hit(float damage = Projectile::breakable_damage_unit) { (void)damage; }
 	virtual void reset_canopy() {}
 	// A sub weapon's draw on this tank (ROAD#11): takes `cost` and restarts
 	// the refill delay, as a paid shot does, only when the tank holds all of
@@ -184,6 +184,7 @@ public:
 	// Read-only attachment points for game-owned character artwork. These remain
 	// the same continuous simulation aim and muzzle used to launch projectiles.
 	WeaponType type() const;
+	int player_num() const;
 	float rotation() const;
 	labrador::Vector2F draw_pos() const;
 	labrador::Vector2F nozzle_pos() const;
@@ -214,6 +215,9 @@ protected:
 	void play_one_shot(bool fired_this_update);
 	void play_feedback_sound(labrador::SoundBank::WaveHandle sound,
 		const SoundTuning& tuning);
+	void play_pitched_feedback_sound(labrador::SoundBank::WaveHandle sound,
+		const SoundTuning& tuning);
+	void note_heavy_rumble() noexcept;
 
 	// Tint only the paint overlay without mutating shared state during draw.
 	virtual labrador::Colour paint_colour() const;
@@ -237,7 +241,6 @@ protected:
 
 
 	PlayerTeam team() const;
-	int player_num() const;
 	const labrador::Colour& team_colour() const;
 	labrador::RectangleF nozzle_rectangle() const;
 
@@ -334,6 +337,7 @@ private:
 	bool loop_playing_ = false;
 	bool empty_warned_ = false;
 	RumbleEvents pending_rumble_;
+	std::uint32_t pitch_counter_ = 0;
 	float empty_repeat_remaining_ = 0.0f;
 	bool awaiting_recovery_ = false;
 	bool cooldown_feedback_pending_ = false;

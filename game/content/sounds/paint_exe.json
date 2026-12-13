@@ -109,7 +109,12 @@
     "umbrella.block",
     "umbrella.break",
     "umbrella.open",
-    "umbrella.shot"
+    "umbrella.shot",
+    "music.crossfeed",
+    "music.hurry_up",
+    "paint.fill_burst",
+    "player.step_enemy",
+    "sub.grenade.burst"
   ],
   "create_effect_instance_for_each_wave": false,
   "sound_effect_instances": [
@@ -149,6 +154,14 @@
     {
       "name": "music.results",
       "wave": "music.results"
+    },
+    {
+      "name": "music.crossfeed",
+      "wave": "music.crossfeed"
+    },
+    {
+      "name": "music.hurry_up",
+      "wave": "music.hurry_up"
     },
     {
       "name": "music.end_sting.close_quarters",

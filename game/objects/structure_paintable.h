@@ -108,6 +108,7 @@ private:
 	void paint_from_projectile(Projectile& projectile,
 		const labrador::RectangleF& splash, PlayerTeam team);
 	void draw_paint(labrador::DrawList& draw_list) const;
+	void draw_paint_overhang(labrador::DrawList& draw_list) const;
 	std::vector<PaintTile> paint_tiles_ = std::vector<PaintTile>();
 	PaintCredit credit_;
 	PaintContactObserver paint_contact_observer_;

@@ -64,16 +64,18 @@ std::optional<WeaponCanopy> WeaponUmbrella::canopy() const
     return WeaponCanopy{ canopy_bounds(), team() };
 }
 
-void WeaponUmbrella::take_canopy_hit()
+void WeaponUmbrella::take_canopy_hit(float damage)
 {
     if (!state_.open) { return; }
-    if (--state_.hits_left == 0)
+    state_.hits_left = std::max(0, state_.hits_left - Projectile::breakable_hit_cost(damage));
+    this->note_heavy_rumble();
+    if (state_.hits_left == 0)
     {
         state_.open = false;
         state_.recovery_remaining = weapon_tuning_->canopy.recover;
         play_feedback_sound(break_sound_, weapon_tuning_->canopy.break_sound);
     }
-    else { play_feedback_sound(block_sound_, weapon_tuning_->canopy.block_sound); }
+    else { play_pitched_feedback_sound(block_sound_, weapon_tuning_->canopy.block_sound); }
 }
 
 void WeaponUmbrella::handle_shoot_sound(bool fired, bool /*holding*/)

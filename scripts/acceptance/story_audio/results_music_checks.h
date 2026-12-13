@@ -73,8 +73,22 @@
 		{
 			ResultsAudio audio(&world.audio, &world.preferences, world.presentation);
 			require(world.plays(music.name) == 1 && world.state(music.name) == SoundState::playing,
-				"Results coda did not begin once on its owned voice");
-			world.volume_is(music.name, 0.0f);
+				"Results music did not begin once on its owned voice");
+			{
+				const auto voice = world.voices.at(music.name);
+				const auto& calls = recorded_sounds(world.device);
+				bool found = false;
+				for (size_t i = world.begin; i < calls.size(); ++i)
+				{
+					if (calls[i].call == SoundCall::play_voice && calls[i].voice == voice)
+					{
+						require(calls[i].loop && close_to(calls[i].volume, 0.0f),
+							"Results music did not start looping at silent fade-in gain");
+						found = true;
+					}
+				}
+				require(found, "Results music play call was not recorded");
+			}
 			require(!audio.finished(), "A fresh silent-gain coda was mistaken for a finished exit");
 			audio.update(mix.fade_in * 0.5f);
 			require(close_to(world.last_volume(music.name), music.volume * 0.35f * 0.5f),
@@ -436,7 +450,7 @@
 			{ "close_quarters", "music.close_quarters", "music.end_sting.close_quarters" },
 			{ "king_of_the_hill", "music.king_of_the_hill", "music.end_sting.king_of_the_hill" },
 			{ "turbulence", "music.turbulence", "music.end_sting.turbulence" },
-			{ "crossfeed", "music.close_quarters", "music.end_sting.close_quarters" },
+			{ "crossfeed", "music.crossfeed", "music.end_sting.close_quarters" },
 			{ "press_tower", "music.king_of_the_hill", "music.end_sting.king_of_the_hill" }
 		};
 		for (const ArenaSounds& arena : arenas)
@@ -458,8 +472,12 @@
 				world.until([&] { return world.level->state() == LevelState::active; });
 				require(world.plays(expected) == 0, "Arena ending sting sounded before time up");
 				world.until([&] { return world.level->state() == LevelState::zoom_out; });
-				require(world.plays(expected) == 1 && world.state(expected) == SoundState::playing,
-					"Time up missed the ending sting or duplicated it per player");
+				require(world.plays(expected) == 0,
+					"Ending sting collided with time_up instead of waiting for its stagger");
+				world.until([&] { return world.plays(expected) > 0 || world.level->state() == LevelState::overview; });
+				require(world.level->state() == LevelState::zoom_out &&
+					world.plays(expected) == 1 && world.state(expected) == SoundState::playing,
+					"Time up missed the staggered ending sting or duplicated it per player");
 				world.volume_is(expected, stage->end_sting_volume() * world.preferences.music_gain());
 				for (const ArenaSounds& other : arenas)
 				{

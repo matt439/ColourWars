@@ -265,7 +265,9 @@ namespace
 
 	RumbleProfile read_rumble(const JsonValue& root)
 	{
-		constexpr const char* names[]{ "hit", "elimination", "hard_landing", "dry_fire" };
+		constexpr const char* names[]{ "hit", "elimination", "hard_landing", "dry_fire",
+			"hit_confirm", "kill_confirm", "fire_heavy" };
+		static_assert(std::size(names) == rumble_event_count);
 		const JsonValue json = known_object(root, "rumble", { std::begin(names), std::end(names) });
 		RumbleProfile profile;
 		for (size_t index = 0; index < profile.size(); ++index)
@@ -308,12 +310,13 @@ namespace
 		match.replay = read_positive(json, "replay");
 
 		const JsonValue sounds = known_object(json, "sounds", { "countdown", "go", "time_up",
-			"last_ten", "zoom_out", "room_tone", "hover", "click", "sigh", "chair",
+			"last_ten", "hurry_up", "zoom_out", "room_tone", "hover", "click", "sigh", "chair",
 			"glass_in", "close", "celebrate", "slump", "colour_in", "skip", "undo" });
 		match.countdown_sound = read_sound(sounds, "countdown");
 		match.go_sound = read_sound(sounds, "go");
 		match.time_up_sound = read_sound(sounds, "time_up");
 		match.last_ten_sound = read_sound(sounds, "last_ten");
+		match.hurry_up_sound = read_sound(sounds, "hurry_up");
 		match.zoom_out_sound = read_sound(sounds, "zoom_out");
 		match.room_tone_sound = read_sound(sounds, "room_tone");
 		match.hover_sound = read_sound(sounds, "hover");
@@ -432,9 +435,10 @@ namespace
 		}
 
 		paint.gate_open_share = read_unit(known_object(json, "gate", { "open_share" }), "open_share");
-		const JsonValue fill = known_object(json, "fill", { "open_share", "cooldown" });
+		const JsonValue fill = known_object(json, "fill", { "open_share", "cooldown", "burst_sound" });
 		paint.fill.open_share = read_unit(fill, "open_share");
 		paint.fill.cooldown = read_positive(fill, "cooldown");
+		paint.fill.burst_sound = read_sound(fill, "burst_sound");
 
 		paint.sound_bank = json.string("sound_bank");
 		const JsonValue choices = json.array("splash_sounds");
@@ -464,7 +468,7 @@ namespace
 	PlayerMovementSounds read_movement_sounds(const JsonValue& player)
 	{
 		const JsonValue json = known_object(player, "movement_sounds", { "land", "step",
-			"step_painted", "skid", "landing_full_speed", "landing_min_gain",
+			"step_painted", "step_enemy", "skid", "landing_full_speed", "landing_min_gain",
 			"stride_distance", "min_step_interval", "skid_min_speed", "skid_repeat_delay" });
 		PlayerMovementSounds sounds;
 		const auto read_choices = [&json](const char* key)
@@ -486,6 +490,7 @@ namespace
 		sounds.land = read_choices("land");
 		sounds.step = read_choices("step");
 		sounds.step_painted = read_choices("step_painted");
+		sounds.step_enemy = read_sound(json, "step_enemy");
 		sounds.skid = read_sound(json, "skid");
 		sounds.landing_full_speed = read_positive(json, "landing_full_speed");
 		sounds.landing_min_gain = read_unit(json, "landing_min_gain");
@@ -620,11 +625,12 @@ namespace
 		player.sound_bank = json.string("sound_bank");
 
 		const JsonValue sounds = known_object(json, "sounds",
-			{ "damage", "death", "jump", "respawn" });
+			{ "damage", "death", "jump", "respawn", "hit_confirm" });
 		player.damage_sound = read_sound(sounds, "damage");
 		player.death_sound = read_sound(sounds, "death");
 		player.jump_sound = read_sound(sounds, "jump");
 		player.respawn_sound = read_sound(sounds, "respawn");
+		player.hit_confirm_sound = read_sound(sounds, "hit_confirm");
 		const JsonValue redraw = json.array("redraw_sounds");
 		if (redraw.size() != player.redraw_sounds.size())
 		{
@@ -905,6 +911,7 @@ namespace
 			"throw_speed", "burst_count", "burst_speed", "body", "burst",
 			"sound_bank", "throw_sound", "empty_sound" };
 		const bool planted = type == SubType::sprinkler || type == SubType::wall;
+		if (type == SubType::grenade) { members.push_back("burst_sound"); }
 		if (planted) { members.insert(members.end(), { "interval", "lifetime", "hits" }); }
 		if (type == SubType::wall) { members.push_back("reach"); }
 		const JsonValue json = known_object(subs, key, members);
@@ -932,6 +939,7 @@ namespace
 		sub.burst.max_velocity = max_velocity;
 		sub.sound_bank = json.string("sound_bank");
 		sub.throw_sound = read_sound(json, "throw_sound");
+		if (type == SubType::grenade) { sub.burst_sound = read_sound(json, "burst_sound"); }
 		sub.empty_sound = read_sound(json, "empty_sound");
 		if (planted)
 		{

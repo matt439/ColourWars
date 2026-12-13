@@ -34,7 +34,20 @@
                         "object": { "type": "string", "minLength": 1 },
                         "face": { "$ref": "#/definitions/paintFace" }
                     }
-                }
+                },
+                "extra_targets": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": ["object", "face"],
+                        "properties": {
+                            "object": { "type": "string", "minLength": 1 },
+                            "face": { "$ref": "#/definitions/paintFace" }
+                        }
+                    }
+                },
+                "unlock_time_remaining": { "type": "number", "minimum": 0, "maximum": 3600 },
+                "cooldown": { "type": "number", "minimum": 0, "exclusiveMinimum": true, "maximum": 3600 }
             }
         },
         "sound": { "$ref": "#/definitions/sound" },

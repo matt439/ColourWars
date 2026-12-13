@@ -122,16 +122,16 @@ namespace movement_course_acceptance
                         require(result.takeoffs == 1, ("a gap trial did not take off exactly once" + detail).c_str());
                         if (gap.left->name == "spawn_a_runway")
                         {
-                            // Every short jump reaches the far side. A moving
-                            // leftward hold can select the upper drop platform;
-                            // its precise hold threshold depends on the takeoff.
+                            // Every short jump reaches the far side. A leftward
+                            // held jump can select the upper drop platform; a
+                            // short tap still selects the main runway.
                             const bool upper_landing = d < 0.0f && result.first == "drop_through_platform";
                             require(result.first == to.name || upper_landing,
                                 ("a short-gap jump did not reach a far-side landing" + detail).c_str());
-                            if (start.kind == Takeoff::rest || hold == 1)
+                            if (hold == 1)
                             {
                                 require(result.first == to.name,
-                                    ("a short jump from rest or a tap did not select the main runway" + detail).c_str());
+                                    ("a short tap did not select the main runway" + detail).c_str());
                             }
                             short_upper_landing = short_upper_landing || upper_landing;
                         }
@@ -142,9 +142,12 @@ namespace movement_course_acceptance
                         if (start.kind == Takeoff::rest && (hold == 1 || hold == 0) &&
                             gap.left->name != "spawn_a_runway")
                         {
-                            const bool held_long_jump = gap.left->name == "short_landing_long_takeoff" && hold == 0;
-                            require((code == "F") == held_long_jump,
-                                ("the rest-start long/running gaps lost their tap/held/run-up distinction" + detail).c_str());
+                            // With snappy Rung 0 horizontal acceleration, a held jump
+                            // from rest crosses both the long and running gaps, while a
+                            // 1-tick tap from rest still falls short on the running gap.
+                            const bool expected_far = gap.left->name == "short_landing_long_takeoff" || hold == 0;
+                            require((code == "F") == expected_far,
+                                ("the rest-start long/running gaps lost their tap/held distinction" + detail).c_str());
                         }
                         row += " h" + (hold == 0 ? std::string("eld") : std::to_string(hold)) + "=" + code;
                         if (hold == 0 && start.kind == Takeoff::running)

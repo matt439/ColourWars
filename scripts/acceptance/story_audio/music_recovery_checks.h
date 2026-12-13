@@ -74,10 +74,20 @@
 			results.update(mix.fade_in);
 			stop_from_outside(world, bank, coda.name);
 			results.update(1.0f / 60.0f);
-			results.resume();
-			results.update(mix.fade_in);
+			require(looping_plays(world, coda.name) == 2 && world.state(coda.name) == SoundState::playing,
+				"Looping results music did not recover after an external stop");
+		}
+		{
+			const auto& coda = world.presentation.results_menu().music;
+			world.begin = recorded_sounds(world.device).size();
+			ScreenMusic one_shot(bank, &world.audio, &world.preferences, coda, mix, false);
+			one_shot.update(mix.fade_in);
+			stop_from_outside(world, bank, coda.name);
+			one_shot.update(1.0f / 60.0f);
+			one_shot.resume();
+			one_shot.update(mix.fade_in);
 			require(world.plays(coda.name) == 1 && world.state(coda.name) == SoundState::stopped,
-				"A stopped one-shot results coda was replayed as if recovered");
+				"A stopped one-shot screen cue was replayed as if recovered");
 		}
 		{
 			AudioResources missing;

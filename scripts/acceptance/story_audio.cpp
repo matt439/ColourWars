@@ -332,6 +332,7 @@ int main(int argc, char** argv)
 		check_music_mix_duck_and_suspend(world);
 		check_music_mix_ending(world, std::filesystem::path(argv[1]));
 		check_music_mix_silence(world);
+		check_hurry_up_music(world);
 		check_screen_music_recovery(world);
 		check_arena_music_recovery(world);
 		const ContentVariant content(std::filesystem::path(argv[1]) / "tuning.json");

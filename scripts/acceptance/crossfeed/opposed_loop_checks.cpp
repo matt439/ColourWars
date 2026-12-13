@@ -224,20 +224,34 @@ namespace crossfeed_acceptance
             const float total = run.total_area();
             bool dropping = true;
             bool far_goal = false;
+            bool opponent_hit_this_life = false;
             float previous_own = 0.0f;
             float previous_enemy = 0.0f;
-            const auto check_opponent = [&](PlayerState previous)
+            const auto check_opponent = [&](PlayerState previous, float previous_health)
             {
                 run.require_clear(*opponent, "opposed loop opponent");
                 // Production respawn places the body and clears its support
                 // state; gravity re-establishes contact on the following tick.
                 const bool just_respawned = previous == PlayerState::dead && opponent->state() == PlayerState::alive &&
                     opponent->rectangle() == opponent->spawn_rectangle() && opponent->velocity() == Vector2F::zero;
+                if (just_respawned) { opponent_hit_this_life = false; }
+                else if (fire && (opponent->health() < previous_health ||
+                    (previous == PlayerState::alive && opponent->state() != PlayerState::alive)))
+                {
+                    opponent_hit_this_life = true;
+                }
                 const float canonical_x = x(opponent->center().x);
                 if (from_spawn)
                 {
                     if (just_respawned) { opponent_station_reached = false; }
                     const RectangleF body = opponent->rectangle();
+                    if (opponent_hit_this_life)
+                    {
+                        require(opponent->spawn_rectangle() == authored_opponent &&
+                            body.bottom() <= opponent_lower.rectangle.top() + tolerance,
+                            "Crossfeed knocked authored attacker fell below lower floor or lost spawn");
+                        return;
+                    }
                     require(opponent->spawn_rectangle() == authored_opponent &&
                         canonical_x >= 942.0f && canonical_x <= x(authored_opponent.center().x) + 8.0f &&
                         body.bottom() >= plinth.rectangle.top() - tolerance &&
@@ -271,6 +285,12 @@ namespace crossfeed_acceptance
                     }
                     return;
                 }
+                if (opponent_hit_this_life)
+                {
+                    require(opponent->rectangle().bottom() <= floor.rectangle.top() + tolerance,
+                        "Crossfeed knocked pressure opponent fell below lower floor");
+                    return;
+                }
                 require((motion == OpponentMotion::stationary ? approximately(canonical_x, 1150.0f) :
                     canonical_x >= 942.0f && canonical_x <= 1258.0f) &&
                     opponent->rectangle().left() >= floor.rectangle.left() - tolerance &&
@@ -300,7 +320,7 @@ namespace crossfeed_acceptance
                 const PlayerState state = run.player->state(), opponent_state = opponent->state();
                 const int opponent_paid_before_tick = run.opponent_weapon_stats(opponent).paid_events;
                 run.tick(actions);
-                check_opponent(opponent_state);
+                check_opponent(opponent_state, opponent_before);
                 result.subject.observe(*run.player, before, state, tick);
                 result.opponent.observe(*opponent, opponent_before, opponent_state, tick);
                 if (arrival_fire)
@@ -652,8 +672,9 @@ namespace crossfeed_acceptance
             while (flying_objects(run) > 0 && tail < tail_limit)
             {
                 const PlayerState opponent_state = opponent->state();
+                const float opponent_before = opponent->health();
                 run.tick(input());
-                check_opponent(opponent_state);
+                check_opponent(opponent_state, opponent_before);
                 ++tail;
                 score();
                 require(run.paid_events == result.paid && run.opponent_weapon_stats(opponent).paid_events == result.opponent_paid,

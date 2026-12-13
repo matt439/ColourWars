@@ -114,9 +114,43 @@ namespace
         require(first.health() > 0.0f && first.health() < initial_health,
             "Nonfatal rumble fixture did not use production projectile damage");
         records = drain_without_gameplay_change(*fixture.level);
-        require(records[0].events == RumbleEvents{ true, false, false, false } &&
+        RumbleEvents expected_hit{}; expected_hit.hit = true;
+        require(records[0].events == expected_hit &&
             records[1].events.empty() && records[2].events.empty(),
             "Actual nonfatal hit emitted the wrong rumble event or recipient");
+        all_empty(fixture.level->take_rumble_events());
+
+        // Shooter-side hit_confirm routes through Level::update to the attacker's slot.
+        ProjectileSpray from_pad3 = shot(world, PlayerTeam::a, 3);
+        fixture.players[2]->on_contact(from_pad3, Vector2F::zero, 0.0f);
+        fixture.tick();
+        records = drain_without_gameplay_change(*fixture.level);
+        require(records[0].events.hit_confirm && !records[0].events.kill_confirm &&
+            records[2].events.hit,
+            "Enemy hit did not route shooter-side hit_confirm to the attacker");
+        all_empty(fixture.level->take_rumble_events());
+
+        // Fatal enemy hit routes kill_confirm + camera kick to attacker, and spawns
+        // an attacker-coloured elimination paint burst when the victim enters dead state.
+        for (int hit = 0; hit < 10000 && fixture.players[2]->health() > 0.0f; ++hit)
+        {
+            fixture.players[2]->on_contact(from_pad3, Vector2F::zero, 0.0f);
+        }
+        fixture.tick();
+        records = drain_without_gameplay_change(*fixture.level);
+        require(records[0].events.kill_confirm && first.view_shake().remaining() > 0.0f,
+            "Fatal enemy hit did not route kill_confirm rumble and camera kick to the attacker");
+        require(fixture.players[2]->state() == PlayerState::dead &&
+            fixture.level->projectile_count() > 0,
+            "Fatal elimination did not spawn attacker-coloured paint burst projectiles");
+        // Burst drops must never hurt teammates or re-credit the already-dead victim.
+        const float teammate_hp = fixture.players[1]->health();
+        const auto dead_credit = fixture.players[2]->lethal_projectiles();
+        for (int tick = 0; tick < 45; ++tick) { fixture.tick(); }
+        require(fixture.players[1]->health() == teammate_hp &&
+            fixture.players[2]->lethal_projectiles() == dead_credit,
+            "Elimination paint burst hurt a teammate or double-credited the dead victim");
+        fixture.players[2]->force_respawn();
         all_empty(fixture.level->take_rumble_events());
 
         // Lethal damage remains a contact decision; elimination remains the
@@ -130,7 +164,8 @@ namespace
         fixture.level->clear_rumble_events();
         fixture.tick();
         records = drain_without_gameplay_change(*fixture.level);
-        require(records[0].events == RumbleEvents{ false, true, false, false },
+        RumbleEvents expected_elim{}; expected_elim.elimination = true;
+        require(records[0].events == expected_elim,
             "Fatal damage did not emit exactly the elimination cue");
         fixture.tick();
         all_empty(fixture.level->take_rumble_events());
@@ -174,6 +209,20 @@ namespace
         require(landed, "Real held jump did not reach the existing hard-landing decision");
         fixture.settle(12);
         all_empty(fixture.level->take_rumble_events());
+
+        // A short tap hop falls well below camera.shake.landing_min_speed (800 u/s)
+        // and must not buzz hard_landing rumble.
+        fixture.tick(input(0.0f, true));
+        bool tap_landed = false;
+        for (int tick = 0; tick < 120 && !tap_landed; ++tick)
+        {
+            fixture.tick(input());
+            const auto records = fixture.level->take_rumble_events();
+            require(!records[0].events.hard_landing,
+                "Short tap hop triggered hard_landing rumble below the hard-landing speed threshold");
+            if (tick > 2 && player.grounded()) { tap_landed = true; }
+        }
+        require(tap_landed, "Short tap hop never landed");
         player.place_at(player.rectangle().top_left());
         fixture.settle();
         all_empty(fixture.level->take_rumble_events());
@@ -212,8 +261,9 @@ namespace
             };
             require(update(true, 0.0f).empty() && weapon.take_rumble_events().empty(),
                 "Frozen empty weapon emitted rumble");
+            RumbleEvents expected_dry{}; expected_dry.dry_fire = true;
             require(update(true, dt).empty() &&
-                weapon.take_rumble_events() == RumbleEvents{ false, false, false, true },
+                weapon.take_rumble_events() == expected_dry,
                 "Actual empty-trigger decision did not emit dry fire");
             require(weapon.take_rumble_events().empty(), "Weapon events were not consumed exactly once");
             require(update(true, dt).empty() && weapon.take_rumble_events().empty(),
@@ -250,11 +300,39 @@ namespace
         ProjectileSpray projectile = shot(world);
         player.on_contact(projectile, Vector2F::zero, 0.0f);
         const auto records = fixture.level->take_rumble_events();
+        RumbleEvents expected_merged{}; expected_merged.hit = true; expected_merged.dry_fire = true;
         require(records.size() == 1 && records[0].input_slot == 3 &&
-            records[0].events == RumbleEvents{ true, false, false, true },
+            records[0].events == expected_merged,
             "Player/Level did not merge actual tool and contact events independently of output settings");
         world.preferences.pad_rumble[3] = true;
         all_empty(fixture.level->take_rumble_events());
+    }
+
+    void heavy_fire_decisions(World& world)
+    {
+        for (const WeaponType tool : { WeaponType::sniper, WeaponType::bucket,
+            WeaponType::umbrella, WeaponType::sprayer })
+        {
+            Fixture fixture(world);
+            shorten_countdown(fixture);
+            fixture.plain({ 0.0f, 800.0f, 6000.0f, 80.0f });
+            Player& player = fixture.add_player(1000.0f, 800.0f, PlayerTeam::a, tool, 2);
+            fixture.build(); fixture.start(); fixture.settle();
+            for (int warmup = 0; warmup < 120 && !player.primary_weapon().ready_to_shoot(); ++warmup)
+            {
+                fixture.tick();
+            }
+            require(player.primary_weapon().ready_to_shoot(),
+                "Heavy-fire rumble fixture did not reach weapon readiness");
+            all_empty(fixture.level->take_rumble_events());
+            fixture.tick(input(0.0f, false, true));
+            const auto records = fixture.level->take_rumble_events();
+            const bool expected = tool == WeaponType::sniper || tool == WeaponType::bucket ||
+                tool == WeaponType::umbrella;
+            require(records.size() == 1 && records[0].events.fire_heavy == expected,
+                expected ? "Heavy one-shot tool did not emit fire_heavy rumble" :
+                "Continuous sprayer unexpectedly emitted fire_heavy rumble");
+        }
     }
 }
 
@@ -264,7 +342,8 @@ void check_callers(const std::filesystem::path& content)
     damage_and_sparse_drain(world);
     landing_decisions(world);
     dry_trigger_decisions(world);
-    std::cout << "PASS rumble data/callers: actual damage/death/landing/dry-trigger decisions, consumed sparse-slot events, "
+    heavy_fire_decisions(world);
+    std::cout << "PASS rumble data/callers: actual damage/death/landing/dry-trigger/heavy-fire decisions, consumed sparse-slot events, "
         "spawn/frozen/cooldown/immune controls, lifecycle discard and exact gameplay/RNG/fingerprint drain controls; "
         "GameLevel output, settings UI and native motors remain separate\n";
 }

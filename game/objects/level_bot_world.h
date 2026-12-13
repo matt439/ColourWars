@@ -24,7 +24,7 @@ class LevelBotWorld final : public BotWorld
 public:
     LevelBotWorld(const labrador::Scene& scene, const std::vector<Player*>& players,
         const LevelStructures& structures, const std::vector<Projectile*>& projectiles,
-        const PaintFill* fill = nullptr);
+        const PaintFill* fill = nullptr, const float* timer = nullptr, bool practice = false);
     LevelBotWorld(const LevelBotWorld&) = delete;
     LevelBotWorld& operator=(const LevelBotWorld&) = delete;
     LevelBotWorld(LevelBotWorld&&) = delete;
@@ -35,6 +35,8 @@ public:
     std::vector<PlayerTeam> gate_permissions() const override;
     std::optional<BotFillObservation> visible_fill(PlayerTeam viewer,
         const std::function<bool(labrador::Vector2F)>& sees) const override;
+    float match_time_remaining() const override;
+    std::optional<labrador::Vector2F> active_fill_beacon(PlayerTeam viewer) const override;
     // Exact scoring tiles in Scene paintable-role order (Level::paint_surfaces).
     std::vector<PaintSurfaceSample> paint_surfaces() const override;
     std::vector<labrador::RectangleF> obstacles(PlayerTeam permitted) const override;
@@ -48,6 +50,8 @@ public:
 
 private:
     const PaintFill* fill_;
+    const float* timer_ = nullptr;
+    bool practice_ = false;
     const labrador::Scene& scene_;
     const std::vector<Player*>& players_;
     const LevelStructures& structures_;

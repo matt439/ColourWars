@@ -377,6 +377,13 @@
 			world.set_sfx_volume(25);
 			world.level->update(world.idle, 0.002f);
 			const int reactions = winner == PlayerTeam::none ? 0 : 1;
+			require(world.plays(match.celebrate_sound.name) == reactions && world.plays(match.slump_sound.name) == 0,
+				"Winner celebration missed, or loser slump clashed on the exact same tick");
+			const float slump_offset = std::min(0.75f, timing.react * 0.5f);
+			world.level->update(world.idle, slump_offset - 0.002f);
+			require(world.plays(match.slump_sound.name) == 0,
+				"Loser slump played before its stagger offset");
+			world.level->update(world.idle, 0.004f);
 			require(world.plays(match.celebrate_sound.name) == reactions && world.plays(match.slump_sound.name) == reactions,
 				"Winner/loser reactions missed, repeated per figure or played for a draw");
 			if (reactions > 0)

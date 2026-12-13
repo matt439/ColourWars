@@ -41,10 +41,7 @@ void MatchBot::choose_ramp(const MatchBotObservation& view)
 	{
 		const RectangleF& bounds = ramp.bounds;
 		if (!(bounds.width > 0.0f) || !(bounds.height > 0.0f)) { continue; }
-		bool visited = false;
-		for (const MatchBotSupport& previous : this->visited_supports_)
-		{ visited = visited || previous.bounds == bounds; }
-		if (visited) { continue; }
+		if (this->is_visited_bounds(bounds)) { continue; }
 		const float direction = ramp.rises_right ? 1.0f : -1.0f;
 		const float toe = ramp.rises_right ? bounds.left() : bounds.right();
 		const float crest = ramp.rises_right ? bounds.right() : bounds.left();
@@ -129,7 +126,7 @@ void MatchBot::steer_ramp(const MatchBotObservation& view, PlayerInputData& inpu
 		feet > bounds.bottom() + view.size.y)
 	{
 		// A ramp has no support identity; it is remembered by its bounds.
-		if (present) { this->visited_supports_.push_back({ this->ramp_.bounds, false, false, 0 }); }
+		if (present) { this->mark_visited({ this->ramp_.bounds, false, false, 0 }); }
 		this->climbing_ramp_ = false;
 		this->continue_ascent_ = finished;
 		this->react_in_ = 1; this->replan_in_ = 0;

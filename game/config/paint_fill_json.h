@@ -146,6 +146,42 @@ namespace paint_fill_json
         };
         const ScoringFace destination = face(region.target_object, binding_member(target, "face"));
         region.target_face = destination.side;
+        region.targets.push_back({ region.target_object, region.target_face });
+        std::vector<ScoringFace> destinations;
+        destinations.push_back(destination);
+        if (declaration.HasMember("extra_targets"))
+        {
+            const Json& extra = binding_member(declaration, "extra_targets");
+            if (!extra.IsArray()) { fail("extra_targets must be an array"); }
+            for (const Json& entry : extra.GetArray())
+            {
+                const std::size_t object_index = resolve(objects, entry);
+                const ScoringFace extra_face = face(object_index, binding_member(entry, "face"));
+                for (const PaintFillTarget& existing : region.targets)
+                {
+                    if (existing.object == object_index && existing.face == extra_face.side)
+                    { fail("duplicate target face"); }
+                }
+                region.targets.push_back({ object_index, extra_face.side });
+                destinations.push_back(extra_face);
+            }
+        }
+        if (declaration.HasMember(key::unlock_time_remaining))
+        {
+            const Json& unlock = binding_member(declaration, key::unlock_time_remaining);
+            if (!unlock.IsNumber()) { fail("unlock_time_remaining must be a number"); }
+            const double value = unlock.GetDouble();
+            if (!(value >= 0.0 && value <= 3600.0)) { fail("unlock_time_remaining must be in [0, 3600]"); }
+            region.unlock_time_remaining = static_cast<float>(value);
+        }
+        if (declaration.HasMember("cooldown"))
+        {
+            const Json& cd = binding_member(declaration, "cooldown");
+            if (!cd.IsNumber()) { fail("cooldown must be a number"); }
+            const double value = cd.GetDouble();
+            if (!(value > 0.0 && value <= 3600.0)) { fail("cooldown must be in (0, 3600]"); }
+            region.cooldown = static_cast<float>(value);
+        }
         const Json& faces = binding_member(trigger, "faces");
         if (!faces.IsArray() || faces.Empty() || faces.Size() > 4) { fail("trigger.faces needs one to four distinct faces"); }
         for (const Json& value : faces.GetArray())
@@ -155,14 +191,17 @@ namespace paint_fill_json
                 fail("duplicate trigger face");
             // Even distinct records can present the same strip. Only positive
             // exposed length on the same oriented edge is shared paint.
-            if (source.side == destination.side && source.edge == destination.edge)
+            for (const ScoringFace& dest : destinations)
             {
-                auto target_strip = destination.intervals.begin();
-                for (const auto& strip : source.intervals)
+                if (source.side == dest.side && source.edge == dest.edge)
                 {
-                    while (target_strip != destination.intervals.end() && target_strip->second <= strip.first) { ++target_strip; }
-                    if (target_strip == destination.intervals.end()) { break; }
-                    if (target_strip->first < strip.second) { fail("trigger and target faces overlap"); }
+                    auto target_strip = dest.intervals.begin();
+                    for (const auto& strip : source.intervals)
+                    {
+                        while (target_strip != dest.intervals.end() && target_strip->second <= strip.first) { ++target_strip; }
+                        if (target_strip == dest.intervals.end()) { break; }
+                        if (target_strip->first < strip.second) { fail("trigger and target faces overlap"); }
+                    }
                 }
             }
             region.trigger_faces.push_back(source.side);

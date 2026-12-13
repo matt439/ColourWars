@@ -1,4 +1,5 @@
 #include "game/pch.h"
+#include "game/carried/pitch_variation.h"
 #include "game/objects/weapon.h"
 #include "game/objects/aim_facing.h"
 
@@ -294,6 +295,13 @@ bool Weapon::check_if_shooting_and_ammo_update(
         }
     }
 
+    // Holding fire with ink remaining keeps cycling shots rather than refilling
+    // between fire intervals; releasing fire (or running dry) starts refill.
+    if (ok_to_shoot && this->can_afford_shot())
+    {
+        this->set_ammo_timer(0.0f);
+    }
+
     // Regenerate up to the configured starting ammo.
     if (this->ammo_timer() >= this->tuning_->ammo_regen_delay())
     {
@@ -437,6 +445,17 @@ void Weapon::play_feedback_sound(SoundBank::WaveHandle sound,
 {
     this->play_wave(sound, tuning.volume);
 }
+void Weapon::play_pitched_feedback_sound(SoundBank::WaveHandle sound,
+    const SoundTuning& tuning)
+{
+    const float pitch = colourwars::deterministic_pitch_offset(
+        this->pitch_counter_, this->player_num_, 0.06f);
+    this->play_wave(sound, tuning.volume, pitch);
+}
+void Weapon::note_heavy_rumble() noexcept
+{
+    this->pending_rumble_.fire_heavy = true;
+}
 void Weapon::update_ground_contact(bool /*supported*/, bool /*established_support*/,
     float /*dt*/)
 {
@@ -483,8 +502,10 @@ void Weapon::handle_shoot_sound(bool fired_this_update, bool shooting_this_updat
     {
         if (!this->loop_playing_)
         {
+            const float pitch = colourwars::deterministic_pitch_offset(
+                this->pitch_counter_, this->player_num_, 0.06f);
             this->play_wave(this->shoot_sound_,
-                this->details().shoot_sound_volume);
+                this->details().shoot_sound_volume, pitch);
             this->loop_voice_.play(true,
                 this->details().shoot_sound_volume);
             this->loop_playing_ = true;
@@ -499,8 +520,11 @@ void Weapon::play_one_shot(bool fired_this_update)
 {
     if (fired_this_update)
     {
+        const float pitch = colourwars::deterministic_pitch_offset(
+            this->pitch_counter_, this->player_num_, 0.07f);
         this->play_wave(this->shoot_sound_,
-            this->details().shoot_sound_volume);
+            this->details().shoot_sound_volume, pitch);
+        this->pending_rumble_.fire_heavy = true;
     }
 }
 void Weapon::stop_sounds()

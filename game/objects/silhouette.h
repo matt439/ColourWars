@@ -12,6 +12,10 @@ struct SilhouettePose
     float stand = 0.0f;
     // Off to the side, out of the room.
     float leave = 0.0f;
+    // Horizontal anchor across the screen (0.5 = centred; shifted right in reveal).
+    float anchor_x = 0.5f;
+    // Scale multiplier on the authored seated height (smaller during reveal).
+    float scale = 1.0f;
 };
 
 // The person at the computer, only ever seen from behind as a silhouette:

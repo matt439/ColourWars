@@ -71,10 +71,14 @@ namespace
     // Exactly representable test pulses, not shipped cue tuning or feel claims.
     RumbleProfile profile()
     {
-        return { RumblePulse{ { 0.75f, 0.25f }, 0.25f },
+        return {
+            RumblePulse{ { 0.75f, 0.25f }, 0.25f },
             RumblePulse{ { 1.0f, 1.0f }, 0.5f },
             RumblePulse{ { 0.5f, 0.0f }, 0.125f },
-            RumblePulse{ { 0.0f, 0.5f }, 0.0625f } };
+            RumblePulse{ { 0.0f, 0.5f }, 0.0625f },
+            RumblePulse{ { 0.125f, 0.375f }, 0.0625f },
+            RumblePulse{ { 0.75f, 0.875f }, 0.25f },
+            RumblePulse{ { 0.5f, 0.25f }, 0.125f } };
     }
 
     constexpr RumbleSlotState live_slot{ true, true, false, false };
@@ -127,10 +131,12 @@ namespace
                 require(sink.count == before + 2, "Pulse expiry sent extra output");
             }
         }
-        require(sink.count == 12, "Destruction did not stop exactly the four physical pads");
+        const std::size_t event_calls = rumble_event_count * 2;
+        require(sink.count == event_calls + static_cast<std::size_t>(input_slots::pad_count),
+            "Destruction did not stop exactly the four physical pads");
         for (int slot = 0; slot < input_slots::pad_count; ++slot)
         {
-            sink.exact(8 + static_cast<std::size_t>(slot), slot, 0.0f, 0.0f);
+            sink.exact(event_calls + static_cast<std::size_t>(slot), slot, 0.0f, 0.0f);
         }
         sink.all_zero();
     }

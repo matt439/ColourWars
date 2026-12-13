@@ -104,6 +104,16 @@ public:
 	// or a sub's for the grenade and its drops, which share the ball's kind.
 	// A planted sprinkler touches no one, so it overrides this to zero.
 	virtual float player_damage() const { return this->tuning_->details.player_damage; }
+	// One durability point on a breakable (canopy, paint wall, sprinkler) equals
+	// one sprayer tick of player damage. Heavier shots spend proportionally more.
+	static constexpr float breakable_damage_unit = 0.025f;
+	static int breakable_hit_cost(float player_damage) noexcept
+	{
+		if (!(player_damage > 0.0f) || !std::isfinite(player_damage)) { return 1; }
+		return std::max(1, static_cast<int>(std::ceil(player_damage / breakable_damage_unit - 0.0001f)));
+	}
+	const labrador::Colour& team_colour() const;
+	labrador::Vector2F shot_velocity() const { return this->velocity(); }
 	// What this tick's travel covered: last tick's shape to this one's. What
 	// Level tests the roller's unswept volume against, after the tick's
 	// contacts, for the objects shots can break (takes_hits).
@@ -115,7 +125,7 @@ public:
 	// volume, which is not swept, is struck by its travel_bounds after the
 	// tick's contacts instead (Level::strike_breakables).
 	virtual bool takes_hits() const { return false; }
-	virtual void take_hit() {}
+	virtual void take_hit(float damage = breakable_damage_unit) { (void)damage; }
 	// This shot as a planted sub that stands and takes hits now (takes_hits),
 	// or null: what the bots' planted-sub query lists (REV#21).
 	virtual const ProjectilePlanted* planted_sub() const { return nullptr; }
@@ -202,8 +212,6 @@ protected:
 	const labrador::Vector2F& max_velocity() const;
 
 	CollisionObjectType collision_type() const;
-
-	const labrador::Colour& team_colour() const;
 
 	float timer() const;
 	void alter_timer(float time);
