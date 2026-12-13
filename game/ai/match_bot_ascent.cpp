@@ -91,7 +91,8 @@ void MatchBot::choose_ascent(const MatchBotObservation& view)
 			if (one_way) { continue; }
 			headroom = std::min(headroom, body_top - obstacle.bottom());
 		}
-		const float effective_reach = this->locomotion_.jump_reach(jump_speed, climb, headroom);
+		const float effective_reach = headroom < rise ?
+			this->locomotion_.jump_reach(jump_speed, climb, headroom) : reach;
 		// The approach is a checked walk on the known source floor. Only the
 		// airborne alignment consumes jump reach; a long supported walk must
 		// not make an otherwise adjacent jump unreachable.
@@ -200,12 +201,27 @@ void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& in
 		target.right() - half.x), target.top() - half.y);
 	if (!one_way)
 	{
-		// Steer's 2-unit stop deadband can otherwise park the body slightly
-		// overhanging a solid lip and snag an adjacent raised platform.
-		const float land_inset = std::min(3.0f, std::max(0.0f, target.width * 0.5f - half.x));
-		const Vector2F inward(std::clamp(this->ascent_takeoff_.x, target.left() + half.x + land_inset,
-			target.right() - half.x - land_inset), landing.y);
-		if (this->clear_standing(view, inward)) { landing = inward; }
+		// If a higher one-way shelf sits right beside the solid lip, steer's
+		// 2-unit deadband can park the descending body slightly overhanging
+		// the edge and catch that shelf instead of landing on the target.
+		bool lip_shelf = false;
+		for (const MatchBotSupport& other : view.supports)
+		{
+			if (other.one_way && other.bounds.top() < target.top() &&
+				other.bounds.top() > target.top() - view.size.y &&
+				other.bounds.left() < landing.x + half.x + 3.0f &&
+				other.bounds.right() > landing.x - half.x - 3.0f &&
+				(other.bounds.left() >= landing.x + half.x - 1.0f ||
+					other.bounds.right() <= landing.x - half.x + 1.0f))
+			{ lip_shelf = true; break; }
+		}
+		if (lip_shelf)
+		{
+			const float land_inset = std::min(3.0f, std::max(0.0f, target.width * 0.5f - half.x));
+			const Vector2F inward(std::clamp(this->ascent_takeoff_.x, target.left() + half.x + land_inset,
+				target.right() - half.x - land_inset), landing.y);
+			if (this->clear_standing(view, inward)) { landing = inward; }
+		}
 	}
 	if (!present || !this->clear_standing(view, landing) || --this->ascent_steps_left_ <= 0)
 	{

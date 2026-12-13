@@ -417,9 +417,7 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	const bool enemy_can_hit = enemy != nullptr &&
 		nearest <= (enemy->engage_distance + 150.0f) * (enemy->engage_distance + 150.0f);
 	const bool wounded_disengaging = wounded && losing_trade && !this->refilling_ && enemy_can_hit && !enemy_critical;
-	const bool beacon_closer = view.fill_beacon.has_value() &&
-		(enemy == nullptr || Vector2F::distance_squared(*view.fill_beacon, view.center) < nearest);
-	const bool seek_fill = beacon_closer && this->difficulty_ != BotDifficulty::easy &&
+	const bool seek_fill = view.fill_beacon.has_value() && this->difficulty_ != BotDifficulty::easy &&
 		!this->refilling_ && !wounded_disengaging &&
 		(this->difficulty_ == BotDifficulty::hard ?
 			(!engaging || nearest > (view.engage_distance * 0.45f) * (view.engage_distance * 0.45f)) :
@@ -569,8 +567,8 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 		case WeaponType::sniper:
 		{
 			const float effective = std::min(view.engage_distance, this->tuning_->bots().sight_distance);
-			min_range = effective * 0.28f;
-			max_range = effective * 0.65f;
+			min_range = effective * 0.42f;
+			max_range = effective * 0.70f;
 			break;
 		}
 		case WeaponType::umbrella:
