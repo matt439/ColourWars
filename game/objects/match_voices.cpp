@@ -23,9 +23,9 @@ bool MatchVoice::audible() const
 	return this->sound_bank()->audible();
 }
 
-void MatchVoice::play(bool loop, float volume)
+void MatchVoice::play(bool loop, float volume, float pitch)
 {
-	if (this->valid()) { this->play_effect(this->effect_, loop, volume); }
+	if (this->valid()) { this->play_effect(this->effect_, loop, volume, pitch); }
 }
 
 void MatchVoice::set_volume(float volume)

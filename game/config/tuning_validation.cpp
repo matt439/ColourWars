@@ -174,6 +174,8 @@ std::vector<SoundReference> GameTuning::sound_references() const
 		this->player_.jump_sound.name);
 	wave("player.sounds.respawn.name", this->player_.sound_bank,
 		this->player_.respawn_sound.name);
+	wave("player.sounds.hit_confirm.name", this->player_.sound_bank,
+		this->player_.hit_confirm_sound.name);
 	for (size_t i = 0; i < this->player_.redraw_sounds.size(); ++i)
 	{
 		effect("player.redraw_sounds[" + std::to_string(i) + "].name",

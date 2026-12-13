@@ -1,16 +1,16 @@
 {
     "input": {
-        "trigger_shoot_threshold": 0.6,
-        "trigger_jump_threshold": 0.6,
-        "movement_deadzone": 0.5,
+        "trigger_shoot_threshold": 0.25,
+        "trigger_jump_threshold": 0.25,
+        "movement_deadzone": 0.20,
         "menu_engage_threshold": 0.8,
         "menu_release_threshold": 0.6
     },
     "bots": {
         "_comment": "Shipped-opponent policy; the author accepted these values as they stand on 2026-11-05 (ROAD#10) without the attended difficulty comparison.",
         "sight_distance": 1600.0,
-        "reserve_low": 0.15,
-        "reserve_resume": 0.80,
+        "reserve_low": 0.05,
+        "reserve_resume": 0.50,
         "stuck_jump_steps": 10,
         "stuck_turn_steps": 50,
         "recovery_steps": 60,
@@ -40,10 +40,13 @@
         "hit": { "low_frequency": 0.35, "high_frequency": 0.55, "duration": 0.10 },
         "elimination": { "low_frequency": 0.80, "high_frequency": 0.40, "duration": 0.25 },
         "hard_landing": { "low_frequency": 0.40, "high_frequency": 0.15, "duration": 0.08 },
-        "dry_fire": { "low_frequency": 0.0, "high_frequency": 0.25, "duration": 0.04 }
+        "dry_fire": { "low_frequency": 0.0, "high_frequency": 0.25, "duration": 0.04 },
+        "hit_confirm": { "low_frequency": 0.12, "high_frequency": 0.38, "duration": 0.045 },
+        "kill_confirm": { "low_frequency": 0.70, "high_frequency": 0.85, "duration": 0.20 },
+        "fire_heavy": { "low_frequency": 0.45, "high_frequency": 0.25, "duration": 0.075 }
     },
     "match": {
-        "duration": 240.0,
+        "duration": 120.0,
         "duration_choices": [
             { "seconds": 60.0 },
             { "seconds": 120.0 },
@@ -62,8 +65,8 @@
             "last_ten": { "name": "match.last_ten", "volume": 0.65 },
             "zoom_out": { "name": "match.glass_out", "volume": 1.0 },
             "room_tone": { "name": "room.tone", "volume": 0.15 },
-            "sigh": { "name": "room.sigh", "volume": 1.0 },
-            "chair": { "name": "room.chair", "volume": 1.0 },
+            "sigh": { "name": "room.sigh", "volume": 0.65 },
+            "chair": { "name": "room.chair", "volume": 0.65 },
             "hover": { "name": "match.reveal_hover", "volume": 0.6 },
             "click": { "name": "match.reveal_click", "volume": 1.0 },
             "glass_in": { "name": "match.glass_in", "volume": 0.6 },
@@ -129,7 +132,7 @@
       "wet_duration": 0.32,
       "wet_highlight": 0.45,
       "settle_depth": 2.0,
-      "splash_scale": 2.0,
+      "splash_scale": 4.0,
       "runoff": {
         "_comment": "One short cosmetic drip per struck vertical face strip. World units/seconds; clipped to its current same-team owned run and kept outside the inward keyline. No paint, credit, collision or gameplay randomness.",
         "delay": 0.12,
@@ -156,22 +159,22 @@
     },
     "sound_bank": "paint_exe",
     "splash_sounds": [
-      { "name": "paint.splash.01", "volume": 0.20 },
-      { "name": "paint.splash.02", "volume": 0.20 },
-      { "name": "paint.splash.03", "volume": 0.20 },
-      { "name": "paint.splash.04", "volume": 0.20 },
-      { "name": "paint.splash.05", "volume": 0.20 },
-      { "name": "paint.splash.06", "volume": 0.20 }
+      { "name": "paint.splash.01", "volume": 0.55 },
+      { "name": "paint.splash.02", "volume": 0.55 },
+      { "name": "paint.splash.03", "volume": 0.55 },
+      { "name": "paint.splash.04", "volume": 0.55 },
+      { "name": "paint.splash.05", "volume": 0.55 },
+      { "name": "paint.splash.06", "volume": 0.55 }
     ],
-    "capture_sound": { "name": "paint.capture", "volume": 0.12 },
+    "capture_sound": { "name": "paint.capture", "volume": 0.45 },
     "dud_sound": { "name": "paint.dud", "volume": 0.12 },
     "impact_sounds": {
-      "spray": { "name": "paint.impact.sprayer", "volume": 0.15 },
-      "jet": { "name": "paint.impact.sniper", "volume": 0.15 },
-      "rolling": { "name": "paint.impact.roller", "volume": 0.15 },
-      "mist": { "name": "paint.impact.mister", "volume": 0.10 },
-      "ball": { "name": "paint.impact.bucket", "volume": 0.15 },
-      "pellet": { "name": "paint.impact.sprayer", "volume": 0.12 }
+      "spray": { "name": "paint.impact.sprayer", "volume": 0.45 },
+      "jet": { "name": "paint.impact.sniper", "volume": 0.50 },
+      "rolling": { "name": "paint.impact.roller", "volume": 0.45 },
+      "mist": { "name": "paint.impact.mister", "volume": 0.45 },
+      "ball": { "name": "paint.impact.bucket", "volume": 0.55 },
+      "pellet": { "name": "paint.impact.sprayer", "volume": 0.50 }
     },
     "min_impact_interval": 0.10,
     "min_capture_interval": 0.25
@@ -180,15 +183,15 @@
   "player": {
         "size": { "x": 52.0, "y": 120.0 },
         "max_velocity": { "x": 800.0, "y": 1900.0 },
-        "x_initial_velocity": 100.0,
-        "x_acceleration": 900.0,
-        "x_deacceleration": 2500.0,
+        "x_initial_velocity": 260.0,
+        "x_acceleration": 2800.0,
+        "x_deacceleration": 3800.0,
         "paint_underfoot": {
-          "_comment": "POL#30 accepted 2026-11-05: on, at the amounts POL#36 built; the health lockout stays off.",
+          "_comment": "POL#30 accepted 2026-11-05; amplified for Rung 0 feel overhaul while keeping health lockout off.",
           "enabled": true,
-          "own_speed_multiplier": 1.10,
-          "own_ammo_regen_multiplier": 1.25,
-          "enemy_speed_multiplier": 0.85,
+          "own_speed_multiplier": 1.25,
+          "own_ammo_regen_multiplier": 2.0,
+          "enemy_speed_multiplier": 0.65,
           "enemy_ammo_regen_multiplier": 0.0,
           "enemy_blocks_health_regen": false
         },
@@ -211,7 +214,8 @@
             "damage": { "name": "player.hurt", "volume": 1.0 },
             "death": { "name": "player.pop", "volume": 1.0 },
             "jump": { "name": "player.jump", "volume": 1.0 },
-            "respawn": { "name": "player.respawn", "volume": 1.0 }
+            "respawn": { "name": "player.respawn", "volume": 1.0 },
+            "hit_confirm": { "name": "player.hit_confirm", "volume": 0.85 }
         },
         "redraw_sounds": [
             { "name": "player.redraw.0", "volume": 0.12 },
@@ -266,8 +270,8 @@
     },
 
     "weapons": {
-        "ammo_regen_delay": 0.5,
-        "ammo_regen_rate": 0.4,
+        "ammo_regen_delay": 0.15,
+        "ammo_regen_rate": 0.9,
         "starting_ammo": 1.0,
         "low_paint": {
             "_comment": "POL#38 advance warning, feedback only. Low is below the larger of supply_fraction of the tank and paint for 'shots' shots (at least 2, so a warned tool can still fire); the warning rearms rearm_fraction of a tank (or one shot, if more) above that.",
@@ -287,7 +291,7 @@
             "frame": "sprayer",
             "projectile": "spray",
             "sound_bank": "paint_exe",
-            "shoot_sound": { "name": "sprayer.start", "volume": 1.0 },
+            "shoot_sound": { "name": "sprayer.start", "volume": 0.55 },
             "feedback_sounds": {
                 "empty": { "name": "weapon.empty", "volume": 0.8 },
                 "recovered": { "name": "weapon.recovered", "volume": 0.6 },
@@ -336,7 +340,7 @@
             "frame": "roller",
             "projectile": "rolling",
             "sound_bank": "paint_exe",
-            "shoot_sound": { "name": "roller.start", "volume": 1.0 },
+            "shoot_sound": { "name": "roller.start", "volume": 0.60 },
             "feedback_sounds": {
                 "empty": { "name": "weapon.empty", "volume": 0.8 },
                 "recovered": { "name": "weapon.recovered", "volume": 0.6 },
@@ -363,7 +367,7 @@
             "frame": "mister",
             "projectile": "mist",
             "sound_bank": "paint_exe",
-            "shoot_sound": { "name": "mister.start", "volume": 1.0 },
+            "shoot_sound": { "name": "mister.start", "volume": 0.55 },
             "feedback_sounds": {
                 "empty": { "name": "weapon.empty", "volume": 0.8 },
                 "recovered": { "name": "weapon.recovered", "volume": 0.6 },
@@ -390,7 +394,7 @@
             "frame": "bucket",
             "projectile": "ball",
             "sound_bank": "paint_exe",
-            "shoot_sound": { "name": "bucket.throw", "volume": 0.3 },
+            "shoot_sound": { "name": "bucket.throw", "volume": 0.65 },
             "feedback_sounds": {
                 "empty": { "name": "weapon.empty", "volume": 0.8 },
                 "recovered": { "name": "weapon.recovered", "volume": 0.6 },
@@ -412,7 +416,7 @@
             "frame": "umbrella",
             "projectile": "pellet",
             "sound_bank": "paint_exe",
-            "shoot_sound": { "name": "umbrella.shot", "volume": 0.32 },
+            "shoot_sound": { "name": "umbrella.shot", "volume": 0.65 },
             "feedback_sounds": {
                 "empty": { "name": "weapon.empty", "volume": 0.8 },
                 "recovered": { "name": "weapon.recovered", "volume": 0.6 },
@@ -426,7 +430,7 @@
             "canopy": {
                 "size": { "x": 24.0, "y": 140.0 },
                 "reach": 58.0,
-                "hits": 15,
+                "hits": 50,
                 "recover": 3.0,
                 "sheet": "paint_fx",
                 "open_frame": "canopy_open",
@@ -447,9 +451,9 @@
             "gravity": 2500.0,
             "wind_resistance": 20.0,
             "delete_timer": 5.0,
-            "player_damage": 0.01,
-            "size": { "x": 15.0, "y": 15.0 },
-            "collision_size": { "x": 15.0, "y": 15.0 },
+            "player_damage": 0.025,
+            "size": { "x": 24.0, "y": 24.0 },
+            "collision_size": { "x": 24.0, "y": 24.0 },
             "sheet": "paint_fx",
             "animation": "shot_spray",
             "diffusion": {
@@ -464,7 +468,7 @@
             "gravity": 0.0,
             "wind_resistance": 0.0,
             "delete_timer": 5.0,
-            "player_damage": 0.334,
+            "player_damage": 0.55,
             "size": { "x": 20.0, "y": 20.0 },
             "collision_size": { "x": 20.0, "y": 20.0 },
             "sheet": "paint_fx",
@@ -475,7 +479,7 @@
             "gravity": 0.0,
             "wind_resistance": 0.0,
             "delete_timer": 0.000001,
-            "player_damage": 0.015,
+            "player_damage": 0.06,
             "size": { "x": 50.0, "y": 50.0 },
             "collision_size": { "x": 50.0, "y": 50.0 },
             "sheet": "paint_fx",
@@ -487,9 +491,9 @@
             "gravity": 0.0,
             "wind_resistance": 0.0,
             "delete_timer": 2.0,
-            "player_damage": 0.01,
-            "size": { "x": 5.0, "y": 5.0 },
-            "collision_size": { "x": 5.0, "y": 5.0 },
+            "player_damage": 0.025,
+            "size": { "x": 16.0, "y": 16.0 },
+            "collision_size": { "x": 16.0, "y": 16.0 },
             "sheet": "paint_fx",
             "animation": "shot_mist",
             "diffusion": {
@@ -504,7 +508,7 @@
             "gravity": 2500.0,
             "wind_resistance": 20.0,
             "delete_timer": 5.0,
-            "player_damage": 0.201,
+            "player_damage": 0.50,
             "size": { "x": 100.0, "y": 100.0 },
             "collision_size": { "x": 100.0, "y": 100.0 },
             "sheet": "paint_fx",
@@ -515,9 +519,9 @@
             "gravity": 600.0,
             "wind_resistance": 10.0,
             "delete_timer": 0.45,
-            "player_damage": 0.045,
-            "size": { "x": 14.0, "y": 14.0 },
-            "collision_size": { "x": 12.0, "y": 12.0 },
+            "player_damage": 0.10,
+            "size": { "x": 22.0, "y": 22.0 },
+            "collision_size": { "x": 20.0, "y": 20.0 },
             "sheet": "paint_fx",
             "animation": "shot_pellet"
         }
@@ -526,8 +530,8 @@
     "subs": {
         "_comment": "ROAD#11 sub weapons. Costs and cooldowns are the slice 6 balance pass (docs/feature-roadmap.md): every sub costs half the tank, and the cooldowns even out Endless paint, where the grenade led. A sub spends 'cost' of the tool's tank and needs all of it; Endless paint ignores the cost, so 'cooldown' paces it there. The grenade bursts on first contact, or in the air when the body's delete_timer runs out, into burst_count drops; the sprinkler's own _comment says how it plants. Each body draws its own paint_fx strip (sub_grenade, sub_sprinkler, sub_wall) and plays its own throw cue; the bursts and drops are paint balls.",
         "grenade": {
-            "cost": 0.5,
-            "cooldown": 3.5,
+            "cost": 0.30,
+            "cooldown": 2.0,
             "throw_speed": 1000.0,
             "burst_count": 12,
             "burst_speed": 650.0,
@@ -556,15 +560,15 @@
             "empty_sound": { "name": "weapon.empty", "volume": 0.8 }
         },
         "sprinkler": {
-            "_comment": "Sticks where its body first meets cover, then every 'interval' seconds for 'lifetime' sprays burst_count drops in a fan over its top half; 'hits' enemy shots break it. It dies like a shot if it meets an enemy first, and its body's delete_timer is the flight's fuse.",
-            "cost": 0.5,
-            "cooldown": 3.0,
+            "_comment": "Sticks where its body first meets cover, then every 'interval' seconds for 'lifetime' sprays burst_count drops in a fan over its top half; 'hits' enemy durability points break it (scaled by projectile damage). It dies like a shot if it meets an enemy first, and its body's delete_timer is the flight's fuse.",
+            "cost": 0.30,
+            "cooldown": 2.0,
             "throw_speed": 900.0,
             "burst_count": 5,
             "burst_speed": 520.0,
             "interval": 0.6,
             "lifetime": 8.0,
-            "hits": 3,
+            "hits": 20,
             "body": {
                 "gravity": 2500.0,
                 "wind_resistance": 20.0,
@@ -590,16 +594,16 @@
             "empty_sound": { "name": "weapon.empty", "volume": 0.8 }
         },
         "wall": {
-            "_comment": "Set down 'reach' to the side the aim points, its foot level with the player's, and dropped at throw_speed until it stands on cover. Standing, it spends every enemy shot that reaches it, so it stops them; 'hits' of them break it, and it goes after 'lifetime'. Each 'interval' it drips burst_count drops straight down from its foot onto the floor. Its body's collision_size is the barrier.",
-            "cost": 0.5,
-            "cooldown": 3.0,
+            "_comment": "Set down 'reach' to the side the aim points, its foot level with the player's, and dropped at throw_speed until it stands on cover. Standing, it spends every enemy shot that reaches it, so it stops them; 'hits' enemy durability points break it (scaled by projectile damage), and it goes after 'lifetime'. Each 'interval' it drips burst_count drops straight down from its foot onto the floor. Its body's collision_size is the barrier.",
+            "cost": 0.30,
+            "cooldown": 2.0,
             "throw_speed": 1200.0,
             "reach": 140.0,
             "burst_count": 3,
             "burst_speed": 300.0,
             "interval": 0.5,
             "lifetime": 4.0,
-            "hits": 15,
+            "hits": 60,
             "body": {
                 "gravity": 0.0,
                 "wind_resistance": 0.0,

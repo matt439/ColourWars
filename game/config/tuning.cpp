@@ -265,7 +265,9 @@ namespace
 
 	RumbleProfile read_rumble(const JsonValue& root)
 	{
-		constexpr const char* names[]{ "hit", "elimination", "hard_landing", "dry_fire" };
+		constexpr const char* names[]{ "hit", "elimination", "hard_landing", "dry_fire",
+			"hit_confirm", "kill_confirm", "fire_heavy" };
+		static_assert(std::size(names) == rumble_event_count);
 		const JsonValue json = known_object(root, "rumble", { std::begin(names), std::end(names) });
 		RumbleProfile profile;
 		for (size_t index = 0; index < profile.size(); ++index)
@@ -620,11 +622,12 @@ namespace
 		player.sound_bank = json.string("sound_bank");
 
 		const JsonValue sounds = known_object(json, "sounds",
-			{ "damage", "death", "jump", "respawn" });
+			{ "damage", "death", "jump", "respawn", "hit_confirm" });
 		player.damage_sound = read_sound(sounds, "damage");
 		player.death_sound = read_sound(sounds, "death");
 		player.jump_sound = read_sound(sounds, "jump");
 		player.respawn_sound = read_sound(sounds, "respawn");
+		player.hit_confirm_sound = read_sound(sounds, "hit_confirm");
 		const JsonValue redraw = json.array("redraw_sounds");
 		if (redraw.size() != player.redraw_sounds.size())
 		{

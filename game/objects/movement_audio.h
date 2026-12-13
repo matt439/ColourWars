@@ -38,6 +38,8 @@ private:
     size_t land_index_ = 0;
     size_t step_index_ = 0;
     size_t painted_index_ = 0;
+    int player_salt_ = 0;
+    std::uint32_t pitch_counter_ = 0;
     bool established_support_ = false;
     bool had_support_ = false;
     bool braking_ = false;

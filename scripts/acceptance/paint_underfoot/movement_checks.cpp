@@ -109,6 +109,34 @@ namespace paint_underfoot_acceptance
         own.tick(); neutral.tick();
         require(own.player->paint_underfoot_state().step_team == PlayerTeam::none &&
             bits(own.player->velocity().y) == bits(neutral.player->velocity().y), "Airborne paint context or vertical boost persisted");
+        // Jumping off own paint carries the own-paint horizontal speed cap through the jump arc
+        // until landing on neutral paint.
+        Course carry(world);
+        auto& carry_floor = carry.surface();
+        world.paint(carry_floor, { -10000, 0, 10800, 100 }, PlayerTeam::a, 0);
+        carry.settle();
+        for (int tick = 0; tick < 30; ++tick) { carry.tick(input(1.0f)); }
+        const float own_cap = world.tuning.player().max_velocity.x * world.tuning.player().paint_underfoot.own_speed_multiplier;
+        require(bits(carry.player->velocity().x) == bits(own_cap), "Own-paint run did not reach its boosted horizontal cap");
+        carry.tick(input(1.0f, true));
+        for (int tick = 0; tick < 10; ++tick) { carry.tick(input(1.0f, true)); }
+        require(!carry.player->grounded() && bits(carry.player->velocity().x) == bits(own_cap),
+            "Jumping off own paint failed to preserve horizontal own-paint momentum mid-air");
+        // Keep running right past x=800 onto neutral ground and land: speed cap drops back to neutral.
+        bool landed_neutral = false;
+        for (int tick = 0; tick < 120; ++tick)
+        {
+            carry.tick(input(1.0f));
+            if (carry.player->grounded() && carry.player->center().x > 900.0f)
+            {
+                carry.tick(input(1.0f));
+                carry.tick(input(1.0f));
+                landed_neutral = true;
+                break;
+            }
+        }
+        require(landed_neutral && bits(carry.player->velocity().x) == bits(world.tuning.player().max_velocity.x),
+            "Landing on neutral paint did not restore the neutral horizontal cap");
         own.player->place_at({ -world.tuning.player().size.x / 2.0f, -world.tuning.player().size.y });
         own.settle(); world.configure(false);
         require(own.player->paint_underfoot_state() == PlayerPaintUnderfootState{}, "Disabled query exposed stale active context");

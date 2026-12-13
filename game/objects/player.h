@@ -52,6 +52,22 @@ struct PlayerLethalProjectiles
     bool operator==(const PlayerLethalProjectiles&) const = default;
 };
 
+// Attacker-coloured paint splash emitted when an enemy projectile eliminates a player (REV#50).
+struct EliminationBurst
+{
+    labrador::Vector2F origin;
+    PlayerTeam team = PlayerTeam::none;
+    int owner = -1;
+    labrador::Colour colour;
+};
+
+// Hit confirmation routed by Level back to the attacking player.
+struct ShooterHitEvent
+{
+    int attacker_owner = -1;
+    bool fatal = false;
+};
+
 // Owned values only: contact pointers never escape their completed phase.
 struct PlayerPaintUnderfootState
 {
@@ -209,7 +225,7 @@ public:
     const Weapon& primary_weapon() const;
     void prepare_canopy(float dt);
     std::optional<WeaponCanopy> canopy() const;
-    void take_canopy_hit();
+    void take_canopy_hit(float damage = Projectile::breakable_damage_unit);
     // The sub weapon, which spends this tool's tank; null for a player built
     // without one, who ignores the Sub action. Set before the match starts.
     void set_sub_weapon(std::unique_ptr<SubWeapon> sub);
@@ -256,6 +272,10 @@ public:
     // The equipped weapon's dry-trigger event joins this player's events.
     RumbleEvents take_rumble_events() noexcept;
     void clear_rumble_events() noexcept;
+    // Shooter-side hit/kill confirmation routed by Level from enemy contacts.
+    void on_enemy_hit(bool fatal);
+    std::vector<ShooterHitEvent> take_shooter_hit_events();
+    std::optional<EliminationBurst> take_elimination_burst() noexcept;
 
 	bool showing_debug() const;
 
@@ -363,6 +383,7 @@ private:
     float weapon_contact_dt_ = 0.0f;
     float support_impact_speed_ = 0.0f;
     const MovementFeedbackPresentation* movement_feedback_look_ = nullptr;
+    const ViewShakePresentation* view_shake_look_ = nullptr;
     labrador::Vector2F support_position_;
     // The last resolved upright ramp, copied rather than borrowed from Scene.
     // Grounded travel follows this surface before contacts so a continuous
@@ -419,6 +440,8 @@ private:
         std::span<const HorizontalSupportRef> supports);
     PlayerTeam underfoot_support_team_ = PlayerTeam::none;
     PlayerTeam underfoot_step_team_ = PlayerTeam::none;
+    // Preserves own-paint horizontal speed across a jump until landing on neutral/enemy paint.
+    bool air_own_paint_momentum_ = false;
 
     const PlayerTuning& player_tuning() const;
 
@@ -519,8 +542,16 @@ private:
     labrador::SoundBank::WaveHandle death_sound_;
     labrador::SoundBank::WaveHandle jump_sound_;
     labrador::SoundBank::WaveHandle respawn_sound_;
+    labrador::SoundBank::WaveHandle hit_confirm_sound_;
     RedrawVoice redraw_voice_;
     size_t redraw_index_ = 0;
+    std::uint32_t pitch_counter_ = 0;
+    float hit_confirm_combo_timer_ = 0.0f;
+    int hit_confirm_combo_count_ = 0;
+    float hit_confirm_cooldown_ = 0.0f;
+    std::optional<EliminationBurst> fatal_attacker_;
+    std::optional<EliminationBurst> pending_elimination_burst_;
+    std::vector<ShooterHitEvent> pending_shooter_hits_;
 
 
     float health_regen_timer_ = 0.0f;

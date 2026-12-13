@@ -1,4 +1,5 @@
 #include "game/pch.h"
+#include "game/carried/pitch_variation.h"
 #include "game/objects/paint_audio.h"
 
 PaintAudio::PaintAudio(const PaintTuning* tuning, const labrador::AudioResources* audio) :
@@ -41,16 +42,22 @@ void PaintAudio::contact(ProjectileType type, int owner, bool painted, bool capt
         if (painted)
         {
             const size_t kind = static_cast<size_t>(type);
+            const float impact_pitch = colourwars::deterministic_pitch_offset(
+                state.pitch_counter, owner, 0.07f);
             this->play_wave(this->impacts_.at(kind),
-                this->tuning_->impact_sounds.at(kind).volume);
+                this->tuning_->impact_sounds.at(kind).volume, impact_pitch);
             const size_t variant = state.next_splash;
+            const float splash_pitch = colourwars::deterministic_pitch_offset(
+                state.pitch_counter, owner + 17, 0.07f);
             this->play_wave(this->splashes_[variant],
-                this->tuning_->splash_sounds[variant].volume);
+                this->tuning_->splash_sounds[variant].volume, splash_pitch);
             state.next_splash = (variant + 1) % this->splashes_.size();
         }
         else
         {
-            this->play_wave(this->dud_, this->tuning_->dud_sound.volume);
+            const float dud_pitch = colourwars::deterministic_pitch_offset(
+                state.pitch_counter, owner + 31, 0.06f);
+            this->play_wave(this->dud_, this->tuning_->dud_sound.volume, dud_pitch);
         }
         state.impact_remaining = this->tuning_->min_impact_interval;
     }
@@ -58,7 +65,9 @@ void PaintAudio::contact(ProjectileType type, int owner, bool painted, bool capt
     // it, and a prior dud/impact cannot hide a newly changed patch's cue.
     if (painted && captured && state.capture_remaining <= 0.0f)
     {
-        this->play_wave(this->capture_, this->tuning_->capture_sound.volume);
+        const float capture_pitch = colourwars::deterministic_pitch_offset(
+            state.pitch_counter, owner + 53, 0.06f);
+        this->play_wave(this->capture_, this->tuning_->capture_sound.volume, capture_pitch);
         state.capture_remaining = this->tuning_->min_capture_interval;
     }
 }

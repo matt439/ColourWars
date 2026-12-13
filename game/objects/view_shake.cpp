@@ -46,6 +46,15 @@ void ViewShake::eliminate()
     }
 }
 
+void ViewShake::kill_confirm()
+{
+    if (this->presentation_ != nullptr)
+    {
+        this->impulse(std::max(this->presentation_->hurt_amplitude,
+            this->presentation_->elimination_amplitude * 0.65f));
+    }
+}
+
 void ViewShake::land(float speed)
 {
     if (this->presentation_ == nullptr || !std::isfinite(speed) ||

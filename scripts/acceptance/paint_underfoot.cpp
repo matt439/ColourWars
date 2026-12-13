@@ -12,10 +12,10 @@ int wmain(int argc, wchar_t* argv[])
         // POL#30, accepted 2026-11-05: the mechanic ships on at the amounts
         // POL#36 built, with the health lockout off.
         const PaintUnderfootTuning& shipped = world.tuning.player().paint_underfoot;
-        paint_underfoot_acceptance::require(shipped.enabled && shipped.own_speed_multiplier == 1.10f &&
-            shipped.own_ammo_regen_multiplier == 1.25f && shipped.enemy_speed_multiplier == 0.85f &&
+        paint_underfoot_acceptance::require(shipped.enabled && shipped.own_speed_multiplier == 1.25f &&
+            shipped.own_ammo_regen_multiplier == 2.0f && shipped.enemy_speed_multiplier == 0.65f &&
             shipped.enemy_ammo_regen_multiplier == 0.0f && !shipped.enemy_blocks_health_regen,
-            "Paint underfoot must ship enabled at the accepted amounts with the health lockout off");
+            "Paint underfoot must ship enabled at the Rung 0 amounts with the health lockout off");
         paint_underfoot_acceptance::check_movement(world);
         paint_underfoot_acceptance::check_support(world);
         paint_underfoot_acceptance::check_recovery(world);

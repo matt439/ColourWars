@@ -354,10 +354,12 @@ namespace
             ammo = level.player(1).weapon_ammo();
             driver.drive(seats, level.bot_world());
             after = driver.bot(1)->finishing();
+            refilling = driver.bot(1)->refilling();
+            riding = driver.bot(1)->riding();
             seats[0] = {}; seats[0].connected = true;
         }
         MatchBotDriver driver;
-        bool before = false, after = false;
+        bool before = false, after = false, refilling = false, riding = false;
         float ammo = 0.0f;
     };
 
@@ -399,12 +401,23 @@ namespace
         RideProbe probe(world.assets.tuning, settings);
         int open = -1;
         float open_ammo = 0.0f;
+        bool open_refilling = false, pending = false;
         for (int tick = 0; tick < 1200; ++tick)
         {
             match->update(physical, navigation::dt, &probe);
-            if (!probe.before && probe.after) { open = tick; open_ammo = probe.ammo; }
-            if (probe.before && !probe.after && open >= 0 &&
-                open_ammo / world.assets.tuning.starting_ammo() <= world.assets.tuning.bots().reserve_low)
+            if (pending)
+            {
+                pending = false;
+                if (probe.after)
+                { open = tick; open_ammo = probe.ammo; open_refilling = probe.refilling; }
+            }
+            else if (!probe.before && probe.after)
+            {
+                if (probe.riding)
+                { open = tick; open_ammo = probe.ammo; open_refilling = probe.refilling; }
+                else { pending = true; open = -1; open_refilling = false; }
+            }
+            if (probe.before && !probe.after && open >= 0 && open_refilling)
             {
                 const int length = tick - open;
                 for (int other = 0; other < handicaps::count; ++other)

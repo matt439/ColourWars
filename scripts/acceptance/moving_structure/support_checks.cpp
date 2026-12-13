@@ -657,7 +657,7 @@ namespace moving_structure_acceptance
                     RectangleF(640.0f, 960.0f, 640.0f, 10.0f);
                 f.surface(dock);
                 auto& deck = f.mover({ { 1304.0f, 960.0f, 320.0f, 10.0f }, 672.0f, 6.4f,
-                    direction > 0.0f ? 0.42f : 0.92f });
+                    direction > 0.0f ? 0.445f : 0.945f });
                 begin_rider(f, deck);
                 bool retained_over_static = false, transferred = false;
                 for (int step = 0; step < 90 && !transferred; ++step)

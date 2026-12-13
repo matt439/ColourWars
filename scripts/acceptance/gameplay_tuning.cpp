@@ -406,10 +406,17 @@ namespace
     // cross-field rules written at the end of each reader.
     void check_rumble_tuning(Fixtures& fixtures, const GameTuning& defaults)
     {
-        constexpr const char* names[]{ "hit", "elimination", "hard_landing", "dry_fire" };
-        const RumbleProfile expected{ RumblePulse{ { 0.35f, 0.55f }, 0.10f },
-            RumblePulse{ { 0.80f, 0.40f }, 0.25f }, RumblePulse{ { 0.40f, 0.15f }, 0.08f },
-            RumblePulse{ { 0.0f, 0.25f }, 0.04f } };
+        constexpr const char* names[]{ "hit", "elimination", "hard_landing", "dry_fire",
+            "hit_confirm", "kill_confirm", "fire_heavy" };
+        static_assert(std::size(names) == rumble_event_count);
+        const RumbleProfile expected{
+            RumblePulse{ { 0.35f, 0.55f }, 0.10f },
+            RumblePulse{ { 0.80f, 0.40f }, 0.25f },
+            RumblePulse{ { 0.40f, 0.15f }, 0.08f },
+            RumblePulse{ { 0.0f, 0.25f }, 0.04f },
+            RumblePulse{ { 0.12f, 0.38f }, 0.045f },
+            RumblePulse{ { 0.70f, 0.85f }, 0.20f },
+            RumblePulse{ { 0.45f, 0.25f }, 0.075f } };
         for (size_t event = 0; event < expected.size(); ++event)
         {
             const RumblePulse& actual = defaults.rumble()[event];

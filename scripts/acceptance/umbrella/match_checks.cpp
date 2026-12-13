@@ -20,6 +20,8 @@ namespace umbrella_acceptance
         for (int i = 0; i < 30; ++i) { step(); }
         const float initial_health = holder.health();
         const int full = world.assets.tuning.weapon(WeaponType::umbrella).canopy.hits;
+        const int jet_cost = Projectile::breakable_hit_cost(
+            world.assets.tuning.projectile(ProjectileType::jet).details.player_damage);
         const auto fire = [&](Vector2F at, Vector2F velocity, PlayerTeam team)
         { level->admit_projectile(straight_shot(world, at, velocity, team)); };
         const auto hits = [&] { return holder.primary_weapon().canopy_state().hits_left; };
@@ -28,14 +30,14 @@ namespace umbrella_acceptance
         const auto centre = holder.center();
         fire(centre + Vector2F(84, 0), { -4800, 0 }, PlayerTeam::b);
         step();
-        require(holder.canopy() && hits() == full - 1 && holder.health() == initial_health,
+        require(holder.canopy() && hits() == full - jet_cost && holder.health() == initial_health,
             "A same-step held canopy failed to stop the incoming shot before its owner");
         fire(centre + Vector2F(84, 0), { -4800, 0 }, PlayerTeam::a);
         step();
-        require(hits() == full - 1 && holder.health() == initial_health, "Allied travel charged a canopy hit");
+        require(hits() == full - jet_cost && holder.health() == initial_health, "Allied travel charged a canopy hit");
         fire(centre - Vector2F(38, 0), { 4800, 0 }, PlayerTeam::b);
         step();
-        require(hits() == full - 1 && holder.health() < initial_health, "A shot from behind failed to hit the holder");
+        require(hits() == full - jet_cost && holder.health() < initial_health, "A shot from behind failed to hit the holder");
 
         require(level->place_player(1, { holder.rectangle().left() + 145, holder.rectangle().top() }),
             "Cannot place the opposing roller on the dock");
@@ -56,7 +58,7 @@ namespace umbrella_acceptance
         inputs[1].x_movement = -1;
         const float before_roller = holder.health();
         for (int i = 0; i < 45 && holder.health() == before_roller; ++i) { step(); }
-        require(holder.health() < before_roller && hits() == full - 1, "A live roller failed to hurt the guarded player");
+        require(holder.health() < before_roller && hits() == full - jet_cost, "A live roller failed to hurt the guarded player");
         require(level->kill_player(0), "Cannot eliminate the canopy holder");
         step();
         require(holder.state() == PlayerState::dead && !holder.canopy(), "An eliminated player's canopy stayed live");
@@ -83,12 +85,15 @@ namespace umbrella_acceptance
         require(open_run == distance(false), "Holding the canopy changed the player's movement");
 
         // A spent canopy cannot absorb a second shot later in the same tick.
+        // High-damage Sniper jets break the canopy in 3 hits; the 4th hits the holder.
         const Player& fresh = level->player(0);
         inputs[0] = hold();
         step();
         const auto shield = fresh.canopy()->bounds;
         const auto hp = fresh.health();
-        for (int i = 0; i <= full; ++i)
+        const int jets_to_break = (full + jet_cost - 1) / jet_cost;
+        require(jets_to_break == 3, "Sniper jets should break the shipped umbrella canopy in 3 decisive hits");
+        for (int i = 0; i <= jets_to_break; ++i)
         {
             fire({ shield.right() + 4.0f, shield.center().y }, { -4800, 0 }, PlayerTeam::b);
         }

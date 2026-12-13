@@ -1,4 +1,5 @@
 #include "game/pch.h"
+#include "game/carried/pitch_variation.h"
 #include "game/objects/movement_audio.h"
 
 using namespace labrador;
@@ -25,6 +26,7 @@ MovementAudio::MovementAudio(const PlayerMovementSounds* tuning,
     this->land_index_ = static_cast<size_t>(std::max(player_num, 0)) % this->land_.size();
     this->step_index_ = static_cast<size_t>(std::max(player_num, 0)) % this->step_.size();
     this->painted_index_ = static_cast<size_t>(std::max(player_num, 0)) % this->step_painted_.size();
+    this->player_salt_ = std::max(player_num, 0);
 }
 
 MovementContactCues MovementAudio::end_contacts(bool can_act, bool supported, bool grounded,
@@ -113,7 +115,9 @@ void MovementAudio::reset()
 void MovementAudio::play(SoundBank::WaveHandle wave, const SoundTuning& tuning,
     float strength)
 {
-    this->play_wave(wave, tuning.volume * strength);
+    const float pitch = colourwars::deterministic_pitch_offset(
+        this->pitch_counter_, this->player_salt_, 0.07f);
+    this->play_wave(wave, tuning.volume * strength, pitch);
 }
 
 void MovementAudio::play_painted(float strength)

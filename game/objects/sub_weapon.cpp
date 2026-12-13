@@ -1,4 +1,5 @@
 #include "game/pch.h"
+#include "game/carried/pitch_variation.h"
 #include "game/objects/sub_weapon.h"
 #include "game/objects/projectile_grenade.h"
 #include "game/objects/projectile_sprinkler.h"
@@ -49,7 +50,9 @@ std::vector<std::unique_ptr<Projectile>> SubWeapon::update(bool pressed, Weapon&
 		return {};
 	}
 	this->cooldown_remaining_ = tuning.cooldown;
-	this->play_wave(this->throw_sound_, tuning.throw_sound.volume);
+	const float pitch = colourwars::deterministic_pitch_offset(
+		this->pitch_counter_, this->player_num_, 0.06f);
+	this->play_wave(this->throw_sound_, tuning.throw_sound.volume, pitch);
 	// The bucket's rule: a throw carries the thrower's run, not their fall.
 	const Vector2F velocity = direction * tuning.throw_speed +
 		Vector2F(player_velocity.x, 0.0f);

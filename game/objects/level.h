@@ -419,6 +419,13 @@ private:
 	bool countdown_started_ = false;
 	float zoom_out_timer_ = 0.0f;
 	float overview_timer_ = 0.0f;
+	// Staggers the ending music sting after time_up so the two cues stay distinct.
+	bool end_sting_pending_ = false;
+	float end_sting_delay_ = 0.0f;
+	// Pure attacker-paint burst spawned on fatal projectile eliminations (REV#50).
+	ProjectileTuning elimination_burst_tuning_{};
+	labrador::RenderResources::SheetStrip elimination_burst_strip_;
+	std::uint32_t elimination_burst_seq_ = 0;
 
 	labrador::Camera zoom_out_camera_ = labrador::Camera::default_camera;
 
@@ -475,6 +482,9 @@ private:
 	// Admits the drops of every grenade (Projectile::take_burst) that retired
 	// this tick, after contacts settle and before the shot list follows the scene.
 	void burst_projectiles();
+	// Routes shooter-side hit/kill confirmation and spawns attacker-coloured
+	// elimination paint bursts when a fatal hit eliminates a player.
+	void dispatch_combat_events();
 	// Each enemy roller whose one-step volume this tick reaches a projectile
 	// that takes hits (a planted sprinkler or wall) is spent on it. Swept shots
 	// met those in resolve_projectile_movement(), along their path.

@@ -965,6 +965,7 @@ namespace
         // A small ball (the spray drop's record), so it can sit on the
         // sprinkler's top without reaching the floor under it.
         const ProjectileTuning& shot = tuning.burst;
+        const int shot_cost = Projectile::breakable_hit_cost(shot.details.player_damage);
         const auto shoot_at = [&](PlayerTeam team)
         {
             // Overlapping its top, clear of the floor under it.
@@ -976,11 +977,13 @@ namespace
         };
         shoot_at(PlayerTeam::a);
         require(sprinkler->hits_left() == tuning.hits, "Its own team's shot broke a sprinkler");
-        for (int hit = 1; hit < tuning.hits; ++hit)
+        int remaining = tuning.hits;
+        while (remaining > shot_cost)
         {
             shoot_at(PlayerTeam::b);
-            require(sprinkler->hits_left() == tuning.hits - hit && sprinkler->takes_hits(),
-                "An enemy shot that reached a sprinkler was not counted against it");
+            remaining -= shot_cost;
+            require(sprinkler->hits_left() == remaining && sprinkler->takes_hits(),
+                "An enemy shot that reached a sprinkler did not spend its damage-based durability");
         }
         const int sprays = sprinkler->sprays();
         shoot_at(PlayerTeam::b);
@@ -990,8 +993,21 @@ namespace
         for (int index = 0; index < static_cast<int>(tuning.burst.details.delete_timer / dt) + 10; ++index) { step(); }
         require(level->projectile_count() == 0 && sprays < static_cast<int>(tuning.lifetime / tuning.interval),
             "Its last hit did not break the sprinkler");
+        // High-damage Sniper jet breaks a planted sprinkler in one decisive hit.
+        sprinkler = drop_sprinkler(feet + Vector2F(160.0f, 0.0f), PlayerTeam::a);
+        for (steps = 0; !sprinkler->planted() && steps < 120; ++steps) { step(); }
+        const ProjectileTuning& sniper_jet = world.assets.tuning.projectile(ProjectileType::jet);
+        const RectangleF sprinkler_box = sprinkler->bounds();
+        level->admit_projectile(std::make_unique<ProjectileBall>(
+            RectangleF(Vector2F(sprinkler_box.left() - 20.0f, sprinkler_box.center().y), sniper_jet.details.col_rect_size),
+            Vector2F(2000.0f, 0.0f), PlayerTeam::b, 1, Colour::white, &world.assets.render, strip(sniper_jet), &sniper_jet));
+        step();
+        require(bots_list(*level, nullptr, PlayerTeam::a, SubType::sprinkler),
+            "A single Sniper jet did not break a planted sprinkler");
+        for (int index = 0; index < static_cast<int>(tuning.burst.details.delete_timer / dt) + 10; ++index) { step(); }
+        require(level->projectile_count() == 0, "A sniper-broken sprinkler remained in the scene");
         std::cout << "PASS sprinkler: a seat carries it; it sticks, sprays " << expected <<
-            " times over its life and retires; " << tuning.hits << " enemy shots break it, its own team's do not; "
+            " times over its life and retires; damage-based durability breaks it (1 Sniper jet), its own team's do not; "
             "the bots' world lists it only while it stands\n";
     }
 
@@ -1091,6 +1107,7 @@ namespace
         // The Sniper's jet flies straight at an unchanging speed (no gravity
         // or drag), so one step moves it exactly `reach` on each axis.
         const ProjectileTuning& jet = game.projectile(ProjectileType::jet);
+        const int jet_cost = Projectile::breakable_hit_cost(jet.details.player_damage);
         require(jet.details.gravity == 0.0f && jet.details.wind_resistance == 0.0f &&
             jet.details.player_damage > 0.0f, "The jet record no longer flies straight or hurts");
         const float speed = 1800.0f;
@@ -1115,10 +1132,10 @@ namespace
         require(wall->hits_left() == tuning.hits,
             "A shot whose path passed a wall's corner was spent on the box its travel spans");
         // The same corner the other way round reaches the face while the
-        // foot is still below the top: one hit.
+        // foot is still below the top: one jet hit's damage cost.
         fire(face.left() - 0.25f * reach, face.top() + 0.6f * reach, Vector2F(speed, -speed));
         step();
-        require(wall->hits_left() == tuning.hits - 1,
+        require(wall->hits_left() == std::max(0, tuning.hits - jet_cost),
             "A shot whose path entered a wall's corner passed it");
         // Let that wall and the shot that passed it go, so the next stands alone.
         for (int count = 0; level->projectile_count() != 0 && count < static_cast<int>(10.0f / dt); ++count)
@@ -1136,7 +1153,7 @@ namespace
         const float health = level->player(0).health();
         fire(face.left() - 5.0f, middle + size.y / 2.0f, Vector2F(speed, 0.0f));
         step();
-        require(wall->hits_left() == tuning.hits - 1 && level->player(0).health() == health,
+        require(wall->hits_left() == std::max(0, tuning.hits - jet_cost) && level->player(0).health() == health,
             "A player inside a wall was hit before the wall that stands in front of them");
         // Just in front of the face, the player is reached first and takes
         // it, though the same step's travel would reach the wall too.
@@ -1145,7 +1162,7 @@ namespace
         fire(face.left() - player_size.x - 7.0f, middle + size.y / 2.0f,
             Vector2F((player_size.x + 20.0f) / dt, 0.0f));
         step();
-        require(wall->hits_left() == tuning.hits - 1 && level->player(0).health() < health,
+        require(wall->hits_left() == std::max(0, tuning.hits - jet_cost) && level->player(0).health() < health,
             "A player in front of a wall was not hit before it");
 
         // The same corner pair through each of the sweep's three forms: the
@@ -1173,7 +1190,7 @@ namespace
                 "A sweep form spent a shot on the box its travel spans past a wall's corner");
             const auto struck = sweep(face.left() - 0.25f * reach, face.top() + 0.6f * reach);
             const RectangleF stopped = struck->bounds();
-            require(struck->for_deletion() && wall->hits_left() == tuning.hits - 1,
+            require(struck->for_deletion() && wall->hits_left() == std::max(0, tuning.hits - jet_cost),
                 "A sweep form let a shot whose path entered a wall's corner pass it");
             require(stopped.right() > face.left() && stopped.right() < face.left() + 1.0f,
                 "A sweep form did not stop a shot just inside the wall face it entered");

@@ -233,8 +233,11 @@
 		world.level->update(world.idle, 0.001f);
 		world.level->update_music(mix.fade_in);
 		world.until([&] { return world.level->state() == LevelState::zoom_out; });
-		require(world.state(music) == SoundState::playing && world.plays(music) == 1 && world.plays(sting) == 1,
-			"Time up cut its loop before the fade or missed the ending sting");
+		require(world.state(music) == SoundState::playing && world.plays(music) == 1 && world.plays(sting) == 0,
+			"Time up cut its loop before the fade or collided the ending sting with time_up");
+		world.until([&] { return world.plays(sting) > 0 || world.level->state() == LevelState::overview; });
+		require(world.state(music) == SoundState::playing && world.plays(sting) == 1,
+			"Time up cut its loop before the fade or missed the staggered ending sting");
 		world.level->update_music(mix.fade_out * 0.5f);
 		require(world.state(music) == SoundState::playing &&
 			close_to(world.last_volume(music), stage->music_volume() * 0.4f * 0.5f),
@@ -289,7 +292,7 @@
 		short_level->resume();
 		short_level->update_music(mix.fade_out * 10.0f);
 		require(world.state(music) == SoundState::stopped && world.state(sting) == SoundState::stopped &&
-			world.plays(music) == 1 && world.plays(sting) == 1,
+			world.plays(music) == 1 && world.plays(sting) == 0,
 			"Overview resume/raw time resurrected forced-silent transition music");
 		world.set_music_volume(original_music);
 	}

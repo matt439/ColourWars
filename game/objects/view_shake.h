@@ -11,6 +11,7 @@ public:
     void update(float dt, bool enabled);
     void hurt();
     void eliminate();
+    void kill_confirm();
     void land(float speed);
     void clear();
     labrador::Vector2F offset() const;

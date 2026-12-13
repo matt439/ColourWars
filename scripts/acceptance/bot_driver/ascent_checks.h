@@ -189,7 +189,7 @@ namespace bot_ascent_acceptance
         // different from committing to an extended airborne crossing.
         view.obstacles.front() = labrador::RectangleF(-200.0f, view.size.y * 0.5f, 250.0f, 100.0f);
         view.supports.front() = { view.obstacles.front(), false, false };
-        view.obstacles.emplace_back(300.0f, view.size.y * 0.5f - 80.0f, 200.0f, 10.0f);
+        view.obstacles.emplace_back(520.0f, view.size.y * 0.5f - 80.0f, 200.0f, 10.0f);
         view.supports.push_back({ view.obstacles.back(), true, false });
         view.obstacles.emplace_back(-250.0f, view.size.y * 0.5f - 140.0f, 200.0f, 10.0f);
         view.supports.push_back({ view.obstacles.back(), true, false });
@@ -331,11 +331,11 @@ namespace bot_ascent_acceptance
             const float feet = view.size.y * 0.5f;
             view.obstacles.emplace_back(-400.0f, feet - 105.0f, 150.0f, 10.0f);
             view.supports.push_back({ view.obstacles.back(), true });
-            view.obstacles.emplace_back(100.0f, feet - 160.0f, 300.0f, 10.0f);
+            view.obstacles.emplace_back(350.0f, feet - 160.0f, 300.0f, 10.0f);
             view.supports.push_back({ view.obstacles.back(), true });
             if (continuation)
             {
-                view.obstacles.emplace_back(100.0f, feet - 335.0f, 300.0f, 10.0f);
+                view.obstacles.emplace_back(350.0f, feet - 335.0f, 300.0f, 10.0f);
                 view.supports.push_back({ view.obstacles.back(), true });
             }
             const PlayerInputData input = first_decision(bot, view, tuning, difficulty);

@@ -4,6 +4,7 @@
 #include "game/config/presentation/presentation.h"
 #include "game/input/input_slots.h"
 #include "game/objects/structure.h"
+#include "game/objects/projectile_ball.h"
 #include "game/ai/match_bot_driver.h"
 #include "game/objects/level_bot_world.h"
 #include "game/objects/teammate_markers.h"
@@ -102,6 +103,13 @@ Level::Level(LevelWorld world, const LevelServices& services, LevelStage stage, 
 	this->start_timer_ = match.countdown;
 	this->zoom_out_timer_ = match.zoom_out;
 	this->overview_timer_ = match.overview;
+	this->elimination_burst_tuning_ = tuning->sub(SubType::grenade).burst;
+	this->elimination_burst_tuning_.details.player_damage = 0.0f;
+	this->elimination_burst_tuning_.details.delete_timer = 0.45f;
+	this->elimination_burst_tuning_.details.size = { 42.0f, 42.0f };
+	this->elimination_burst_tuning_.details.col_rect_size = { 42.0f, 42.0f };
+	this->elimination_burst_strip_ = resolve_projectile_strip(
+		this->elimination_burst_tuning_, *render_resources);
 
 	this->debug_text_ = std::make_unique<DebugText>(
 		render_resources, services.resolution_manager,
@@ -230,8 +238,10 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 			(starting ||
 				std::ceil(before) != std::ceil(this->start_timer_)))
 		{
+			const float beat = std::ceil(this->start_timer_);
+			const float pitch = std::clamp((2.0f - beat) * 0.15f, -0.15f, 0.15f);
 			this->audio_->countdown_sound().play(false,
-				this->tuning_->match().countdown_sound.volume);
+				this->tuning_->match().countdown_sound.volume, pitch);
 		}
 		if (this->start_timer_ > 0.0f)
 		{
@@ -279,8 +289,10 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 		if (this->timer_ > 0.0f && second <= 10.0f && second != this->last_ten_second_)
 		{
 			this->last_ten_second_ = second;
+			const float t = std::clamp((10.0f - second) / 9.0f, 0.0f, 1.0f);
+			const float pitch = -0.10f + 0.40f * t;
 			this->audio_->last_ten_sound().play(false,
-				this->tuning_->match().last_ten_sound.volume);
+				this->tuning_->match().last_ten_sound.volume, pitch);
 		}
 		if (this->timer_ <= 0.0f)
 		{
@@ -292,7 +304,9 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 			this->zoom_out_camera_ = this->zoom_out_start_camera_;
 
 			this->audio_->end_music();
-			this->audio_->play_end_sting();
+			// Stagger the musical sting after time_up so the whistle and sting do not collide.
+			this->end_sting_pending_ = true;
+			this->end_sting_delay_ = 0.45f;
 			this->stop_player_sounds();
 			for (Player* player : this->players_)
 			{
@@ -321,9 +335,19 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 		{
 			this->state_ = LevelState::overview;
 			this->zoom_out_timer_ = 0.0f;
+			this->end_sting_pending_ = false;
 			// Even a shortened glass transition leaves the returning person silent.
 			this->audio_->stop_arena();
 			// Let the glass cue's tail finish naturally; destruction still owns it.
+		}
+		else if (this->end_sting_pending_)
+		{
+			this->end_sting_delay_ -= dt;
+			if (this->end_sting_delay_ <= 0.0f)
+			{
+				this->end_sting_pending_ = false;
+				this->audio_->play_end_sting();
+			}
 		}
 
 		// refresh_layout refits the endpoints when the window changes size.
@@ -404,6 +428,7 @@ void Level::update_level_logic(const std::vector<PlayerInputData>& commands,
 	// on its schedule.
 	this->strike_breakables();
 	this->burst_projectiles();
+	this->dispatch_combat_events();
 
 	// Loss of ground support is known only after all contacts have been dispatched.
 	for (Player* player : this->players_)
@@ -529,7 +554,7 @@ void Level::strike_breakables()
 				is_swept(shot->projectile_type()) ||
 				shot->team() == target->team() || !shot->travel_bounds().intersects(bounds)) { continue; }
 			shot->set_for_deletion(true);
-			target->take_hit();
+			target->take_hit(shot->player_damage());
 		}
 	}
 }
@@ -563,6 +588,60 @@ void Level::burst_projectiles()
 		{
 			// Pending, like a tool's shot, until end_tick() admits it.
 			this->pending_projectiles_.push_back(this->scene_->add(std::move(drop)));
+		}
+	}
+}
+
+void Level::dispatch_combat_events()
+{
+	// Route hit and kill confirmations back to the attacking player (matched by
+	// primary weapon paint-owner index, covering both human seats and bots).
+	for (Player* victim : this->players_)
+	{
+		for (const ShooterHitEvent& hit : victim->take_shooter_hit_events())
+		{
+			for (Player* candidate : this->players_)
+			{
+				if (candidate->primary_weapon().player_num() == hit.attacker_owner)
+				{
+					candidate->on_enemy_hit(hit.fatal);
+					break;
+				}
+			}
+		}
+		const std::optional<EliminationBurst> burst = victim->take_elimination_burst();
+		if (!burst.has_value())
+		{
+			continue;
+		}
+		constexpr int burst_count = 12;
+		const float base_speed = this->tuning_->sub(SubType::grenade).burst_speed;
+		const std::uint32_t seq = ++this->elimination_burst_seq_;
+		const Vector2F size = this->elimination_burst_tuning_.details.col_rect_size;
+		for (int spoke = 0; spoke < burst_count; ++spoke)
+		{
+			const int angle_step = static_cast<int>((seq * 7u +
+				static_cast<std::uint32_t>(spoke) * 13u) % 11u) - 5;
+			const float angle = -pi / 2.0f +
+				2.0f * pi * static_cast<float>(spoke) / static_cast<float>(burst_count) +
+				static_cast<float>(angle_step) * 0.025f;
+			const int speed_step = static_cast<int>((seq * 11u +
+				static_cast<std::uint32_t>(spoke) * 5u) % 7u) - 3;
+			const float speed = base_speed * (1.0f + static_cast<float>(speed_step) * 0.05f);
+			const Vector2F velocity = Vector2F::unit_vec_from_angle(angle) * speed;
+			auto drop = std::make_unique<ProjectileBall>(
+				RectangleF(burst->origin, size), velocity,
+				burst->team, burst->owner, burst->colour,
+				this->render_resources_, this->elimination_burst_strip_,
+				&this->elimination_burst_tuning_);
+			drop->resolve_launch_obstruction(drop->bounds().center(),
+				this->structures_.projectile_targets(), this->structures_.target_flags(),
+				this->canopy_holders_);
+			drop->flush_paint_audio(*this->paint_audio_);
+			if (!drop->for_deletion())
+			{
+				this->pending_projectiles_.push_back(this->scene_->add(std::move(drop)));
+			}
 		}
 	}
 }

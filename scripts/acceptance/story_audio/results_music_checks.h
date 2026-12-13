@@ -458,8 +458,12 @@
 				world.until([&] { return world.level->state() == LevelState::active; });
 				require(world.plays(expected) == 0, "Arena ending sting sounded before time up");
 				world.until([&] { return world.level->state() == LevelState::zoom_out; });
-				require(world.plays(expected) == 1 && world.state(expected) == SoundState::playing,
-					"Time up missed the ending sting or duplicated it per player");
+				require(world.plays(expected) == 0,
+					"Ending sting collided with time_up instead of waiting for its stagger");
+				world.until([&] { return world.plays(expected) > 0 || world.level->state() == LevelState::overview; });
+				require(world.level->state() == LevelState::zoom_out &&
+					world.plays(expected) == 1 && world.state(expected) == SoundState::playing,
+					"Time up missed the staggered ending sting or duplicated it per player");
 				world.volume_is(expected, stage->end_sting_volume() * world.preferences.music_gain());
 				for (const ArenaSounds& other : arenas)
 				{

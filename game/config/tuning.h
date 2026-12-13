@@ -311,6 +311,7 @@ struct PlayerTuning
 	SoundTuning death_sound;
 	SoundTuning jump_sound;
 	SoundTuning respawn_sound;
+	SoundTuning hit_confirm_sound;
 	// One persistent redraw voice per roster seat, independent of input device.
 	std::array<SoundTuning, 4> redraw_sounds;
 	PlayerMovementSounds movement_sounds;

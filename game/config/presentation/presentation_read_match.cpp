@@ -922,12 +922,12 @@ namespace presentation_read
 		kick.duration = read_positive(shake, "duration");
 		kick.cycles = read_positive(shake, "cycles");
 		kick.repeat_delay = read_positive(shake, "repeat_delay");
-		if (kick.hurt_amplitude > 8.0f || kick.elimination_amplitude > 8.0f ||
-			kick.landing_amplitude > 8.0f || kick.duration > 0.5f || kick.cycles > 3.0f ||
+		if (kick.hurt_amplitude > 32.0f || kick.elimination_amplitude > 32.0f ||
+			kick.landing_amplitude > 32.0f || kick.duration > 0.5f || kick.cycles > 3.0f ||
 			kick.repeat_delay < kick.duration || kick.repeat_delay > 2.0f ||
 			kick.landing_full_speed <= kick.landing_min_speed)
 		{
-			throw std::runtime_error(shake.where() + ": shake needs amplitudes <= 8 world units, "
+			throw std::runtime_error(shake.where() + ": shake needs amplitudes <= 32 world units, "
 				"duration <= 0.5 seconds, cycles <= 3, duration <= repeat_delay <= 2 seconds "
 				"and landing_full_speed > landing_min_speed.");
 		}

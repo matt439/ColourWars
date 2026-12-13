@@ -24,6 +24,7 @@ private:
         float impact_remaining = 0.0f;
         float capture_remaining = 0.0f;
         size_t next_splash = 0;
+        std::uint32_t pitch_counter = 0;
     };
 
     const PaintTuning* tuning_;

@@ -914,8 +914,8 @@
     "horizontal_lead_seconds": 0.25,
     "horizontal_lead_max_distance": 200.0,
     "shake": {
-      "hurt_amplitude": 3,
-      "elimination_amplitude": 5,
+      "hurt_amplitude": 10,
+      "elimination_amplitude": 18,
       "landing_amplitude": 2,
       "landing_min_speed": 800,
       "landing_full_speed": 1600,
@@ -936,9 +936,9 @@
     "hurt_width": 6,
     "hurt_reach": 16,
     "elimination_duration": 0.32,
-    "elimination_spread": 48,
+    "elimination_spread": 110,
     "elimination_lift": 48,
-    "particle_size": 12,
+    "particle_size": 24,
     "keyline_width": 2
   },
   "blocked_shot": {

@@ -16,10 +16,10 @@ struct ProjectileBreakableHit
     Projectile* planted;
     Player* canopy_holder;
 
-    void spend_hit() const
+    void spend_hit(float damage) const
     {
-        if (planted != nullptr) { planted->take_hit(); }
-        else { canopy_holder->take_canopy_hit(); }
+        if (planted != nullptr) { planted->take_hit(damage); }
+        else { canopy_holder->take_canopy_hit(damage); }
     }
 };
 
@@ -752,7 +752,7 @@ void Projectile::strike_breakable(const RectangleF& start,
     // struck it after the tick's contacts.
     this->note_retire_cause(ShotRetireCause::breakable);
     this->set_for_deletion(true);
-    hit.spend_hit();
+    hit.spend_hit(this->player_damage());
 }
 
 void Projectile::on_structure_contact(const Structure& other,

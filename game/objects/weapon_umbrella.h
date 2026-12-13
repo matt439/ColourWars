@@ -15,7 +15,7 @@ public:
         bool facing_right, float dt) override;
     std::optional<WeaponCanopy> canopy() const override;
     WeaponCanopyState canopy_state() const override { return state_; }
-    void take_canopy_hit() override;
+    void take_canopy_hit(float damage = Projectile::breakable_damage_unit) override;
     void reset_canopy() override;
     labrador::RectangleF canopy_bounds() const;
     void draw(labrador::DrawList& draw_list, bool debug = false) const override;
