@@ -433,6 +433,20 @@ float MatchOpening::reveal_length() const
 	return reveal_times(timing).gone + react;
 }
 
+void MatchOpening::restore_colours(const std::vector<Player*>& players)
+{
+	this->colour_players(players, true, true);
+}
+
+void MatchOpening::skip_reveal()
+{
+	this->audio_->set_room_tone(false);
+	this->audio_->chair_sound().stop();
+	this->audio_->celebrate_sound().stop();
+	this->audio_->slump_sound().stop();
+	this->reveal_time_ = this->reveal_length();
+}
+
 void MatchOpening::start_reveal(const LevelEndInfo& end_info)
 {
 	this->audio_->set_room_tone(true);
@@ -453,10 +467,18 @@ MatchOpening::RevealBeat MatchOpening::reveal_beat() const
 	const float leave = times.leave;
 
 	RevealBeat beat;
+	// Keep the reveal silhouette tucked to the lower-right corner and compact
+	// so the painted arena centre and both score cards remain unobstructed.
+	beat.pose.anchor_x = 0.83f;
+	beat.pose.scale = 0.58f;
 	const float walking = through(time, 0.0f, timing.walk_in);
 	beat.pose.leave = 1.0f - smooth(walking / reveal_sit);
 	beat.pose.stand = 1.0f - smooth((walking - reveal_sit) / 0.4f);
-	const float leaving = through(time, leave, timing.leave);
+	// Begin stepping back right after the verdict click so the painted arena
+	// opens up cleanly before the reaction beat.
+	const float step_back_start = click + timing.show * 0.2f;
+	const float step_back_span = std::max(0.25f, (leave + timing.leave) - step_back_start);
+	const float leaving = through(time, step_back_start, step_back_span);
 	if (leaving > 0.0f)
 	{
 		// Leans back out of the chair, then goes.
@@ -515,18 +537,23 @@ bool MatchOpening::update_reveal(float dt, const std::vector<Player*>& players)
 		this->audio_->chair_sound().play(false, match.chair_sound.volume);
 	}
 	// The picture stays silent while the person is in the room. Each team
-	// gets one reaction after they leave, however many figures it contains.
+	// gets one reaction after they leave, staggered by ~0.75s so winner cheer
+	// and loser slump stay distinct instead of clashing on the same tick.
+	const float slump_offset = std::min(0.75f, timing.react * 0.5f);
 	if (!closing && crossed(before_time, this->reveal_time_, times.gone))
 	{
 		const bool winners = std::any_of(players.begin(), players.end(),
 			[this](const Player* player) { return player->team() == this->winner_; });
-		const bool losers = std::any_of(players.begin(), players.end(),
-			[this](const Player* player) { return player->team() != this->winner_; });
 		if (winners)
 		{
 			this->audio_->celebrate_sound().play(false,
 				match.celebrate_sound.volume);
 		}
+	}
+	if (!closing && crossed(before_time, this->reveal_time_, times.gone + slump_offset))
+	{
+		const bool losers = std::any_of(players.begin(), players.end(),
+			[this](const Player* player) { return player->team() != this->winner_; });
 		if (losers)
 		{
 			this->audio_->slump_sound().play(false,

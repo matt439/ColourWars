@@ -295,6 +295,14 @@
           "mouse_x2": "[Mouse 5]"
         }
       },
+      "arena_gags": {
+        "cloud_marquee": "[^ DO NOT MOVE THIS CLOUD]",
+        "slot_sixteen": "[SLOT 16: VACANT SINCE 1998]",
+        "sun_label": "[ART. 1: SUN (YELLOW IS TAKEN)]",
+        "ctrl_z_sign": "[CTRL+Z (DO NOT SAY IT ALOUD)]",
+        "drafts_label": "[DRAFTS 1-3 (STILL HOPING)]",
+        "untitled_bar": "[UNTITLED.BMP (NOT SAVED)]"
+      },
       "headings": {
         "home": "[Make your mark.]",
         "options": "[Options]",

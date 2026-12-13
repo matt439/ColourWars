@@ -73,8 +73,22 @@
 		{
 			ResultsAudio audio(&world.audio, &world.preferences, world.presentation);
 			require(world.plays(music.name) == 1 && world.state(music.name) == SoundState::playing,
-				"Results coda did not begin once on its owned voice");
-			world.volume_is(music.name, 0.0f);
+				"Results music did not begin once on its owned voice");
+			{
+				const auto voice = world.voices.at(music.name);
+				const auto& calls = recorded_sounds(world.device);
+				bool found = false;
+				for (size_t i = world.begin; i < calls.size(); ++i)
+				{
+					if (calls[i].call == SoundCall::play_voice && calls[i].voice == voice)
+					{
+						require(calls[i].loop && close_to(calls[i].volume, 0.0f),
+							"Results music did not start looping at silent fade-in gain");
+						found = true;
+					}
+				}
+				require(found, "Results music play call was not recorded");
+			}
 			require(!audio.finished(), "A fresh silent-gain coda was mistaken for a finished exit");
 			audio.update(mix.fade_in * 0.5f);
 			require(close_to(world.last_volume(music.name), music.volume * 0.35f * 0.5f),

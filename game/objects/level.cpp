@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/objects/level.h"
+#include "game/objects/backdrop_splats.h"
 #include "game/carried/removed_members.h"
 #include "game/config/presentation/presentation.h"
 #include "game/input/input_slots.h"
@@ -30,6 +31,7 @@ Level::Level(LevelWorld world, const LevelServices& services, LevelStage stage, 
 	resolution_manager_(services.resolution_manager),
 	viewport_manager_(services.viewport_manager),
 	cursor_marker_(services.presentation, services.resolution_manager),
+	backdrop_splats_(world.backdrop_splats),
 	team_colours_(round_setup.team_colours),
 	tuning_(services.tuning),
 	camera_bounds_(stage.camera_bounds),
@@ -166,6 +168,7 @@ void Level::update(const std::vector<PlayerInputData>& commands, float dt,
 		}
 	}
 	this->intro_skip_requested_ = false;
+	this->reveal_skip_requested_ = false;
 
 	// Refresh on every path so views and overlays reflect the completed tick.
 	this->refresh_views();
@@ -174,6 +177,11 @@ void Level::update(const std::vector<PlayerInputData>& commands, float dt,
 void Level::request_intro_skip()
 {
 	this->intro_skip_requested_ = true;
+}
+
+void Level::request_reveal_skip()
+{
+	this->reveal_skip_requested_ = true;
 }
 
 std::vector<SlotRumbleEvents> Level::take_rumble_events()
@@ -297,6 +305,7 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 		if (this->timer_ <= 0.0f)
 		{
 			this->state_ = LevelState::zoom_out;
+			this->post_match_elapsed_ = 0.0f;
 			this->blocked_shot_feedback_->clear();
 
 			// Seed the camera now: the zoom_out arm runs next tick, but refresh_views
@@ -329,6 +338,12 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 	}
 	else if (this->state_ == LevelState::zoom_out)
 	{
+		this->post_match_elapsed_ += dt;
+		if (this->reveal_skip_requested_ && this->post_match_elapsed_ >= 0.35f)
+		{
+			this->finish_immediately();
+			return;
+		}
 		this->zoom_out_timer_ -= dt;
 
 		if (this->zoom_out_timer_ <= 0.0f)
@@ -357,6 +372,12 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 	}
 	else if (this->state_ == LevelState::overview && this->opening_ != nullptr)
 	{
+		this->post_match_elapsed_ += dt;
+		if (this->reveal_skip_requested_ && this->post_match_elapsed_ >= 0.35f)
+		{
+			this->finish_immediately();
+			return;
+		}
 		if (this->opening_->update_reveal(dt, this->players_))
 		{
 			this->state_ = LevelState::finished;
@@ -364,6 +385,12 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 	}
 	else if (this->state_ == LevelState::overview)
 	{
+		this->post_match_elapsed_ += dt;
+		if (this->reveal_skip_requested_ && this->post_match_elapsed_ >= 0.35f)
+		{
+			this->finish_immediately();
+			return;
+		}
 		this->overview_timer_ -= dt;
 		if (this->overview_timer_ <= 0.0f)
 		{
@@ -564,7 +591,30 @@ void Level::burst_projectiles()
 	std::vector<std::unique_ptr<Projectile>> drops;
 	for (Projectile* projectile : this->projectiles_)
 	{
-		for (auto& drop : projectile->take_burst())
+		std::vector<std::unique_ptr<Projectile>> burst = projectile->take_burst();
+		if (this->backdrop_splats_ != nullptr)
+		{
+			const PlayerTeam team = projectile->team();
+			if (team != PlayerTeam::none)
+			{
+				const Colour colour = this->team_colours_.team_colour(team);
+				if (burst.size() >= 8)
+				{
+					// Heavy Grenade explosion stamps a bold non-scoring splatter on the backdrop.
+					this->backdrop_splats_->stamp(projectile->bounds().center(), colour,
+						62.0f, ++this->backdrop_splat_seq_);
+				}
+				else if (projectile->for_deletion() &&
+					projectile->projectile_type() == ProjectileType::ball &&
+					projectile->bounds().width >= 70.0f)
+				{
+					// Heavy Bucket splash stamps a chunky backdrop splatter where it lands.
+					this->backdrop_splats_->stamp(projectile->bounds().center(), colour,
+						46.0f, ++this->backdrop_splat_seq_);
+				}
+			}
+		}
+		for (auto& drop : burst)
 		{
 			drops.push_back(std::move(drop));
 		}
@@ -617,6 +667,11 @@ void Level::dispatch_combat_events()
 		constexpr int burst_count = 12;
 		const float base_speed = this->tuning_->sub(SubType::grenade).burst_speed;
 		const std::uint32_t seq = ++this->elimination_burst_seq_;
+		if (this->backdrop_splats_ != nullptr)
+		{
+			this->backdrop_splats_->stamp(burst->origin, burst->colour,
+				74.0f, ++this->backdrop_splat_seq_ ^ (seq * 2654435761u));
+		}
 		const Vector2F size = this->elimination_burst_tuning_.details.col_rect_size;
 		for (int spoke = 0; spoke < burst_count; ++spoke)
 		{

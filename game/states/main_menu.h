@@ -129,6 +129,8 @@ public:
 	bool shows_focus_backing() const override { return false; }
 private:
 	std::unique_ptr<MenuPaperArtwork> paper_;
+	std::unique_ptr<labrador::UiTexture> backdrop_art_;
+	std::unique_ptr<labrador::UiTexture> paper_drips_;
 	std::unique_ptr<labrador::UiText> subtitle_;
 	std::unique_ptr<labrador::UiTexture> background_ = nullptr;
 	std::unique_ptr<labrador::UiText> title_ = nullptr;
@@ -137,6 +139,7 @@ private:
 
 	// Connection hint; the keyboard slot currently keeps it hidden.
 	std::unique_ptr<labrador::UiText> no_pad_ = nullptr;
+	float anim_time_ = 0.0f;
 };
 
 class MainMenuHome final : public MainMenuPage
@@ -150,6 +153,8 @@ public:
 private:
 	InitialFocus initial_focus_;
 	std::unique_ptr<MenuPaperArtwork> paper_;
+	std::unique_ptr<labrador::UiTexture> backdrop_art_;
+	std::unique_ptr<labrador::UiTexture> paper_drips_;
 	std::unique_ptr<labrador::UiText> subtitle_;
 	std::unique_ptr<labrador::UiTexture> background_ = nullptr;
 	std::unique_ptr<labrador::UiText> heading_ = nullptr;
@@ -159,6 +164,7 @@ private:
 	std::unique_ptr<labrador::UiText> options_ = nullptr;
 	std::unique_ptr<labrador::UiText> credits_ = nullptr;
 	std::unique_ptr<labrador::UiText> exit_ = nullptr;
+	float anim_time_ = 0.0f;
 };
 
 class MainMenuQuickMatch final : public MainMenuPage

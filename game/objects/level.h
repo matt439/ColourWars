@@ -120,6 +120,15 @@ public:
 	// by an update that steps (dt > 0) while the opening or its countdown plays,
 	// and dropped at the end of that update either way.
 	void request_intro_skip();
+	// Skip the post-match zoom-out or reveal after its brief safety guard.
+	void request_reveal_skip();
+	// Start directly at step 0 of live play while retaining MatchOpening so a
+	// post-match whole-arena time-lapse can flow seamlessly into the reveal.
+	void start_for_timelapse();
+	// Enter the post-match reveal immediately using the round's counted coverage.
+	void enter_reveal_now(const LevelEndInfo& end_info);
+	// Mark the level finished immediately (e.g., when a post-match time-lapse is skipped).
+	void finish_immediately();
 	// Feedback intents, retaining each Player's stable input slot. Drain once after
 	// a completed tick, including blocked bot/replay/keyboard events; this never
 	// changes simulation/RNG state. A lifecycle stop may explicitly discard them.
@@ -165,6 +174,8 @@ public:
 	bool match_started() const;
 	// The intro is on screen: A, B or Start skips it rather than pausing.
 	bool intro_playing() const;
+	// The post-match zoom-out or reveal is on screen: confirm/Start/Space skips it.
+	bool reveal_playing() const;
 	// The match ends on the person's monitor, which shows the winner and the
 	// coverage; the results page then keeps only the percentages.
 	bool revealed() const;
@@ -407,8 +418,10 @@ private:
 
 	// The marquee at the mouse pointer and where set_pointer last put it.
 	CursorMarkerOverlay cursor_marker_;
-	// See request_intro_skip.
+	// See request_intro_skip / request_reveal_skip.
 	bool intro_skip_requested_ = false;
+	bool reveal_skip_requested_ = false;
+	float post_match_elapsed_ = 0.0f;
 
 	// Practice lessons and their cards; empty unless this is practice.
 	PracticeLessons lessons_;
@@ -426,6 +439,8 @@ private:
 	ProjectileTuning elimination_burst_tuning_{};
 	labrador::RenderResources::SheetStrip elimination_burst_strip_;
 	std::uint32_t elimination_burst_seq_ = 0;
+	BackdropSplats* backdrop_splats_ = nullptr;
+	std::uint32_t backdrop_splat_seq_ = 0;
 
 	labrador::Camera zoom_out_camera_ = labrador::Camera::default_camera;
 

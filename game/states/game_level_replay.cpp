@@ -68,20 +68,95 @@ void GameLevel::start_replay()
 	this->data()->application()->reset_elapsed_time();
 }
 
+void GameLevel::start_post_match_timelapse()
+{
+	this->stop_rumble();
+	this->menu_context_->cancel_music_exit();
+	this->results_audio_.reset();
+	this->suspension_.countdown().cancel();
+	this->resume_audio_->stop();
+	this->level_.reset();
+
+	PlaySettings silent = this->data()->settings_session()->play_settings();
+	silent.music_volume = 0;
+	silent.sfx_volume = 0;
+	sound_groups::apply(*this->data()->audio_resources(), silent);
+
+	const MatchSetup& round = this->tape_.settings();
+	this->data()->viewport_manager()->set_layout(round.screen_layout());
+	// Keep the round's OpeningMode so the CRT reveal seamlessly follows the
+	// 4-second whole-arena time-lapse with the exact same persona and arena paint.
+	this->level_ = this->level_builder_->build_level(round, this->round_palette_,
+		this->round_opening_, MatchRandom(this->tape_.seed()), this->start_ == MatchStart::menu);
+	this->level_->set_pad_devices(round.pad_devices());
+	this->level_->set_profile_names(this->worn_profile_names());
+	this->level_->set_player_cheats(this->tape_.damage_immune(), this->tape_.infinite_ammo());
+	this->level_->start_for_timelapse();
+	this->level_->set_arena_view(true);
+
+	this->replay_player_ = std::make_unique<RoundTapePlayer>(&this->tape_, 0);
+	this->replay_first_ = 0;
+	// Target ~4.0 seconds at 60 FPS (240 frames) regardless of match duration.
+	this->timelapse_speed_ = std::clamp((this->tape_.steps() + 239) / 240, 1, 64);
+	this->post_match_timelapse_ = true;
+	this->post_match_timelapse_elapsed_ = 0.0f;
+	this->replay_phase_ = ReplayPhase::playing;
+	this->menu_input_->reset_actions();
+	const SuspensionGate gate = this->gate();
+	if (!gate.focused) { this->level_->pause_audio(); }
+	this->sync_rumble(gate);
+	this->data()->application()->reset_elapsed_time();
+}
+
+void GameLevel::finish_post_match_timelapse(bool skipped)
+{
+	this->end_replay();
+	this->menu_input_->reset_actions();
+	if (skipped)
+	{
+		if (this->level_ != nullptr) { this->level_->finish_immediately(); }
+		this->open_results_menu_with(this->post_match_end_info_, this->post_match_revealed_);
+		return;
+	}
+	if (this->level_ != nullptr)
+	{
+		this->level_->enter_reveal_now(this->post_match_end_info_);
+	}
+}
+
 bool GameLevel::update_replay(float dt, const SuspensionGate& gate)
 {
 	if (this->replay_phase_ == ReplayPhase::none) { return false; }
 	this->update_music(dt, gate);
+	if (this->post_match_timelapse_ && dt > 0.0f && std::isfinite(dt))
+	{
+		this->post_match_timelapse_elapsed_ += dt;
+	}
 	if (gate.focused)
 	{
+		const bool can_skip = !this->post_match_timelapse_ || this->post_match_timelapse_elapsed_ >= 0.35f;
+		bool skip_pressed = false;
+		if (can_skip && this->post_match_timelapse_ &&
+			(this->data()->keyboard()->pressed(Key::space) ||
+				this->data()->keyboard()->pressed(Key::enter)))
+		{
+			skip_pressed = true;
+		}
 		for (const ProcessedMenuInput& input : this->menu_input_->menu_inputs())
 		{
-			if (input.action == MenuInputAction::proceed || input.action == MenuInputAction::back ||
-				input.action == MenuInputAction::pause)
+			if (can_skip && (input.action == MenuInputAction::proceed ||
+				input.action == MenuInputAction::back ||
+				input.action == MenuInputAction::pause))
 			{
-				this->finish_replay();
-				return true;
+				skip_pressed = true;
+				break;
 			}
+		}
+		if (skip_pressed)
+		{
+			if (this->post_match_timelapse_) { this->finish_post_match_timelapse(true); }
+			else { this->finish_replay(); }
+			return true;
 		}
 	}
 	if (!(dt > 0.0f) || !std::isfinite(dt)) { return true; }
@@ -118,11 +193,15 @@ bool GameLevel::update_replay(float dt, const SuspensionGate& gate)
 	{
 		this->step_replay();
 	}
-	if (this->timelapse_speed_ > 0)
+	if (this->timelapse_speed_ > 0 && !this->post_match_timelapse_)
 	{
 		this->data()->debug().timelapse_frame(*this, this->replay_player_->step(), this->tape_.steps());
 	}
-	if (this->replay_player_->finished()) { this->finish_replay(); }
+	if (this->replay_player_->finished())
+	{
+		if (this->post_match_timelapse_) { this->finish_post_match_timelapse(false); }
+		else { this->finish_replay(); }
+	}
 	return true;
 }
 
@@ -158,6 +237,8 @@ void GameLevel::end_replay()
 	// A time-lapse is armed for one viewing; the next Watch Replay is the
 	// shipping one.
 	this->timelapse_speed_ = 0;
+	this->post_match_timelapse_ = false;
+	this->post_match_timelapse_elapsed_ = 0.0f;
 	if (this->replay_phase_ == ReplayPhase::none) { return; }
 	this->replay_phase_ = ReplayPhase::none;
 	this->replay_player_.reset();

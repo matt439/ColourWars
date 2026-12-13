@@ -145,7 +145,18 @@ private:
 	// shipping replay; a time-lapse plays the whole tape that many steps a
 	// frame, silent, in Level's arena view, with no banner. Never set in Release.
 	int timelapse_speed_ = 0;
+	// Player-facing post-match whole-arena time-lapse (REV#48): plays the
+	// round's full tape in ~4 seconds between zoom_out and reveal, skipping
+	// cleanly on solo practice or confirm/Start/Space after a brief 0.35s guard.
+	OpeningMode round_opening_ = OpeningMode::off;
+	bool post_match_timelapse_ = false;
+	bool post_match_timelapse_done_ = false;
+	float post_match_timelapse_elapsed_ = 0.0f;
+	LevelEndInfo post_match_end_info_{};
+	bool post_match_revealed_ = false;
 	void start_replay();
+	void start_post_match_timelapse();
+	void finish_post_match_timelapse(bool skipped);
 	// True while a replay owns this update.
 	bool update_replay(float dt, const SuspensionGate& gate);
 	void step_replay();
@@ -247,6 +258,7 @@ private:
 	void open_pause_menu(int player_num);
 	void on_pause_menu_closed(const PauseMenuAction& action);
 	void open_results_menu();
+	void open_results_menu_with(const LevelEndInfo& result, bool revealed);
 	bool save_finished_arena();
 	void open_end_menu();
 	void on_end_menu_closed(const EndMenuAction& action);

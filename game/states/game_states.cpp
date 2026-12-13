@@ -266,6 +266,12 @@ void GameLevel::build_and_enter_level()
 	const bool solo = this->settings_.player_count() == 1;
 	const OpeningMode chosen = round_opening(solo, this->builds_);
 	const OpeningMode opening = solo ? chosen : this->data()->debug().opening_mode(chosen);
+	this->round_opening_ = opening;
+	this->post_match_timelapse_ = false;
+	this->post_match_timelapse_done_ = false;
+	this->post_match_timelapse_elapsed_ = 0.0f;
+	this->post_match_end_info_ = {};
+	this->post_match_revealed_ = false;
 	++this->builds_;
 	// Untimed practice is what the menus' solo practice reaches on a stage
 	// with lessons; a developer start keeps the timed course for testing.
@@ -434,10 +440,10 @@ void GameLevel::update(float dt)
 	// A pad's Back and Start edges consumed by the debug-menu chord reach
 	// neither the pause check nor the players' F1 overlay. Inert in Release.
 	this->data()->debug().filter_match_inputs(player_inputs);
-	// Over the intro, Start skips it instead (Level::update), and that press
-	// cannot open pause even if it is released after GO.
-	latch_intro_pause(this->level_->intro_playing(), player_inputs,
-		this->pause_over_intro_);
+	// Over the intro or reveal, Start skips instead of opening pause, and that
+	// press cannot open pause even if it is released right afterward.
+	latch_intro_pause(this->level_->intro_playing() || this->level_->reveal_playing(),
+		player_inputs, this->pause_over_intro_);
 	this->suspension_.countdown().filter_inputs(player_inputs);
 
 	// Check current presence, not just a disconnect edge: focus loss can hide
@@ -501,8 +507,25 @@ void GameLevel::update(float dt)
 	{
 		MatchStep step{ &player_inputs, nullptr };
 		if (!debug.before_match_step(*this, run, step)) { break; }
+		const LevelState before_state = this->level_->state();
 		this->step_match(*step.inputs, dt, step.seats);
 		if (!debug.after_match_step(*this)) { break; }
+		// Automatically play the 4-second whole-arena turf-war time-lapse when
+		// zoom_out hands off to overview on timed multi-player matches.
+		if (before_state == LevelState::zoom_out &&
+			this->level_->state() == LevelState::overview &&
+			!this->post_match_timelapse_done_ &&
+			!this->level_->practice() &&
+			this->settings_.player_count() > 1 &&
+			this->tape_.playable() &&
+			this->timelapse_speed_ == 0)
+		{
+			this->post_match_timelapse_done_ = true;
+			this->post_match_end_info_ = this->level_->level_end_info();
+			this->post_match_revealed_ = this->level_->revealed();
+			this->start_post_match_timelapse();
+			break;
+		}
 	}
 	debug.end_match_steps(*this, steps);
 }
@@ -517,7 +540,30 @@ void GameLevel::step_match(const std::vector<SlotInput>& inputs, float dt,
 	// each step's final input. Untimed practice keeps no shipping tape.
 	this->tape_recorder_.prepare(seats, dt);
 	const SeatCommands commands = this->seat_commands(inputs);
-	if (commands.skip_intro) { this->level_->request_intro_skip(); }
+	if (commands.skip_intro)
+	{
+		this->level_->request_intro_skip();
+		this->level_->request_reveal_skip();
+	}
+	if (gate.focused && this->level_->reveal_playing())
+	{
+		if (this->data()->keyboard()->pressed(Key::space) ||
+			this->data()->keyboard()->pressed(Key::enter))
+		{
+			this->level_->request_reveal_skip();
+		}
+		else
+		{
+			for (const ProcessedMenuInput& input : this->menu_input_->menu_inputs())
+			{
+				if (input.action == MenuInputAction::proceed || input.action == MenuInputAction::pause)
+				{
+					this->level_->request_reveal_skip();
+					break;
+				}
+			}
+		}
+	}
 	this->level_->update(commands.seats, dt, &this->tape_recorder_);
 	if (!gate.focused) { this->level_->pause_audio(); }
 	this->drain_rumble(dt, gate);
@@ -551,7 +597,8 @@ void GameLevel::draw(Renderer& renderer) const
 	{
 		this->level_->draw_resume_countdown(renderer, this->suspension_.countdown().remaining());
 	}
-	if (this->replay_phase_ != ReplayPhase::none && this->timelapse_speed_ == 0)
+	if (this->replay_phase_ != ReplayPhase::none &&
+		(this->timelapse_speed_ == 0 || this->post_match_timelapse_))
 	{
 		this->level_->draw_replay_banner(renderer);
 	}
@@ -702,8 +749,12 @@ float GameLevel::resume_remaining() const { return this->suspension_.countdown()
 
 void GameLevel::open_results_menu()
 {
+	this->open_results_menu_with(this->level_->level_end_info(), this->level_->revealed());
+}
+
+void GameLevel::open_results_menu_with(const LevelEndInfo& result, bool revealed)
+{
 	this->stop_rumble();
-	const LevelEndInfo result = this->level_->level_end_info();
 	this->session_.finish_round(result);
 	// Every finished round counts toward its stage's record, unless a Debug
 	// bot or replay played a seat (never in Release).
@@ -721,7 +772,7 @@ void GameLevel::open_results_menu()
 	this->menu_input_->reset_actions();
 	this->context()->push(
 		std::make_unique<ResultsMenuInitial>(this->menu_context_.get(),
-			result, this->session_, this->level_->revealed(), record,
+			result, this->session_, revealed, record,
 			[this] { return this->save_finished_arena(); }),
 		[this]() { this->open_end_menu(); });
 }

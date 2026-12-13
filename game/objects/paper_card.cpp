@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/objects/paper_card.h"
+#include "game/objects/crude_drawing.h"
 #include "game/config/presentation/presentation.h"
 #include "engine/render/renderer.h"
 #include "engine/render/resolution_manager.h"
@@ -39,18 +40,13 @@ const SpriteSheet* PaperCard::sheet() const
 void PaperCard::draw(DrawList& draw_list,
 	const RectangleF& rectangle, float scale) const
 {
-	const MenuStyle& menu = this->presentation_->menu();
+	const CountdownArtPresentation& art = this->presentation_->match().countdown_art;
 	const SpriteSheet* sheet = this->sheet();
-	sheet->draw(draw_list, this->fill_,
-		RectangleF(rectangle.position() + menu.panel_shadow_offset * scale, rectangle.size()),
-		menu.scrim_colour);
-	sheet->draw(draw_list, this->fill_, rectangle, menu.panel_edge_colour);
-	const float border = menu.rule_height * scale;
-	sheet->draw(draw_list, this->fill_, RectangleF(
-		rectangle.x + border, rectangle.y + border,
-		rectangle.width - border * 2.0f, rectangle.height - border * 2.0f),
-		menu.focus_panel_colour);
-	sheet->draw(draw_list, this->fill_, RectangleF(
-		rectangle.x + border, rectangle.y + border,
-		rectangle.width - border * 2.0f, menu.accent_width * scale), menu.highlight);
+	const float pen = std::max(1.0f, art.keyline_width * scale);
+	const float shadow = std::max(1.0f, art.shadow_offset * scale);
+	const RectangleF shadow_box(rectangle.position() + Vector2F(shadow, shadow), rectangle.size());
+	CrudeDrawing::paper_card([&](const RectangleF& box, const Colour& colour)
+	{
+		sheet->draw(draw_list, this->fill_, box, CrudeDrawing::premultiplied(colour));
+	}, shadow_box, rectangle, pen, art.shade, art.ink, art.paper);
 }

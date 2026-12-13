@@ -417,6 +417,14 @@
         "mouse_x2": "Mouse 5"
       }
     },
+    "arena_gags": {
+      "cloud_marquee": "^ DO NOT MOVE THIS CLOUD",
+      "slot_sixteen": "SLOT 16: VACANT SINCE 1998",
+      "sun_label": "ART. 1: SUN (YELLOW IS TAKEN)",
+      "ctrl_z_sign": "CTRL+Z (DO NOT SAY IT ALOUD)",
+      "drafts_label": "DRAFTS 1-3 (STILL HOPING)",
+      "untitled_bar": "UNTITLED.BMP (NOT SAVED)"
+    },
     "headings": {
       "home": "Make your mark.",
       "options": "Options",
@@ -566,8 +574,8 @@
     },
     "build_id_y": 880.0,
     "backgrounds": {
-      "title": "B0B0A8",
-      "home": "B0B0A8"
+      "title": "EEF0E8",
+      "home": "EEF0E8"
     },
     "options_warning_colour": "8A301C",
     "options_spacing": { "x": 540.0, "y": 80.0 },
@@ -773,10 +781,10 @@
       "box_size": { "x": 700.0, "y": 120.0 },
       "box_y_offset": 380.0,
       "border": { "x": 10.0, "y": 10.0 },
-      "delay": 1.0,
-      "time": 2.0
+      "delay": 0.35,
+      "time": 1.35
     },
-    "show_results_delay": 1.0,
+    "show_results_delay": 0.25,
     "team_mark": {
       "_comment": "The box each team's A or B letter is fitted into, one outside each end of the fill box. gap is from the fill box edge outward; the results panel leaves room on each side for it.",
       "size": { "x": 56.0, "y": 56.0 },
@@ -1360,8 +1368,8 @@
     "controls_text": {
       "_comment": "The countdown's controls reminder and the practice lesson cards. What they say is menu_text.controls, filled in with the player's own controls, or the lesson; this is how it looks. y is a fraction of the screen height, under the countdown.",
       "font": "lato_black_24",
-      "colour": "WHITE_SMOKE",
-      "shadow_colour": "BLACK",
+      "colour": "151515",
+      "shadow_colour": "00000022",
       "shadow_offset": { "x": 2.0, "y": 2.0 },
       "y": 0.78
     },

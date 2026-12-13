@@ -75,13 +75,14 @@ void CountdownCards::build(const std::vector<Player*>& players, const PaperCard&
 		}
 	}
 
-	const auto add_reminder = [this, render_resources, &look, &menu](
+	const CountdownArtPresentation& paper_art = this->presentation_->match().countdown_art;
+	const auto add_reminder = [this, render_resources, &look, &menu, &paper_art](
 		const std::wstring& heading, const std::wstring& text)
 	{
 		ControlsReminder reminder;
 		reminder.heading = std::make_unique<colourwars::TextDropShadow>(
 			heading, menu.detail_font, Vector2F::zero, render_resources,
-			menu.highlight, menu.shadow_colour, menu.detail_shadow_offset);
+			paper_art.ink, paper_art.paper, menu.detail_shadow_offset);
 		reminder.text = std::make_unique<colourwars::TextDropShadow>(
 			text, look.font, Vector2F::zero, render_resources,
 			look.colour, look.shadow_colour, look.shadow_offset);

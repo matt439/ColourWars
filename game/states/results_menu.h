@@ -58,6 +58,7 @@ private:
 	std::vector<std::unique_ptr<colourwars::UiTextDropShadow>> details_;
 	std::vector<std::unique_ptr<UiPlayerBadge>> player_badges_;
 	std::unique_ptr<labrador::UiTexture> box_ = nullptr;
+	std::unique_ptr<labrador::UiTexture> accent_art_ = nullptr;
 	std::unique_ptr<colourwars::UiTextDropShadow> heading_ = nullptr;
 	std::unique_ptr<labrador::UiTexture> fill_box_ = nullptr;
 	std::unique_ptr<labrador::UiTexture> fill_track_ = nullptr;

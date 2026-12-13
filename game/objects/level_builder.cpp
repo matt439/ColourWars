@@ -1,5 +1,7 @@
 #include "game/pch.h"
 #include "game/objects/level_builder.h"
+#include "game/objects/arena_backdrop.h"
+#include "game/objects/backdrop_splats.h"
 #include "game/objects/structure_paintable.h"
 #include "game/config/presentation/presentation.h"
 
@@ -57,12 +59,30 @@ std::unique_ptr<Level>
 
 	scene->set_bounds(load_info->out_of_bounds_rectangle());
 
-	for (std::unique_ptr<GameObject>& object :
-		this->level_object_builder_->build_non_collision_objects(
-			load_info->non_collision_objects_json()))
+	auto non_collision = this->level_object_builder_->build_non_collision_objects(
+		load_info->non_collision_objects_json());
+	const bool crossfeed = settings.stage() == "crossfeed";
+	for (std::size_t index = 0; index < non_collision.size(); ++index)
 	{
-		scene->add(std::move(object));
+		scene->add(std::move(non_collision[index]));
+		if (crossfeed && index == 0)
+		{
+			// Lift Crossfeed's paper_sky to warm MS-Paint paper (#F2F2EC) so
+			// props, black-keylined box-heads and dripping paint pop cleanly.
+			scene->add(std::make_unique<ArenaCanvasLayer>(
+				load_info->camera_bounds_rectangle(), this->render_resources_));
+		}
 	}
+	if (crossfeed)
+	{
+		scene->add(std::make_unique<CrossfeedGagsLayer>(
+			load_info->camera_bounds_rectangle(),
+			&this->presentation_->menu_text().arena_gags,
+			this->presentation_->debug_overlay().font,
+			this->render_resources_));
+	}
+	BackdropSplats* backdrop_splats = scene->add(std::make_unique<BackdropSplats>(
+		load_info->out_of_bounds_rectangle(), this->render_resources_));
 	for (std::unique_ptr<GameObject>& shadow :
 		this->level_object_builder_->build_shadows(load_info->collision_objects_json()))
 	{
@@ -113,7 +133,8 @@ std::unique_ptr<Level>
 			.scene = std::move(scene),
 			.players = std::move(players),
 			.viewport_dividers = this->level_object_builder_->build_viewport_dividers(
-				this->viewport_manager_) };
+				this->viewport_manager_),
+			.backdrop_splats = backdrop_splats };
 		// Install the observer only after both structures are owned by world's
 		// scene. From here, world and Level both destroy the observer first.
 		if (region)

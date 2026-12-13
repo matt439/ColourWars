@@ -341,6 +341,16 @@ struct MenuSetupText
 	std::wstring ready;
 };
 
+struct ArenaGagsText
+{
+	std::wstring cloud_marquee;
+	std::wstring slot_sixteen;
+	std::wstring sun_label;
+	std::wstring ctrl_z_sign;
+	std::wstring drafts_label;
+	std::wstring untitled_bar;
+};
+
 // Fixed roles select display text; navigation and accepted inputs remain code.
 struct MenuText
 {
@@ -380,6 +390,7 @@ struct MenuText
 	SubMenuText subs;
 	MenuSetupText setup;
 	MenuCountdownText countdown;
+	ArenaGagsText arena_gags;
 	// The in-match controls reminder and the control-label words (controls_copy.h).
 	ControlsCopy controls;
 	std::array<std::wstring, static_cast<size_t>(MenuHeading::count)> headings;

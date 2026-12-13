@@ -28,6 +28,7 @@ namespace labrador
 	class ViewportManager;
 }
 class Player;
+class BackdropSplats;
 class GameTuning;
 class Presentation;
 struct PlaySettings;
@@ -43,6 +44,8 @@ struct LevelWorld
 	std::vector<std::unique_ptr<labrador::GameObject>> viewport_dividers;
 	// Borrows two static paintables from scene; destroy before the scene.
 	std::unique_ptr<PaintFill> paint_fill;
+	// Optional backdrop splatter decal layer owned by scene; null in minimal fixtures.
+	BackdropSplats* backdrop_splats = nullptr;
 };
 
 // The services and records a Level borrows for its lifetime. Tuning,
