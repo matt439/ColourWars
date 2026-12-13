@@ -39,6 +39,10 @@ public:
 		float reach = 0.0f;
 	};
 	JumpArc jump(float launch_speed) const;
+	// Horizontal reach covered by a held jump while staying at or above `climb`,
+	// capping vertical rise at `headroom`. Returns negative when `climb` is
+	// unreachable.
+	float jump_reach(float launch_speed, float climb, float headroom) const;
 	// The steps a bot holds jump for: jump_max_time in whole steps, at least
 	// one. jump() models the same hold.
 	int held_jump_steps() const;

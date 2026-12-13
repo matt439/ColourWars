@@ -190,7 +190,7 @@ namespace turbulence_slopes_acceptance
         {
             for (const bool uphill : { true, false })
             {
-                for (const float speed : { 0.0f, 415.0f, 800.0f })
+                for (const float speed : { 0.0f, 400.0f, 800.0f })
                 { updates += shoulder_route(context, csv, side_b, uphill, speed); ++route_count; }
             }
             updates += lower_route(context, csv, side_b); ++route_count;
@@ -202,7 +202,7 @@ namespace turbulence_slopes_acceptance
             "\"original_lower_trials\":2,\"maximum_trial_updates\":2400,\"total_updates\":" << updates <<
             ",\"jump_inputs\":0,\"post_construction_placements\":0,\"speed_marks_driven\":true,\"human_acceptance\":false}\n";
         summary.close(); require(summary.good(), "Cannot finish shoulder route summary");
-        std::cout << "PASS 12 actual shoulder walks at driven 0/415/800 personal-speed marks: mirrored uphill/downhill, "
+        std::cout << "PASS 12 actual shoulder walks at driven 0/400/800 personal-speed marks: mirrored uphill/downhill, "
             "whole-body mid-ramp/flat stops and ordinary lower recovery; 2 original home/lower crossings, no jumps or post-build placements\n";
     }
 }

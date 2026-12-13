@@ -417,7 +417,9 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	const bool enemy_can_hit = enemy != nullptr &&
 		nearest <= (enemy->engage_distance + 150.0f) * (enemy->engage_distance + 150.0f);
 	const bool wounded_disengaging = wounded && losing_trade && !this->refilling_ && enemy_can_hit && !enemy_critical;
-	const bool seek_fill = view.fill_beacon.has_value() && this->difficulty_ != BotDifficulty::easy &&
+	const bool beacon_closer = view.fill_beacon.has_value() &&
+		(enemy == nullptr || Vector2F::distance_squared(*view.fill_beacon, view.center) < nearest);
+	const bool seek_fill = beacon_closer && this->difficulty_ != BotDifficulty::easy &&
 		!this->refilling_ && !wounded_disengaging &&
 		(this->difficulty_ == BotDifficulty::hard ?
 			(!engaging || nearest > (view.engage_distance * 0.45f) * (view.engage_distance * 0.45f)) :
@@ -565,9 +567,12 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 			max_range = view.engage_distance * 0.35f;
 			break;
 		case WeaponType::sniper:
-			min_range = view.engage_distance * 0.42f;
-			max_range = view.engage_distance * 0.70f;
+		{
+			const float effective = std::min(view.engage_distance, this->tuning_->bots().sight_distance);
+			min_range = effective * 0.28f;
+			max_range = effective * 0.65f;
 			break;
+		}
 		case WeaponType::umbrella:
 			min_range = view.canopy_broken ? view.engage_distance * 0.55f : view.engage_distance * 0.24f;
 			max_range = view.engage_distance * (this->difficulty_ == BotDifficulty::hard ? 0.50f : 0.66f);
@@ -622,7 +627,7 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	const bool easy_roam = this->difficulty_ == BotDifficulty::easy &&
 		this->easy_pace_ > 1 && !engaging && enemy == nullptr && sprinkler == nullptr &&
 		!finishing && !this->deliberate(view.weapon) && view.fill_triggers.empty() &&
-		!this->ascending_ && !this->climbing_ramp_ && !recovering && !dropping &&
+		!this->ascending_ && !this->continue_ascent_ && !this->climbing_ramp_ && !recovering && !dropping &&
 		!this->unscored_floor(view) && !this->seeking_after_descent_;
 	const bool easy_idle_beat = easy_roam && (this->easy_pace_ % 5 >= 3);
 	if (easy_idle_beat)
@@ -644,11 +649,10 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 			combat_jump = this->random_unit() < 0.40f;
 			if (combat_jump) { this->combat_jump_cooldown_ = 60; }
 		}
-		else if (engaging && !retreating)
+		else if (engaging && !retreating && !this->deliberate(view.weapon))
 		{
 			float chance = this->difficulty_ == BotDifficulty::hard ? 0.24f : 0.14f;
-			if (view.weapon == WeaponType::sniper) { chance *= 0.35f; }
-			else if (view.weapon == WeaponType::roller) { chance *= 0.80f; }
+			if (view.weapon == WeaponType::roller) { chance *= 0.80f; }
 			combat_jump = this->random_unit() < chance;
 			if (combat_jump)
 			{

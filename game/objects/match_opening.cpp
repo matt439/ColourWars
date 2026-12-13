@@ -469,21 +469,21 @@ MatchOpening::RevealBeat MatchOpening::reveal_beat() const
 	RevealBeat beat;
 	// Keep the reveal silhouette tucked to the lower-right corner and compact
 	// so the painted arena centre and both score cards remain unobstructed.
-	beat.pose.anchor_x = 0.83f;
-	beat.pose.scale = 0.58f;
+	beat.pose.anchor_x = 0.88f;
+	beat.pose.scale = 0.54f;
 	const float walking = through(time, 0.0f, timing.walk_in);
 	beat.pose.leave = 1.0f - smooth(walking / reveal_sit);
 	beat.pose.stand = 1.0f - smooth((walking - reveal_sit) / 0.4f);
-	// Begin stepping back right after the verdict click so the painted arena
-	// opens up cleanly before the reaction beat.
-	const float step_back_start = click + timing.show * 0.2f;
+	// Begin stepping right and back right at the verdict click so the
+	// silhouette never rises across Team B's percentage card during `show`.
+	const float step_back_start = click;
 	const float step_back_span = std::max(0.25f, (leave + timing.leave) - step_back_start);
 	const float leaving = through(time, step_back_start, step_back_span);
 	if (leaving > 0.0f)
 	{
-		// Leans back out of the chair, then goes.
-		beat.pose.stand = smooth(leaving / 0.4f);
-		beat.pose.leave = smooth((leaving - 0.4f) / 0.6f);
+		// Slide out to the right while easing up, keeping head clearance below the score cards.
+		beat.pose.leave = smooth(leaving / 0.75f);
+		beat.pose.stand = smooth(leaving / 0.55f) * 0.45f;
 	}
 
 	const float a = through(time, first, timing.hover);
