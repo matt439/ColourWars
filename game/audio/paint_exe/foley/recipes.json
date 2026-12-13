@@ -279,53 +279,178 @@
       "id": "player.hurt",
       "cue_id": "player.hurt",
       "tier": 1,
-      "description": "Wet fruit slap and crushed-paper snap.",
+      "description": "Crisp wet paint slap with tight low-mid impact punch and urgent sting.",
       "layers": [
+        {
+          "synth": "sweep",
+          "f0": 185,
+          "f1": 62,
+          "duration": 0.085,
+          "tau": 0.018,
+          "decay": 0.042,
+          "wave": "punch",
+          "drive": 2.4,
+          "level_db": -16.5
+        },
+        {
+          "synth": "sweep",
+          "f0": 540,
+          "f1": 285,
+          "duration": 0.095,
+          "tau": 0.028,
+          "decay": 0.045,
+          "wave": "saw",
+          "drive": 1.8,
+          "level_db": -22.5,
+          "offset": 0.004
+        },
         {
           "source": "owlish_fruit1",
           "seconds": [
-            0,
-            0.42
-          ]
-        },
-        {
-          "source": "owlish_paper_crumple2",
-          "seconds": [
-            0.03,
+            0.0,
             0.22
           ],
-          "level_db": -23
+          "speed": 1.18,
+          "highpass": 180,
+          "lowpass": 9500,
+          "drive": 2.2,
+          "env_exp": 0.085,
+          "level_db": -14.5
+        },
+        {
+          "source": "bsb_small_splash_3",
+          "seconds": [
+            0.0,
+            0.28
+          ],
+          "speed": 1.75,
+          "highpass": 420,
+          "lowpass": 10500,
+          "env_exp": 0.11,
+          "level_db": -17.0,
+          "offset": 0.006
+        },
+        {
+          "source": "owlish_fruit3",
+          "seconds": [
+            0.0,
+            0.16
+          ],
+          "speed": 1.45,
+          "highpass": 900,
+          "lowpass": 8000,
+          "drive": 2.0,
+          "level_db": -19.5,
+          "offset": 0.002
         }
       ],
-      "rms_db": -18,
-      "peak_db": -2
+      "bus_drive": 1.7,
+      "rms_db": -14.5,
+      "peak_db": -1.5,
+      "trim_final_tail_dbfs": -55
     },
     {
       "id": "player.pop",
       "cue_id": "player.pop",
       "tier": 1,
-      "description": "A real water-bubble burst, with a soft wet body.",
+      "description": "Juicy multi-layered wet paint splat-burst with sub impact and crisp celebratory chime pop.",
       "layers": [
+        {
+          "synth": "sweep",
+          "f0": 175,
+          "f1": 46,
+          "duration": 0.145,
+          "tau": 0.022,
+          "decay": 0.068,
+          "wave": "punch",
+          "drive": 2.5,
+          "level_db": -15.0
+        },
+        {
+          "source": "owlish_plug",
+          "seconds": [
+            0.0,
+            0.14
+          ],
+          "speed": 1.35,
+          "highpass": 300,
+          "lowpass": 11000,
+          "drive": 2.2,
+          "level_db": -17.0
+        },
+        {
+          "source": "owlish_fruit1",
+          "seconds": [
+            0.0,
+            0.28
+          ],
+          "speed": 0.92,
+          "highpass": 120,
+          "lowpass": 8500,
+          "drive": 2.0,
+          "level_db": -15.5,
+          "offset": 0.004
+        },
+        {
+          "source": "bsb_small_splash_1",
+          "seconds": [
+            0.0,
+            0.5
+          ],
+          "speed": 1.12,
+          "highpass": 180,
+          "lowpass": 10500,
+          "env_exp": 0.17,
+          "level_db": -12.8,
+          "offset": 0.012
+        },
+        {
+          "source": "bsb_small_splash_6",
+          "seconds": [
+            0.0,
+            0.44
+          ],
+          "speed": 1.38,
+          "highpass": 520,
+          "lowpass": 11500,
+          "env_exp": 0.15,
+          "level_db": -15.2,
+          "offset": 0.025
+        },
         {
           "source": "bsb_bubbles",
           "seconds": [
-            4.38,
-            4.76
+            4.35,
+            4.84
           ],
           "speed": 1.25,
-          "lowpass": 7000
+          "highpass": 280,
+          "lowpass": 8500,
+          "env_exp": 0.16,
+          "level_db": -16.5,
+          "offset": 0.018
         },
         {
-          "source": "owlish_fruit2",
-          "seconds": [
-            0,
-            0.25
+          "synth": "chime",
+          "notes": [
+            [783.99, 0.0, 0.085, 0.78],
+            [1046.5, 0.04, 0.15, 1.0],
+            [1567.98, 0.046, 0.13, 0.52]
           ],
-          "level_db": -25
+          "harmonics": [
+            [1.0, 1.0, 1.0],
+            [2.0, 0.45, 0.65],
+            [3.0, 0.18, 0.35]
+          ],
+          "duration": 0.38,
+          "level_db": -14.8,
+          "offset": 0.015
         }
       ],
-      "rms_db": -18,
-      "peak_db": -2
+      "bus_drive": 1.95,
+      "rms_db": -13.0,
+      "peak_db": -1.5,
+      "trim_final_tail_dbfs": -55
     },
     {
       "id": "player.redraw",
@@ -522,20 +647,53 @@
       "id": "player.hit_confirm",
       "cue_id": "player.hit_confirm",
       "tier": 3,
-      "description": "Small recorded finger-like tap, kept below damage cues.",
+      "description": "Crisp arcade hit-confirm pop with bright liquid tick and clean harmonic ping.",
       "layers": [
         {
           "source": "owlish_tap",
           "seconds": [
             0.1,
-            0.3
+            0.22
           ],
-          "speed": 1.7,
-          "lowpass": 4500
+          "speed": 1.85,
+          "highpass": 450,
+          "lowpass": 9500,
+          "env_exp": 0.035,
+          "level_db": -17.0
+        },
+        {
+          "source": "bsb_drips",
+          "seconds": [
+            1.51,
+            1.68
+          ],
+          "speed": 1.75,
+          "highpass": 600,
+          "lowpass": 9000,
+          "env_exp": 0.045,
+          "level_db": -19.0,
+          "offset": 0.004
+        },
+        {
+          "synth": "chime",
+          "notes": [
+            [1396.91, 0.0, 0.042, 1.0],
+            [2093.0, 0.006, 0.032, 0.45]
+          ],
+          "harmonics": [
+            [1.0, 1.0, 1.0],
+            [2.0, 0.25, 0.5]
+          ],
+          "duration": 0.11,
+          "level_db": -16.5,
+          "offset": 0.002
         }
       ],
-      "rms_db": -26,
-      "gain": 0.55
+      "bus_drive": 1.4,
+      "rms_db": -16.5,
+      "peak_db": -2.5,
+      "gain": 0.85,
+      "trim_final_tail_dbfs": -55
     },
     {
       "id": "sprayer.start",
@@ -558,29 +716,157 @@
       "id": "sprayer.loop",
       "cue_id": "sprayer.loop",
       "tier": 1,
-      "description": "Coarse pressured spray with a wet foam undertone.",
+      "description": "Lively, rhythmic wet liquid-splatter stream with bubbling paint glob cadence.",
       "layers": [
         {
           "source": "bsb_long_spray",
           "seconds": [
-            2.1,
-            2.58
+            2.05,
+            2.95
           ],
-          "lowpass": 11000
+          "highpass": 420,
+          "lowpass": 5600,
+          "tile_crossfade": 0.12,
+          "level_db": -20.5
+        },
+        {
+          "source": "bsb_bubbles",
+          "seconds": [
+            4.2,
+            5.2
+          ],
+          "speed": 1.32,
+          "highpass": 280,
+          "lowpass": 6200,
+          "tile_crossfade": 0.12,
+          "level_db": -16.8,
+          "offset": 0.04
         },
         {
           "source": "bsb_sponge",
           "seconds": [
-            4.04,
-            4.52
+            3.95,
+            4.95
           ],
-          "lowpass": 2800,
-          "level_db": -28
+          "speed": 1.18,
+          "highpass": 160,
+          "lowpass": 3200,
+          "tile_crossfade": 0.12,
+          "level_db": -18.5,
+          "offset": 0.22
+        },
+        {
+          "source": "bsb_small_splash_3",
+          "seconds": [
+            0.0,
+            0.2
+          ],
+          "speed": 2.0,
+          "highpass": 580,
+          "lowpass": 7800,
+          "env_exp": 0.05,
+          "level_db": -20.5,
+          "offset": 0.0
+        },
+        {
+          "source": "bsb_small_splash_1",
+          "seconds": [
+            0.0,
+            0.22
+          ],
+          "speed": 2.1,
+          "highpass": 580,
+          "lowpass": 7800,
+          "env_exp": 0.05,
+          "level_db": -21.0,
+          "offset": 0.1
+        },
+        {
+          "source": "bsb_small_splash_6",
+          "seconds": [
+            0.0,
+            0.22
+          ],
+          "speed": 1.9,
+          "highpass": 560,
+          "lowpass": 7800,
+          "env_exp": 0.05,
+          "level_db": -20.5,
+          "offset": 0.2
+        },
+        {
+          "source": "bsb_drips",
+          "seconds": [
+            1.5,
+            1.72
+          ],
+          "speed": 1.65,
+          "highpass": 420,
+          "lowpass": 7200,
+          "env_exp": 0.055,
+          "level_db": -20.0,
+          "offset": 0.3
+        },
+        {
+          "source": "bsb_small_splash_3",
+          "seconds": [
+            0.0,
+            0.2
+          ],
+          "speed": 1.85,
+          "highpass": 560,
+          "lowpass": 7800,
+          "env_exp": 0.05,
+          "level_db": -20.5,
+          "offset": 0.4
+        },
+        {
+          "source": "bsb_small_splash_1",
+          "seconds": [
+            0.0,
+            0.22
+          ],
+          "speed": 1.95,
+          "highpass": 580,
+          "lowpass": 7800,
+          "env_exp": 0.05,
+          "level_db": -21.0,
+          "offset": 0.5
+        },
+        {
+          "source": "bsb_small_splash_6",
+          "seconds": [
+            0.0,
+            0.22
+          ],
+          "speed": 2.05,
+          "highpass": 580,
+          "lowpass": 7800,
+          "env_exp": 0.05,
+          "level_db": -20.5,
+          "offset": 0.6
+        },
+        {
+          "source": "bsb_drips",
+          "seconds": [
+            7.45,
+            7.68
+          ],
+          "speed": 1.5,
+          "highpass": 420,
+          "lowpass": 7200,
+          "env_exp": 0.055,
+          "level_db": -20.0,
+          "offset": 0.7
         }
       ],
       "loop": true,
-      "crossfade": 0.08,
-      "rms_db": -23
+      "loop_seconds": 0.8,
+      "loop_am_cycles": 8,
+      "loop_am_depth": 0.3,
+      "bus_drive": 1.85,
+      "rms_db": -19.5,
+      "peak_db": -4.0
     },
     {
       "id": "sprayer.stop",
@@ -603,31 +889,95 @@
       "id": "roller.loop",
       "cue_id": "roller.loop",
       "tier": 1,
-      "description": "Tacky wet drum: foamy sponge compression under a slowed wall-brush stroke.",
+      "description": "Tactile, tacky wet paint-roll texture with periodic wet suction and soft bubbling.",
       "layers": [
         {
           "source": "bsb_sponge",
           "seconds": [
-            4.02,
-            4.52
+            3.95,
+            4.85
           ],
-          "speed": 0.9,
-          "lowpass": 4000
+          "speed": 0.78,
+          "highpass": 95,
+          "lowpass": 2500,
+          "tile_crossfade": 0.14,
+          "level_db": -16.5
+        },
+        {
+          "source": "bsb_bubbles",
+          "seconds": [
+            8.2,
+            9.15
+          ],
+          "speed": 0.88,
+          "highpass": 160,
+          "lowpass": 3200,
+          "tile_crossfade": 0.14,
+          "level_db": -19.5,
+          "offset": 0.12
         },
         {
           "source": "bsb_brush",
           "seconds": [
-            7.02,
-            7.52
+            6.95,
+            7.85
           ],
-          "speed": 0.95,
-          "lowpass": 2000,
-          "level_db": -25
+          "speed": 0.75,
+          "highpass": 80,
+          "lowpass": 780,
+          "tile_crossfade": 0.14,
+          "level_db": -22.5
+        },
+        {
+          "source": "bsb_sponge",
+          "seconds": [
+            4.1,
+            4.42
+          ],
+          "speed": 0.9,
+          "highpass": 180,
+          "lowpass": 2800,
+          "fade_in": 0.02,
+          "env_exp": 0.085,
+          "level_db": -20.5,
+          "offset": 0.02
+        },
+        {
+          "source": "bsb_sponge",
+          "seconds": [
+            4.15,
+            4.47
+          ],
+          "speed": 0.86,
+          "highpass": 180,
+          "lowpass": 2800,
+          "fade_in": 0.02,
+          "env_exp": 0.085,
+          "level_db": -20.5,
+          "offset": 0.26
+        },
+        {
+          "source": "bsb_sponge",
+          "seconds": [
+            4.2,
+            4.52
+          ],
+          "speed": 0.94,
+          "highpass": 180,
+          "lowpass": 2800,
+          "fade_in": 0.02,
+          "env_exp": 0.085,
+          "level_db": -20.5,
+          "offset": 0.5
         }
       ],
       "loop": true,
-      "crossfade": 0.1,
-      "rms_db": -24
+      "loop_seconds": 0.72,
+      "loop_am_cycles": 3,
+      "loop_am_depth": 0.36,
+      "bus_drive": 2.0,
+      "rms_db": -20.0,
+      "peak_db": -4.5
     },
     {
       "id": "roller.start",
@@ -835,28 +1185,75 @@
       "id": "sniper.shot",
       "cue_id": "sniper.shot",
       "tier": 2,
-      "description": "A single sharp pressure release with a physical valve click.",
+      "description": "Punchy pressurized paint-cannon snap with tight sub thump and wet whip tail.",
       "layers": [
         {
-          "source": "owlish_pump",
-          "seconds": [
-            3.04,
-            3.61
-          ],
-          "speed": 1.55,
-          "highpass": 350
+          "synth": "sweep",
+          "f0": 260,
+          "f1": 52,
+          "duration": 0.13,
+          "tau": 0.016,
+          "decay": 0.058,
+          "wave": "punch",
+          "drive": 2.8,
+          "level_db": -14.0
+        },
+        {
+          "synth": "squelch",
+          "f0": 2800,
+          "f1": 520,
+          "q": 3.2,
+          "duration": 0.17,
+          "tau": 0.042,
+          "decay": 0.075,
+          "seed": 313,
+          "level_db": -16.5,
+          "offset": 0.004
         },
         {
           "source": "owlish_plug",
           "seconds": [
-            0,
-            0.2
+            0.0,
+            0.16
           ],
-          "level_db": -22
+          "speed": 1.45,
+          "highpass": 380,
+          "lowpass": 12000,
+          "drive": 2.6,
+          "env_exp": 0.055,
+          "level_db": -14.5
+        },
+        {
+          "source": "owlish_pump",
+          "seconds": [
+            3.04,
+            3.56
+          ],
+          "speed": 1.38,
+          "highpass": 420,
+          "lowpass": 11000,
+          "env_exp": 0.12,
+          "level_db": -17.5,
+          "offset": 0.008
+        },
+        {
+          "source": "bsb_small_splash_3",
+          "seconds": [
+            0.0,
+            0.42
+          ],
+          "speed": 1.48,
+          "highpass": 320,
+          "lowpass": 9500,
+          "env_exp": 0.14,
+          "level_db": -17.0,
+          "offset": 0.016
         }
       ],
-      "rms_db": -18,
-      "peak_db": -2
+      "bus_drive": 1.9,
+      "rms_db": -14.0,
+      "peak_db": -1.5,
+      "trim_final_tail_dbfs": -55
     },
     {
       "id": "sniper.ready",
@@ -1710,6 +2107,271 @@
       ],
       "rms_db": -21,
       "peak_db": -4
+    },
+    {
+      "id": "sub.grenade.burst",
+      "cue_id": "sub.grenade.burst",
+      "tier": 1,
+      "description": "Juicy, punchy wet paint-bomb explosion pop with compressed sub boom and wide liquid splash.",
+      "layers": [
+        {
+          "synth": "sweep",
+          "f0": 165,
+          "f1": 36,
+          "duration": 0.19,
+          "tau": 0.026,
+          "decay": 0.088,
+          "wave": "punch",
+          "drive": 3.0,
+          "level_db": -13.0
+        },
+        {
+          "source": "owlish_plug",
+          "seconds": [
+            0.0,
+            0.14
+          ],
+          "speed": 1.12,
+          "highpass": 220,
+          "lowpass": 10000,
+          "drive": 2.4,
+          "level_db": -15.5
+        },
+        {
+          "source": "owlish_fruit1",
+          "seconds": [
+            0.0,
+            0.3
+          ],
+          "speed": 0.78,
+          "highpass": 95,
+          "lowpass": 7500,
+          "drive": 2.0,
+          "env_exp": 0.14,
+          "level_db": -15.0,
+          "offset": 0.005
+        },
+        {
+          "source": "bsb_small_splash_1",
+          "seconds": [
+            0.0,
+            0.52
+          ],
+          "speed": 0.82,
+          "highpass": 110,
+          "lowpass": 9500,
+          "env_exp": 0.19,
+          "fade_out": 0.08,
+          "level_db": -13.0,
+          "offset": 0.01
+        },
+        {
+          "source": "bsb_small_splash_6",
+          "seconds": [
+            0.0,
+            0.52
+          ],
+          "speed": 1.1,
+          "highpass": 360,
+          "lowpass": 11000,
+          "env_exp": 0.17,
+          "fade_out": 0.07,
+          "level_db": -15.0,
+          "offset": 0.022
+        },
+        {
+          "source": "bsb_bubbles",
+          "seconds": [
+            4.25,
+            4.8
+          ],
+          "speed": 1.05,
+          "highpass": 220,
+          "lowpass": 8000,
+          "env_exp": 0.17,
+          "fade_out": 0.07,
+          "level_db": -17.0,
+          "offset": 0.03
+        }
+      ],
+      "bus_drive": 2.1,
+      "rms_db": -13.5,
+      "peak_db": -1.5,
+      "trim_final_tail_dbfs": -55
+    },
+    {
+      "id": "player.step_enemy",
+      "cue_id": "player.step_enemy",
+      "tier": 1,
+      "description": "Sticky, squelchy enemy-paint footstep warning cue with viscous suction formant.",
+      "layers": [
+        {
+          "source": "bsb_sponge",
+          "seconds": [
+            5.63,
+            5.82
+          ],
+          "speed": 0.85,
+          "highpass": 120,
+          "lowpass": 2900,
+          "drive": 1.6,
+          "env_exp": 0.06,
+          "fade_out": 0.035,
+          "level_db": -16.5
+        },
+        {
+          "synth": "squelch",
+          "f0": 1080,
+          "f1": 290,
+          "q": 5.5,
+          "wobble_hz": 26,
+          "wobble_depth": 0.22,
+          "duration": 0.125,
+          "tau": 0.042,
+          "decay": 0.055,
+          "seed": 515,
+          "level_db": -15.5,
+          "offset": 0.006
+        },
+        {
+          "source": "owlish_fruit2",
+          "seconds": [
+            0.0,
+            0.16
+          ],
+          "speed": 0.95,
+          "highpass": 150,
+          "lowpass": 3500,
+          "env_exp": 0.055,
+          "fade_out": 0.03,
+          "level_db": -18.0
+        },
+        {
+          "source": "bsb_bubbles",
+          "seconds": [
+            8.42,
+            8.6
+          ],
+          "speed": 0.95,
+          "highpass": 160,
+          "lowpass": 3200,
+          "env_exp": 0.06,
+          "fade_out": 0.03,
+          "level_db": -19.0,
+          "offset": 0.018
+        }
+      ],
+      "bus_drive": 1.5,
+      "rms_db": -17.5,
+      "peak_db": -3.0,
+      "trim_final_tail_dbfs": -55
+    },
+    {
+      "id": "paint.fill_burst",
+      "cue_id": "paint.fill_burst",
+      "tier": 1,
+      "description": "Joyful MS-Paint flood-fill whoosh bursting into a wide wet paint wave and bright major bloom.",
+      "layers": [
+        {
+          "synth": "whoosh",
+          "f0": 240,
+          "f1": 2400,
+          "q": 2.4,
+          "peak_pos": 0.78,
+          "duration": 0.18,
+          "seed": 808,
+          "level_db": -16.5
+        },
+        {
+          "source": "bsb_small_splash_6",
+          "seconds": [
+            0.0,
+            0.2
+          ],
+          "speed": 1.15,
+          "reverse": true,
+          "highpass": 200,
+          "lowpass": 7500,
+          "fade_in": 0.015,
+          "level_db": -18.5
+        },
+        {
+          "synth": "sweep",
+          "f0": 155,
+          "f1": 44,
+          "duration": 0.2,
+          "tau": 0.03,
+          "decay": 0.095,
+          "wave": "punch",
+          "drive": 2.4,
+          "level_db": -14.8,
+          "offset": 0.14
+        },
+        {
+          "source": "bsb_small_splash_1",
+          "seconds": [
+            0.0,
+            0.62
+          ],
+          "speed": 0.76,
+          "highpass": 100,
+          "lowpass": 9500,
+          "env_exp": 0.24,
+          "fade_out": 0.1,
+          "level_db": -13.0,
+          "offset": 0.14
+        },
+        {
+          "source": "bsb_small_splash_3",
+          "seconds": [
+            0.0,
+            0.58
+          ],
+          "speed": 1.05,
+          "highpass": 320,
+          "lowpass": 11000,
+          "env_exp": 0.22,
+          "fade_out": 0.09,
+          "level_db": -15.0,
+          "offset": 0.16
+        },
+        {
+          "source": "bsb_bubbles",
+          "seconds": [
+            4.2,
+            4.95
+          ],
+          "speed": 1.18,
+          "highpass": 240,
+          "lowpass": 8500,
+          "env_exp": 0.23,
+          "fade_out": 0.09,
+          "level_db": -16.5,
+          "offset": 0.18
+        },
+        {
+          "synth": "chime",
+          "notes": [
+            [523.25, 0.0, 0.15, 0.72],
+            [659.25, 0.042, 0.16, 0.8],
+            [783.99, 0.084, 0.18, 0.88],
+            [1046.5, 0.126, 0.24, 1.0],
+            [1318.51, 0.14, 0.22, 0.58]
+          ],
+          "harmonics": [
+            [1.0, 1.0, 1.0],
+            [2.0, 0.45, 0.65],
+            [3.0, 0.18, 0.4]
+          ],
+          "duration": 0.66,
+          "level_db": -14.2,
+          "offset": 0.145
+        }
+      ],
+      "bus_drive": 1.85,
+      "rms_db": -13.8,
+      "peak_db": -1.5,
+      "trim_final_tail_dbfs": -55
     }
   ]
 }

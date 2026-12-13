@@ -109,7 +109,12 @@
     "umbrella.block",
     "umbrella.break",
     "umbrella.open",
-    "umbrella.shot"
+    "umbrella.shot",
+    "music.crossfeed",
+    "music.hurry_up",
+    "paint.fill_burst",
+    "player.step_enemy",
+    "sub.grenade.burst"
   ],
   "create_effect_instance_for_each_wave": false,
   "sound_effect_instances": []

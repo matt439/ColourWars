@@ -1,7 +1,7 @@
 # Paint.exe audio provenance
 
 The original set was produced on 2026-10-14 for POL#22. The runtime bank uses exports of the listed masters.
-The game ships 106 accepted masters and 4 additional masters pending attended listening. On 2026-11-05 the author accepted the original set's in-game hooks and mix (POL#23) and waived the listening and release checks (ROAD#3), which were not performed.
+The game ships 99 accepted masters and 16 additional masters pending attended listening. On 2026-11-05 the author accepted the original set's in-game hooks and mix (POL#23) and waived the listening and release checks (ROAD#3), which were not performed.
 [acceptance.json](acceptance.json) records the author's response and the exact accepted master hashes.
 Every source is retained and hashed in [sources.json](sources.json). Every exported wave
 has the record below and a hash in [cues.json](cues.json). No legacy audio was used.
@@ -929,13 +929,13 @@ layer timings, filters, gains, fades and loop edits in its recipe and renderer.
 
 - Bank name: `player.hurt`; cue: `player.hurt`; Tier 1.
 - Export: [foley/masters/player_hurt.wav](foley/masters/player_hurt.wav); loop: no.
-- Creator/source: Codex arrangement/edit of `owlish_fruit1`, `owlish_paper_crumple2`; exact creators and licences above.
+- Creator/source: Codex arrangement/edit of `bsb_small_splash_3`, `owlish_fruit1`, `owlish_fruit3`; exact creators and licences above.
 - Licence/permission: CC0 1.0 source recordings; MIT original arrangement/edit recipe.
 - Release ZIP and built-bank use: yes. Source WAV and editable-project redistribution: yes.
 - Attribution: none required for CC0 recordings; retain repository MIT notice for original code/arrangements.
-- Modifications: Wet fruit slap and crushed-paper snap. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
+- Modifications: Crisp wet paint slap with tight low-mid impact punch and urgent sting. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
 - Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
-- Production date: 2026-10-14. Status: Author accepted this set on 2026-10-14; the game ships it.
+- Production date: 2026-12-13. Status: Shipped for attended listening.
 
 ### player.jump
 
@@ -1001,13 +1001,13 @@ layer timings, filters, gains, fades and loop edits in its recipe and renderer.
 
 - Bank name: `player.pop`; cue: `player.pop`; Tier 1.
 - Export: [foley/masters/player_pop.wav](foley/masters/player_pop.wav); loop: no.
-- Creator/source: Codex arrangement/edit of `bsb_bubbles`, `owlish_fruit2`; exact creators and licences above.
+- Creator/source: Codex arrangement/edit of `bsb_bubbles`, `bsb_small_splash_1`, `bsb_small_splash_6`, `owlish_fruit1`, `owlish_plug`; exact creators and licences above.
 - Licence/permission: CC0 1.0 source recordings; MIT original arrangement/edit recipe.
 - Release ZIP and built-bank use: yes. Source WAV and editable-project redistribution: yes.
 - Attribution: none required for CC0 recordings; retain repository MIT notice for original code/arrangements.
-- Modifications: A real water-bubble burst, with a soft wet body. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
+- Modifications: Juicy multi-layered wet paint splat-burst with sub impact and crisp celebratory chime pop. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
 - Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
-- Production date: 2026-10-14. Status: Author accepted this set on 2026-10-14; the game ships it.
+- Production date: 2026-12-13. Status: Shipped for attended listening.
 
 ### player.respawn
 
@@ -1121,13 +1121,13 @@ layer timings, filters, gains, fades and loop edits in its recipe and renderer.
 
 - Bank name: `roller.loop`; cue: `roller.loop`; Tier 1.
 - Export: [foley/masters/roller_loop.wav](foley/masters/roller_loop.wav); loop: yes.
-- Creator/source: Codex arrangement/edit of `bsb_brush`, `bsb_sponge`; exact creators and licences above.
+- Creator/source: Codex arrangement/edit of `bsb_brush`, `bsb_bubbles`, `bsb_sponge`; exact creators and licences above.
 - Licence/permission: CC0 1.0 source recordings; MIT original arrangement/edit recipe.
 - Release ZIP and built-bank use: yes. Source WAV and editable-project redistribution: yes.
 - Attribution: none required for CC0 recordings; retain repository MIT notice for original code/arrangements.
-- Modifications: Tacky wet drum: foamy sponge compression under a slowed wall-brush stroke. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
+- Modifications: Tactile, tacky wet paint-roll texture with periodic wet suction and soft bubbling. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
 - Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
-- Production date: 2026-10-14. Status: Author accepted this set on 2026-10-14; the game ships it.
+- Production date: 2026-12-13. Status: Shipped for attended listening.
 
 ### roller.settle
 
@@ -1193,13 +1193,13 @@ layer timings, filters, gains, fades and loop edits in its recipe and renderer.
 
 - Bank name: `sprayer.loop`; cue: `sprayer.loop`; Tier 1.
 - Export: [foley/masters/sprayer_loop.wav](foley/masters/sprayer_loop.wav); loop: yes.
-- Creator/source: Codex arrangement/edit of `bsb_long_spray`, `bsb_sponge`; exact creators and licences above.
+- Creator/source: Codex arrangement/edit of `bsb_bubbles`, `bsb_drips`, `bsb_long_spray`, `bsb_small_splash_1`, `bsb_small_splash_3`, `bsb_small_splash_6`, `bsb_sponge`; exact creators and licences above.
 - Licence/permission: CC0 1.0 source recordings; MIT original arrangement/edit recipe.
 - Release ZIP and built-bank use: yes. Source WAV and editable-project redistribution: yes.
 - Attribution: none required for CC0 recordings; retain repository MIT notice for original code/arrangements.
-- Modifications: Coarse pressured spray with a wet foam undertone. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
+- Modifications: Lively, rhythmic wet liquid-splatter stream with bubbling paint glob cadence. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
 - Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
-- Production date: 2026-10-14. Status: Author accepted this set on 2026-10-14; the game ships it.
+- Production date: 2026-12-13. Status: Shipped for attended listening.
 
 ### sprayer.start
 
@@ -1528,14 +1528,14 @@ layer timings, filters, gains, fades and loop edits in its recipe and renderer.
 ### music.results
 
 - Bank name: `music.results`; cue: `music.results`; Tier 2.
-- Export: [music/waves/music_results.wav](music/waves/music_results.wav); loop: no.
-- Creator/source: Codex arrangement/edit of `music.ukulele.A4`, `music.ukulele.B4`, `music.ukulele.C#5`, `music.ukulele.C4`, `music.ukulele.D#5`, `music.ukulele.E4`, `music.ukulele.G4`, `music.ukulele.body_tap`, `music.vcsl.clap_1`, `music.vcsl.clap_2`, `music.vcsl.clap_3`, `music.vcsl.piano_G4`; exact creators and licences above.
+- Export: [music/waves/music_results.wav](music/waves/music_results.wav); loop: yes.
+- Creator/source: Codex arrangement/edit of `music.ukulele.A4`, `music.ukulele.A5`, `music.ukulele.B4`, `music.ukulele.C#5`, `music.ukulele.D#5`, `music.ukulele.D4`, `music.ukulele.E4`, `music.ukulele.F5`, `music.ukulele.G4`, `music.ukulele.G5`, `music.vcsl.bongo_1`, `music.vcsl.bongo_2`, `music.vcsl.cajon_low_1`, `music.vcsl.cajon_low_2`, `music.vcsl.clap_1`, `music.vcsl.clap_2`, `music.vcsl.clap_3`, `music.vcsl.piano_C3`, `music.vcsl.piano_C4`, `music.vcsl.piano_G3`, `music.vcsl.piano_G4`, `music.vcsl.shaker_down_1`, `music.vcsl.shaker_down_2`, `music.vcsl.shaker_up_1`, `music.vcsl.shaker_up_2`; exact creators and licences above.
 - Licence/permission: CC0 1.0 source recordings; MIT original arrangement/edit recipe.
 - Release ZIP and built-bank use: yes. Source WAV and editable-project redistribution: yes.
 - Attribution: none required for CC0 recordings; retain repository MIT notice for original code/arrangements.
-- Modifications: Short palette-complete coda: upright piano answers ukulele, a brief handclap pulse resolves to a quiet C-major-sixth chord; export trimmed to its natural decay. Exact trims, layer edits, gains and loop points in [music/score.json](music/score.json) and its renderer.
+- Modifications: Upbeat looping celebratory victory groove: champagne fanfare chord into bouncy funk bass, head-nodding drums, handclaps, ukulele skank, piano stabs and sunny synth-whistle lead. Exact trims, layer edits, gains and loop points in [music/score.json](music/score.json) and its renderer.
 - Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
-- Production date: 2026-10-14. Status: Author accepted this set on 2026-10-14; the game ships it.
+- Production date: 2026-12-13. Status: Shipped for attended listening.
 
 ### music.turbulence
 
@@ -1757,13 +1757,13 @@ layer timings, filters, gains, fades and loop edits in its recipe and renderer.
 
 - Bank name: `sniper.shot`; cue: `sniper.shot`; Tier 2.
 - Export: [foley/masters/sniper_shot.wav](foley/masters/sniper_shot.wav); loop: no.
-- Creator/source: Codex arrangement/edit of `owlish_plug`, `owlish_pump`; exact creators and licences above.
+- Creator/source: Codex arrangement/edit of `bsb_small_splash_3`, `owlish_plug`, `owlish_pump`; exact creators and licences above.
 - Licence/permission: CC0 1.0 source recordings; MIT original arrangement/edit recipe.
 - Release ZIP and built-bank use: yes. Source WAV and editable-project redistribution: yes.
 - Attribution: none required for CC0 recordings; retain repository MIT notice for original code/arrangements.
-- Modifications: A single sharp pressure release with a physical valve click. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
+- Modifications: Punchy pressurized paint-cannon snap with tight sub thump and wet whip tail. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
 - Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
-- Production date: 2026-10-14. Status: Author accepted this set on 2026-10-14; the game ships it.
+- Production date: 2026-12-13. Status: Shipped for attended listening.
 
 ### ui.count_in
 
@@ -1877,13 +1877,13 @@ layer timings, filters, gains, fades and loop edits in its recipe and renderer.
 
 - Bank name: `player.hit_confirm`; cue: `player.hit_confirm`; Tier 3.
 - Export: [foley/masters/player_hit_confirm.wav](foley/masters/player_hit_confirm.wav); loop: no.
-- Creator/source: Codex arrangement/edit of `owlish_tap`; exact creators and licences above.
+- Creator/source: Codex arrangement/edit of `bsb_drips`, `owlish_tap`; exact creators and licences above.
 - Licence/permission: CC0 1.0 source recordings; MIT original arrangement/edit recipe.
 - Release ZIP and built-bank use: yes. Source WAV and editable-project redistribution: yes.
 - Attribution: none required for CC0 recordings; retain repository MIT notice for original code/arrangements.
-- Modifications: Small recorded finger-like tap, kept below damage cues. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
+- Modifications: Crisp arcade hit-confirm pop with bright liquid tick and clean harmonic ping. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
 - Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
-- Production date: 2026-10-14. Status: Author accepted this set on 2026-10-14; the game ships it.
+- Production date: 2026-12-13. Status: Shipped for attended listening.
 
 ### room.breath
 
@@ -2052,3 +2052,63 @@ layer timings, filters, gains, fades and loop edits in its recipe and renderer.
 - Modifications: A fan of paint spatters from a short squeezed spray, with two staggered wet flecks. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
 - Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
 - Production date: 2026-11-20. Status: Shipped for attended listening.
+
+### music.crossfeed
+
+- Bank name: `music.crossfeed`; cue: `music.crossfeed`; Tier 1.
+- Export: [music/waves/music_crossfeed.wav](music/waves/music_crossfeed.wav); loop: yes.
+- Creator/source: Codex arrangement/edit of `music.ukulele.A4`, `music.ukulele.A5`, `music.ukulele.B4`, `music.ukulele.C#5`, `music.ukulele.C6`, `music.ukulele.D#5`, `music.ukulele.D4`, `music.ukulele.E4`, `music.ukulele.F5`, `music.ukulele.G4`, `music.ukulele.G5`, `music.ukulele.chuck`, `music.vcsl.bongo_1`, `music.vcsl.bongo_2`, `music.vcsl.cajon_high_1`, `music.vcsl.cajon_high_2`, `music.vcsl.cajon_low_1`, `music.vcsl.cajon_low_2`, `music.vcsl.clap_1`, `music.vcsl.clap_2`, `music.vcsl.piano_C3`, `music.vcsl.piano_C4`, `music.vcsl.piano_G3`, `music.vcsl.piano_G4`, `music.vcsl.shaker_down_1`, `music.vcsl.shaker_down_2`, `music.vcsl.shaker_up_1`, `music.vcsl.shaker_up_2`; exact creators and licences above.
+- Licence/permission: CC0 1.0 source recordings; MIT original arrangement/edit recipe.
+- Release ZIP and built-bank use: yes. Source WAV and editable-project redistribution: yes.
+- Attribution: none required for CC0 recordings; retain repository MIT notice for original code/arrangements.
+- Modifications: High-energy funky arcade showcase groove: punchy kick/snare/hi-hat pocket, driving slap bassline, offbeat ukulele skank, upright piano stabs and soaring arcade lead with breakdown riser. Exact trims, layer edits, gains and loop points in [music/score.json](music/score.json) and its renderer.
+- Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
+- Production date: 2026-12-13. Status: Shipped for attended listening.
+
+### music.hurry_up
+
+- Bank name: `music.hurry_up`; cue: `music.hurry_up`; Tier 1.
+- Export: [music/waves/music_hurry_up.wav](music/waves/music_hurry_up.wav); loop: yes.
+- Creator/source: Codex arrangement/edit of `music.ukulele.A4`, `music.ukulele.A5`, `music.ukulele.B4`, `music.ukulele.C#5`, `music.ukulele.C6`, `music.ukulele.D#5`, `music.ukulele.D4`, `music.ukulele.E4`, `music.ukulele.F#4`, `music.ukulele.F5`, `music.ukulele.G4`, `music.ukulele.G5`, `music.vcsl.cajon_high_1`, `music.vcsl.cajon_high_2`, `music.vcsl.cajon_low_1`, `music.vcsl.cajon_low_2`, `music.vcsl.clap_1`, `music.vcsl.clap_3`, `music.vcsl.claves`, `music.vcsl.piano_C3`, `music.vcsl.piano_C4`, `music.vcsl.piano_G3`, `music.vcsl.piano_G4`, `music.vcsl.shaker_down_1`, `music.vcsl.shaker_down_2`, `music.vcsl.shaker_up_1`, `music.vcsl.shaker_up_2`; exact creators and licences above.
+- Licence/permission: CC0 1.0 source recordings; MIT original arrangement/edit recipe.
+- Release ZIP and built-bank use: yes. Source WAV and editable-project redistribution: yes.
+- Attribution: none required for CC0 recordings; retain repository MIT notice for original code/arrangements.
+- Modifications: Electrified 166 BPM final-30-seconds climax track: double-time skate-punk drums, blistering 8th-note bass, slashing ukulele/piano chords and urgent soaring octave lead. Exact trims, layer edits, gains and loop points in [music/score.json](music/score.json) and its renderer.
+- Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
+- Production date: 2026-12-13. Status: Shipped for attended listening.
+
+### paint.fill_burst
+
+- Bank name: `paint.fill_burst`; cue: `paint.fill_burst`; Tier 1.
+- Export: [foley/masters/paint_fill_burst.wav](foley/masters/paint_fill_burst.wav); loop: no.
+- Creator/source: Codex arrangement/edit of `bsb_bubbles`, `bsb_small_splash_1`, `bsb_small_splash_3`, `bsb_small_splash_6`; exact creators and licences above.
+- Licence/permission: CC0 1.0 source recordings; MIT original arrangement/edit recipe.
+- Release ZIP and built-bank use: yes. Source WAV and editable-project redistribution: yes.
+- Attribution: none required for CC0 recordings; retain repository MIT notice for original code/arrangements.
+- Modifications: Joyful MS-Paint flood-fill whoosh bursting into a wide wet paint wave and bright major bloom. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
+- Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
+- Production date: 2026-12-13. Status: Shipped for attended listening.
+
+### player.step_enemy
+
+- Bank name: `player.step_enemy`; cue: `player.step_enemy`; Tier 1.
+- Export: [foley/masters/player_step_enemy.wav](foley/masters/player_step_enemy.wav); loop: no.
+- Creator/source: Codex arrangement/edit of `bsb_bubbles`, `bsb_sponge`, `owlish_fruit2`; exact creators and licences above.
+- Licence/permission: CC0 1.0 source recordings; MIT original arrangement/edit recipe.
+- Release ZIP and built-bank use: yes. Source WAV and editable-project redistribution: yes.
+- Attribution: none required for CC0 recordings; retain repository MIT notice for original code/arrangements.
+- Modifications: Sticky, squelchy enemy-paint footstep warning cue with viscous suction formant. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
+- Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
+- Production date: 2026-12-13. Status: Shipped for attended listening.
+
+### sub.grenade.burst
+
+- Bank name: `sub.grenade.burst`; cue: `sub.grenade.burst`; Tier 1.
+- Export: [foley/masters/sub_grenade_burst.wav](foley/masters/sub_grenade_burst.wav); loop: no.
+- Creator/source: Codex arrangement/edit of `bsb_bubbles`, `bsb_small_splash_1`, `bsb_small_splash_6`, `owlish_fruit1`, `owlish_plug`; exact creators and licences above.
+- Licence/permission: CC0 1.0 source recordings; MIT original arrangement/edit recipe.
+- Release ZIP and built-bank use: yes. Source WAV and editable-project redistribution: yes.
+- Attribution: none required for CC0 recordings; retain repository MIT notice for original code/arrangements.
+- Modifications: Juicy, punchy wet paint-bomb explosion pop with compressed sub boom and wide liquid splash. Exact trims, layer edits, gains and loop points in [foley/recipes.json](foley/recipes.json) and its renderer.
+- Export settings: 44.1 kHz, PCM16 master; see common settings above and machine-checked bank report.
+- Production date: 2026-12-13. Status: Shipped for attended listening.

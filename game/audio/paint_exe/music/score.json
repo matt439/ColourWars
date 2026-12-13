@@ -200,6 +200,82 @@
         "G4",
         "A4"
       ]
+    },
+    "Dm9": {
+      "bass": "D2",
+      "bass_fifth": "A2",
+      "notes": [
+        "F4",
+        "A4",
+        "C5",
+        "E5"
+      ]
+    },
+    "Gm7": {
+      "bass": "G2",
+      "bass_fifth": "D3",
+      "notes": [
+        "F4",
+        "A#4",
+        "D5"
+      ]
+    },
+    "C9": {
+      "bass": "C2",
+      "bass_fifth": "G2",
+      "notes": [
+        "E4",
+        "A#4",
+        "D5"
+      ]
+    },
+    "BbMaj7": {
+      "bass": "A#2",
+      "bass_fifth": "F2",
+      "notes": [
+        "D4",
+        "F4",
+        "A4"
+      ]
+    },
+    "Em9": {
+      "bass": "E2",
+      "bass_fifth": "B2",
+      "notes": [
+        "G4",
+        "B4",
+        "D5",
+        "F#5"
+      ]
+    },
+    "Cadd9": {
+      "bass": "C2",
+      "bass_fifth": "G2",
+      "notes": [
+        "E4",
+        "G4",
+        "D5"
+      ]
+    },
+    "D9": {
+      "bass": "D2",
+      "bass_fifth": "A2",
+      "notes": [
+        "F#4",
+        "A4",
+        "C5",
+        "E5"
+      ]
+    },
+    "Gmaj7": {
+      "bass": "G2",
+      "bass_fifth": "D2",
+      "notes": [
+        "G4",
+        "B4",
+        "D5",
+        "F#5"
+      ]
     }
   },
   "tracks": [
@@ -722,6 +798,288 @@
           "answer": false
         }
       ]
+    },
+    {
+      "id": "music.results",
+      "title": "Gallery Groove",
+      "tier": 2,
+      "engine": "groove",
+      "bpm": 124,
+      "swing": 0.055,
+      "seed": 2221,
+      "style": "victory",
+      "rms_dbfs": -15.5,
+      "description": "Upbeat looping celebratory victory groove: champagne fanfare chord into bouncy funk bass, head-nodding drums, handclaps, ukulele skank, piano stabs and sunny synth-whistle lead.",
+      "sections": {
+        "A": {
+          "chords": ["Cmaj7", "Am7", "Fmaj7", "G9", "Cmaj7", "Em7", "Dm7", "G9"],
+          "melody": [
+            "E5:0.5 G5:0.5 C6:0.75 r:0.25 A5:0.5 G5:0.5 E5:1",
+            "G5:0.5 E5:0.5 C5:0.75 r:0.25 D5:0.5 E5:0.5 G5:1",
+            "A5:0.5 G5:0.5 F5:0.5 A5:0.5 C6:0.75 r:0.25 A5:1",
+            "G5:0.5 B5:0.5 D6:0.5 B5:0.5 G5:1 r:1",
+            "E5:0.5 G5:0.5 C6:0.75 r:0.25 D6:0.5 C6:0.5 A5:1",
+            "B5:0.5 G5:0.5 E5:0.75 r:0.25 G5:0.5 A5:0.5 B5:1",
+            "A5:0.5 F5:0.5 D5:0.5 F5:0.5 A5:0.5 C6:0.5 A5:1",
+            "B5:0.5 G5:0.5 D5:0.5 G5:0.5 B5:0.75 r:0.25 G5:1"
+          ],
+          "answer": [
+            "r:2 G4:0.5 A4:0.5 C5:1",
+            "r:2 E4:0.5 G4:0.5 A4:1",
+            "r:2 F4:0.5 A4:0.5 C5:1",
+            "r:2 G4:0.5 B4:0.5 D5:1",
+            "r:2 E4:0.5 G4:0.5 C5:1",
+            "r:2 G4:0.5 B4:0.5 D5:1",
+            "r:2 F4:0.5 A4:0.5 C5:1",
+            "r:2 D4:0.5 G4:0.5 B4:1"
+          ]
+        },
+        "B": {
+          "chords": ["Fmaj7", "G6", "Em7", "Am7", "Dm7", "G9", "C6", "G9"],
+          "melody": [
+            "C5:0.5 E5:0.5 A5:0.75 G5:0.25 F5:1 C5:1",
+            "D5:0.5 G5:0.5 B5:0.75 A5:0.25 G5:1 D5:1",
+            "G5:0.5 B5:0.5 E5:0.5 G5:0.5 B5:0.75 r:0.25 G5:1",
+            "A5:0.5 G5:0.5 E5:0.5 C5:0.5 E5:1 A5:1",
+            "F5:0.5 A5:0.5 D6:0.75 C6:0.25 A5:1 F5:1",
+            "G5:0.5 B5:0.5 D6:0.5 B5:0.5 G5:1 r:1",
+            "E5:0.5 G5:0.5 A5:0.5 C6:0.5 A5:0.5 G5:0.5 E5:1",
+            "D5:0.5 G5:0.5 B5:0.5 A5:0.5 G5:0.5 F5:0.5 D5:1"
+          ],
+          "answer": [
+            "r:2 A4:0.5 C5:0.5 F5:1",
+            "r:2 B4:0.5 D5:0.5 G5:1",
+            "r:2 B4:0.5 D5:0.5 E5:1",
+            "r:2 C5:0.5 E5:0.5 A5:1",
+            "r:2 A4:0.5 D5:0.5 F5:1",
+            "r:2 B4:0.5 D5:0.5 G5:1",
+            "r:2 G4:0.5 C5:0.5 E5:1",
+            "r:2 G4:0.5 B4:0.5 D5:1"
+          ]
+        },
+        "C": {
+          "chords": ["Fmaj7", "G9", "C6", "Am7", "Dm7", "G9", "Cmaj7", "G9"],
+          "melody": [
+            "A5:0.75 C6:0.25 A5:0.5 G5:0.5 F5:0.5 A5:0.5 C6:1",
+            "B5:0.75 D6:0.25 B5:0.5 A5:0.5 G5:0.5 B5:0.5 D6:1",
+            "E6:0.75 D6:0.25 C6:0.5 G5:0.5 E5:0.5 G5:0.5 C6:1",
+            "A5:0.5 G5:0.5 E5:0.5 G5:0.5 A5:1 C6:1",
+            "D6:0.5 C6:0.5 A5:0.5 F5:0.5 A5:0.5 C6:0.5 D6:1",
+            "B5:0.5 G5:0.5 D5:0.5 G5:0.5 B5:0.5 D6:0.5 G5:1",
+            "C6:0.75 A5:0.25 G5:0.5 E5:0.5 G5:0.5 A5:0.5 C6:1",
+            "D6:0.5 C6:0.5 B5:0.5 A5:0.5 G5:0.75 r:0.25 D5:1"
+          ]
+        }
+      },
+      "form": [
+        { "section": "A", "lead": "whistle", "intensity": 0.90, "melody_gain": 0.24, "variation": 0, "answer": false },
+        { "section": "B", "lead": "piano", "intensity": 0.95, "melody_gain": 0.26, "variation": 0, "answer": true, "answer_voice": "uke", "answer_gain": 0.16 },
+        { "section": "C", "lead": "whistle", "intensity": 1.02, "melody_gain": 0.25, "variation": 0, "answer": false, "octave_double": true },
+        { "section": "A", "lead": "arcade", "intensity": 1.00, "melody_gain": 0.22, "variation": 2, "answer": true, "answer_voice": "piano", "answer_gain": 0.16 }
+      ]
+    },
+    {
+      "id": "music.crossfeed",
+      "title": "Splash Street",
+      "tier": 1,
+      "engine": "groove",
+      "bpm": 146,
+      "swing": 0.045,
+      "seed": 2231,
+      "style": "arcade",
+      "rms_dbfs": -14.8,
+      "description": "High-energy funky arcade showcase groove: punchy kick/snare/hi-hat pocket, driving slap bassline, offbeat ukulele skank, upright piano stabs and soaring arcade lead with breakdown riser.",
+      "sections": {
+        "A": {
+          "chords": ["Dm9", "F6", "G9", "C9", "Dm9", "BbMaj7", "G9", "A7"],
+          "melody": [
+            "D5:0.5 F5:0.5 A5:0.75 r:0.25 G5:0.5 F5:0.5 D5:1",
+            "F5:0.5 A5:0.5 C6:0.75 r:0.25 A5:0.5 G5:0.5 F5:1",
+            "G5:0.5 A5:0.5 B5:0.5 G5:0.5 D5:0.75 r:0.25 G5:1",
+            "E5:0.5 G5:0.5 C6:0.5 A#5:0.5 G5:0.75 r:0.25 E5:1",
+            "D5:0.5 F5:0.5 A5:0.75 r:0.25 C6:0.5 A5:0.5 F5:1",
+            "A#5:0.5 A5:0.5 F5:0.5 D5:0.5 F5:0.75 r:0.25 A#5:1",
+            "G5:0.5 F5:0.5 D5:0.5 F5:0.5 G5:0.5 B5:0.5 D6:1",
+            "C#6:0.5 A5:0.5 G5:0.5 E5:0.5 A5:0.75 r:0.25 E5:1"
+          ],
+          "answer": [
+            "r:2 D4:0.5 F4:0.5 A4:1",
+            "r:2 F4:0.5 A4:0.5 C5:1",
+            "r:2 G4:0.5 B4:0.5 D5:1",
+            "r:2 E4:0.5 G4:0.5 C5:1",
+            "r:2 D4:0.5 F4:0.5 A4:1",
+            "r:2 D4:0.5 F4:0.5 A#4:1",
+            "r:2 G4:0.5 B4:0.5 D5:1",
+            "r:2 E4:0.5 G4:0.5 C#5:1"
+          ]
+        },
+        "B": {
+          "chords": ["BbMaj7", "C9", "Dm9", "F6", "Gm7", "A7", "Dm9", "C9"],
+          "melody": [
+            "F5:0.75 A5:0.25 A#5:0.5 A5:0.5 F5:0.5 D5:0.5 F5:1",
+            "G5:0.75 A5:0.25 C6:0.5 A#5:0.5 G5:0.5 E5:0.5 G5:1",
+            "A5:0.5 F5:0.5 D5:0.5 F5:0.5 A5:0.5 C6:0.5 D6:1",
+            "C6:0.5 A5:0.5 F5:0.75 r:0.25 A5:0.5 C6:0.5 F5:1",
+            "G5:0.5 A#5:0.5 D6:0.75 C6:0.25 A#5:0.5 A5:0.5 G5:1",
+            "A5:0.5 C#6:0.5 E6:0.75 D6:0.25 C#6:0.5 A5:0.5 E5:1",
+            "D6:0.5 C6:0.5 A5:0.5 F5:0.5 A5:0.75 r:0.25 D5:1",
+            "E5:0.5 G5:0.5 A5:0.5 C6:0.5 D6:0.5 C6:0.5 G5:1"
+          ],
+          "answer": [
+            "r:2 D5:0.5 F5:0.5 A5:1",
+            "r:2 E5:0.5 G5:0.5 A#5:1",
+            "r:2 F5:0.5 A5:0.5 D6:1",
+            "r:2 F5:0.5 A5:0.5 C6:1",
+            "r:2 G5:0.5 A#5:0.5 D6:1",
+            "r:2 E5:0.5 A5:0.5 C#6:1",
+            "r:2 F5:0.5 A5:0.5 D6:1",
+            "r:2 E5:0.5 G5:0.5 C6:1"
+          ]
+        },
+        "C": {
+          "chords": ["F6", "C9", "Dm9", "BbMaj7", "F6", "G9", "BbMaj7", "C9"],
+          "melody": [
+            "A5:0.75 C6:0.25 F6:0.75 r:0.25 E6:0.5 D6:0.5 C6:1",
+            "G5:0.75 C6:0.25 E6:0.75 r:0.25 D6:0.5 C6:0.5 G5:1",
+            "A5:0.5 C6:0.5 D6:0.5 F6:0.5 E6:0.5 D6:0.5 C6:1",
+            "A#5:0.5 D6:0.5 F6:0.75 E6:0.25 D6:0.5 C6:0.5 A#5:1",
+            "A5:0.75 C6:0.25 F6:0.75 r:0.25 G6:0.5 F6:0.5 C6:1",
+            "D6:0.5 B5:0.5 G5:0.5 B5:0.5 D6:0.5 F6:0.5 D6:1",
+            "A#5:0.5 D6:0.5 F6:0.5 D6:0.5 A#5:0.5 D6:0.5 F6:1",
+            "E6:0.5 D6:0.5 C6:0.5 A#5:0.5 G5:0.5 A5:0.5 C6:1"
+          ],
+          "answer": [
+            "r:2 C5:0.5 F5:0.5 A5:1",
+            "r:2 E5:0.5 G5:0.5 C6:1",
+            "r:2 F5:0.5 A5:0.5 D6:1",
+            "r:2 D5:0.5 F5:0.5 A#5:1",
+            "r:2 C5:0.5 F5:0.5 A5:1",
+            "r:2 D5:0.5 G5:0.5 B5:1",
+            "r:2 D5:0.5 F5:0.5 A#5:1",
+            "r:2 E5:0.5 G5:0.5 C6:1"
+          ]
+        },
+        "D1": {
+          "chords": ["Dm9", "Gm7", "Dm9", "C9"],
+          "melody": [
+            "D5:0.5 r:0.5 F5:0.5 A5:0.5 r:0.5 G5:0.5 F5:1",
+            "G5:0.5 r:0.5 A#5:0.5 D6:0.5 r:0.5 C6:0.5 A#5:1",
+            "A5:0.5 F5:0.5 D5:0.5 r:0.5 F5:0.5 A5:0.5 C6:1",
+            "G5:0.5 E5:0.5 C5:0.5 E5:0.5 G5:0.5 A#5:0.5 C6:1"
+          ]
+        },
+        "D2": {
+          "chords": ["BbMaj7", "C9", "Gm7", "A7"],
+          "melody": [
+            "F5:0.5 A5:0.5 A#5:0.5 D6:0.5 F5:0.5 A5:0.5 A#5:1",
+            "G5:0.5 A#5:0.5 C6:0.5 E6:0.5 G5:0.5 A#5:0.5 C6:1",
+            "G5:0.5 A#5:0.5 D6:0.5 F6:0.5 D6:0.5 A#5:0.5 D6:1",
+            "E6:0.5 C#6:0.5 A5:0.5 C#6:0.5 E6:0.5 G6:0.5 A6:1"
+          ]
+        }
+      },
+      "form": [
+        { "section": "A", "lead": "arcade", "intensity": 0.90, "melody_gain": 0.24, "variation": 0, "answer": false },
+        { "section": "B", "lead": "arcade", "intensity": 0.96, "melody_gain": 0.25, "variation": 0, "answer": true, "answer_voice": "piano", "answer_gain": 0.16 },
+        { "section": "C", "lead": "arcade", "intensity": 1.04, "melody_gain": 0.25, "variation": 0, "answer": false, "octave_double": true },
+        { "section": "D1", "lead": "piano", "intensity": 0.80, "melody_gain": 0.24, "variation": 0, "answer": false },
+        { "section": "D2", "lead": "arcade", "intensity": 0.98, "melody_gain": 0.25, "variation": 0, "answer": false, "buildup": true },
+        { "section": "C", "lead": "arcade", "intensity": 1.08, "melody_gain": 0.26, "variation": 2, "answer": true, "answer_voice": "uke", "answer_gain": 0.16, "octave_double": true }
+      ]
+    },
+    {
+      "id": "music.hurry_up",
+      "title": "Final Coat Frenzy",
+      "tier": 1,
+      "engine": "groove",
+      "bpm": 166,
+      "swing": 0.02,
+      "seed": 2241,
+      "style": "hurry",
+      "rms_dbfs": -14.2,
+      "description": "Electrified 166 BPM final-30-seconds climax track: double-time skate-punk drums, blistering 8th-note bass, slashing ukulele/piano chords and urgent soaring octave lead.",
+      "sections": {
+        "A": {
+          "chords": ["Em9", "Cadd9", "D9", "B7", "Em9", "Gmaj7", "Cadd9", "B7"],
+          "melody": [
+            "E5:0.5 G5:0.5 B5:0.5 A5:0.5 G5:0.5 E5:0.5 B5:1",
+            "C6:0.5 B5:0.5 G5:0.5 E5:0.5 G5:0.5 B5:0.5 C6:1",
+            "D6:0.5 C6:0.5 A5:0.5 F#5:0.5 A5:0.5 C6:0.5 D6:1",
+            "D#6:0.5 B5:0.5 A5:0.5 F#5:0.5 B5:0.75 r:0.25 F#5:1",
+            "E5:0.5 G5:0.5 B5:0.5 E6:0.5 D6:0.5 B5:0.5 G5:1",
+            "G5:0.5 B5:0.5 D6:0.5 G6:0.5 F#6:0.5 D6:0.5 B5:1",
+            "C6:0.5 G5:0.5 E5:0.5 G5:0.5 C6:0.5 D6:0.5 E6:1",
+            "D#6:0.5 B5:0.5 F#5:0.5 A5:0.5 B5:0.5 D#6:0.5 F#6:1"
+          ],
+          "answer": [
+            "r:2 E4:0.5 G4:0.5 B4:1",
+            "r:2 E4:0.5 G4:0.5 C5:1",
+            "r:2 F#4:0.5 A4:0.5 D5:1",
+            "r:2 F#4:0.5 A4:0.5 D#5:1",
+            "r:2 E4:0.5 G4:0.5 B4:1",
+            "r:2 G4:0.5 B4:0.5 D5:1",
+            "r:2 E4:0.5 G4:0.5 C5:1",
+            "r:2 F#4:0.5 B4:0.5 D#5:1"
+          ]
+        },
+        "B": {
+          "chords": ["Gmaj7", "D9", "Em9", "Cadd9", "Gmaj7", "D9", "Cadd9", "D9"],
+          "melody": [
+            "G5:0.5 B5:0.5 D6:0.75 r:0.25 E6:0.5 D6:0.5 B5:1",
+            "A5:0.5 D6:0.5 F#6:0.75 r:0.25 E6:0.5 D6:0.5 A5:1",
+            "B5:0.5 E6:0.5 G6:0.5 F#6:0.5 E6:0.5 D6:0.5 B5:1",
+            "C6:0.5 D6:0.5 E6:0.75 D6:0.25 C6:0.5 B5:0.5 G5:1",
+            "G5:0.5 B5:0.5 D6:0.5 G6:0.5 F#6:0.5 D6:0.5 B5:1",
+            "A5:0.5 D6:0.5 F#6:0.5 A6:0.5 F#6:0.5 D6:0.5 A5:1",
+            "C6:0.5 E6:0.5 G6:0.5 E6:0.5 C6:0.5 E6:0.5 G6:1",
+            "F#6:0.5 E6:0.5 D6:0.5 C6:0.5 A5:0.5 D6:0.5 F#6:1"
+          ]
+        },
+        "C": {
+          "chords": ["Cadd9", "D9", "Em9", "Gmaj7", "Cadd9", "D9", "Em9", "B7"],
+          "melody": [
+            "E6:0.75 D6:0.25 C6:0.5 G5:0.5 C6:0.5 D6:0.5 E6:1",
+            "F#6:0.75 E6:0.25 D6:0.5 A5:0.5 D6:0.5 E6:0.5 F#6:1",
+            "G6:0.5 F#6:0.5 E6:0.5 B5:0.5 E6:0.5 F#6:0.5 G6:1",
+            "D6:0.5 B5:0.5 G5:0.5 B5:0.5 D6:0.5 G6:0.5 F#6:1",
+            "E6:0.5 C6:0.5 G5:0.5 C6:0.5 E6:0.5 G6:0.5 E6:1",
+            "F#6:0.5 D6:0.5 A5:0.5 D6:0.5 F#6:0.5 A6:0.5 F#6:1",
+            "G6:0.5 E6:0.5 B5:0.5 E6:0.5 G6:0.5 F#6:0.5 E6:1",
+            "D#6:0.5 B5:0.5 F#5:0.5 B5:0.5 D#6:0.5 F#6:0.5 B5:1"
+          ]
+        },
+        "D": {
+          "chords": ["Em9", "D9", "Cadd9", "B7", "Cadd9", "Gmaj7", "A7", "B7"],
+          "melody": [
+            "B5:0.5 G5:0.5 E5:0.5 G5:0.5 B5:0.5 E6:0.5 B5:1",
+            "A5:0.5 F#5:0.5 D5:0.5 F#5:0.5 A5:0.5 D6:0.5 A5:1",
+            "G5:0.5 E5:0.5 C5:0.5 E5:0.5 G5:0.5 C6:0.5 G5:1",
+            "F#5:0.5 A5:0.5 B5:0.5 D#6:0.5 B5:0.5 A5:0.5 F#5:1",
+            "E5:0.5 G5:0.5 C6:0.5 E6:0.5 G6:0.5 E6:0.5 C6:1",
+            "D6:0.5 B5:0.5 G5:0.5 B5:0.5 D6:0.5 G6:0.5 D6:1",
+            "E6:0.5 C#6:0.5 A5:0.5 C#6:0.5 E6:0.5 G6:0.5 E6:1",
+            "D#6:0.5 F#6:0.5 B5:0.5 D#6:0.5 F#6:0.5 D#6:0.5 B5:1"
+          ],
+          "answer": [
+            "r:2 G5:0.5 B5:0.5 E6:1",
+            "r:2 F#5:0.5 A5:0.5 D6:1",
+            "r:2 E5:0.5 G5:0.5 C6:1",
+            "r:2 F#5:0.5 B5:0.5 D#6:1",
+            "r:2 G5:0.5 C6:0.5 E6:1",
+            "r:2 G5:0.5 B5:0.5 D6:1",
+            "r:2 A5:0.5 C#6:0.5 E6:1",
+            "r:2 B5:0.5 D#6:0.5 F#6:1"
+          ]
+        }
+      },
+      "form": [
+        { "section": "A", "lead": "arcade", "intensity": 1.00, "melody_gain": 0.25, "variation": 0, "answer": false },
+        { "section": "B", "lead": "arcade", "intensity": 1.04, "melody_gain": 0.26, "variation": 0, "answer": false },
+        { "section": "C", "lead": "arcade", "intensity": 1.08, "melody_gain": 0.26, "variation": 0, "answer": false, "octave_double": true },
+        { "section": "A", "lead": "arcade", "intensity": 1.04, "melody_gain": 0.25, "variation": 2, "answer": true, "answer_voice": "piano", "answer_gain": 0.16 },
+        { "section": "D", "lead": "arcade", "intensity": 1.02, "melody_gain": 0.25, "variation": 0, "answer": true, "answer_voice": "uke", "answer_gain": 0.16 },
+        { "section": "C", "lead": "arcade", "intensity": 1.10, "melody_gain": 0.27, "variation": 2, "answer": false, "octave_double": true }
+      ]
     }
   ],
   "stings": [
@@ -992,266 +1350,6 @@
           0.45,
           0.12,
           0.1
-        ]
-      ]
-    },
-    {
-      "id": "music.results",
-      "seconds": 7,
-      "bpm": 96,
-      "seed": 2220,
-      "rms_dbfs": -22,
-      "description": "Short palette-complete coda: upright piano answers ukulele, a brief handclap pulse resolves to a quiet C-major-sixth chord; export trimmed to its natural decay.",
-      "notes": [
-        [
-          "uke",
-          "C4",
-          0.0,
-          0.9,
-          0.13,
-          -0.15
-        ],
-        [
-          "uke",
-          "E4",
-          0.035,
-          0.9,
-          0.13,
-          0.0
-        ],
-        [
-          "uke",
-          "G4",
-          0.07,
-          0.9,
-          0.13,
-          0.15
-        ],
-        [
-          "uke",
-          "A4",
-          1.5,
-          0.9,
-          0.13,
-          -0.15
-        ],
-        [
-          "uke",
-          "C5",
-          1.535,
-          0.9,
-          0.13,
-          0.0
-        ],
-        [
-          "uke",
-          "E5",
-          1.57,
-          0.9,
-          0.13,
-          0.15
-        ],
-        [
-          "uke",
-          "F4",
-          3.0,
-          0.9,
-          0.13,
-          -0.15
-        ],
-        [
-          "uke",
-          "A4",
-          3.035,
-          0.9,
-          0.13,
-          0.0
-        ],
-        [
-          "uke",
-          "C5",
-          3.07,
-          0.9,
-          0.13,
-          0.15
-        ],
-        [
-          "uke",
-          "G4",
-          4.5,
-          0.9,
-          0.13,
-          -0.15
-        ],
-        [
-          "uke",
-          "B4",
-          4.535,
-          0.9,
-          0.13,
-          0.0
-        ],
-        [
-          "uke",
-          "D5",
-          4.57,
-          0.9,
-          0.13,
-          0.15
-        ],
-        [
-          "uke",
-          "C4",
-          6.0,
-          2.2,
-          0.13,
-          -0.15
-        ],
-        [
-          "uke",
-          "E4",
-          6.035,
-          2.2,
-          0.13,
-          0.0
-        ],
-        [
-          "uke",
-          "G4",
-          6.07,
-          2.2,
-          0.13,
-          0.15
-        ],
-        [
-          "uke",
-          "C5",
-          6.105,
-          2.2,
-          0.13,
-          0.29999999999999993
-        ],
-        [
-          "piano",
-          "E5",
-          0,
-          0.4,
-          0.2,
-          0.1
-        ],
-        [
-          "piano",
-          "G5",
-          0.5,
-          0.4,
-          0.2,
-          0.1
-        ],
-        [
-          "piano",
-          "A5",
-          1,
-          0.4,
-          0.2,
-          0.1
-        ],
-        [
-          "piano",
-          "C6",
-          1.5,
-          0.4,
-          0.2,
-          0.1
-        ],
-        [
-          "piano",
-          "A5",
-          2.5,
-          0.4,
-          0.2,
-          0.1
-        ],
-        [
-          "piano",
-          "F5",
-          3,
-          0.4,
-          0.2,
-          0.1
-        ],
-        [
-          "piano",
-          "A5",
-          3.5,
-          0.4,
-          0.2,
-          0.1
-        ],
-        [
-          "piano",
-          "G5",
-          4,
-          0.4,
-          0.2,
-          0.1
-        ],
-        [
-          "piano",
-          "B5",
-          4.5,
-          0.4,
-          0.2,
-          0.1
-        ],
-        [
-          "piano",
-          "D6",
-          5,
-          0.4,
-          0.2,
-          0.1
-        ],
-        [
-          "piano",
-          "B5",
-          5.5,
-          0.4,
-          0.2,
-          0.1
-        ],
-        [
-          "piano",
-          "C6",
-          6,
-          2,
-          0.2,
-          0.1
-        ]
-      ],
-      "hits": [
-        [
-          "clap_1",
-          1,
-          0.1,
-          0.2
-        ],
-        [
-          "clap_2",
-          3,
-          0.09,
-          0.2
-        ],
-        [
-          "clap_3",
-          5,
-          0.08,
-          0.2
-        ],
-        [
-          "body_tap",
-          6,
-          0.12,
-          0
         ]
       ]
     }
