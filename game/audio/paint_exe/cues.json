@@ -1,12 +1,14 @@
 {
   "version": 1,
-  "status": "The game ships 106 accepted masters and 4 additional masters pending attended listening.",
+  "status": "The game ships 99 accepted masters and 16 additional masters pending attended listening.",
   "required_cues": [
     "music.menu",
     "music.close_quarters",
     "music.king_of_the_hill",
     "music.turbulence",
     "music.results",
+    "music.crossfeed",
+    "music.hurry_up",
     "music.end_sting",
     "match.count_beat",
     "match.go",
@@ -38,6 +40,7 @@
     "player.redraw",
     "player.respawn",
     "player.step_painted",
+    "player.step_enemy",
     "player.bonk",
     "player.drop",
     "player.hit_confirm",
@@ -60,6 +63,7 @@
     "paint.splash",
     "paint.capture",
     "paint.dud",
+    "paint.fill_burst",
     "paint.impact.sprayer",
     "paint.impact.roller",
     "paint.impact.mister",
@@ -88,6 +92,7 @@
     "end.series",
     "ui.volume_preview",
     "sub.grenade.throw",
+    "sub.grenade.burst",
     "sub.sprinkler.throw",
     "sub.wall.set",
     "umbrella.shot",
@@ -370,16 +375,17 @@
       "id": "player.hurt",
       "cue_id": "player.hurt",
       "tier": 1,
-      "description": "Wet fruit slap and crushed-paper snap.",
+      "description": "Crisp wet paint slap with tight low-mid impact punch and urgent sting.",
       "path": "game/audio/paint_exe/foley/masters/player_hurt.wav",
       "loop": false,
       "source_ids": [
+        "bsb_small_splash_3",
         "owlish_fruit1",
-        "owlish_paper_crumple2"
+        "owlish_fruit3"
       ],
       "recommended_gain": 1.0,
       "production_source": "game/audio/paint_exe/foley/recipes.json",
-      "sha256": "2668a23851352134528c64076d26043144f6ee067ae0ca119da915845a7b115c"
+      "sha256": "2e5f343718988673b4d958522a9a6640cf83df628d51118690b3e0c7647a131f"
     },
     {
       "id": "player.jump",
@@ -460,16 +466,19 @@
       "id": "player.pop",
       "cue_id": "player.pop",
       "tier": 1,
-      "description": "A real water-bubble burst, with a soft wet body.",
+      "description": "Juicy multi-layered wet paint splat-burst with sub impact and crisp celebratory chime pop.",
       "path": "game/audio/paint_exe/foley/masters/player_pop.wav",
       "loop": false,
       "source_ids": [
         "bsb_bubbles",
-        "owlish_fruit2"
+        "bsb_small_splash_1",
+        "bsb_small_splash_6",
+        "owlish_fruit1",
+        "owlish_plug"
       ],
       "recommended_gain": 1.0,
       "production_source": "game/audio/paint_exe/foley/recipes.json",
-      "sha256": "95add58778d44abc66d04c1e3040a1ea9771a51ba5928b0e0e1ae65579632e01"
+      "sha256": "3f2d4121a4e87b8fcd6c6a869d24ed039c4fe1b43ef6f7397b1f69593997c5ef"
     },
     {
       "id": "player.respawn",
@@ -602,16 +611,17 @@
       "id": "roller.loop",
       "cue_id": "roller.loop",
       "tier": 1,
-      "description": "Tacky wet drum: foamy sponge compression under a slowed wall-brush stroke.",
+      "description": "Tactile, tacky wet paint-roll texture with periodic wet suction and soft bubbling.",
       "path": "game/audio/paint_exe/foley/masters/roller_loop.wav",
       "loop": true,
       "source_ids": [
         "bsb_brush",
+        "bsb_bubbles",
         "bsb_sponge"
       ],
       "recommended_gain": 1.0,
       "production_source": "game/audio/paint_exe/foley/recipes.json",
-      "sha256": "058236157f763660eea059ce087d970eaa5c111c4710e104a534dc6ee07a72fd"
+      "sha256": "a51401b5c408ece843a64dd89ec7fbb777e6d79d7aa3d3248c7c6e3c83fa0b47"
     },
     {
       "id": "roller.settle",
@@ -690,16 +700,21 @@
       "id": "sprayer.loop",
       "cue_id": "sprayer.loop",
       "tier": 1,
-      "description": "Coarse pressured spray with a wet foam undertone.",
+      "description": "Lively, rhythmic wet liquid-splatter stream with bubbling paint glob cadence.",
       "path": "game/audio/paint_exe/foley/masters/sprayer_loop.wav",
       "loop": true,
       "source_ids": [
+        "bsb_bubbles",
+        "bsb_drips",
         "bsb_long_spray",
+        "bsb_small_splash_1",
+        "bsb_small_splash_3",
+        "bsb_small_splash_6",
         "bsb_sponge"
       ],
       "recommended_gain": 1.0,
       "production_source": "game/audio/paint_exe/foley/recipes.json",
-      "sha256": "b7d041c18f681dd3dbed6fe53884d7ca698a486eaf29bccd0d07f4c09ffb7f40"
+      "sha256": "98296c925d1b28af104543ccc0fbc74045723d1f1cac7d0724c311d569ec6609"
     },
     {
       "id": "sprayer.start",
@@ -1127,25 +1142,38 @@
       "id": "music.results",
       "tier": 2,
       "path": "game/audio/paint_exe/music/waves/music_results.wav",
-      "loop": false,
+      "loop": true,
       "source_ids": [
         "music.ukulele.A4",
+        "music.ukulele.A5",
         "music.ukulele.B4",
         "music.ukulele.C#5",
-        "music.ukulele.C4",
         "music.ukulele.D#5",
+        "music.ukulele.D4",
         "music.ukulele.E4",
+        "music.ukulele.F5",
         "music.ukulele.G4",
-        "music.ukulele.body_tap",
+        "music.ukulele.G5",
+        "music.vcsl.bongo_1",
+        "music.vcsl.bongo_2",
+        "music.vcsl.cajon_low_1",
+        "music.vcsl.cajon_low_2",
         "music.vcsl.clap_1",
         "music.vcsl.clap_2",
         "music.vcsl.clap_3",
-        "music.vcsl.piano_G4"
+        "music.vcsl.piano_C3",
+        "music.vcsl.piano_C4",
+        "music.vcsl.piano_G3",
+        "music.vcsl.piano_G4",
+        "music.vcsl.shaker_down_1",
+        "music.vcsl.shaker_down_2",
+        "music.vcsl.shaker_up_1",
+        "music.vcsl.shaker_up_2"
       ],
-      "description": "Short palette-complete coda: upright piano answers ukulele, a brief handclap pulse resolves to a quiet C-major-sixth chord; export trimmed to its natural decay.",
+      "description": "Upbeat looping celebratory victory groove: champagne fanfare chord into bouncy funk bass, head-nodding drums, handclaps, ukulele skank, piano stabs and sunny synth-whistle lead.",
       "production_source": "game/audio/paint_exe/music/score.json",
       "cue_id": "music.results",
-      "sha256": "072fd8fb7f0ac43c4566b28ace3644a3baf4da23844e97f3a296a71c3e51cb26"
+      "sha256": "b1a71624049d6e51fe290e2e954ea68f3c8e9f994f6e66d1eef9c1f7dbfc68d8"
     },
     {
       "id": "music.turbulence",
@@ -1434,16 +1462,17 @@
       "id": "sniper.shot",
       "cue_id": "sniper.shot",
       "tier": 2,
-      "description": "A single sharp pressure release with a physical valve click.",
+      "description": "Punchy pressurized paint-cannon snap with tight sub thump and wet whip tail.",
       "path": "game/audio/paint_exe/foley/masters/sniper_shot.wav",
       "loop": false,
       "source_ids": [
+        "bsb_small_splash_3",
         "owlish_plug",
         "owlish_pump"
       ],
       "recommended_gain": 1.0,
       "production_source": "game/audio/paint_exe/foley/recipes.json",
-      "sha256": "c64d4531ddeaae3cd3739db485939f6cdf67cc2c0ddd59c6ae24cf5ee25c9edd"
+      "sha256": "0bd0ad95869ed3482e21fed75134e42d5266c61fd04e9cd2faeb9c83d060ba3e"
     },
     {
       "id": "ui.count_in",
@@ -1572,15 +1601,16 @@
       "id": "player.hit_confirm",
       "cue_id": "player.hit_confirm",
       "tier": 3,
-      "description": "Small recorded finger-like tap, kept below damage cues.",
+      "description": "Crisp arcade hit-confirm pop with bright liquid tick and clean harmonic ping.",
       "path": "game/audio/paint_exe/foley/masters/player_hit_confirm.wav",
       "loop": false,
       "source_ids": [
+        "bsb_drips",
         "owlish_tap"
       ],
-      "recommended_gain": 0.55,
+      "recommended_gain": 0.85,
       "production_source": "game/audio/paint_exe/foley/recipes.json",
-      "sha256": "febea35a1ff571b6bcd0ad03ee1edffe665445d14bd8b9bc872069222bf6769b"
+      "sha256": "da5b6ee2033123b9611dd2f874b2888ec25ff3f4c25c0f6f9e4df03e4e3ec81a"
     },
     {
       "id": "room.breath",
@@ -1784,6 +1814,136 @@
       "recommended_gain": 1.0,
       "production_source": "game/audio/paint_exe/foley/recipes.json",
       "sha256": "c5ed751728d7016da2e20ac1465d4749bd772fb7c884600d48ff7e730a346dd0"
+    },
+    {
+      "id": "music.crossfeed",
+      "tier": 1,
+      "path": "game/audio/paint_exe/music/waves/music_crossfeed.wav",
+      "loop": true,
+      "source_ids": [
+        "music.ukulele.A4",
+        "music.ukulele.A5",
+        "music.ukulele.B4",
+        "music.ukulele.C#5",
+        "music.ukulele.C6",
+        "music.ukulele.D#5",
+        "music.ukulele.D4",
+        "music.ukulele.E4",
+        "music.ukulele.F5",
+        "music.ukulele.G4",
+        "music.ukulele.G5",
+        "music.ukulele.chuck",
+        "music.vcsl.bongo_1",
+        "music.vcsl.bongo_2",
+        "music.vcsl.cajon_high_1",
+        "music.vcsl.cajon_high_2",
+        "music.vcsl.cajon_low_1",
+        "music.vcsl.cajon_low_2",
+        "music.vcsl.clap_1",
+        "music.vcsl.clap_2",
+        "music.vcsl.piano_C3",
+        "music.vcsl.piano_C4",
+        "music.vcsl.piano_G3",
+        "music.vcsl.piano_G4",
+        "music.vcsl.shaker_down_1",
+        "music.vcsl.shaker_down_2",
+        "music.vcsl.shaker_up_1",
+        "music.vcsl.shaker_up_2"
+      ],
+      "description": "High-energy funky arcade showcase groove: punchy kick/snare/hi-hat pocket, driving slap bassline, offbeat ukulele skank, upright piano stabs and soaring arcade lead with breakdown riser.",
+      "production_source": "game/audio/paint_exe/music/score.json",
+      "cue_id": "music.crossfeed",
+      "sha256": "7895a12f95eae4253e37780a7c4c64cb8b0ad340e78f4eefa5a024474d419e9a"
+    },
+    {
+      "id": "music.hurry_up",
+      "tier": 1,
+      "path": "game/audio/paint_exe/music/waves/music_hurry_up.wav",
+      "loop": true,
+      "source_ids": [
+        "music.ukulele.A4",
+        "music.ukulele.A5",
+        "music.ukulele.B4",
+        "music.ukulele.C#5",
+        "music.ukulele.C6",
+        "music.ukulele.D#5",
+        "music.ukulele.D4",
+        "music.ukulele.E4",
+        "music.ukulele.F#4",
+        "music.ukulele.F5",
+        "music.ukulele.G4",
+        "music.ukulele.G5",
+        "music.vcsl.cajon_high_1",
+        "music.vcsl.cajon_high_2",
+        "music.vcsl.cajon_low_1",
+        "music.vcsl.cajon_low_2",
+        "music.vcsl.clap_1",
+        "music.vcsl.clap_3",
+        "music.vcsl.claves",
+        "music.vcsl.piano_C3",
+        "music.vcsl.piano_C4",
+        "music.vcsl.piano_G3",
+        "music.vcsl.piano_G4",
+        "music.vcsl.shaker_down_1",
+        "music.vcsl.shaker_down_2",
+        "music.vcsl.shaker_up_1",
+        "music.vcsl.shaker_up_2"
+      ],
+      "description": "Electrified 166 BPM final-30-seconds climax track: double-time skate-punk drums, blistering 8th-note bass, slashing ukulele/piano chords and urgent soaring octave lead.",
+      "production_source": "game/audio/paint_exe/music/score.json",
+      "cue_id": "music.hurry_up",
+      "sha256": "02edd1474776aa2c80676b89c76db4267f542edd7857b131dc0531b999b777d9"
+    },
+    {
+      "id": "paint.fill_burst",
+      "cue_id": "paint.fill_burst",
+      "tier": 1,
+      "description": "Joyful MS-Paint flood-fill whoosh bursting into a wide wet paint wave and bright major bloom.",
+      "path": "game/audio/paint_exe/foley/masters/paint_fill_burst.wav",
+      "loop": false,
+      "source_ids": [
+        "bsb_bubbles",
+        "bsb_small_splash_1",
+        "bsb_small_splash_3",
+        "bsb_small_splash_6"
+      ],
+      "recommended_gain": 1.0,
+      "production_source": "game/audio/paint_exe/foley/recipes.json",
+      "sha256": "fa7059680a96c2665fdd8217219d5908bdce0994b3ee67875d70fbf9c6b01af9"
+    },
+    {
+      "id": "player.step_enemy",
+      "cue_id": "player.step_enemy",
+      "tier": 1,
+      "description": "Sticky, squelchy enemy-paint footstep warning cue with viscous suction formant.",
+      "path": "game/audio/paint_exe/foley/masters/player_step_enemy.wav",
+      "loop": false,
+      "source_ids": [
+        "bsb_bubbles",
+        "bsb_sponge",
+        "owlish_fruit2"
+      ],
+      "recommended_gain": 1.0,
+      "production_source": "game/audio/paint_exe/foley/recipes.json",
+      "sha256": "1e26a077a487b96be08a0d454b765a3aaba1b61d938d9f52e088add189e013ac"
+    },
+    {
+      "id": "sub.grenade.burst",
+      "cue_id": "sub.grenade.burst",
+      "tier": 1,
+      "description": "Juicy, punchy wet paint-bomb explosion pop with compressed sub boom and wide liquid splash.",
+      "path": "game/audio/paint_exe/foley/masters/sub_grenade_burst.wav",
+      "loop": false,
+      "source_ids": [
+        "bsb_bubbles",
+        "bsb_small_splash_1",
+        "bsb_small_splash_6",
+        "owlish_fruit1",
+        "owlish_plug"
+      ],
+      "recommended_gain": 1.0,
+      "production_source": "game/audio/paint_exe/foley/recipes.json",
+      "sha256": "88d3e2455bde2a8252bc0889576362778632a4fcab37a49b0d07ac33dd9ca655"
     }
   ]
 }

@@ -166,12 +166,13 @@
       "id": "player.hurt",
       "cue_id": "player.hurt",
       "tier": 1,
-      "description": "Wet fruit slap and crushed-paper snap.",
+      "description": "Crisp wet paint slap with tight low-mid impact punch and urgent sting.",
       "path": "game/audio/paint_exe/foley/masters/player_hurt.wav",
       "loop": false,
       "source_ids": [
+        "bsb_small_splash_3",
         "owlish_fruit1",
-        "owlish_paper_crumple2"
+        "owlish_fruit3"
       ],
       "recommended_gain": 1.0,
       "production_source": "game/audio/paint_exe/foley/recipes.json"
@@ -180,12 +181,15 @@
       "id": "player.pop",
       "cue_id": "player.pop",
       "tier": 1,
-      "description": "A real water-bubble burst, with a soft wet body.",
+      "description": "Juicy multi-layered wet paint splat-burst with sub impact and crisp celebratory chime pop.",
       "path": "game/audio/paint_exe/foley/masters/player_pop.wav",
       "loop": false,
       "source_ids": [
         "bsb_bubbles",
-        "owlish_fruit2"
+        "bsb_small_splash_1",
+        "bsb_small_splash_6",
+        "owlish_fruit1",
+        "owlish_plug"
       ],
       "recommended_gain": 1.0,
       "production_source": "game/audio/paint_exe/foley/recipes.json"
@@ -303,13 +307,14 @@
       "id": "player.hit_confirm",
       "cue_id": "player.hit_confirm",
       "tier": 3,
-      "description": "Small recorded finger-like tap, kept below damage cues.",
+      "description": "Crisp arcade hit-confirm pop with bright liquid tick and clean harmonic ping.",
       "path": "game/audio/paint_exe/foley/masters/player_hit_confirm.wav",
       "loop": false,
       "source_ids": [
+        "bsb_drips",
         "owlish_tap"
       ],
-      "recommended_gain": 0.55,
+      "recommended_gain": 0.85,
       "production_source": "game/audio/paint_exe/foley/recipes.json"
     },
     {
@@ -329,11 +334,16 @@
       "id": "sprayer.loop",
       "cue_id": "sprayer.loop",
       "tier": 1,
-      "description": "Coarse pressured spray with a wet foam undertone.",
+      "description": "Lively, rhythmic wet liquid-splatter stream with bubbling paint glob cadence.",
       "path": "game/audio/paint_exe/foley/masters/sprayer_loop.wav",
       "loop": true,
       "source_ids": [
+        "bsb_bubbles",
+        "bsb_drips",
         "bsb_long_spray",
+        "bsb_small_splash_1",
+        "bsb_small_splash_3",
+        "bsb_small_splash_6",
         "bsb_sponge"
       ],
       "recommended_gain": 1.0,
@@ -356,11 +366,12 @@
       "id": "roller.loop",
       "cue_id": "roller.loop",
       "tier": 1,
-      "description": "Tacky wet drum: foamy sponge compression under a slowed wall-brush stroke.",
+      "description": "Tactile, tacky wet paint-roll texture with periodic wet suction and soft bubbling.",
       "path": "game/audio/paint_exe/foley/masters/roller_loop.wav",
       "loop": true,
       "source_ids": [
         "bsb_brush",
+        "bsb_bubbles",
         "bsb_sponge"
       ],
       "recommended_gain": 1.0,
@@ -490,10 +501,11 @@
       "id": "sniper.shot",
       "cue_id": "sniper.shot",
       "tier": 2,
-      "description": "A single sharp pressure release with a physical valve click.",
+      "description": "Punchy pressurized paint-cannon snap with tight sub thump and wet whip tail.",
       "path": "game/audio/paint_exe/foley/masters/sniper_shot.wav",
       "loop": false,
       "source_ids": [
+        "bsb_small_splash_3",
         "owlish_plug",
         "owlish_pump"
       ],
@@ -955,6 +967,54 @@
       "source_ids": [
         "owlish_metal_clank",
         "owlish_paper_crumple2"
+      ],
+      "recommended_gain": 1.0,
+      "production_source": "game/audio/paint_exe/foley/recipes.json"
+    },
+    {
+      "id": "sub.grenade.burst",
+      "cue_id": "sub.grenade.burst",
+      "tier": 1,
+      "description": "Juicy, punchy wet paint-bomb explosion pop with compressed sub boom and wide liquid splash.",
+      "path": "game/audio/paint_exe/foley/masters/sub_grenade_burst.wav",
+      "loop": false,
+      "source_ids": [
+        "bsb_bubbles",
+        "bsb_small_splash_1",
+        "bsb_small_splash_6",
+        "owlish_fruit1",
+        "owlish_plug"
+      ],
+      "recommended_gain": 1.0,
+      "production_source": "game/audio/paint_exe/foley/recipes.json"
+    },
+    {
+      "id": "player.step_enemy",
+      "cue_id": "player.step_enemy",
+      "tier": 1,
+      "description": "Sticky, squelchy enemy-paint footstep warning cue with viscous suction formant.",
+      "path": "game/audio/paint_exe/foley/masters/player_step_enemy.wav",
+      "loop": false,
+      "source_ids": [
+        "bsb_bubbles",
+        "bsb_sponge",
+        "owlish_fruit2"
+      ],
+      "recommended_gain": 1.0,
+      "production_source": "game/audio/paint_exe/foley/recipes.json"
+    },
+    {
+      "id": "paint.fill_burst",
+      "cue_id": "paint.fill_burst",
+      "tier": 1,
+      "description": "Joyful MS-Paint flood-fill whoosh bursting into a wide wet paint wave and bright major bloom.",
+      "path": "game/audio/paint_exe/foley/masters/paint_fill_burst.wav",
+      "loop": false,
+      "source_ids": [
+        "bsb_bubbles",
+        "bsb_small_splash_1",
+        "bsb_small_splash_3",
+        "bsb_small_splash_6"
       ],
       "recommended_gain": 1.0,
       "production_source": "game/audio/paint_exe/foley/recipes.json"

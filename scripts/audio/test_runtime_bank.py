@@ -127,7 +127,7 @@ class RuntimeBankChecks(unittest.TestCase):
         metadata, _ = struct.unpack_from("<II", bank, 12)
         flags, count, _, entry_size, name_size, _, _, build_time = struct.unpack_from("<II64sIIIIQ", bank, metadata)
         self.assertEqual(build_time, 0, "XWBTool's wall clock leaked into the reproducible bank")
-        self.assertEqual((flags, count, entry_size, name_size), (65536, 110, 24, 64))
+        self.assertEqual((flags, count, entry_size, name_size), (65536, 115, 24, 64))
         names_at, names_size = struct.unpack_from("<II", bank, 36)
         self.assertEqual(names_size, count * name_size)
         names = [bank[names_at + i * name_size:names_at + (i + 1) * name_size].rstrip(b"\0").decode("ascii")

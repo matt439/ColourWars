@@ -2,10 +2,11 @@
 
 Produced on 2026-10-14 for **POL#22**. Open [index.html](index.html) in a browser
 to hear individual cues and the same scripted scene at one, two and four players.
-Start with Tier 1. There are **110 WAV masters covering 92 cue groups**:
+Start with Tier 1. There are **115 WAV masters covering 97 cue groups**:
 the 85 in
-[audio-inventory §4](../../../docs/audio-inventory.md#4-the-new-cue-list) and
-the three sub cues (`ROAD#11`) and four umbrella cues (`ROAD#13`). There are 56 Tier 1 waves, 37 Tier 2 waves and 17 Tier 3
+[audio-inventory §4](../../../docs/audio-inventory.md#4-the-new-cue-list),
+the three sub cues (`ROAD#11`), four umbrella cues (`ROAD#13`), and five
+high-energy showcase music / combat event cues (`WOW-AUDIO`). There are 61 Tier 1 waves, 37 Tier 2 waves and 17 Tier 3
 waves.
 
 **The author accepted the complete set on 2026-10-14**, replying "sounds good"
@@ -15,21 +16,31 @@ master hashes. No revisions were requested. On 2026-11-09 the author accepted
 three more foley masters for the sub weapons (`ROAD#11`): `sub.grenade.throw`,
 `sub.sprinkler.throw` and `sub.wall.set`, recorded in the same file's
 `amendments`. On 2026-11-20 four umbrella masters joined the bank for in-game
-listening. Their hashes are pinned separately from the 106 accepted masters.
+listening. On 2026-12-13 six hero combat SFX (`player.pop`, `sniper.shot`,
+`player.hurt`, `sprayer.loop`, `roller.loop`, `player.hit_confirm`) and the
+looping `music.results` victory groove were re-authored in place, and five new
+waves (`music.crossfeed`, `music.hurry_up`, `paint.fill_burst`,
+`player.step_enemy`, `sub.grenade.burst`) joined the bank (`WOW-AUDIO`). All 16
+pending-listening hashes are pinned separately from the 99 unchanged accepted
+masters.
 On 2026-11-05 the author accepted
 the cue hooks and gameplay mix as they stand (POL#23) and waived ROAD#3's
 multiplayer, pause/resume, volume and release checks, which were not performed.
 
 ## What is here
 
-- [music/PRODUCTION.md](music/PRODUCTION.md): four original acoustic arrangements
-  (menu and the three arenas), three corresponding ending stings and a results
-  coda. Ukulele, upright piano, cajon, bongos, shakers, claves and hand claps use
-  recorded CC0 samples. The 76–87 second loops have contrasting sections and
-  editable note/event records. No existing song, legacy track or synthesizer
-  preset was used.
-- [foley/README.md](foley/README.md): 71 physical cues from marker, paper, water,
-  mechanisms and room recordings. Includes six footsteps, six splashes, four
+- [music/PRODUCTION.md](music/PRODUCTION.md): six looping tracks (menu, four
+  arenas including the funky arcade `music.crossfeed`, and the 166 BPM
+  `music.hurry_up` final-30s shift), a looping `music.results` victory groove,
+  and three arena ending stings. Ukulele, upright piano, cajon, bongos,
+  shakers, claves and hand claps use recorded CC0 samples; the three `WOW-AUDIO`
+  groove tracks layer deterministic analog-style drums, bass and arcade lead
+  synthesis with the retained CC0 craft instruments. Loops run 61–87 seconds
+  with contrasting sections and editable note/event records. No existing song
+  or legacy track was used.
+- [foley/README.md](foley/README.md): 74 physical cues from marker, paper, water,
+  mechanisms and room recordings (plus deterministic DSP accent layers on the
+  re-authored hero combat SFX and new event waves). Includes six footsteps, six splashes, four
   landings and four painted-step variants. The pop, sigh and chair creak are
   accepted sourced cues for STORY#1/STORY#2, not recordings by the repository author.
 - [interface/project.json](interface/project.json): 31 short arrangements of
@@ -98,13 +109,14 @@ before staging it. Missing audio retains the optional silent fallback; a normal
 Release package requires the validated bank. The bank compiler is retained at
 `scripts/audio/tools/XWBTool.exe`.
 
-The current runtime bank is **23,007,316 bytes**. The builder clears XWBTool's
-build-time metadata so independent exports reproduce the exact file. Adding
-the umbrella preserved all 106 published wave indices, formats, loops and
-encoded sample payloads. The receipt retains the bank hash,
+The current runtime bank is **31,876,876 bytes** (30.40 MiB). The builder clears XWBTool's
+build-time metadata so independent exports reproduce the exact file. Existing
+published wave indices (`0..109`) stay stable as new waves append at the end
+(`110..114`). The receipt retains the bank hash,
 the encoded music export hashes, bounded loop padding, decoded measurements and
 tool identities. The 25 audio tests cover rendering, publication, staging and
-the optional silent fallback. Attended umbrella mix review remains open.
+the optional silent fallback. Attended umbrella and `WOW-AUDIO` mix review
+remains open.
 
 ## Recorded technical qualification
 
