@@ -422,6 +422,7 @@ private:
     {
         labrador::Colour colour;
         labrador::Vector2F position;
+        PlayerTeam team = PlayerTeam::none;
     };
     std::optional<PaintedSupport> painted_support() const;
     PlayerTeam gameplay_support_team() const;

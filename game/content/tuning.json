@@ -63,6 +63,7 @@
             "go": { "name": "match.go", "volume": 1.0 },
             "time_up": { "name": "match.time_up", "volume": 1.0 },
             "last_ten": { "name": "match.last_ten", "volume": 0.65 },
+            "hurry_up": { "name": "music.hurry_up", "volume": 0.65 },
             "zoom_out": { "name": "match.glass_out", "volume": 1.0 },
             "room_tone": { "name": "room.tone", "volume": 0.15 },
             "sigh": { "name": "room.sigh", "volume": 0.65 },
@@ -155,7 +156,8 @@
     "fill": {
       "_comment": "A paint fill needs a strict lead and this share of its trigger area. Cooldown is measured in live match seconds.",
       "open_share": 0.25,
-      "cooldown": 3.0
+      "cooldown": 3.0,
+      "burst_sound": { "name": "paint.fill_burst", "volume": 0.85 }
     },
     "sound_bank": "paint_exe",
     "splash_sounds": [
@@ -244,6 +246,7 @@
                 { "name": "player.step_painted.03", "volume": 0.16 },
                 { "name": "player.step_painted.04", "volume": 0.16 }
             ],
+            "step_enemy": { "name": "player.step_enemy", "volume": 0.28 },
             "skid": { "name": "player.skid", "volume": 0.18 },
             "landing_full_speed": 1000.0,
             "landing_min_gain": 0.25,
@@ -557,6 +560,7 @@
             },
             "sound_bank": "paint_exe",
             "throw_sound": { "name": "sub.grenade.throw", "volume": 0.3 },
+            "burst_sound": { "name": "sub.grenade.burst", "volume": 0.72 },
             "empty_sound": { "name": "weapon.empty", "volume": 0.8 }
         },
         "sprinkler": {

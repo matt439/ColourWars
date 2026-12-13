@@ -17,6 +17,8 @@ public:
     // neither age the limits nor permit cues, and suppressed hits are discarded.
     void update(float dt);
     void contact(ProjectileType type, int owner, bool painted, bool captured);
+    void fill_burst();
+    void fill_unlock();
 
 private:
     struct Owner
@@ -33,6 +35,7 @@ private:
         static_cast<size_t>(ProjectileType::count)> impacts_;
     labrador::SoundBank::WaveHandle capture_;
     labrador::SoundBank::WaveHandle dud_;
+    labrador::SoundBank::WaveHandle fill_burst_;
     // Invalid/uncredited owners share a bounded fallback rather than indexing
     // outside the roster. Device-less players have their own paint owner IDs.
     std::array<Owner, paint_owners::count + 1> owners_{};

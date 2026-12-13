@@ -126,13 +126,17 @@ namespace
 
         MatchBot idle(&tuning, difficulty, 19);
         view = fixture(tuning);
-        view.enemies.push_back({ { 100.0f, 0.0f }, {} });
+        view.underfoot = true;
+        view.footing = MatchBotFooting::own;
+        view.ahead_right = MatchBotFooting::enemy;
+        view.ammo = 0.0f;
         for (int step = 0; step < limit; ++step)
         {
             require(idle.think(view).x_movement == 0.0f,
-                "An intentional close-range combat stop falsely entered escape");
+                "An intentional refill hold before enemy paint falsely entered escape");
         }
-        view.enemies.clear();
+        view.ammo = 1.0f;
+        view.ahead_right = MatchBotFooting::none;
         view.velocity.x = 120.0f;
         bool advanced = false;
         for (int step = 0; step < tuning.bot(difficulty).reaction_steps * 2; ++step)
@@ -141,7 +145,7 @@ namespace
             require(input.x_movement >= 0.0f, "Intentional idle accumulated a stale recovery window");
             advanced = advanced || input.x_movement > 0.0f;
         }
-        require(advanced, "A bot never resumed ordinary territory movement after combat idle");
+        require(advanced, "A bot never resumed ordinary territory movement after intentional idle");
     }
 }
 

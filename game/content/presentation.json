@@ -132,8 +132,8 @@
     },
     "quick_match": {
       "title": "Play a bot",
-      "body": "P1: this controller, Team A. P2: Normal bot, Team B.\nSprayer + Grenade. Your active profile's Boost applies.\nSingle Match, Standard rules, {duration}.\nYour active controls, colours and accessibility settings apply.\nJoin lets you choose a profile before choosing an arena.\nChoose Customise to edit teams, tools, bot or match settings.",
-      "start": "Continue to Join",
+      "body": "2v2 Quick Play: you + 3 Normal bots, {duration} rounds, Rotate arenas.\nPress Start to jump straight in, or Customise for full setup.",
+      "start": "Start 2v2",
       "customise": "Customise"
     },
     "learn": {

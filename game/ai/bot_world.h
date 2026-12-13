@@ -89,6 +89,13 @@ public:
 	// A visible trigger exposes its public status and the destination tiles in sight.
 	virtual std::optional<BotFillObservation> visible_fill(PlayerTeam,
 		const std::function<bool(labrador::Vector2F)>&) const { return std::nullopt; }
+	// Public remaining match clock in seconds; negative when untimed or unknown.
+	virtual float match_time_remaining() const { return -1.0f; }
+	// Public position of an arena-wide unlocked Act-3 Flood-Fill Swatch when it
+	// is contestable by `viewer` (not yet owned or led by them). Empty when none
+	// is active or on always-unlocked trial stages.
+	virtual std::optional<labrador::Vector2F> active_fill_beacon(PlayerTeam) const
+	{ return std::nullopt; }
 	virtual std::vector<PaintSurfaceSample> paint_surfaces() const = 0;
 	// Conservative traversal bounds. A permitted team's open gates are neither
 	// obstacles nor standing supports; none retains all structural bounds.

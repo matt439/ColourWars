@@ -99,10 +99,24 @@ void check_painted_player_contacts(World& world)
         course.land();
         world.begin = recorded_sounds(world.device).size();
         for (int tick = 0; tick < 60; ++tick) { course.tick(movement_input(1.0f)); }
-        require(team == PlayerTeam::none ?
-            choice_plays(world, sounds.step) > 0 && choice_plays(world, sounds.step_painted) == 0 :
-            choice_plays(world, sounds.step_painted) > 0 && choice_plays(world, sounds.step) == 0,
-            "Actual Player did not distinguish neutral and friendly/enemy painted top support");
+        if (team == PlayerTeam::none)
+        {
+            require(choice_plays(world, sounds.step) > 0 && choice_plays(world, sounds.step_painted) == 0 &&
+                world.wave_plays(sounds.step_enemy.name) == 0,
+                "Actual Player did not play dry footsteps on unpainted top support");
+        }
+        else if (team == PlayerTeam::a)
+        {
+            require(choice_plays(world, sounds.step_painted) > 0 && choice_plays(world, sounds.step) == 0 &&
+                world.wave_plays(sounds.step_enemy.name) == 0,
+                "Actual Player did not play friendly painted footsteps on own top support");
+        }
+        else
+        {
+            require(world.wave_plays(sounds.step_enemy.name) > 0 && choice_plays(world, sounds.step) == 0 &&
+                choice_plays(world, sounds.step_painted) == 0,
+                "Actual Player did not play sticky enemy-paint footsteps on opposing top support");
+        }
     }
 
     // A straddled seam is one completed support footprint. Dispatch can skip
@@ -303,7 +317,7 @@ void check_painted_landings(World& world)
     MovementCourse course(world, world.tuning);
     Player& player = course.add();
     auto& surface = painted_course_surface(course, { -1000, 0, 4000, 100 });
-    paint_box(world, surface, surface.shape()->bounding_box(), PlayerTeam::b);
+    paint_box(world, surface, surface.shape()->bounding_box(), PlayerTeam::a);
     world.begin = recorded_sounds(world.device).size();
     course.land();
     require(choice_plays(world, sounds.step_painted) == 0,
@@ -352,4 +366,21 @@ void check_painted_landings(World& world)
     course.tick({}, weapon_step, true);
     require(choice_plays(world, sounds.step_painted) == 0 && choice_plays(world, sounds.land) == 0,
         "A fatal contact played painted landing feedback before the death state changed");
+
+    // Landing on enemy paint plays the sticky enemy-paint wave with impact gain.
+    world.set_sfx_volume(40);
+    MovementCourse enemy_course(world, world.tuning);
+    enemy_course.add();
+    auto& enemy_surface = painted_course_surface(enemy_course, { -1000, 0, 4000, 100 });
+    paint_box(world, enemy_surface, enemy_surface.shape()->bounding_box(), PlayerTeam::b);
+    enemy_course.land();
+    world.begin = recorded_sounds(world.device).size();
+    enemy_course.tick(movement_input(0.0f, true));
+    enemy_course.land();
+    const float enemy_gain = std::clamp(enemy_course.downward_speed.front() / sounds.landing_full_speed,
+        sounds.landing_min_gain, 1.0f);
+    require(world.wave_plays(sounds.step_enemy.name) == 1 && choice_plays(world, sounds.step_painted) == 0 &&
+        choice_plays(world, sounds.land) == 0 &&
+        close_to(world.last_wave_volume(sounds.step_enemy), sounds.step_enemy.volume * enemy_gain * 0.4f),
+        "Enemy-paint landing did not play step_enemy with the authored impact gain");
 }

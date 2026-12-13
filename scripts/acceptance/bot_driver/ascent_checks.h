@@ -418,8 +418,8 @@ namespace bot_ascent_acceptance
             raised_support(view, 140.0f, 300.0f);
             view.enemies.push_back({ { 100.0f, 0.0f }, {} });
             input = first_decision(enemy, view, tuning, difficulty);
-            require(!input.jump_pressed && !input.jump_held && !input.drop_through &&
-                input.x_movement == 0.0f && input.primary_shoot,
+            require(!input.drop_through && input.primary_shoot &&
+                input.shoot_direction.x > 0.0f && input.x_movement != 0.0f,
                 "Exploratory ascent displaced an ordinary visible close-range engagement");
         }
     }

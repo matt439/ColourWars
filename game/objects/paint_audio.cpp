@@ -16,6 +16,7 @@ PaintAudio::PaintAudio(const PaintTuning* tuning, const labrador::AudioResources
     }
     this->capture_ = this->resolve_wave(tuning->capture_sound.name);
     this->dud_ = this->resolve_wave(tuning->dud_sound.name);
+    this->fill_burst_ = this->resolve_wave(tuning->fill.burst_sound.name);
     for (size_t i = 0; i < this->owners_.size(); ++i)
     {
         this->owners_[i].next_splash = i % this->splashes_.size();
@@ -70,4 +71,16 @@ void PaintAudio::contact(ProjectileType type, int owner, bool painted, bool capt
         this->play_wave(this->capture_, this->tuning_->capture_sound.volume, capture_pitch);
         state.capture_remaining = this->tuning_->min_capture_interval;
     }
+}
+
+void PaintAudio::fill_burst()
+{
+    if (!this->emitting_) { return; }
+    this->play_wave(this->fill_burst_, this->tuning_->fill.burst_sound.volume, 0.0f);
+}
+
+void PaintAudio::fill_unlock()
+{
+    if (!this->emitting_) { return; }
+    this->play_wave(this->fill_burst_, this->tuning_->fill.burst_sound.volume * 0.45f, 0.25f);
 }

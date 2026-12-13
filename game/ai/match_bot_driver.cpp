@@ -158,7 +158,10 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 		view.grounded = player.grounded;
 		view.on_platform = player.on_platform;
 		view.facing_right = player.facing_right;
+		view.health = std::clamp(player.health / this->tuning_->player().starting_health, 0.0f, 1.0f);
 		view.ammo = player.ammo / this->tuning_->starting_ammo();
+		view.match_time_remaining = world.match_time_remaining();
+		view.fill_beacon = world.active_fill_beacon(player.team);
 		view.refill_enabled = this->refill_enabled_;
 		view.paint_refill = this->tuning_->handicap(player.handicap).paint_refill;
 		view.underfoot = player.underfoot_enabled;
@@ -232,7 +235,8 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 					Vector2F::distance_squared(candidate.center, view.center) > sight * sight ||
 					!sees(view.center, candidate.center)) { continue; }
 				view.enemies.push_back({ candidate.center, candidate.velocity,
-					engagement_distance(candidate, *this->tuning_) });
+					engagement_distance(candidate, *this->tuning_),
+					std::clamp(candidate.health / this->tuning_->player().starting_health, 0.0f, 1.0f) });
 			}
 			// An enemy sprinkler in sight is a target too (REV#21).
 			for (const BotPlantedSub& sub : planted)
@@ -243,7 +247,9 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 					!sees(view.center, centre)) { continue; }
 				view.enemy_sprinklers.push_back(centre);
 			}
-			if (player.tool_ready && view.enemies.empty() && view.enemy_sprinklers.empty())
+			if (player.tool_ready &&
+				((view.enemies.empty() && view.enemy_sprinklers.empty()) ||
+				 (view.fill_beacon.has_value() && view.health >= 0.35f)))
 			{
 				const auto fill = world.visible_fill(player.team, [&](Vector2F point)
 				{
@@ -322,9 +328,22 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 						if (surface.team == player.team) { continue; }
 						const Vector2F point = paint_point(surface, this->tuning_->paint().thickness + view.size.x * 0.05f);
 						if (Vector2F::distance_squared(point, view.center) > sight * sight) { continue; }
-						if (sees(view.center, point)) { view.territory.push_back(point); }
+						if (sees(view.center, point))
+						{
+							view.territory.push_back(point);
+							if (surface.team != PlayerTeam::none)
+							{
+								view.enemy_territory.push_back(point);
+							}
+						}
 						else if (!gates.empty() && world.traversal_line_of_sight(view.center, point, player.team))
-						{ view.route_territory.push_back(point); }
+						{
+							view.route_territory.push_back(point);
+							if (surface.team != PlayerTeam::none)
+							{
+								view.enemy_territory.push_back(point);
+							}
+						}
 					}
 				}
 			}

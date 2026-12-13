@@ -25,6 +25,8 @@ struct MatchBotObservation
 		labrador::Vector2F velocity;
 		// The enemy's own engagement distance with its visible tool.
 		float engage_distance = 0.0f;
+		// Normalized health in [0, 1].
+		float health = 1.0f;
 	};
 
 	labrador::Vector2F center;
@@ -34,7 +36,13 @@ struct MatchBotObservation
 	bool grounded = false;
 	bool on_platform = false;
 	bool facing_right = true;
+	// Normalized health in [0, 1].
+	float health = 1.0f;
 	float ammo = 0.0f;
+	// Public remaining match seconds; negative when untimed or unknown.
+	float match_time_remaining = -1.0f;
+	// Public position of an unlocked contestable Act-3 Flood-Fill Swatch.
+	std::optional<labrador::Vector2F> fill_beacon;
 	// Endless paint ignores reserve and full-shot affordability observations.
 	bool refill_enabled = true;
 	// The seat's handicap refill boost. MatchBotLocomotion adds the footing's.
@@ -67,6 +75,8 @@ struct MatchBotObservation
 	std::vector<labrador::Vector2F> fill_triggers;
 	// Sampled visible non-team scoring tiles, refreshed only for a replan.
 	std::vector<labrador::Vector2F> territory;
+	// Subset of sampled visible tiles owned by the opposing team (2x swing).
+	std::vector<labrador::Vector2F> enemy_territory;
 	// Non-team paint beyond a permitted gate: useful route destinations, but
 	// occluded by projectile cover and never offered as paint aim targets.
 	std::vector<labrador::Vector2F> route_territory;
@@ -146,9 +156,23 @@ private:
 	bool descent_airborne_ = false;
 	int descent_turns_ = 0;
 	// Supports are tracked by identity; a moving one refreshes its bounds.
+	// Visited entries expire after ~12s so surviving bots reclaim stolen platforms.
+	struct VisitedSupport
+	{
+		MatchBotSupport support;
+		int expires_in = 0;
+	};
 	MatchBotSupport ascent_support_;
 	labrador::Vector2F ascent_takeoff_;
-	std::vector<MatchBotSupport> visited_supports_;
+	std::vector<VisitedSupport> visited_supports_;
+	// Active combat weave / strafe-jumping / paint sweep state (deterministic via random_).
+	float strafe_dir_ = 1.0f;
+	int strafe_steps_left_ = 0;
+	int combat_jump_cooldown_ = 0;
+	int sweep_phase_ = 0;
+	int easy_pace_ = 0;
+	bool has_route_goal_ = false;
+	bool topping_up_ = false;
 	bool climbing_ramp_ = false;
 	int ramp_steps_left_ = 0;
 	MatchBotRamp ramp_;
@@ -199,8 +223,13 @@ private:
 	bool clear_ramp_path(const MatchBotObservation& view, labrador::Vector2F from,
 		labrador::Vector2F to, const MatchBotRamp& ramp) const;
 	bool obstacle_ahead(const MatchBotObservation& view) const;
+	bool obstacle_in_direction(const MatchBotObservation& view, float direction) const;
 	bool ledge_ahead(const MatchBotObservation& view) const;
+	bool ledge_in_direction(const MatchBotObservation& view, float direction) const;
 	bool unscored_floor(const MatchBotObservation& view) const;
+	void mark_visited(const MatchBotSupport& support);
+	bool is_visited(const MatchBotSupport& support) const;
+	bool is_visited_bounds(const labrador::RectangleF& bounds) const;
 	// The angle to use the sub at now, if the bot should: the sub is ready,
 	// using it leaves the reserve above its low mark (and a grenade thrown at
 	// an enemy beyond the tool's reach at least bots.sub_reserve), and its own

@@ -7,9 +7,9 @@
     "player": {
         "size": { "x": 52.0, "y": 120.0 },
         "max_velocity": { "x": 800.0, "y": 1900.0 },
-        "x_initial_velocity": 100.0,
-        "x_acceleration": 900.0,
-        "x_deacceleration": 2500.0,
+        "x_initial_velocity": 260.0,
+        "x_acceleration": 2800.0,
+        "x_deacceleration": 3800.0,
         "gravity": 3000.0,
         "ramp_gravity_multiplier": 20.0,
         "jump_launch_velocity": -730.0,

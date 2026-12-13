@@ -6,17 +6,35 @@
         "Ramps support players but pass paint. Home floors and roofs are one-way player supports, solid to projectiles.",
         "Ordinary exposed ground and platform tops accept paint, including one-way home and upper supports; ramps remain the traversal exception.",
         "Accepted by the author as the reference arena on 2026-10-25 and included in Random at the author's request.",
-        "Reuses accepted Close Quarters audio; this does not create a new cue or claim listening acceptance."
+        "Uses the dedicated Crossfeed showcase track (music.crossfeed) and an Act-3 central Flood-Fill Swatch unlocking at 0:30."
     ],
     "display_name": "Crossfeed",
     "include_in_random": true,
     "icon_frame": "stage_close_quarters",
     "sound": {
         "sound_bank_name": "paint_exe",
-        "music_name": "music.close_quarters",
+        "music_name": "music.crossfeed",
         "music_volume": 0.65,
         "end_sting_name": "music.end_sting.close_quarters",
         "end_sting_volume": 0.65
+    },
+    "paint_fill": {
+        "trigger": {
+            "object": "centre_mixer",
+            "faces": ["left", "right"]
+        },
+        "target": {
+            "object": "centre_plinth",
+            "face": "top"
+        },
+        "extra_targets": [
+            { "object": "centre_mixer", "face": "top" },
+            { "object": "centre_mixer", "face": "bottom" },
+            { "object": "upper_step_a", "face": "top" },
+            { "object": "upper_step_b", "face": "top" }
+        ],
+        "unlock_time_remaining": 30.0,
+        "cooldown": 12.0
     },
     "spawn_locations": {
         "team_a": [

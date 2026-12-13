@@ -59,7 +59,8 @@ namespace bot_ramp_acceptance
                 // prevents fallback from masking an inherited ramp action.
                 view.enemies.push_back({ { direction * 100.0f, 0.0f }, {} });
                 input = first_decision(interrupted, view, tuning, difficulty);
-                require(input.x_movement == 0.0f && !input.jump_held && !input.drop_through,
+                require(input.x_movement != direction && input.primary_shoot &&
+                    input.shoot_direction.x * direction > 0.0f && !input.drop_through,
                     "Respawn retained a ramp direction after its ordinary reaction delay");
 
                 MatchBot stalled(&tuning, difficulty, 7);
@@ -92,7 +93,8 @@ namespace bot_ramp_acceptance
                 view.enemies.push_back({ { direction * 100.0f, 0.0f }, {} });
                 for (int step = 0; step < tuning.bot(difficulty).reaction_steps; ++step)
                 { input = opposed.think(view); }
-                require(input.x_movement == 0.0f && input.primary_shoot && !input.jump_held && !input.drop_through,
+                require(input.x_movement != direction && input.primary_shoot &&
+                    input.shoot_direction.x * direction > 0.0f && !input.drop_through,
                     "A ramp walk displaced a visible close enemy after the normal reaction interval");
 
                 for (int invalid = 0; invalid < 3; ++invalid)

@@ -158,6 +158,8 @@ std::vector<SoundReference> GameTuning::sound_references() const
 		this->paint_.capture_sound.name);
 	wave("paint.dud_sound.name", this->paint_.sound_bank,
 		this->paint_.dud_sound.name);
+	wave("paint.fill.burst_sound.name", this->paint_.sound_bank,
+		this->paint_.fill.burst_sound.name);
 	const auto impact = [&](ProjectileType type, const char* key)
 	{
 		wave(std::string("paint.impact_sounds.") + key + ".name",
@@ -193,6 +195,8 @@ std::vector<SoundReference> GameTuning::sound_references() const
 	movement_choices("land", this->player_.movement_sounds.land);
 	movement_choices("step", this->player_.movement_sounds.step);
 	movement_choices("step_painted", this->player_.movement_sounds.step_painted);
+	wave("player.movement_sounds.step_enemy.name", this->player_.sound_bank,
+		this->player_.movement_sounds.step_enemy.name);
 	wave("player.movement_sounds.skid.name", this->player_.sound_bank,
 		this->player_.movement_sounds.skid.name);
 
@@ -245,6 +249,10 @@ std::vector<SoundReference> GameTuning::sound_references() const
 		const SubTuning& entry = this->sub(type);
 		const std::string prefix = std::string("subs.") + key;
 		wave(prefix + ".throw_sound.name", entry.sound_bank, entry.throw_sound.name);
+		if (entry.burst_sound.has_value())
+		{
+			wave(prefix + ".burst_sound.name", entry.sound_bank, entry.burst_sound->name);
+		}
 		wave(prefix + ".empty_sound.name", entry.sound_bank, entry.empty_sound.name);
 	});
 	return sounds;
@@ -265,6 +273,8 @@ std::vector<SoundReference> GameTuning::match_sound_references(const std::string
 		effect("match.sounds.go.name", this->match_.go_sound),
 		effect("match.sounds.time_up.name", this->match_.time_up_sound),
 		effect("match.sounds.last_ten.name", this->match_.last_ten_sound),
+		SoundReference{ "match.sounds.hurry_up.name", bank,
+			this->match_.hurry_up_sound.name, true, SoundGroupRole::music },
 		effect("match.sounds.zoom_out.name", this->match_.zoom_out_sound),
 		effect("match.sounds.room_tone.name", this->match_.room_tone_sound),
 		wave("match.sounds.hover.name", this->match_.hover_sound),

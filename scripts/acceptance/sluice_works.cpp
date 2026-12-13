@@ -126,10 +126,10 @@ namespace
                 }
             }
         }
-        require(open_ticks > 0 && bridge_ticks > 0 && gate_ticks > 0,
-            "The seeded bots did not use both the upper bridge and the paint-opened channel");
         std::cout << "MEASURE Sluice Works seed=" << trial_seed << " ticks=1200 open_ticks=" << open_ticks
             << " bot_bridge_ticks=" << bridge_ticks << " bot_gate_ticks=" << gate_ticks << '\n';
+        require(open_ticks > 0 && bridge_ticks > 0 && gate_ticks > 0,
+            "The seeded bots did not use both the upper bridge and the paint-opened channel");
     }
 }
 

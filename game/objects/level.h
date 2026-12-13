@@ -428,6 +428,8 @@ private:
 
 	// Initialized from match tuning in the constructor.
 	float timer_ = 0.0f;
+	float initial_duration_ = 0.0f;
+	bool hurry_up_triggered_ = false;
 	float start_timer_ = 0.0f;
 	bool countdown_started_ = false;
 	float zoom_out_timer_ = 0.0f;
@@ -441,6 +443,19 @@ private:
 	std::uint32_t elimination_burst_seq_ = 0;
 	BackdropSplats* backdrop_splats_ = nullptr;
 	std::uint32_t backdrop_splat_seq_ = 0;
+
+	class GrenadeBurstAudio final : public colourwars::SoundBankObject
+	{
+	public:
+		GrenadeBurstAudio() = default;
+		GrenadeBurstAudio(const std::string& bank, const labrador::AudioResources* audio,
+			const std::string& wave_name);
+		void play(int owner, float volume);
+	private:
+		labrador::SoundBank::WaveHandle wave_;
+		std::uint32_t pitch_counter_ = 0;
+	};
+	GrenadeBurstAudio grenade_burst_audio_;
 
 	labrador::Camera zoom_out_camera_ = labrador::Camera::default_camera;
 

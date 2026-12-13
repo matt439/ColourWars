@@ -758,7 +758,11 @@ void MainMenuHome::init()
 		});
 	this->focus_.add(this->learn_.get(), [this]
         { this->play_wave(this->confirm_sound_); this->go_to(MainMenuScreen::how_to_play); });
-    this->focus_.add(this->quick_.get(), [this] { this->go_to(MainMenuScreen::quick_match); });
+    this->focus_.add(this->quick_.get(), [this]
+		{
+			this->play_wave(this->confirm_sound_);
+			this->go_to(MainMenuScreen::quick_match);
+		});
     this->focus_.add(this->options_.get(), [this]
 		{
 			this->play_wave(this->confirm_sound_);

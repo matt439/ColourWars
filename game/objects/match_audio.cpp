@@ -20,6 +20,11 @@ MatchAudio::MatchAudio(const StageAudio& stage, const AudioResources* audio_reso
 	const auto voice = [&](const std::string& effect)
 	{ return MatchVoice(sound_bank_name, audio_resources, effect); };
 	this->music_ = MusicVoice(this, sound_bank_name, audio_resources, stage.music_name);
+	if (!stage.music_name.empty())
+	{
+		this->hurry_up_music_ = MusicVoice(this, sound_bank_name, audio_resources,
+			match->hurry_up_sound.name);
+	}
 	this->end_sting_ = voice(stage.end_sting_name);
 	this->zoom_out_sound_ = voice(match->zoom_out_sound.name);
 	this->countdown_sound_ = voice(match->countdown_sound.name);
@@ -39,7 +44,8 @@ MatchAudio::MatchAudio(const StageAudio& stage, const AudioResources* audio_reso
 	// voices, then (registered by the Level) each player's tool loop and
 	// redraw pen, in roster order.
 	for (MatchVoice* own : { static_cast<MatchVoice*>(&this->end_sting_),
-		static_cast<MatchVoice*>(&this->music_), &this->zoom_out_sound_,
+		static_cast<MatchVoice*>(&this->music_),
+		static_cast<MatchVoice*>(&this->hurry_up_music_), &this->zoom_out_sound_,
 		&this->countdown_sound_, &this->go_sound_, &this->time_up_sound_,
 		&this->last_ten_sound_, &this->room_tone_sound_, &this->sigh_sound_,
 		&this->chair_sound_, &this->glass_in_sound_, &this->celebrate_sound_,
@@ -55,6 +61,18 @@ MatchVoices& MatchAudio::voices()
 	return this->voices_;
 }
 
+MatchAudio::MusicVoice& MatchAudio::active_music()
+{
+	return this->hurry_up_active_ && this->hurry_up_music_.valid() ?
+		this->hurry_up_music_ : this->music_;
+}
+
+const MatchAudio::MusicVoice& MatchAudio::active_music() const
+{
+	return this->hurry_up_active_ && this->hurry_up_music_.valid() ?
+		this->hurry_up_music_ : this->music_;
+}
+
 void MatchAudio::start_music()
 {
 	this->music_started_ = true;
@@ -65,9 +83,21 @@ void MatchAudio::start_music()
 	}
 }
 
+void MatchAudio::enter_hurry_up()
+{
+	if (this->hurry_up_active_ || !this->music_started_ || this->music_ending_ ||
+		!this->music_.valid() || !this->hurry_up_music_.valid())
+	{
+		return;
+	}
+	this->hurry_up_active_ = true;
+	this->music_.stop();
+	this->hurry_up_music_.play(true, this->music_gain());
+}
+
 void MatchAudio::end_music()
 {
-	if (this->music_.valid())
+	if (this->active_music().valid())
 	{
 		this->music_ending_ = true;
 		this->music_fade_.fade_to(0.0f, this->presentation_->music_mix().fade_out);
@@ -86,27 +116,31 @@ void MatchAudio::play_end_sting()
 void MatchAudio::stop_arena()
 {
 	if (this->music_.valid()) { this->music_.stop(); }
+	if (this->hurry_up_music_.valid()) { this->hurry_up_music_.stop(); }
 	if (this->end_sting_.valid()) { this->end_sting_.stop(); }
 }
 
 void MatchAudio::update_music(float dt)
 {
-	if (!(dt > 0.0f) || !std::isfinite(dt) || !this->music_.valid()) { return; }
-	const SoundState state = this->music_.state();
+	MusicVoice& track = this->active_music();
+	if (!(dt > 0.0f) || !std::isfinite(dt) || !track.valid()) { return; }
+	const SoundState state = track.state();
 	if (state == SoundState::stopped && this->restart_lost_music()) { return; }
 	if (state != SoundState::playing) { return; }
 	this->music_fade_.advance(dt);
 	this->music_duck_.advance(dt);
-	this->music_.set_volume(this->music_gain());
+	track.set_volume(this->music_gain());
 	if (this->music_ending_ && this->music_fade_.gain() == 0.0f)
 	{
-		this->music_.stop();
+		track.stop();
 	}
 }
 
 float MatchAudio::music_gain() const
 {
-	return this->music_volume_ * this->music_fade_.gain() * this->music_duck_.gain();
+	const float volume = this->hurry_up_active_ ?
+		this->match_->hurry_up_sound.volume : this->music_volume_;
+	return volume * this->music_fade_.gain() * this->music_duck_.gain();
 }
 
 // After the countdown starts the arena loop, only the ending fade, the overview
@@ -115,10 +149,11 @@ float MatchAudio::music_gain() const
 // silence and fade in; the duck keeps its own target. A silent bank stays silent.
 bool MatchAudio::restart_lost_music()
 {
-	if (!this->music_started_ || this->music_ending_ || !this->music_.audible()) { return false; }
+	MusicVoice& track = this->active_music();
+	if (!this->music_started_ || this->music_ending_ || !track.audible()) { return false; }
 	this->music_fade_ = MusicEnvelope();
 	this->music_fade_.fade_to(1.0f, this->presentation_->music_mix().fade_in);
-	this->music_.play(true, 0.0f);
+	track.play(true, 0.0f);
 	return true;
 }
 
@@ -146,7 +181,7 @@ void MatchAudio::stop()
 
 void MatchAudio::resume_music()
 {
-	this->music_.resume();
+	this->active_music().resume();
 }
 
 void MatchAudio::set_room_tone(bool playing)

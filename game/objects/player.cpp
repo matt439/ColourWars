@@ -536,9 +536,11 @@ void Player::end_contacts(std::span<const Contact> contacts,
     const float distance = resolved_x * this->movement_requested_x_ > 0.0f ?
         std::min(std::abs(resolved_x), std::abs(this->movement_requested_x_)) : 0.0f;
     const std::optional<PaintedSupport> paint = this->painted_support();
+    const bool enemy_paint = paint.has_value() && paint->team != PlayerTeam::none &&
+        this->team_ != PlayerTeam::none && paint->team != this->team_;
     const MovementContactCues cues = this->movement_audio_.end_contacts(acting, this->supported_this_tick_,
         this->grounded(), this->support_impact_speed_, distance, this->movement_previous_velocity_,
-        this->input_.x_movement, this->movement_audio_dt_, paint.has_value());
+        this->input_.x_movement, this->movement_audio_dt_, paint.has_value(), enemy_paint);
     // Share the stride/reversal event with audio, including while muted. A
     // skid replaces that tick's step visually to keep the contact uncluttered.
     if (cues.skid || cues.step)
@@ -754,7 +756,8 @@ std::optional<Player::PaintedSupport> Player::painted_support() const
         {
             if (const auto colour = this->fixed_slab_support_->surface->top_paint_colour(point->x))
             {
-                return PaintedSupport{ *colour, *point };
+                const PlayerTeam team = this->fixed_slab_support_->surface->top_paint_team(point->x);
+                return PaintedSupport{ *colour, *point, team };
             }
         }
     }
@@ -770,13 +773,13 @@ std::optional<Player::PaintedSupport> Player::painted_support() const
                 this->rectangle_.height, std::abs(this->rectangle_.bottom()) });
         if (left < right && std::abs(this->rectangle_.bottom() - surface.top()) <= tolerance)
         {
-            if (const std::optional<Colour> colour =
-                support->top_paint_colour(left + (right - left) / 2.0f))
+            const float sample_x = left + (right - left) / 2.0f;
+            if (const std::optional<Colour> colour = support->top_paint_colour(sample_x))
             {
                 // A seam's resolving floor can be dry while this adjacent
                 // measured support is wet. Keep tint and origin together.
-                return PaintedSupport{ *colour,
-                    { left + (right - left) / 2.0f, surface.top() } };
+                const PlayerTeam team = support->top_paint_team(sample_x);
+                return PaintedSupport{ *colour, { sample_x, surface.top() }, team };
             }
         }
     }

@@ -266,6 +266,51 @@ namespace
             level->paint_fill()->cooldown_remaining() == 0 && fresh.team_a_area == 0 && fresh.team_b_area == 0 &&
             fresh.total_area == end.total_area, "A new match retained fill state, award paint or a changed denominator");
     }
+
+    void check_timed_unlock(World& world)
+    {
+        auto surface = world.assets.surface(world.named("centre_baffle"), { true, true, true, true },
+            std::array{ world.named("crossover_a"), world.named("crossover_b") });
+        std::vector<PaintFill::TargetBinding> targets{ { surface.get(), PaintSurfaceFace::top } };
+        PaintFill fill(*surface, { PaintSurfaceFace::left, PaintSurfaceFace::right }, targets,
+            world.assets.tuning.paint().fill.open_share, 12.0f, 30.0f);
+        require(!fill.unlocked() && fill.unlock_time_remaining() == 30.0f,
+            "Timed Act-3 fill started unlocked before 0:30");
+        // Paint trigger above threshold while locked: must stay dormant until 0:30.
+        int painted = 0;
+        for (const auto& tile : fill.trigger_tiles())
+        {
+            if (tile.face != PaintSurfaceFace::left) { continue; }
+            if (painted < 12)
+            {
+                const auto r = paint_surfaces_acceptance::static_rectangle(tile);
+                const auto p = r.center();
+                world.assets.paint(*surface, RectangleF(p.x - 0.25f, p.y - 0.25f, 0.5f, 0.5f), a, human_a);
+            }
+            ++painted;
+        }
+        auto pre = fill.settle(dt, 45.0f);
+        require(!fill.unlocked() && !pre.unlocked && !pre.burst && fill.last_team() == neutral,
+            "Locked Act-3 fill activated before 0:30");
+        auto at_unlock = fill.settle(dt, 30.0f);
+        require(fill.unlocked() && at_unlock.unlocked && !at_unlock.burst && fill.last_team() == neutral,
+            "Act-3 fill did not unlock cleanly at 0:30 or auto-fired on stale pre-unlock paint");
+        // One fresh post-unlock contact on an unpainted tile fires the flood-fill with its 12s cooldown.
+        int fresh_index = 0;
+        for (const auto& tile : fill.trigger_tiles())
+        {
+            if (tile.face != PaintSurfaceFace::left) { continue; }
+            if (fresh_index++ < 12) { continue; }
+            const auto r = paint_surfaces_acceptance::static_rectangle(tile);
+            const auto p = r.center();
+            world.assets.paint(*surface, RectangleF(p.x - 0.25f, p.y - 0.25f, 0.5f, 0.5f), a, human_a);
+            break;
+        }
+        auto fired = fill.settle(dt, 29.9f);
+        require(!fired.unlocked && fired.burst && fill.last_team() == a &&
+            std::abs(fill.cooldown_remaining() - 12.0f) < 0.02f,
+            "Fresh post-unlock contact did not burst the unlocked Act-3 fill with its 12s cooldown");
+    }
 }
 
 int main(int argc, char** argv)
@@ -281,6 +326,7 @@ int main(int argc, char** argv)
         target_ownership(world);
         distinct_objects(world);
         check_match(world);
+        check_timed_unlock(world);
         return 0;
     });
 }

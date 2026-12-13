@@ -654,8 +654,9 @@ namespace
                     duel.sub = SubType::wall;
                     MatchBot guard(&tuning, difficulty, 31);
                     const BotRun walled = run_bot(guard, duel, window);
-                    // The roller sets it down on the side it faces, which is right here.
-                    const size_t expected = tool == WeaponType::roller && side < 0.0f ? 0u : 1u;
+                    // Active combat movement turns even a roller toward a duelling opponent,
+                    // so every tool faces the enemy on either side and places its wall.
+                    const size_t expected = 1u;
                     require(walled.presses.size() == expected, "A bot did not set its wall down against a duel");
                     if (expected == 1u)
                     {

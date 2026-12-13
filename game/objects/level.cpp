@@ -1,11 +1,13 @@
 #include "game/pch.h"
 #include "game/objects/level.h"
 #include "game/objects/backdrop_splats.h"
+#include "game/carried/pitch_variation.h"
 #include "game/carried/removed_members.h"
 #include "game/config/presentation/presentation.h"
 #include "game/input/input_slots.h"
 #include "game/objects/structure.h"
 #include "game/objects/projectile_ball.h"
+#include "game/objects/projectile_grenade.h"
 #include "game/ai/match_bot_driver.h"
 #include "game/objects/level_bot_world.h"
 #include "game/objects/teammate_markers.h"
@@ -20,6 +22,20 @@
 
 using namespace labrador;
 
+Level::GrenadeBurstAudio::GrenadeBurstAudio(const std::string& bank,
+	const AudioResources* audio, const std::string& wave_name) :
+	colourwars::SoundBankObject(bank, audio),
+	wave_(this->resolve_wave(wave_name))
+{
+}
+
+void Level::GrenadeBurstAudio::play(int owner, float volume)
+{
+	if (!this->wave_.valid()) { return; }
+	const float pitch = colourwars::deterministic_pitch_offset(
+		this->pitch_counter_, owner, 0.06f);
+	this->play_wave(this->wave_, volume, pitch);
+}
 
 Level::Level(LevelWorld world, const LevelServices& services, LevelStage stage, LevelMatch round_setup) :
 	colourwars::SoundBankObject(stage.audio.sound_bank_name, services.audio_resources),
@@ -72,7 +88,7 @@ Level::Level(LevelWorld world, const LevelServices& services, LevelStage stage, 
 	if (this->view_participants_.empty())
 	{ throw std::invalid_argument("Level requires at least one human view"); }
 	this->bot_world_ = std::make_unique<LevelBotWorld>(*this->scene_, this->players_, this->structures_,
-		this->projectiles_, this->paint_fill_.get());
+		this->projectiles_, this->paint_fill_.get(), &this->timer_, !stage.lessons.empty());
 	if (roster != nullptr && roster->bot_count() != 0)
 	{ this->bot_driver_ = std::make_unique<MatchBotDriver>(tuning, *roster, round_setup.random.bot_seed()); }
 	this->cards_ = std::make_unique<CountdownCards>(stage.name, &tuning->match(), presentation,
@@ -102,9 +118,16 @@ Level::Level(LevelWorld world, const LevelServices& services, LevelStage stage, 
 	const MatchTuning& match = tuning->match();
 
 	this->timer_ = round_setup.duration.value_or(match.duration);
+	this->initial_duration_ = this->timer_;
 	this->start_timer_ = match.countdown;
 	this->zoom_out_timer_ = match.zoom_out;
 	this->overview_timer_ = match.overview;
+	const SubTuning& grenade_sub = tuning->sub(SubType::grenade);
+	if (grenade_sub.burst_sound.has_value() && audio_resources != nullptr)
+	{
+		this->grenade_burst_audio_ = GrenadeBurstAudio(
+			grenade_sub.sound_bank, audio_resources, grenade_sub.burst_sound->name);
+	}
 	this->elimination_burst_tuning_ = tuning->sub(SubType::grenade).burst;
 	this->elimination_burst_tuning_.details.player_damage = 0.0f;
 	this->elimination_burst_tuning_.details.delete_timer = 0.45f;
@@ -291,6 +314,12 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 		if (this->practice()) { return; }
 
 		this->timer_ -= dt;
+		if (!this->hurry_up_triggered_ && this->initial_duration_ > 30.0f &&
+			this->timer_ > 0.0f && this->timer_ <= 30.0f)
+		{
+			this->hurry_up_triggered_ = true;
+			this->audio_->enter_hurry_up();
+		}
 		// Sound only the current displayed second, never missed seconds after a
 		// long update. Short matches also get their first positive clock cue.
 		const float second = std::ceil(this->timer_);
@@ -466,7 +495,13 @@ void Level::update_level_logic(const std::vector<PlayerInputData>& commands,
 	}
 
 	this->update_players_after_resolve();
-	if (this->paint_fill_) { this->paint_fill_->settle(dt); }
+	if (this->paint_fill_)
+	{
+		const PaintFill::Events events = this->paint_fill_->settle(
+			dt, this->practice() ? -1.0f : this->timer_);
+		if (events.burst) { this->paint_audio_->fill_burst(); }
+		else if (events.unlocked) { this->paint_audio_->fill_unlock(); }
+	}
 	for (size_t participant = 0; participant < this->players_.size(); ++participant)
 	{
 		if (was_dead[participant] && this->players_[participant]->state() == PlayerState::alive)
@@ -592,6 +627,13 @@ void Level::burst_projectiles()
 	for (Projectile* projectile : this->projectiles_)
 	{
 		std::vector<std::unique_ptr<Projectile>> burst = projectile->take_burst();
+		if (dynamic_cast<const ProjectileGrenade*>(projectile) != nullptr && !burst.empty())
+		{
+			if (const auto& sound = this->tuning_->sub(SubType::grenade).burst_sound)
+			{
+				this->grenade_burst_audio_.play(projectile->player_num(), sound->volume);
+			}
+		}
 		if (this->backdrop_splats_ != nullptr)
 		{
 			const PlayerTeam team = projectile->team();

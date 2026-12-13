@@ -38,6 +38,10 @@ public:
 	// The countdown's first tick: fades the arena loop in from silence. From
 	// here on a lost loop is played again (see update_music).
 	void start_music();
+	// Act-3 escalation (<= 30s remaining): switches cleanly from the stage's
+	// track to the hurry-up loop while keeping fade/duck/recovery state intact.
+	void enter_hurry_up();
+	bool hurry_up_active() const { return this->hurry_up_active_; }
 	// Time up: fades the loop out, after which update_music stops it.
 	void end_music();
 	void play_end_sting();
@@ -84,6 +88,8 @@ private:
 		const MatchAudio* audio_ = nullptr;
 	};
 
+	MusicVoice& active_music();
+	const MusicVoice& active_music() const;
 	bool restart_lost_music();
 	// The arena loop's gain: the stage's volume through the fade and the duck.
 	float music_gain() const;
@@ -96,6 +102,7 @@ private:
 	MatchVoices voices_;
 
 	MusicVoice music_;
+	MusicVoice hurry_up_music_;
 	MatchVoice end_sting_;
 	MatchVoice zoom_out_sound_;
 	MatchVoice countdown_sound_;
@@ -108,6 +115,7 @@ private:
 	MusicEnvelope music_duck_{ 1.0f };
 	// Set by start_music, as Level sets countdown_started_.
 	bool music_started_ = false;
+	bool hurry_up_active_ = false;
 	bool music_ending_ = false;
 
 	// Room cues are owned voices so a paused or skipped opening cannot leave

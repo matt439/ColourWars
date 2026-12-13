@@ -101,10 +101,7 @@ void MatchBot::choose_ascent(const MatchBotObservation& view)
 	bool best_continues = false;
 	for (const MatchBotSupport& support : view.supports)
 	{
-		bool visited = false;
-		for (const MatchBotSupport& previous : this->visited_supports_)
-		{ visited = visited || same_support(previous, support); }
-		if (visited) { continue; }
+		if (this->is_visited(support)) { continue; }
 		Vector2F takeoff, landing;
 		float cost = 0.0f, approach = 0.0f;
 		rise = here.rise; reach = here.reach;
@@ -113,10 +110,7 @@ void MatchBot::choose_ascent(const MatchBotObservation& view)
 		bool continues = false;
 		for (const MatchBotSupport& next : view.supports)
 		{
-			bool next_visited = false;
-			for (const MatchBotSupport& previous : this->visited_supports_)
-			{ next_visited = next_visited || same_support(previous, next); }
-			if (next_visited) { continue; }
+			if (this->is_visited(next)) { continue; }
 			Vector2F next_takeoff, next_landing;
 			float next_cost = 0.0f, next_approach = 0.0f;
 			if (route(landing, next, next_takeoff, next_landing, next_cost, next_approach))
@@ -154,10 +148,7 @@ void MatchBot::remember_descent(const MatchBotObservation& view, Vector2F goal)
 		if (!support.one_way || bounds.top() < view.center.y + view.size.y * 0.5f - 0.1f ||
 			bounds.top() > goal.y + view.size.y * 0.5f ||
 			view.center.x < bounds.left() || view.center.x > bounds.right()) { continue; }
-		bool visited = false;
-		for (const MatchBotSupport& previous : this->visited_supports_)
-		{ visited = visited || same_support(previous, support); }
-		if (!visited) { this->visited_supports_.push_back(support); }
+		if (!this->is_visited(support)) { this->mark_visited(support); }
 	}
 }
 
@@ -191,7 +182,7 @@ void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& in
 		target.right() - half.x), target.top() - half.y);
 	if (!present || !this->clear_standing(view, landing) || --this->ascent_steps_left_ <= 0)
 	{
-		if (present) { this->visited_supports_.push_back(this->ascent_support_); }
+		if (present) { this->mark_visited(this->ascent_support_); }
 		this->ascending_ = this->continue_ascent_ = false;
 		this->jump_left_ = 0;
 		this->react_in_ = 1;
@@ -207,7 +198,7 @@ void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& in
 	if (!view.grounded) { this->ascent_airborne_ = true; }
 	if (this->ascent_airborne_ && view.grounded)
 	{
-		this->visited_supports_.push_back(this->ascent_support_);
+		this->mark_visited(this->ascent_support_);
 		this->continue_ascent_ = std::fabs(feet - target.top()) < 0.1f &&
 			view.center.x + half.x > target.left() && view.center.x - half.x < target.right();
 		// The next decision opens a finishing window if the chain ends here.

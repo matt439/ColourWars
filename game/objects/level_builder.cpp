@@ -93,7 +93,7 @@ std::unique_ptr<Level>
 		load_info->collision_objects_json(), team_colours, random.hand());
 	const auto& region = load_info->paint_fill();
 	StructurePaintable* fill_trigger = nullptr;
-	StructurePaintable* fill_target = nullptr;
+	std::vector<PaintFill::TargetBinding> fill_targets;
 	if (region)
 	{
 		const auto paintable = [&](std::size_t index) {
@@ -102,7 +102,18 @@ std::unique_ptr<Level>
 			return block;
 		};
 		fill_trigger = paintable(region->trigger_object);
-		fill_target = paintable(region->target_object);
+		if (region->targets.empty())
+		{
+			fill_targets.push_back({ paintable(region->target_object), region->target_face });
+		}
+		else
+		{
+			fill_targets.reserve(region->targets.size());
+			for (const PaintFillTarget& target : region->targets)
+			{
+				fill_targets.push_back({ paintable(target.object), target.face });
+			}
+		}
 	}
 	for (std::unique_ptr<GameObject>& shadow :
 		this->level_object_builder_->build_moving_shadows(load_info->collision_objects_json(), collision_objects))
@@ -139,9 +150,11 @@ std::unique_ptr<Level>
 		// scene. From here, world and Level both destroy the observer first.
 		if (region)
 		{
+			const float cooldown = region->cooldown > 0.0f ?
+				region->cooldown : this->tuning_->paint().fill.cooldown;
 			world.paint_fill = std::make_unique<PaintFill>(*fill_trigger, region->trigger_faces,
-				*fill_target, region->target_face, this->tuning_->paint().fill.open_share,
-				this->tuning_->paint().fill.cooldown);
+				std::move(fill_targets), this->tuning_->paint().fill.open_share,
+				cooldown, region->unlock_time_remaining);
 		}
 		const LevelServices services{
 			.tuning = this->tuning_,
