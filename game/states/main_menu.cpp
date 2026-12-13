@@ -45,6 +45,7 @@ namespace
 				this->has_weapons_ = true;
 			}
 			catch (...) { this->has_weapons_ = false; }
+			this->build_static_quads();
 		}
 
 		void set_time(float seconds) noexcept { this->time_ = seconds; }
@@ -54,107 +55,22 @@ namespace
 			if (this->hidden()) { return; }
 			const SpriteSheet* sheet = this->sprite_sheet();
 			const SpriteSheet::frame_handle px = this->frame();
-			const auto fill = [&](const RectangleF& rect, const Colour& colour)
+			for (const CachedQuad& q : this->static_quads_)
 			{
-				if (!(rect.width > 0.0f && rect.height > 0.0f)) { return; }
-				sheet->draw(list, px, rect, CrudeDrawing::premultiplied(colour));
-			};
-			const auto blob = [&](const Vector2F& center, const Vector2F& rad, float step, const Colour& colour)
-			{
-				const int bands = std::clamp(static_cast<int>(std::ceil(rad.y / step)), 1, 24);
-				for (int band = -bands; band < bands; ++band)
-				{
-					const float y = (static_cast<float>(band) + 0.5f) * step;
-					const float ratio = y / rad.y;
-					if (ratio * ratio >= 1.0f) { continue; }
-					const float half = rad.x * std::sqrt(1.0f - ratio * ratio);
-					fill(RectangleF(center.x - half, center.y - static_cast<float>(band + 1) * step,
-						half * 2.0f, step), colour);
-				}
-			};
-			const auto splat = [&](const Vector2F& center, float r, const Colour& col)
-			{
-				const float step = std::max(3.5f, r * 0.10f);
-				const Colour ink = this->art_->ink;
-				const Colour shine(col.r + (1.0f - col.r) * 0.42f,
-					col.g + (1.0f - col.g) * 0.42f, col.b + (1.0f - col.b) * 0.42f, 1.0f);
-				const std::array<Vector2F, 6> sats{ {
-					{ -1.15f, -0.55f }, { 1.12f, -0.45f }, { -0.82f, 1.05f },
-					{ 0.95f, 0.85f }, { 0.18f, -1.22f }, { -1.25f, 0.35f }
-				} };
-				const auto mass = [&](const Colour& tint, float pad)
-				{
-					blob(center, Vector2F(r * 0.88f + pad, r * 0.78f + pad), step, tint);
-					blob(center + Vector2F(r * 0.32f, -r * 0.24f), Vector2F(r * 0.48f + pad, r * 0.42f + pad), step, tint);
-					blob(center + Vector2F(-r * 0.34f, r * 0.22f), Vector2F(r * 0.42f + pad, r * 0.46f + pad), step, tint);
-					// Hanging drip tail.
-					const float dw = std::max(8.0f, r * 0.20f) + pad * 2.0f;
-					fill(RectangleF(center.x - dw * 0.5f, center.y + r * 0.4f, dw, r * 0.95f), tint);
-					blob(center + Vector2F(0.0f, r * 1.35f), Vector2F(dw * 0.62f, dw * 0.68f), step * 0.7f, tint);
-					for (std::size_t i = 0; i < sats.size(); ++i)
-					{
-						const float sr = r * (0.14f + 0.04f * static_cast<float>(i % 3)) + pad;
-						blob(center + sats[i] * r, Vector2F(sr, sr), step * 0.7f, tint);
-					}
-				};
-				mass(ink, 4.0f);
-				mass(col, 0.0f);
-				blob(center + Vector2F(-r * 0.28f, -r * 0.22f), Vector2F(r * 0.18f, r * 0.11f), step * 0.6f, shine);
-			};
-
-			const RectangleF area = menu_geometry::design_area();
-			const Colour ink = this->art_->ink;
-			const Colour blue(0.024f, 0.204f, 0.800f, 1.0f);
-			const Colour orange(1.000f, 0.498f, 0.000f, 1.0f);
-			const Colour gold(1.000f, 0.761f, 0.039f, 1.0f);
-			const Colour pink(1.000f, 0.000f, 0.498f, 1.0f);
-			const Colour purple(0.482f, 0.122f, 0.635f, 1.0f);
-			const Colour forest(0.149f, 0.600f, 0.000f, 1.0f);
-			const Colour azure(0.118f, 0.565f, 1.000f, 1.0f);
-
-			// 1. Subtle MS-Paint drafting grid across outer canvas margins.
-			const Colour grid(0.0f, 0.0f, 0.0f, 0.055f);
-			for (float gx = 48.0f; gx < area.width; gx += 48.0f)
-			{
-				if (gx > this->paper_rect_.x && gx < this->paper_rect_.right()) { continue; }
-				fill(RectangleF(gx, 0.0f, 2.0f, this->footer_y_), grid);
-			}
-			for (float gy = 48.0f; gy < this->footer_y_; gy += 48.0f)
-			{
-				fill(RectangleF(0.0f, gy, this->paper_rect_.x, 2.0f), grid);
-				fill(RectangleF(this->paper_rect_.right(), gy,
-					area.width - this->paper_rect_.right(), 2.0f), grid);
+				sheet->draw(list, px, q.rect, q.colour);
 			}
 
-			// 2. Bold MS-Paint splatter clusters in the left and right margins.
-			splat(Vector2F(132.0f, 165.0f), 64.0f, blue);
-			splat(Vector2F(228.0f, 345.0f), 40.0f, gold);
-			splat(Vector2F(96.0f, 470.0f), 48.0f, pink);
-			splat(Vector2F(1785.0f, 175.0f), 66.0f, orange);
-			splat(Vector2F(1688.0f, 360.0f), 42.0f, purple);
-			splat(Vector2F(1822.0f, 495.0f), 46.0f, azure);
-
-			// 3. Chunky dripping painted ledges holding animated box-head painters.
-			const auto draw_ledge = [&](float x, float y, float w, const Colour& col)
+			const Colour ink = CrudeDrawing::premultiplied(this->art_->ink);
+			const Colour blue = CrudeDrawing::premultiplied(Colour(0.024f, 0.204f, 0.800f, 1.0f));
+			const Colour orange = CrudeDrawing::premultiplied(Colour(1.000f, 0.498f, 0.000f, 1.0f));
+			const Colour gold = CrudeDrawing::premultiplied(Colour(1.000f, 0.761f, 0.039f, 1.0f));
+			const Colour azure = CrudeDrawing::premultiplied(Colour(0.118f, 0.565f, 1.000f, 1.0f));
+			const auto draw_dot = [&](float cx, float cy, float r, const Colour& premul)
 			{
-				// Brick/wood base.
-				fill(RectangleF(x - 4.0f, y - 4.0f, w + 8.0f, 40.0f), ink);
-				fill(RectangleF(x, y, w, 32.0f), Colour(0.78f, 0.77f, 0.73f, 1.0f));
-				// Lumpy paint coat on top + hanging drips.
-				fill(RectangleF(x - 4.0f, y - 14.0f, w + 8.0f, 22.0f), ink);
-				fill(RectangleF(x, y - 10.0f, w, 20.0f), col);
-				constexpr std::array<std::pair<float, float>, 4> ldrips{ {
-					{ 0.16f, 44.0f }, { 0.42f, 28.0f }, { 0.68f, 54.0f }, { 0.86f, 32.0f }
-				} };
-				for (const auto& [frac, len] : ldrips)
-				{
-					const float cx = x + w * frac;
-					fill(RectangleF(cx - 7.0f, y + 10.0f, 14.0f, len + 4.0f), ink);
-					fill(RectangleF(cx - 5.0f, y + 6.0f, 10.0f, len + 4.0f), col);
-				}
+				const float inset = std::max(2.0f, r * 0.30f);
+				sheet->draw(list, px, RectangleF(cx - r, cy - (r - inset), r * 2.0f, (r - inset) * 2.0f), premul);
+				sheet->draw(list, px, RectangleF(cx - (r - inset), cy - r, (r - inset) * 2.0f, r * 2.0f), premul);
 			};
-			draw_ledge(36.0f, 756.0f, 228.0f, blue);
-			draw_ledge(1656.0f, 756.0f, 228.0f, orange);
 
 			// 4. Lively animated box-head painters + arcing paint blobs (respects reduce_effects).
 			const bool reduced = this->settings_ != nullptr && this->settings_->reduce_effects;
@@ -169,13 +85,13 @@ namespace
 				const float lx = 215.0f + (reduced ? static_cast<float>(i) * 18.0f : phase * 68.0f);
 				const float ly = 640.0f - (reduced ? static_cast<float>(i) * 42.0f : phase * 220.0f - phase * phase * 110.0f);
 				const float br = 11.0f - phase * 4.0f;
-				blob(Vector2F(lx, ly), Vector2F(br + 3.0f), 3.0f, ink);
-				blob(Vector2F(lx, ly), Vector2F(br), 3.0f, i % 2 == 0 ? blue : azure);
+				draw_dot(lx, ly, br + 3.0f, ink);
+				draw_dot(lx, ly, br, i % 2 == 0 ? blue : azure);
 
 				const float rx = 1705.0f - (reduced ? static_cast<float>(i) * 18.0f : phase * 68.0f);
 				const float ry = 635.0f - (reduced ? static_cast<float>(i) * 40.0f : phase * 210.0f - phase * phase * 105.0f);
-				blob(Vector2F(rx, ry), Vector2F(br + 3.0f), 3.0f, ink);
-				blob(Vector2F(rx, ry), Vector2F(br), 3.0f, i % 2 == 0 ? orange : gold);
+				draw_dot(rx, ry, br + 3.0f, ink);
+				draw_dot(rx, ry, br, i % 2 == 0 ? orange : gold);
 			}
 
 			if (this->has_painter_)
@@ -215,6 +131,127 @@ namespace
 						Vector2F::zero, SpriteFlip::horizontal, 0.0f);
 				}
 			}
+			(void)this->is_title_;
+		}
+
+	private:
+		struct CachedQuad
+		{
+			RectangleF rect;
+			Colour colour;
+		};
+
+		void build_static_quads()
+		{
+			this->static_quads_.reserve(640);
+			const auto fill = [&](const RectangleF& rect, const Colour& colour)
+			{
+				if (!(rect.width > 0.0f && rect.height > 0.0f)) { return; }
+				this->static_quads_.push_back({ rect, CrudeDrawing::premultiplied(colour) });
+			};
+			const auto blob = [&](const Vector2F& center, const Vector2F& rad, float step, const Colour& colour)
+			{
+				if (rad.y <= 16.0f)
+				{
+					const float ix = std::max(2.0f, rad.x * 0.30f);
+					const float iy = std::max(2.0f, rad.y * 0.30f);
+					fill(RectangleF(center.x - rad.x, center.y - (rad.y - iy), rad.x * 2.0f, (rad.y - iy) * 2.0f), colour);
+					fill(RectangleF(center.x - (rad.x - ix), center.y - rad.y, (rad.x - ix) * 2.0f, rad.y * 2.0f), colour);
+					return;
+				}
+				const int bands = std::clamp(static_cast<int>(std::ceil(rad.y / step)), 2, 5);
+				const float band_h = rad.y / static_cast<float>(bands);
+				for (int band = -bands; band < bands; ++band)
+				{
+					const float y = (static_cast<float>(band) + 0.5f) * band_h;
+					const float ratio = y / rad.y;
+					if (ratio * ratio >= 1.0f) { continue; }
+					const float half = rad.x * std::sqrt(1.0f - ratio * ratio);
+					fill(RectangleF(center.x - half, center.y - static_cast<float>(band + 1) * band_h,
+						half * 2.0f, band_h + 0.5f), colour);
+				}
+			};
+			const auto splat = [&](const Vector2F& center, float r, const Colour& col)
+			{
+				const float step = std::max(10.0f, r * 0.20f);
+				const Colour ink = this->art_->ink;
+				const Colour shine(col.r + (1.0f - col.r) * 0.42f,
+					col.g + (1.0f - col.g) * 0.42f, col.b + (1.0f - col.b) * 0.42f, 1.0f);
+				const std::array<Vector2F, 6> sats{ {
+					{ -1.15f, -0.55f }, { 1.12f, -0.45f }, { -0.82f, 1.05f },
+					{ 0.95f, 0.85f }, { 0.18f, -1.22f }, { -1.25f, 0.35f }
+				} };
+				const auto mass = [&](const Colour& tint, float pad)
+				{
+					blob(center, Vector2F(r * 0.88f + pad, r * 0.78f + pad), step, tint);
+					blob(center + Vector2F(r * 0.32f, -r * 0.24f), Vector2F(r * 0.48f + pad, r * 0.42f + pad), step, tint);
+					blob(center + Vector2F(-r * 0.34f, r * 0.22f), Vector2F(r * 0.42f + pad, r * 0.46f + pad), step, tint);
+					// Hanging drip tail.
+					const float dw = std::max(8.0f, r * 0.20f) + pad * 2.0f;
+					fill(RectangleF(center.x - dw * 0.5f, center.y + r * 0.4f, dw, r * 0.95f), tint);
+					blob(center + Vector2F(0.0f, r * 1.35f), Vector2F(dw * 0.62f, dw * 0.68f), step, tint);
+					for (std::size_t i = 0; i < sats.size(); ++i)
+					{
+						const float sr = r * (0.14f + 0.04f * static_cast<float>(i % 3)) + pad;
+						blob(center + sats[i] * r, Vector2F(sr, sr), step, tint);
+					}
+				};
+				mass(ink, 4.0f);
+				mass(col, 0.0f);
+				blob(center + Vector2F(-r * 0.28f, -r * 0.22f), Vector2F(r * 0.18f, r * 0.11f), step, shine);
+			};
+
+			const RectangleF area = menu_geometry::design_area();
+			const Colour ink = this->art_->ink;
+			const Colour blue(0.024f, 0.204f, 0.800f, 1.0f);
+			const Colour orange(1.000f, 0.498f, 0.000f, 1.0f);
+			const Colour gold(1.000f, 0.761f, 0.039f, 1.0f);
+			const Colour pink(1.000f, 0.000f, 0.498f, 1.0f);
+			const Colour purple(0.482f, 0.122f, 0.635f, 1.0f);
+			const Colour forest(0.149f, 0.600f, 0.000f, 1.0f);
+			const Colour azure(0.118f, 0.565f, 1.000f, 1.0f);
+
+			// 1. Subtle MS-Paint drafting grid across outer canvas margins.
+			const Colour grid(0.0f, 0.0f, 0.0f, 0.055f);
+			for (float gx = 48.0f; gx < area.width; gx += 48.0f)
+			{
+				if (gx > this->paper_rect_.x && gx < this->paper_rect_.right()) { continue; }
+				fill(RectangleF(gx, 0.0f, 2.0f, this->footer_y_), grid);
+			}
+			for (float gy = 48.0f; gy < this->footer_y_; gy += 48.0f)
+			{
+				fill(RectangleF(0.0f, gy, this->paper_rect_.x, 2.0f), grid);
+				fill(RectangleF(this->paper_rect_.right(), gy,
+					area.width - this->paper_rect_.right(), 2.0f), grid);
+			}
+
+			// 2. Bold MS-Paint splatter clusters in the left and right margins.
+			splat(Vector2F(132.0f, 165.0f), 64.0f, blue);
+			splat(Vector2F(228.0f, 345.0f), 40.0f, gold);
+			splat(Vector2F(96.0f, 470.0f), 48.0f, pink);
+			splat(Vector2F(1785.0f, 175.0f), 66.0f, orange);
+			splat(Vector2F(1688.0f, 360.0f), 42.0f, purple);
+			splat(Vector2F(1822.0f, 495.0f), 46.0f, azure);
+
+			// 3. Chunky dripping painted ledges holding animated box-head painters.
+			const auto draw_ledge = [&](float x, float y, float w, const Colour& col)
+			{
+				fill(RectangleF(x - 4.0f, y - 4.0f, w + 8.0f, 40.0f), ink);
+				fill(RectangleF(x, y, w, 32.0f), Colour(0.78f, 0.77f, 0.73f, 1.0f));
+				fill(RectangleF(x - 4.0f, y - 14.0f, w + 8.0f, 22.0f), ink);
+				fill(RectangleF(x, y - 10.0f, w, 20.0f), col);
+				constexpr std::array<std::pair<float, float>, 4> ldrips{ {
+					{ 0.16f, 44.0f }, { 0.42f, 28.0f }, { 0.68f, 54.0f }, { 0.86f, 32.0f }
+				} };
+				for (const auto& [frac, len] : ldrips)
+				{
+					const float cx = x + w * frac;
+					fill(RectangleF(cx - 7.0f, y + 10.0f, 14.0f, len + 4.0f), ink);
+					fill(RectangleF(cx - 5.0f, y + 6.0f, 10.0f, len + 4.0f), col);
+				}
+			};
+			draw_ledge(36.0f, 756.0f, 228.0f, blue);
+			draw_ledge(1656.0f, 756.0f, 228.0f, orange);
 
 			// 5. Vibrant floating MS-Paint 16-swatch palette dock (right margin,
 			// above the footer scrim so all 15 swatches + vacant dashed Slot 16 pop!)
@@ -263,19 +300,17 @@ namespace
 				fill(RectangleF(lx + 5.0f, ly + 5.0f, tray_w, tray_h), this->art_->shade);
 				fill(RectangleF(lx, ly, tray_w, tray_h), ink);
 				fill(RectangleF(lx + 3.0f, ly + 3.0f, tray_w - 6.0f, tray_h - 6.0f), this->art_->paper);
-				// Overlapping Orange (back) + Blue (front) active colour squares.
 				fill(RectangleF(lx + 40.0f, ly + 26.0f, 34.0f, 34.0f), ink);
 				fill(RectangleF(lx + 43.0f, ly + 29.0f, 28.0f, 28.0f), orange);
 				fill(RectangleF(lx + 18.0f, ly + 12.0f, 34.0f, 34.0f), ink);
 				fill(RectangleF(lx + 21.0f, ly + 15.0f, 28.0f, 28.0f), blue);
-				// Paint brush size dots on the right of the left tray.
 				for (int s = 0; s < 4; ++s)
 				{
 					const float r = 4.0f + static_cast<float>(s) * 2.8f;
 					const float cx = lx + 104.0f + static_cast<float>(s) * 32.0f;
 					const float cy = ly + tray_h * 0.5f;
-					blob(Vector2F(cx, cy), Vector2F(r + 2.0f), 2.5f, ink);
-					blob(Vector2F(cx, cy), Vector2F(r), 2.5f, s % 2 == 0 ? blue : orange);
+					blob(Vector2F(cx, cy), Vector2F(r + 2.0f), 8.0f, ink);
+					blob(Vector2F(cx, cy), Vector2F(r), 8.0f, s % 2 == 0 ? blue : orange);
 				}
 			}
 
@@ -283,10 +318,8 @@ namespace
 			const float bar_h = area.height - this->footer_y_;
 			fill(RectangleF(0.0f, this->footer_y_, area.width, bar_h), Colour(0.145f, 0.160f, 0.195f, 1.0f));
 			fill(RectangleF(0.0f, this->footer_y_, area.width, 4.0f), ink);
-			(void)this->is_title_;
 		}
 
-	private:
 		RectangleF paper_rect_;
 		float footer_y_ = 960.0f;
 		const MenuPaperArtPresentation* art_ = nullptr;
@@ -294,6 +327,7 @@ namespace
 		RenderResources* resources_ = nullptr;
 		bool is_title_ = false;
 		float time_ = 0.0f;
+		std::vector<CachedQuad> static_quads_;
 
 		bool has_painter_ = false;
 		RenderResources::SpriteSheetHandle painter_sheet_;

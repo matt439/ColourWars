@@ -49,9 +49,29 @@ namespace level_editor_acceptance
             require(document.redo() && document.serialize() == after, what + ": redo did not restore the copy");
             return copy;
         }
+        bool paint_fill_references(const rapidjson::Value& source, const std::string& name)
+        {
+            if (!source.HasMember("paint_fill") || !source["paint_fill"].IsObject()) return false;
+            const auto& fill = source["paint_fill"];
+            const auto matches_object = [&](const rapidjson::Value& entry)
+            {
+                return entry.IsObject() && entry.HasMember("object") && entry["object"].IsString() &&
+                    entry["object"].GetString() == name;
+            };
+            if (fill.HasMember("trigger") && matches_object(fill["trigger"])) return true;
+            if (fill.HasMember("target") && matches_object(fill["target"])) return true;
+            if (fill.HasMember("extra_targets") && fill["extra_targets"].IsArray())
+            {
+                for (const auto& extra : fill["extra_targets"].GetArray())
+                {
+                    if (matches_object(extra)) return true;
+                }
+            }
+            return false;
+        }
     }
 
-    void check_mirror_copy(const fs::path& repo, const fs::path& /*scratch*/)
+    void check_mirror_copy(const fs::path& repo, const fs::path& scratch)
     {
         const auto tuning = repo / "game/content/tuning.json";
         const auto levels = repo / "game/content/levels";
@@ -83,6 +103,17 @@ namespace level_editor_acceptance
                     LevelDocument document(tuning);
                     document.load(file.path());
                     const auto expected = record(document, named(document, kind, partner));
+                    if (paint_fill_references(source, partner))
+                    {
+                        reject_without_change(document, [&] { document.erase(named(document, kind, partner)); },
+                            (what + ": erasing a paint_fill-referenced partner succeeded").c_str());
+                        rapidjson::Document without_fill;
+                        without_fill.CopyFrom(source, without_fill.GetAllocator());
+                        without_fill.RemoveMember("paint_fill");
+                        const fs::path temp = scratch / ("mirror-without-fill-" + stage + "-" + name + ".json");
+                        write_text(temp, encode(without_fill));
+                        document.load(temp);
+                    }
                     document.erase(named(document, kind, partner));
                     const Entry original = named(document, kind, name);
                     const auto& motion = object.HasMember("motion") ? object["motion"] : object;
