@@ -115,18 +115,16 @@ jobs:
 
       # CI#2: compile, but never run, the probes CI does not otherwise build:
       # the opt-in acceptance cases (-OptIn, the 'opt-in' group in
-      # scripts/acceptance/cases.psd1), the painter with both pad readers,
-      # paint effects and, Debug-only like its harness, frame pacing. The Debug
-      # console helper also builds and queries its CPU menu model; no window,
-      # input or GPU is used. nightly.yml runs the painter and paint effects.
+      # scripts/acceptance/cases.psd1), the painter with both pad readers and,
+      # Debug-only like its harness, frame pacing. The Debug console helper also
+      # builds and queries its CPU menu model; no window, input or GPU is used.
+      # nightly.yml runs the painter.
       - name: Compile gate for opt-in probes
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.checks }}
         run: |
           pwsh -NoProfile -File scripts/run-acceptance.ps1 -Preset ${{ matrix.preset }} -SkipBuild -CompileOnly -Parallel 4 -OutputDirectory out/validation/compile-gate/acceptance -OptIn
           if errorlevel 1 exit /b 1
           pwsh -NoProfile -File scripts/check-painter.ps1 -Preset ${{ matrix.preset }} -SkipBuild -CompileOnly -OutputDirectory out/validation/compile-gate/painter
-          if errorlevel 1 exit /b 1
-          pwsh -NoProfile -File scripts/check-paint-fx.ps1 -Preset ${{ matrix.preset }} -SkipBuild -CompileOnly -OutputDirectory out/validation/compile-gate/paint-fx
           if errorlevel 1 exit /b 1
           if "${{ matrix.preset }}"=="x64-debug" pwsh -NoProfile -File scripts/check-frame-pacing.ps1 -Preset x64-debug -SkipBuild -CompileOnly -OutputDirectory out/validation/compile-gate/frame-pacing
           if errorlevel 1 exit /b 1
@@ -236,6 +234,28 @@ jobs:
             out/validation/movement-feedback/**/*.csv
             out/validation/movement-feedback/**/*.log
             out/validation/movement-feedback/**/*.err
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # CI#7: promoted from nightly after 27 consecutive green scheduled nights
+      # (2026-11-16 through 2026-12-12). Runs all paint-effect pixel assertions
+      # on the explicit hosted-software adapter; local hardware qualification
+      # remains separate.
+      - name: Paint effects hosted-software functional checks
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.checks }}
+        timeout-minutes: 15
+        run: |
+          pwsh -NoProfile -File scripts/check-paint-fx.ps1 -HostedSoftwareFunctional -Preset ${{ matrix.preset }} -SkipBuild -OutputDirectory out/validation/paint-fx
+
+      - name: Upload paint effects evidence
+        if: always() && matrix.checks
+        uses: actions/upload-artifact@v7
+        with:
+          name: paint-fx-${{ matrix.preset }}
+          path: |
+            out/validation/paint-fx/**/*.json
+            out/validation/paint-fx/**/*.log
+            out/validation/paint-fx/**/*.err
           if-no-files-found: ignore
           retention-days: 7
 

@@ -8,9 +8,15 @@ ROOT = Path(__file__).resolve().parents[2]
 class HostedVisualPolicy(unittest.TestCase):
     def test_nightly_explicitly_selects_every_visual_entry(self):
         workflow = (ROOT / '.github/workflows/nightly.yml').read_text()
-        for entry, count in [('check-paint-fx.ps1', 1), ('check-painter.ps1', 1),
+        self.assertEqual(workflow.count('check-paint-fx.ps1'), 0)
+        for entry, count in [('check-painter.ps1', 1),
                              ('check-painter-sweep.ps1', 2)]:
             self.assertEqual(workflow.count(f'-File scripts/{entry} -HostedSoftwareFunctional -Preset'), count)
+
+    def test_ci_runs_paint_fx_hosted_software_functional(self):
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text()
+        self.assertEqual(workflow.count('-File scripts/check-paint-fx.ps1 -HostedSoftwareFunctional -Preset'), 1)
+        self.assertEqual(workflow.count('check-paint-fx.ps1 -Preset'), 0)
 
     def test_sweep_and_second_process_forward_policy(self):
         sweep = (ROOT / 'scripts/check-painter-sweep.ps1').read_text()

@@ -1,6 +1,6 @@
-# What is too long or too exact for every pull request: the painter, paint
-# effects, the long opt-in cases, the default cases under AddressSanitizer and
-# a static analysis report, on master's tip each night. Not a required check.
+# What is too long or too exact for every pull request: the painter, the long
+# opt-in cases, the default cases under AddressSanitizer and a static analysis
+# report, on master's tip each night. Not a required check.
 # A failure opens or updates one issue, so nobody has to look for it, and the
 # next green night closes it.
 #
@@ -50,8 +50,6 @@ jobs:
       matrix:
         include:
           - { leg: opt-in, preset: x64-release, opt_in: true }
-          - { leg: paint-fx-debug, preset: x64-debug, paint_fx: true }
-          - { leg: paint-fx-release, preset: x64-release, paint_fx: true }
           - { leg: painter-plain, preset: x64-release, painter_plain: true }
           - { leg: painter-0, preset: x64-release, sweep: true, shard: 0 }
           - { leg: painter-1, preset: x64-release, sweep: true, shard: 1 }
@@ -77,7 +75,7 @@ jobs:
       - name: Configure
         if: ${{ !matrix.analyze }}
         run: |
-          cmake --preset ${{ matrix.preset }} -DLABRADOR_D3D_SOFTWARE_TEST=${{ (matrix.paint_fx || matrix.painter_plain || matrix.sweep || matrix.sweep_debug_only) && 'ON' || 'OFF' }}
+          cmake --preset ${{ matrix.preset }} -DLABRADOR_D3D_SOFTWARE_TEST=${{ (matrix.painter_plain || matrix.sweep || matrix.sweep_debug_only) && 'ON' || 'OFF' }}
 
       - name: Build
         if: ${{ !matrix.analyze }}
@@ -88,11 +86,6 @@ jobs:
         if: matrix.opt_in
         run: |
           pwsh -NoProfile -File scripts/run-acceptance.ps1 -Preset ${{ matrix.preset }} -SkipBuild -Parallel 4 -OptIn -OutputDirectory out/validation/opt-in
-
-      - name: Paint effects (hosted software functional)
-        if: matrix.paint_fx
-        run: |
-          pwsh -NoProfile -File scripts/check-paint-fx.ps1 -HostedSoftwareFunctional -Preset ${{ matrix.preset }} -SkipBuild -OutputDirectory out/validation/paint-fx
 
       - name: Painter plain matrix (hosted software functional)
         if: matrix.painter_plain

@@ -3998,6 +3998,10 @@ view through `zoom_out_finish_bounds` that leaves the simulation alone. The
 `debug_console` case checks that a whole tape played that way ends on the
 round's own paint.
 
+**Reveal time-lapse done 2026-12-13 (PR #105).** During the post-match Reveal,
+`Level::start_for_timelapse` plays a fast CRT-monitor time-lapse of the round
+before the percentage verdict.
+
 **Open: the player-facing End row.** Not designed. It needs rulings on the
 pacing (a fixed speed or a target length), on whether the clock or any HUD
 shows during the pass and whether sound plays, and on where the row sits.

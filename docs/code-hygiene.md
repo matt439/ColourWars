@@ -4055,7 +4055,7 @@ is rebuilt after committing this fix, following [the release guide](releasing.md
 
 ### Promote stable nightly checks (`CI#7`)
 
-**Deferred pending seven green scheduled nights on the explicit hosted-software lane.**
+**Done 2026-12-16.**
 [nightly.yml](../.github/workflows/nightly.yml) reached `master` on 2026-11-04
 and first fires on its schedule at 16:17 UTC on 2026-11-05. Its first hosted
 trial passed 96 of 97 painter leaves and paint effects in both presets. The
@@ -4114,6 +4114,23 @@ with `check-paint-fx.ps1 -HostedSoftwareFunctional`, retain the receipts, and
 remove the two duplicate nightly legs. Investigate any failed step before
 promotion. The default local hardware checks and the longer nightly checks
 keep their existing scope.
+
+**2026-12-16 promotion.** Both `paint-fx-debug` and `paint-fx-release` passed
+their seventh consecutive scheduled night on
+[2026-11-22](https://github.com/matt439/ColourWars/actions/runs/45043312753)
+and stayed green across all 27 consecutive scheduled nights from
+[2026-11-16](https://github.com/matt439/ColourWars/actions/runs/43907043322)
+through
+[2026-12-12](https://github.com/matt439/ColourWars/actions/runs/48997340871),
+and remained green during the 2026-12-13–15 painter/opt-in failures
+([49133843148](https://github.com/matt439/ColourWars/actions/runs/49133843148)–[49589501944](https://github.com/matt439/ColourWars/actions/runs/49589501944)).
+[ci.yml](../.github/workflows/ci.yml)'s `debug-checks` and `release-checks`
+legs now run `scripts/check-paint-fx.ps1 -HostedSoftwareFunctional` and upload
+its JSON/log/err receipts in place of `-CompileOnly`, and the duplicate
+`paint-fx-debug` and `paint-fx-release` legs have been removed from
+[nightly.yml](../.github/workflows/nightly.yml).
+[test_hosted_visual_policy.py](../scripts/ci/test_hosted_visual_policy.py) now
+guards both workflows.
 
 ### A typed projectile list in `Level` (`HYG#52`)
 

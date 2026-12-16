@@ -259,14 +259,15 @@ preset and the Release leg also runs the `Quick` opt-in cases. They use
 and `debug_console`) run in full CI and can be left out locally with
 `-SkipSlowDebug`.
 
-The checks legs compile all opt-in cases, the painter with both pad readers
-and paint effects. The Debug leg also compiles the frame-pacing probe and
+The checks legs compile all opt-in cases and the painter with both pad readers.
+The Debug leg also compiles the frame-pacing probe and
 builds and queries the console's CPU menu model. Both presets run movement
-feedback, display-awake and startup checks. After a successful build, independent
-check steps run even when earlier checks fail. The checks legs configure WARP
-explicitly (`ENG#34`). Movement feedback uses the hosted-software functional lane in both presets,
-with all pixel assertions intact; it is not hardware or performance acceptance.
-The default probe remains hardware-only, and pin/renderer changes require
+feedback, paint effects, display-awake and startup checks. After a successful
+build, independent check steps run even when earlier checks fail. The checks
+legs configure WARP explicitly (`ENG#34`). Movement feedback and paint effects
+use the hosted-software functional lane in both presets, with all pixel
+assertions intact; they are not hardware or performance acceptance.
+The default probes remain hardware-only, and pin/renderer changes require
 separate strict Debug/Release real-GPU qualification before merge (see
 [adapter evidence policy](docs/crt-trial.md#adapter-evidence-policy)). Content
 failures, crashes and unexpected startup errors fail CI. Release builds the
@@ -275,7 +276,7 @@ on the hosted runner and exercises its content with the WARP executable.
 
 [nightly.yml](.github/workflows/nightly.yml) runs what is too long or too exact
 for a pull request on `master`'s tip: the painter (plain matrix and leaves, through
-`scripts/check-painter-sweep.ps1`), paint effects and every runnable opt-in case.
+`scripts/check-painter-sweep.ps1`) and every runnable opt-in case.
 Two more legs came with `REV#61`: `asan` builds `x64-asan` and runs the default cases
 under AddressSanitizer, and `analyze` uploads `scripts/report-analyze.ps1`'s
 `/analyze` counts, annotates any warning outside the committed baseline and
@@ -283,7 +284,7 @@ cannot fail.
 It is not a required check. A scheduled failure opens or updates one issue,
 `Nightly sweep failed`, which the next green scheduled night closes, and its Configure keeps `master`'s vcpkg cache current for
 pull requests. `scripts/check-painter/hosted-known-failures.txt` names any leaf
-whose exact pins hold only on a real GPU. Painter and paint-fx use `-HostedSoftwareFunctional`: every existing pixel
+whose exact pins hold only on a real GPU. The painter uses `-HostedSoftwareFunctional`: every existing pixel
 assertion runs on a truthfully classified D3D11 software adapter. This is not
 hardware acceptance; the default local probes still require hardware. The
 scheduled issue lifecycle records functional CI health only, not hardware

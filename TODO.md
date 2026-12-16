@@ -13,8 +13,10 @@ All rows marked `OPEN` in the 2026-11-20 queue are complete.
 
 **Author calls** (every `DECISION` row):
 
-- `POL#16`: review the November 14 backdrops for Crossfeed, Close Quarters, Press Tower and Slab Yard on a real GPU and in play. Decide on Close Quarters' centre cover material.
+- `POL#16`: review Crossfeed's December 13 drafting canvas and the November 14 backdrops for Close Quarters, Press Tower and Slab Yard on a real GPU and in play. Decide on Close Quarters' centre cover material.
 - `ROAD#13`: play the Umbrella and judge its six-tool balance, canopy feedback and four new cues.
+- `REV#37`: judge PR `#105`'s shooter-side `player.hit_confirm` combo audio and `hit_confirm`/`kill_confirm` physical-pad rumble in play.
+- `REV#42`: attended listening sign-off for Crossfeed's `music.crossfeed` loop (plus PR `#105`'s new `music.hurry_up` and `music.results` tracks).
 - `ENG#PARKED`: Labrador `#122`–`#125` closed `answered` on 2026-12-13; decide whether to file the drafted mouse-button naming request as a new issue or drop it.
 - `ENG#39`: file the `FLT_MAX` round-trip draft as an issue, or fix it in the engine.
 - `ROAD#44`: decide whether to keep circle collision shapes for the ball and grenade after a play comparison.
@@ -27,7 +29,7 @@ questions in the polish sub-docs are superseded, not open.
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `POL#16` | DECISION | MED | S | Review the four November 14 backdrops for props that read as platforms or cover. Decide whether Close Quarters' centre cover stays a paint tin. [Backdrops](docs/polish-terrain.md#per-arena-backdrops-pol16-2026-11-14). |
+| `POL#16` | DECISION | MED | S | Review Crossfeed's December 13 drafting canvas (`#F2F2EC` + style-board gags) and the November 14 backdrops for Close Quarters, Press Tower and Slab Yard on a real GPU and in play. Decide whether Close Quarters' centre cover stays a paint tin. [Backdrops](docs/polish-terrain.md#per-arena-backdrops-pol16-2026-11-14). |
 | `POL#35` | DEFERRED | LOW | S | Signage and captioned Paint-artefact jokes need the author's wording; with `POL#16`. [Terrain](docs/polish-terrain.md#stage-approval-and-remaining-environment-work-2026-10-20). |
 
 ## Comparable-game gaps
@@ -80,14 +82,6 @@ flow and a console over the menus are deliberately not done and get no rows.
 | `DBG#2` | DEFERRED | LOW | L | Replays hold only on the same build, machine and step; across rounds is done ([record](docs/debug-console-record.md#replays-across-rounds-dbg2)). |
 | `DBG#4` | DEFERRED | LOW | S | Typing in the live console blanks the whole keyboard seat; typed keys are play keys and the engine declined input capture (report 9), so any per-key gate is client policy. [Not done](docs/debug-console.md#not-done). |
 
-## Tooling, CI and docs
-
-**Owner:** the file named in each row.
-
-| id | status | sev | size | item |
-|---|---|---|---|---|
-| `CI#7` | DEFERRED | LOW | S | Both hosted-software paint-effects checks passed six scheduled nights, Nov 16–21 UTC. Recheck the Nov 22 UTC run for the seventh before promotion to PR checks. [Nightly evidence](docs/code-hygiene.md#promote-stable-nightly-checks-ci7). |
-
 ## Project review (2026-11-10)
 
 **Owner:** [docs/review/2026-11-10-project-review.md](docs/review/2026-11-10-project-review.md),
@@ -102,7 +96,7 @@ was proposed and given no row. Here `UNSCOPED` means examined by the review but 
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `REV#10` | DEFERRED | MED | S | No live enemy-paint cue (2026-11-13); the HOW-TO-PLAY line and the refill lesson explain it. Reopens if players cannot tell why they slowed, as one choice between a cue (tank state first) and milder `POL#30` amounts. [Item](docs/polish-plan.md#decide-which-splatoon-mechanics-to-borrow-pol30). |
+| `REV#10` | DEFERRED | MED | S | PR `#105` wired `player.step_enemy` audio on enemy paint; a visual tank-state cue stays deferred. Reopens if play/listening shows players still miss why they slowed, as a choice between a visual cue and milder `POL#30` amounts. [Item](docs/polish-plan.md#decide-which-splatoon-mechanics-to-borrow-pol30). |
 | `REV#16` | DEFERRED | LOW | S | Actions are pinned by major tag with no Dependabot, and the nightly's legs each rebuild. Each Dependabot pull request would need the owner to merge it and run the full gate; per-leg builds are a recorded choice. [Record](docs/review/2026-11-10-project-review.md#ci-action-pins-and-nightly-rebuilds-rev16). |
 | `REV#18` | UNSCOPED | LOW | L | Moving closed rows out of feature-roadmap.md and code-hygiene.md is the remaining manual/record split. [Record](docs/review/2026-11-10-project-review.md#large-docs-mix-manual-and-records-rev18). |
 
@@ -110,8 +104,8 @@ was proposed and given no row. Here `UNSCOPED` means examined by the review but 
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `REV#19` | UNSCOPED | LOW | M | Bots chase any sighted enemy and ignore the clock, health and score. The sight ladder (2026-11-12) found that shorter sight cuts fights but does not raise paint, so there is no paint case for the four behaviour slices; they stay undesigned. [Record](docs/gameplay-tuning.md#sight-distance-ladder-rev19-2026-11-12) |
-| `REV#20` | UNSCOPED | MED | L | Six primaries share `MatchBot`, with tool-specific behavior such as the Umbrella's canopy defence. Scope broader per-tool roles before adding exact event counters. [Record](docs/review/2026-11-10-project-review.md#one-bot-policy-plays-all-five-tools-rev20). |
+| `REV#19` | UNSCOPED | LOW | M | PR `#105` added health, `match_time_remaining` and unlocked `PaintFill` awareness to `MatchBot` (no live score by design). Further tactical behaviour slices stay undesigned. [Record](docs/gameplay-tuning.md#sight-distance-ladder-rev19-2026-11-12) |
+| `REV#20` | UNSCOPED | MED | L | Six primaries share `MatchBot`, now with weapon-specific combat spacing, strafe-jumping and Umbrella canopy defence (PR `#105`). Broader per-tool roles and exact event counters remain unscoped. [Record](docs/review/2026-11-10-project-review.md#one-bot-policy-plays-all-five-tools-rev20). |
 
 **Player-facing UX**
 
@@ -119,7 +113,7 @@ was proposed and given no row. Here `UNSCOPED` means examined by the review but 
 |---|---|---|---|---|
 | `REV#28` | DEFERRED | MED | L | No bot takeover of a missing seat for now (2026-11-13). Trigger: a series lost to a pad that cannot return; then only the between-rounds version, which relaxes the `ROAD#20` roster lock. [Calls](docs/feature-roadmap.md#project-review-calls-2026-11-13), [record](docs/review/2026-11-10-project-review.md#bot-takeover-for-a-missing-seat-rev28). |
 | `REV#29` | DEFERRED | MED | M | No split-pane HUD text floor (2026-11-13). Trigger: a player finds the text unreadable, or `POL#16` rebaselines the HUD fixtures; then an opt-in Options Normal/Large row, not a floor. [HUD](docs/polish-hud.md#split-pane-text-size-rev29-2026-11-12). |
-| `REV#30` | DEFERRED | MED | M | Direct entry from Home to solo Movement Course. How to play now explains the route, and Play a bot starts a versus setup. [Guide](docs/review/2026-11-15-first-match-guide.md), [proposal](docs/review/2026-11-10-project-review.md#direct-entry-to-the-practice-course-rev30). |
+| `REV#30` | DEFERRED | MED | M | Direct entry from Home to solo Movement Course. How to play explains the route, and Play a bot launches 2-click 2v2 Quick Play. [Guide](docs/review/2026-11-15-first-match-guide.md), [proposal](docs/review/2026-11-10-project-review.md#direct-entry-to-the-practice-course-rev30). |
 | `REV#32` | UNSCOPED | LOW | M | Home has no play-again shortcut. GAP#6.1 already pre-fills every setup page and Join cannot be skipped, so it saves about four confirm presses for a conditional Home row and a second route into Join and Stage. [Record](docs/review/2026-11-10-project-review.md#play-again-with-last-setup-rev32). |
 | `REV#36` | DEFERRED | LOW | M | Revisit the `POL#17` respawn-grace fallback if play shows spawn pressure, including from sprinklers. Choosing a team spawn remains undesigned. [Record](docs/review/2026-11-10-project-review.md#respawn-grace-and-spawn-choice-rev36). |
 
@@ -127,11 +121,10 @@ was proposed and given no row. Here `UNSCOPED` means examined by the review but 
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `REV#37` | UNSCOPED | LOW | M | Hit feedback is keyed to the victim. A 2026-11-12 tally found 1.7% of hit ticks land outside the shooter's pane (Sniper 21%) and none tiny. A Sniper-range shooter cue is undesigned; hit_confirm stays declined (POL#23). [Record](docs/polish-combat-feedback.md#shooter-side-confirmation-tally-rev37-2026-11-12) |
+| `REV#37` | DECISION | LOW | M | PR `#105` wired shooter-side `player.hit_confirm` audio (ascending combo pitch) and `hit_confirm`/`kill_confirm` rumble pulses. Awaits attended listening and physical-pad rumble sign-off. [Record](docs/polish-combat-feedback.md#shooter-side-confirmation-tally-rev37-2026-11-12) |
 | `REV#38` | DEFERRED | MED | M | Reveal paint strips stay as drawn (2026-11-13). Trigger: `POL#16` changes how paint is drawn, or a viewer at couch distance cannot see where the paint is. [Capture](docs/polish-match-accents.md#paint-strip-weight-in-the-reveal-rev38), [record](docs/review/2026-11-10-project-review.md#paint-strips-are-hairline-thin-in-the-reveal-rev38). |
-| `REV#39` | DEFERRED | MED | S | Post-reveal Results and series pages show only A/B letters in ink; no team colour. Keylined colour chips on the plates and rows fit the hidden-bar decision; colour-name winner copy is a design call. With POL#16. [Record](docs/review/2026-11-10-project-review.md#post-reveal-results-pages-carry-no-team-colour-rev39). |
 | `REV#40` | DEFERRED | LOW | M | Persistent damage on the figure as accumulating enemy-colour smears; health shows only on the HUD meter. Needs authored smear art, so deferred with `POL#16`; may not read in quarter panes and erodes team-colour identity. [Record](docs/review/2026-11-10-project-review.md#show-damage-on-the-figure-as-enemy-paint-rev40). |
-| `REV#42` | DEFERRED | LOW | M | Crossfeed keeps Close Quarters' loop and sting; its own arrangement is deferred with `POL#16` (2026-11-13). Rotate never plays the two back to back; a Random first pick or Loser's pick can. [Audio](docs/audio-inventory.md#63-decisions-and-what-is-still-open). |
+| `REV#42` | DECISION | LOW | M | PR `#105` added and wired Crossfeed's dedicated `music.crossfeed` loop (end sting still shares `music.end_sting.close_quarters`). Awaits attended listening sign-off alongside `music.hurry_up` and `music.results`. [Audio](docs/audio-inventory.md#63-decisions-and-what-is-still-open). |
 | `REV#44` | UNSCOPED | LOW | M | Series end is the normal Results page plus a winner line and the win ledger. A round-by-round strip, a match-point announcement and series-wide awards were never designed. [Record](docs/review/2026-11-10-project-review.md#series-conclusion-is-the-ordinary-results-page-rev44). |
 | `REV#45` | UNSCOPED | LOW | M | More paint-flavoured awards ahead of splats would extend `ROAD#12`, but none of the tallies is collected today. Never designed. [Record](docs/review/2026-11-10-project-review.md#wider-awards-set-and-a-consolation-call-out-rev45). |
 
@@ -139,11 +132,11 @@ was proposed and given no row. Here `UNSCOPED` means examined by the review but 
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `REV#48` | UNSCOPED | MED | M | Debug `replay.timelapse` done 2026-11-12. Left: the player-facing End row, not designed. It needs rulings on pacing, HUD, clock and sound, and on the row's place on the six-row End paper, then copy, validation, painter and a play check. [Owner](docs/feature-roadmap.md#whole-round-time-lapse-rev48). |
+| `REV#48` | UNSCOPED | MED | M | Debug `replay.timelapse` (2026-11-12) and Reveal CRT time-lapse (PR `#105`) are done. Left: a player-facing End row, not designed; needs pacing, HUD, clock, sound and End-paper layout rulings. [Owner](docs/feature-roadmap.md#whole-round-time-lapse-rev48). |
 | `REV#52` | DEFERRED | LOW | L | Paint-keyed bounce pad as a paint object beside ROAD#28 and ROAD#29: static, launches the team holding its top paint. New class, format kind, art, cue and trial stage. Deferred behind `ROAD#28`'s bot routing. [Record](docs/review/2026-11-10-project-review.md#paint-keyed-bounce-pad-object-rev52). |
 | `REV#53` | UNSCOPED | LOW | L | Eraser stage object that returns tiles to neutral (Splasher water, de Blob). Breaks the paint-only-arrives invariant that wet strips, paint objects, bot finishing, underfoot and awards assume. Never designed. [Record](docs/review/2026-11-10-project-review.md#eraser-stage-object-that-clears-paint-rev53). |
 | `REV#58` | UNSCOPED | LOW | L | Rotation for five to eight people (Nidhogg 2 tournaments): profile names, who sits out, per-person standings. Needs a second ledger beside the team-win Session and a per-person winner rule. Never designed. [Record](docs/review/2026-11-10-project-review.md#party-rotation-for-more-than-four-people-rev58). |
-| `REV#59` | DEFERRED | LOW | L | Bots-only attract match behind the title. Level and LevelBuilder refuse a setup with no human view, so it needs a spectator view and a new stack shape. Deferred with `POL#16`, which owns the colourless front end. [Record](docs/review/2026-11-10-project-review.md#attract-match-behind-the-title-rev59). |
+| `REV#59` | DEFERRED | LOW | L | Bots-only attract match behind the title. PR `#105` added animated painters and dripping ledges (`MenuPaintBackdrop`) behind Title/Home; a full bots-only `Level` attract match stays deferred behind spectator-view and stack work. [Record](docs/review/2026-11-10-project-review.md#attract-match-behind-the-title-rev59). |
 | `REV#60` | DEFERRED | LOW | M | Fill the spare quadrant of three-human matches with territory-free content (clock, rosters), the row the ROAD#17 decline invited. Must repeat what panes show; needs a draw region and 3P painter cover. With POL#16. [Record](docs/review/2026-11-10-project-review.md#territory-free-use-of-the-spare-3p-quadrant-rev60). |
 
 **Tooling, editor and distribution**
@@ -160,6 +153,7 @@ A new row for one of these gets its section back.
 
 | area | owner | a row returns with |
 |---|---|---|
+| Tooling, CI and docs (`CI`) | [code-hygiene.md](docs/code-hygiene.md#promote-stable-nightly-checks-ci7) | a new CI workflow or tooling maintenance item; `CI#7` promoted hosted-software paint effects to PR CI on 2026-12-16 |
 | Match setup, practice and stage records | [Menu presentation](docs/menu-presentation.md), [Movement Course](docs/polish-movement-course.md), [Stage records](docs/feature-roadmap.md#stage-records-and-the-sectioned-save-gap62) | a new setup, workshop or stage-record issue |
 | Levels and the editor (`ED`) | [level-editor-record.md](docs/level-editor-record.md) | a new stage-authoring or editor workflow issue |
 | Release preparation (`REL`) | [releasing.md](docs/releasing.md) | a new packaging or release qualification item |
