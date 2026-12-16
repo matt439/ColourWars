@@ -148,7 +148,7 @@ std::unique_ptr<Level>
 			.backdrop_splats = backdrop_splats };
 		// Install the observer only after both structures are owned by world's
 		// scene. From here, world and Level both destroy the observer first.
-		if (region)
+		if (region && fill_trigger != nullptr)
 		{
 			const float cooldown = region->cooldown > 0.0f ?
 				region->cooldown : this->tuning_->paint().fill.cooldown;
