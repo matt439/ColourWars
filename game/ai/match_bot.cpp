@@ -10,7 +10,7 @@ using namespace labrador;
 
 namespace
 {
-	constexpr int visited_expiry_steps = 12 * simulation::simulation_hz;
+	constexpr int visited_expiry_steps = 14 * simulation::simulation_hz;
 
 	// The driver qualified a shot onto this support's own unpainted top.
 	bool ride_target(const MatchBotObservation& view, const MatchBotSupport& support)
@@ -75,7 +75,7 @@ void MatchBot::replan_traversal()
 {
 	this->react_in_ = this->replan_in_ = this->blocked_steps_ = this->jump_left_ = 0;
 	this->recovery_left_ = this->progress_steps_ = 0;
-	this->has_goal_ = this->has_paint_goal_ = this->has_route_goal_ = false;
+	this->has_goal_ = this->has_paint_goal_ = this->has_route_goal_ = this->has_territory_goal_ = false;
 	this->topping_up_ = false;
 	this->ascending_ = this->ascent_airborne_ = this->continue_ascent_ = false;
 	this->climbing_ramp_ = false;
@@ -188,7 +188,7 @@ void MatchBot::open_finish(const MatchBotObservation& view, const MatchBotSuppor
 
 void MatchBot::choose_territory(const MatchBotObservation& view)
 {
-	const bool had_prior_goal = this->has_goal_;
+	const bool had_prior_goal = this->has_goal_ && this->has_territory_goal_;
 	const Vector2F prior_goal = this->goal_;
 	const bool prior_route = this->has_route_goal_;
 	const bool keep_momentum = had_prior_goal && this->difficulty_ != BotDifficulty::easy &&
@@ -204,6 +204,7 @@ void MatchBot::choose_territory(const MatchBotObservation& view)
 	this->has_goal_ = false;
 	this->has_paint_goal_ = false;
 	this->has_route_goal_ = false;
+	this->has_territory_goal_ = false;
 	// Prevent fast replanning from ping-ponging between random samples on
 	// opposite sides when the current lane sweep is still open and ahead.
 	if (keep_momentum)
@@ -216,6 +217,7 @@ void MatchBot::choose_territory(const MatchBotObservation& view)
 			this->goal_ = prior_goal;
 			this->has_goal_ = true;
 			this->has_route_goal_ = prior_route;
+			this->has_territory_goal_ = true;
 		}
 	}
 	const auto consider_route = [&](const Vector2F& candidate, bool enemy_owned, bool through_gate)
@@ -234,6 +236,7 @@ void MatchBot::choose_territory(const MatchBotObservation& view)
 		{
 			best = cost; this->goal_ = standing; this->has_goal_ = true;
 			this->has_route_goal_ = through_gate;
+			this->has_territory_goal_ = true;
 		}
 	};
 	for (const Vector2F& candidate : view.territory)
@@ -493,6 +496,8 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 		this->progress_origin_ = view.center;
 		this->has_goal_ = false;
 		this->has_paint_goal_ = false;
+		this->has_route_goal_ = false;
+		this->has_territory_goal_ = false;
 		this->replan_in_ = 0;
 	}
 	// Commit to leaving the failed goal before asking the sampler for another.
@@ -786,9 +791,14 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 		this->progress_origin_ = view.center;
 	}
 	const BotTuning& policy = this->tuning_->bots();
-	// Expire visited platform memory after ~12s so surviving bots reclaim stolen turf.
-	for (VisitedSupport& entry : this->visited_supports_) { --entry.expires_in; }
-	std::erase_if(this->visited_supports_, [](const VisitedSupport& entry) { return entry.expires_in <= 0; });
+	// Expire visited platform memory after ~14s of non-climbing play so
+	// surviving bots reclaim stolen turf without expiring the base of a
+	// multi-step climb while still completing it.
+	if (!this->ascending_ && !this->climbing_ramp_)
+	{
+		for (VisitedSupport& entry : this->visited_supports_) { --entry.expires_in; }
+		std::erase_if(this->visited_supports_, [](const VisitedSupport& entry) { return entry.expires_in <= 0; });
+	}
 	if (this->strafe_steps_left_ > 0) { --this->strafe_steps_left_; }
 	if (this->combat_jump_cooldown_ > 0) { --this->combat_jump_cooldown_; }
 	++this->sweep_phase_;
@@ -886,6 +896,18 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 	if (mover != nullptr && this->finish_left_ == 0 && this->ride_hold_left_ > 0 && ride_target(view, *mover) &&
 		view.enemies.empty() && this->recovery_left_ == 0 && !this->ascending_ && !this->climbing_ramp_)
 	{ this->react_in_ = std::min(this->react_in_, 1); }
+	// Once a Normal/Hard bot reaches its territory goal, release it so it keeps
+	// cruising forward until the next replan instead of overshooting and turning
+	// back to an already-visited spot.
+	if (this->has_territory_goal_ && this->difficulty_ != BotDifficulty::easy &&
+		this->finish_left_ == 0 && !this->ascending_ && !this->climbing_ramp_ &&
+		std::fabs(this->goal_.x - view.center.x) <= view.size.x * 0.5f &&
+		std::fabs(this->goal_.y - view.center.y) <= view.size.y)
+	{
+		this->has_goal_ = false;
+		this->has_route_goal_ = false;
+		this->has_territory_goal_ = false;
+	}
 	if (this->recovery_left_ == 0 && this->replan_in_-- <= 0) { this->choose_territory(view); }
 	const auto* canopy_threat = nearest_canopy_threat(view);
 	if (--this->react_in_ <= 0) { this->decide(view, canopy_threat); }

@@ -18,8 +18,8 @@ void stick_readout_matrix(Application& app, const Canvas& canvas, GameTuning& tu
     play.music_volume = play.sfx_volume = 0; play.reduce_effects = true;
     for (auto& stick : play.sticks) { stick = { 20, 50 }; }
     play.sticks[3] = { -1, -1 };
-    require(tuning.input().movement_deadzone == 0.5f && play.aim_deadzone() == 0.5f,
-        "The independent inherited-deadzone fixture needs the authored/default 50 percent cutoffs");
+    require(tuning.input().movement_deadzone == 0.2f && play.aim_deadzone() == 0.5f,
+        "The independent inherited-deadzone fixture needs the authored/default 20% move and 50% aim cutoffs");
     require(preferences_session.set_play_settings_and_save(play), "Cannot seed the private stick readout profile");
     const auto bytes = [&]
     {
@@ -299,9 +299,9 @@ void stick_readout_matrix(Application& app, const Canvas& canvas, GameTuning& tu
         L"Raw X: 60%\nRaw Y: 80%\nAim X: 60%\nAim Y: 80%\nRaw: hollow\nAim: solid" };
     const Copy negative_diagonal{ L"Pad 3 - connected", L"Left stick raw X: -60%", L"Move response: -50%",
         L"Raw X: -60%\nRaw Y: -80%\nAim X: -60%\nAim Y: -80%\nRaw: hollow\nAim: solid" };
-    const Copy inherited{ L"Pad 4 - connected", L"Left stick raw X: 75%", L"Move response: 50%",
+    const Copy inherited{ L"Pad 4 - connected", L"Left stick raw X: 75%", L"Move response: 69%",
         L"Raw X: 52%\nRaw Y: 0%\nAim X: 100%\nAim Y: 0%\nRaw: hollow\nAim: solid" };
-    Copy pending_move = inherited; pending_move[2] = L"Move response: 44%";
+    Copy pending_move = inherited; pending_move[2] = L"Move response: 67%";
     Copy pending_aim = pending_move; pending_aim[3] = L"Raw X: 52%\nRaw Y: 0%\nNo new aim\nRaw: hollow\nAim: solid";
     for (const Vector2I size : { Vector2I(1280, 720), Vector2I(1920, 1080) })
     {

@@ -10,17 +10,17 @@ engine, consumed as a submodule at `external/labrador`. This repository is an
 ordinary C++ application that links the engine. The game uses a Win32 entry
 point and Windows implementations of rendering, audio and gamepad input.
 
-The engine now has **five render backends** — `d3d11`, `d3d12`, `gl`, `vulkan`
-and `null`, chosen at configure time by `LABRADOR_RENDER_BACKEND`, **three
-audio backends** — `xaudio2`, `webaudio` and `null`, chosen by
-`LABRADOR_AUDIO_BACKEND` — and **two input backends** for the pad — `xinput`
-and `web`, chosen by `LABRADOR_INPUT_BACKEND`. This repository sets none of
-them and gets the Windows defaults, `d3d11`, `xaudio2` and `xinput`, which are
-the ones it has always had. The rest are the engine's business: `gl` and the
-two newer Direct3D and Vulkan paths are the implementations that prove the
-render seam, and each `null` records what it was asked to do so a headless test
-can read it back. There is nothing to do here unless this game grows a reason
-to run without a GPU or without a speaker.
+The engine now has **four render backends** — `d3d11`, `gl`, `vulkan` and `null`,
+chosen at configure time by `LABRADOR_RENDER_BACKEND`, **three audio backends** —
+`sdl3`, `webaudio` and `null`, chosen by `LABRADOR_AUDIO_BACKEND`, **two input
+backends** for the pad — `sdl3` and `web`, chosen by `LABRADOR_INPUT_BACKEND`,
+and **three window backends** — `win32`, `sdl3` and `web`, chosen by
+`LABRADOR_WINDOW_BACKEND`. This repository sets none of them and gets the Windows
+defaults, `d3d11`, `sdl3`, `sdl3` and `win32`. The rest are the engine's
+business: `gl` and `vulkan` are the implementations that prove the render seam,
+and each `null` records what it was asked to do so a headless test can read it
+back. There is nothing to do here unless this game grows a reason to run without
+a GPU or without a speaker.
 
 The project was ColourWars, then ChromaClash, then ArtAttack, and has taken its
 first name back. The identifiers have now followed: the engine swept its own
@@ -259,14 +259,15 @@ preset and the Release leg also runs the `Quick` opt-in cases. They use
 and `debug_console`) run in full CI and can be left out locally with
 `-SkipSlowDebug`.
 
-The checks legs compile all opt-in cases, the painter with both pad readers
-and paint effects. The Debug leg also compiles the frame-pacing probe and
+The checks legs compile all opt-in cases and the painter with both pad readers.
+The Debug leg also compiles the frame-pacing probe and
 builds and queries the console's CPU menu model. Both presets run movement
-feedback, display-awake and startup checks. After a successful build, independent
-check steps run even when earlier checks fail. The checks legs configure WARP
-explicitly (`ENG#34`). Movement feedback uses the hosted-software functional lane in both presets,
-with all pixel assertions intact; it is not hardware or performance acceptance.
-The default probe remains hardware-only, and pin/renderer changes require
+feedback, paint effects, display-awake and startup checks. After a successful
+build, independent check steps run even when earlier checks fail. The checks
+legs configure WARP explicitly (`ENG#34`). Movement feedback and paint effects
+use the hosted-software functional lane in both presets, with all pixel
+assertions intact; they are not hardware or performance acceptance.
+The default probes remain hardware-only, and pin/renderer changes require
 separate strict Debug/Release real-GPU qualification before merge (see
 [adapter evidence policy](docs/crt-trial.md#adapter-evidence-policy)). Content
 failures, crashes and unexpected startup errors fail CI. Release builds the
@@ -275,7 +276,7 @@ on the hosted runner and exercises its content with the WARP executable.
 
 [nightly.yml](.github/workflows/nightly.yml) runs what is too long or too exact
 for a pull request on `master`'s tip: the painter (plain matrix and leaves, through
-`scripts/check-painter-sweep.ps1`), paint effects and every runnable opt-in case.
+`scripts/check-painter-sweep.ps1`) and every runnable opt-in case.
 Two more legs came with `REV#61`: `asan` builds `x64-asan` and runs the default cases
 under AddressSanitizer, and `analyze` uploads `scripts/report-analyze.ps1`'s
 `/analyze` counts, annotates any warning outside the committed baseline and
@@ -283,7 +284,7 @@ cannot fail.
 It is not a required check. A scheduled failure opens or updates one issue,
 `Nightly sweep failed`, which the next green scheduled night closes, and its Configure keeps `master`'s vcpkg cache current for
 pull requests. `scripts/check-painter/hosted-known-failures.txt` names any leaf
-whose exact pins hold only on a real GPU. Painter and paint-fx use `-HostedSoftwareFunctional`: every existing pixel
+whose exact pins hold only on a real GPU. The painter uses `-HostedSoftwareFunctional`: every existing pixel
 assertion runs on a truthfully classified D3D11 software adapter. This is not
 hardware acceptance; the default local probes still require hardware. The
 scheduled issue lifecycle records functional CI health only, not hardware
@@ -354,9 +355,10 @@ where the engine is at fault, in the report ledger. Don't just leave the pin
 where it is.
 
 Engine changes belong in the Labrador repository, not here. `labrador_settings`
-— the `/W4 /WX` interface target every real target compiles against — is defined
-by the engine and deliberately *not* copied here; two definitions across two
-repositories would drift.
+and `labrador_strict_warnings` — the interface targets carrying mandatory
+language/ABI settings and `/W4 /WX` warnings that every real target compiles
+against — are defined by the engine and deliberately *not* copied here; two
+definitions across two repositories would drift.
 
 What this client owes the engine instead is a **report**, and there is a ledger
 of them at [docs/review/engine-reports.md](docs/review/engine-reports.md): each

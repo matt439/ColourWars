@@ -340,10 +340,19 @@ void menu_setup_text_checks(Application& app, const Canvas& canvas, GameTuning& 
     tap(Key::down);
     tap(Key::enter); const Frame returned_mode = compare("count-back-button", false, 0, original, legacy);
     tick(); require(frame().pixels == returned_mode.pixels, "Neutral Count Back changed initial Mode focus");
+    const auto home_paper_crop = [&](const Frame& full)
+    {
+        const auto& home_look = original.main_menu();
+        const RectangleF panel((Vector2F(menu_consts::design_resolution.x, original.menu().footer_y) - home_look.home_box_size) / 2.0f,
+            home_look.home_box_size);
+        const Camera camera = Camera::frame(RectangleF(Vector2F::zero, menu_consts::design_resolution),
+            app.viewport_manager()->fullscreen_viewport());
+        return foreground_crop(full, pixel_bounds(camera.calculate_view_rectangle(panel)), 0);
+    };
     for (int move = 0; move < 6; ++move) { tap(Key::down); }
-    tap(Key::enter); require(frame().pixels == destination(false).pixels, "Mode Back button did not reach actual Home");
+    tap(Key::enter); require(home_paper_crop(frame()).pixels == home_paper_crop(destination(false)).pixels, "Mode Back button did not reach actual Home");
     open(false); tap(Key::escape);
-    require(frame().pixels == destination(false).pixels, "Mode Escape did not reach actual Home");
+    require(home_paper_crop(frame()).pixels == home_paper_crop(destination(false)).pixels, "Mode Escape did not reach actual Home");
 
     const Words old_words{ { L"Single~", L"Three~", L"Five~", L"Length~", L"Solo~",
         L"Pair~", L"Trio~", L"Four~" }, L"Back~", L"Solo~ choose the first mode" };

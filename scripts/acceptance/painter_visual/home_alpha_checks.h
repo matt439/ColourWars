@@ -16,7 +16,7 @@ void home_alpha_checks(Application& app, Registry<LevelLoadedInfo>& levels,
     const std::array<std::string, 2> original_content{
         bytes(content / content_names[0]), bytes(content / content_names[1]) };
     const Presentation original = presentation;
-    require(original.main_menu().home_background_colour == Colour(176, 176, 168),
+    require(original.main_menu().home_background_colour == Colour(238, 240, 232),
         "Home alpha opaque parity fixture differs from the reviewed default");
     const acceptance::IsolatedSave profile(output / "alpha-home-profile");
     const auto save_path = acceptance::save_path_in(output / "alpha-home-profile");
@@ -129,7 +129,7 @@ void home_alpha_checks(Application& app, Registry<LevelLoadedInfo>& levels,
     const RectangleF design(Vector2F::zero, menu_consts::design_resolution);
     const RectangleI corner(8, 8, 16, 16);
     const std::array<Colour, 2> backgrounds{ Colour(0, 0, 0), Colour(32, 64, 96) };
-    const std::array<Colour, 3> palettes{ Colour(176, 176, 168), Colour(32, 96, 192, 128), Colour(165, 50, 214, 0) };
+    const std::array<Colour, 3> palettes{ Colour(238, 240, 232), Colour(32, 96, 192, 128), Colour(165, 50, 214, 0) };
     constexpr std::array<const char*, 3> palette_names{ "default", "rgba128", "alpha0" };
     const auto render = [&](size_t background, const std::function<void(DrawList&)>& draw)
     {

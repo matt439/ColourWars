@@ -11,6 +11,7 @@ void title_home_text_checks(Application& app, const Canvas& canvas, GameTuning& 
     const Presentation original = presentation;
     Save preferences; seed_play_settings(preferences, quiet_play);
     SettingsSession preferences_session(preferences);
+    live_play_settings(preferences_session).reduce_effects = true;
     GameData data;
     data.set_application(&app); data.set_save(&preferences); data.set_settings_session(&preferences_session); data.set_tuning(&tuning); data.set_presentation(&presentation);
     MenuInput input(app.gamepads(), app.keyboard(), &tuning);

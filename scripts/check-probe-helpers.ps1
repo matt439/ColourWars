@@ -37,8 +37,8 @@ foreach ($preset in 'x64-debug', 'x64-release', 'x64-asan') {
     $cache = @{
         CMAKE_HOME_DIRECTORY = $repo; CMAKE_BUILD_TYPE = $(if ($debug) { 'Debug' } elseif ($asan) { 'RelWithDebInfo' } else { 'Release' })
         CMAKE_CXX_COMPILER = (Join-Path $repo 'cl.exe'); VCPKG_INSTALLED_DIR = $installed
-        LABRADOR_RENDER_BACKEND = 'd3d11'; LABRADOR_AUDIO_BACKEND = 'xaudio2'
-        LABRADOR_INPUT_BACKEND = 'xinput'; VCPKG_TARGET_TRIPLET = $(if ($asan) { 'x64-windows-asan' } else { 'x64-windows' })
+        LABRADOR_RENDER_BACKEND = 'd3d11'; LABRADOR_AUDIO_BACKEND = 'sdl3'
+        LABRADOR_INPUT_BACKEND = 'sdl3'; VCPKG_TARGET_TRIPLET = $(if ($asan) { 'x64-windows-asan' } else { 'x64-windows' })
     }
     $sanitizerRuntime = Join-Path $repo 'clang_rt.asan_dynamic-x86_64.dll'
     if ($asan) {
@@ -52,9 +52,9 @@ foreach ($preset in 'x64-debug', 'x64-release', 'x64-asan') {
         (Join-Path $build 'game/colourwars_display_awake.lib'),
         (Join-Path $build 'game/ColourWars.exe'), (Join-Path $build 'game/presentation.json'),
         (Join-Path $build 'external/labrador/engine/LabradorEngine.lib'),
+        (Join-Path $build 'external/labrador/engine/LabradorStb.lib'),
         (Join-Path $build 'external/labrador/engine/math/LabradorMath.lib'),
-        (Join-Path $dependency 'DirectXTK.lib'), (Join-Path $dependency 'lodepng.lib'),
-        (Join-Path $dependency 'xaudio2_9redist.lib'))
+        (Join-Path $dependency 'SDL3.lib'), (Join-Path $dependency 'lodepng.lib'))
     foreach ($file in $files) {
         $null = New-Item -ItemType Directory -Path (Split-Path -Parent $file) -Force
         [IO.File]::WriteAllText($file, 'preflight fixture, not a compiler or library')
@@ -62,8 +62,10 @@ foreach ($preset in 'x64-debug', 'x64-release', 'x64-asan') {
     Write-Cache $cache $cachePath
     $contract = Get-ProbeBuild -Repo $repo -Preset $preset -RequiredContent 'presentation.json'
     Assert-Helper ($contract.Debug -eq $debug -and $contract.Libraries.Count -eq 8) "$preset build and adapters"
-    Assert-Helper ($contract.WindowsLibraries -contains 'Xinput.lib') "$preset XInput link library"
-    Assert-Helper ($contract.CompileArguments -contains '/DUSING_XINPUT') "$preset XInput definition"
+    Assert-Helper ($contract.Libraries -contains (Join-Path $dependency 'SDL3.lib')) "$preset SDL3 link library"
+    Assert-Helper ($contract.Libraries -contains (Join-Path $build 'external/labrador/engine/LabradorStb.lib')) "$preset LabradorStb link library"
+    Assert-Helper ($contract.WindowsLibraries -notcontains 'Xinput.lib') "$preset drops XInput link library"
+    Assert-Helper ($contract.CompileArguments -notcontains '/DUSING_XINPUT') "$preset drops XInput definition"
     Assert-Helper ($contract.CompileArguments -contains ('/external:I' + (ConvertTo-ProbeResponsePath (Join-Path $repo 'external/rapidjson/include')))) "$preset client RapidJSON include"
     Assert-Helper ($contract.CompileArguments -contains $(if ($debug) { '/MDd' } else { '/DNDEBUG' })) "$preset runtime flags"
     Assert-Helper ($contract.Asan -eq $asan -and ($contract.CompileArguments -contains '/fsanitize=address') -eq $asan -and

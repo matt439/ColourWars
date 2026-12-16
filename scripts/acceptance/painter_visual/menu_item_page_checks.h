@@ -16,6 +16,7 @@ void menu_item_page_checks(Application& app, const Canvas& canvas, GameTuning& t
     defaults[static_cast<size_t>(MenuItem::vsync)] = L"Vsync";
     Save preferences; seed_play_settings(preferences, quiet_play);
     SettingsSession preferences_session(preferences);
+    live_play_settings(preferences_session).reduce_effects = true;
     GameData data;
     data.set_application(&app); data.set_save(&preferences); data.set_settings_session(&preferences_session); data.set_tuning(&tuning);
     data.set_presentation(&presentation);

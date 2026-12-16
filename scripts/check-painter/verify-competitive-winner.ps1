@@ -66,7 +66,7 @@ $painterSaveCounts = Get-PainterSaveCounts $run
             $expectedDetails = if ($row.case -in @('legacy-initial', 'legacy-fill-crossed')) { 'false' } else { 'true' }
             $expectedProceed = if ($row.case -in @('legacy-initial', 'legacy-fill-crossed', 'legacy-details',
                 'legacy-prompt-crossed', 'revealed-initial', 'already-revealed-initial')) { 'false' } else { 'true' }
-            $expectedWinnerVisible = if ($row.case -in @('legacy-initial', 'legacy-fill-crossed') -or $hiddenPolicyControl) { 'false' } else { 'true' }
+            $expectedWinnerVisible = if ($row.case -in @('legacy-initial', 'legacy-fill-crossed')) { 'false' } else { 'true' }
             $newCopy = $row.case -in @('reopened-new', 'retained-new', 'new-1080', 'new-return720', 'solo-control') -or $hiddenPolicyControl
             $oldCopy = $row.case -in @('old-primary', 'retained-old', 'old-1080', 'old-return720')
             $expectedValue = if ($newCopy) { $competitiveWinnerNewValues[$row.session] }

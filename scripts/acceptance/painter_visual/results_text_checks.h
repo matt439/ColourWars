@@ -162,7 +162,10 @@ void results_text_checks(Application& app, const Canvas& canvas, GameTuning& tun
         list.set_viewport(viewport); list.set_camera(camera); list.set_filter(TextureFilter::point);
         canvas.draw(list, camera.visible_rectangle(viewport)); FocusGroup empty_focus;
         const MenuPaperArtwork paper(panel, app.render_resources(), &style, &look.art, &empty_focus);
-        paper.draw(list); list.set_filter(TextureFilter::linear);
+        paper.draw(list);
+        draw_results_accents_reference(list, app.render_resources(), style, look.art, panel, victory, details_visible,
+            {}, {}, {}, {}, results_winner_bounds_reference(app.render_resources(), snapshot, victory));
+        list.set_filter(TextureFilter::linear);
         heading.draw(list); contribution.draw(list); record_line.draw(list); prompt.draw(list);
         require(readbacks < 52, "Results text reference exceeded its fixed readback budget");
         ++readbacks; return read(renderer);

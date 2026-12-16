@@ -156,7 +156,8 @@ private:
 	bool descent_airborne_ = false;
 	int descent_turns_ = 0;
 	// Supports are tracked by identity; a moving one refreshes its bounds.
-	// Visited entries expire after ~12s so surviving bots reclaim stolen platforms.
+	// Visited entries expire after ~14s of non-climbing play so surviving bots
+	// reclaim stolen platforms without expiring a long climb mid-chain.
 	struct VisitedSupport
 	{
 		MatchBotSupport support;
@@ -172,6 +173,7 @@ private:
 	int sweep_phase_ = 0;
 	int easy_pace_ = 0;
 	bool has_route_goal_ = false;
+	bool has_territory_goal_ = false;
 	bool topping_up_ = false;
 	bool climbing_ramp_ = false;
 	int ramp_steps_left_ = 0;

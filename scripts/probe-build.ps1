@@ -47,9 +47,9 @@ function Get-ProbeBuild {
     $triplet = if ($asan) { 'x64-windows-asan' } else { 'x64-windows' }
     if (-not [StringComparer]::OrdinalIgnoreCase.Equals([IO.Path]::GetFullPath($cache.CMAKE_HOME_DIRECTORY), $Repo) -or
         $cache.CMAKE_BUILD_TYPE -ne $configuration -or $cache.LABRADOR_RENDER_BACKEND -ne 'd3d11' -or
-        $cache.LABRADOR_AUDIO_BACKEND -ne 'xaudio2' -or $cache.LABRADOR_INPUT_BACKEND -ne 'xinput' -or
+        $cache.LABRADOR_AUDIO_BACKEND -ne 'sdl3' -or $cache.LABRADOR_INPUT_BACKEND -ne 'sdl3' -or
         $cache.VCPKG_TARGET_TRIPLET -ne $triplet) {
-        throw "The probe requires this checkout and the selected d3d11/xaudio2/xinput $triplet preset."
+        throw "The probe requires this checkout and the selected d3d11/sdl3/sdl3 $triplet preset."
     }
     $sanitizerRuntimeDirectory = $null
     if ($asan) {
@@ -71,10 +71,10 @@ function Get-ProbeBuild {
     $libraries += @($Adapters | ForEach-Object { Join-Path $game "colourwars_$_.lib" })
     $libraries += @(
         (Join-Path $build 'external/labrador/engine/LabradorEngine.lib'),
+        (Join-Path $build 'external/labrador/engine/LabradorStb.lib'),
         (Join-Path $build 'external/labrador/engine/math/LabradorMath.lib'),
-        (Join-Path $dependencyLibraries 'DirectXTK.lib'),
-        (Join-Path $dependencyLibraries 'lodepng.lib'),
-        (Join-Path $dependencyLibraries 'xaudio2_9redist.lib')
+        (Join-Path $dependencyLibraries 'SDL3.lib'),
+        (Join-Path $dependencyLibraries 'lodepng.lib')
     )
     $outputs = @($cache.CMAKE_CXX_COMPILER) + $libraries + @((Join-Path $game 'ColourWars.exe'))
     $outputs += @($RequiredContent | ForEach-Object { Join-Path $game $_ })
@@ -82,7 +82,6 @@ function Get-ProbeBuild {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing build output: $path" }
     }
     $arguments = @('/nologo', '/EHsc', '/std:c++20', '/W4', '/WX', '/permissive-', '/utf-8',
-        '/DDIRECTX_TOOLKIT_IMPORT', '/DUSING_XAUDIO2_REDIST', '/DUSING_XINPUT',
         '/DUNICODE', '/D_UNICODE', '/external:W0')
     if ($debug) { $arguments += '/MDd' } else { $arguments += @('/MD', '/DNDEBUG') }
     # /Z7 keeps the debug information in each object, so parallel probe
@@ -93,7 +92,6 @@ function Get-ProbeBuild {
     }
     # RapidJSON belongs to this client, separately from Labrador's own copy.
     foreach ($include in @((Join-Path $Repo 'external/rapidjson/include'),
-        (Join-Path $installed 'include/directxtk'), (Join-Path $installed 'include/xaudio2redist'),
         (Join-Path $installed 'include'))) {
         $arguments += '/external:I' + (ConvertTo-ProbeResponsePath $include)
     }
@@ -104,6 +102,6 @@ function Get-ProbeBuild {
         Libraries = $libraries; CompileArguments = $arguments
         WindowsLibraries = @('d3d11.lib', 'dxgi.lib', 'dxguid.lib', 'kernel32.lib', 'user32.lib',
             'gdi32.lib', 'winspool.lib', 'shell32.lib', 'ole32.lib', 'oleaut32.lib',
-            'uuid.lib', 'comdlg32.lib', 'advapi32.lib', 'comctl32.lib', 'Xinput.lib')
+            'uuid.lib', 'comdlg32.lib', 'advapi32.lib', 'comctl32.lib')
     }
 }

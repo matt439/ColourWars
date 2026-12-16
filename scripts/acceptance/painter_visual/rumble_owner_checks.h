@@ -111,7 +111,7 @@ void rumble_owner_checks(Application& app, Registry<LevelLoadedInfo>& levels,
         player.force_respawn();
         const PlayerTeam enemy = player.team() == PlayerTeam::a ? PlayerTeam::b : PlayerTeam::a;
         ProjectileSpray projectile = controlled_spray(app, local, RectangleF(0, 0, 10, 10), enemy,
-            view == 1 ? 3 : 1, Colour::white);
+            -1, Colour::white);
         player.on_contact(projectile, Vector2F::zero, 0.0f);
         tick();
     };

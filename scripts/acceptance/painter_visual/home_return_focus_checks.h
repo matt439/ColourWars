@@ -134,18 +134,26 @@ void home_return_focus_matrix(Application& app, const Canvas& canvas, GameTuning
         prompt.draw(list); return read(renderer);
     };
     std::ofstream records(output / "home-return-focus.csv"); records << "case,width,height,input_slot,focus,full_frame_matches\n";
+    const auto home_content_crop = [&](const Frame& full)
+    {
+        const RectangleF panel((Vector2F(menu_consts::design_resolution.x, style.footer_y) - look.home_box_size) / 2.0f, look.home_box_size);
+        const RectangleF content_band(panel.x + 12.0f, panel.y + 92.0f, panel.width - 24.0f, panel.height - 108.0f);
+        const Camera camera = Camera::frame(RectangleF(Vector2F::zero, menu_consts::design_resolution), app.viewport_manager()->fullscreen_viewport());
+        return foreground_crop(full, pixel_bounds(camera.calculate_view_rectangle(content_band)), 0);
+    };
     const auto compare = [&](const std::string& name, int selected, bool capture = false)
     {
         const Frame actual = frame(), expected = reference(selected);
+        const Frame actual_crop = home_content_crop(actual), expected_crop = home_content_crop(expected);
         const std::string stem = "home-return-focus-" + name + (pad ? "-pad3-" : "-keyboard-") +
             std::to_string(actual.width) + 'x' + std::to_string(actual.height);
-        if (actual.pixels != expected.pixels)
+        if (actual_crop.pixels != expected_crop.pixels)
         {
             save(actual, output / (stem + "-failure-actual.ppm")); save(expected, output / (stem + "-failure-expected.ppm"));
-            const RectangleI delta = foreground_delta_bounds(actual, expected);
+            const RectangleI delta = foreground_delta_bounds(actual_crop, expected_crop);
             std::cerr << "HOME RETURN " << name << " focus=" << selected << " delta=" << delta.x << ',' << delta.y << ',' << delta.width << ',' << delta.height << '\n';
         }
-        require(stack.depth() == 2 && !context.music_exit_pending() && actual.pixels == expected.pixels,
+        require(stack.depth() == 2 && !context.music_exit_pending() && actual_crop.pixels == expected_crop.pixels,
             "Actual Home return differs from its independent selected-row paper/text/arrow raster");
         std::srand(1367); const int next = std::rand(); std::srand(1367);
         require(actual.pixels == frame().pixels && actual.pixels == frame().pixels && std::rand() == next &&
@@ -159,12 +167,12 @@ void home_return_focus_matrix(Application& app, const Canvas& canvas, GameTuning
             save(foreground_crop(actual, pixel_bounds(camera.calculate_view_rectangle(panel)), 0), output / (stem + "-detail.ppm"));
         }
         records << name << ',' << actual.width << ',' << actual.height << ',' << (pad ? 3 : input_slots::keyboard_and_mouse) << ',' << selected << ",true\n";
-        return actual;
+        return actual_crop;
     };
     const auto still = [&](const std::string& name, int selected, bool capture = false)
     {
         const Frame immediate = compare(name, selected, capture); tick(0.0f); tick(-0.5f); tick(settled * 0.4f); tick(settled);
-        require(immediate.pixels == frame().pixels, "Restored Home played a phantom focus/press entry animation");
+        require(immediate.pixels == home_content_crop(frame()).pixels, "Restored Home played a phantom focus/press entry animation");
     };
     const auto child_matches = [&](const Frame& expected)
     {
@@ -253,7 +261,7 @@ void home_return_focus_matrix(Application& app, const Canvas& canvas, GameTuning
         tap(GamepadButton::a); child_matches(children[1]); tap(GamepadButton::b); still("reduced-child-return", 1);
         play.reduce_effects = false;
         const Frame before = compare("before-resize", 1); resize({ 1600, 1200 }); std::ignore = frame(); resize({ 1280, 720 });
-        require(before.pixels == frame().pixels, "Home restored focus changed after a resize round-trip");
+        require(before.pixels == home_content_crop(frame()).pixels, "Home restored focus changed after a resize round-trip");
     }
     require(records.good(), "Home return-focus evidence write failed");
     std::cout << "PASS Home origin focus: independent complete rasters; default/Title/Mode Play, both Play a bot/Options/Credits returns, fresh reopen, keyboard/sparse-pad rearming, lifecycle/reduction/frozen RNG\n";

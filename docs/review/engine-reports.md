@@ -8,11 +8,11 @@
 >
 > **Two are live (27 and 39).** Report 27 was filed 2026-11-05 as
 > [labrador#122](https://github.com/matt439/Labrador/issues/122), with 26 as its
-> rider. The new pin consumes the implementation answers to
-> [30, 33 and 34](#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection).
-> The tracker responses remain open. **26 is closed**
-> on the engine's declined Registry rider. **39** is an unfiled draft from the 2026-11-13
-> pin bump. On 2026-11-13 the author moved **35** to the
+> rider. Labrador issues `#122`–`#125` (covering 26, 27, 30, 33 and 34) were
+> closed `answered` on 2026-12-13; 27's throwing-transport rumble fixture still
+> lacks an exception-injection equivalent and remains tracked under `ENG#27`.
+> **26 is closed** on the engine's declined Registry rider. **39** is an unfiled
+> draft from the 2026-11-13 pin bump. On 2026-11-13 the author moved **35** to the
 > [parked list](#what-is-deliberately-not-here), to ride with the next audio
 > report, and withdrew **37**; the bump that day spent **36**, and `PIN#2`
 > parked **38** beside 35.
@@ -181,6 +181,14 @@ reduced-motion query and sample shape outlines. Retire both unfiled asks and
 consume the query under [PIN#4](#first-run-reduced-motion-preference-pin4).
 [Release](https://github.com/matt439/Labrador/releases/tag/v0.4.0) ·
 [Changes since the tag](https://github.com/matt439/Labrador/compare/v0.4.0...f7b717c42199c1f5098a8c3fccbc17e970f1df67).
+
+**Moved 2026-12-16 to `v0.5.0` (`f2a5429a`)**, from `aceb1307` (`v0.4.0-34`).
+Labrador issues `#122`–`#125` were closed `answered` on 2026-12-13. The bump
+moves audio and gamepad input from XAudio2/DirectXTK and XInput to SDL3, adds
+`stb`, links `labrador_strict_warnings` explicitly, updates packaging/probe/crash
+module expectations to `SDL3.dll`, and sets explicit `ApplicationOptions::view_capacity`
+and non-`const SoundBank*` where required. See
+[What the 2026-12-16 bump changed](#what-the-2026-12-16-bump-changed).
 
 ## The rule that governs this file
 
@@ -3499,3 +3507,56 @@ an existing choice, and an unreadable save. It compares the engine's live
 result with an independent read of the Windows animation setting.
 [First-run policy](../polish-plan.md#reduce-effects-default-from-windows-pol49) ·
 [Acceptance case](../../scripts/acceptance/initial_display.cpp).
+
+# What the 2026-12-16 bump changed
+
+**Moved 2026-12-16 to `v0.5.0` (`f2a5429a`)** from `aceb1307` (`v0.4.0-34`).
+The tag's upstream `master` push run
+[49101368109](https://github.com/matt439/Labrador/actions/runs/49101368109)
+passed before selection. Labrador's
+[`CHANGES.md`](../../external/labrador/CHANGES.md#v050-2026-12-13) was read
+against the client's callers; the migrations consumed here are:
+
+- **SDL3 audio and gamepad backends, `stb`, and DirectXTK retirement.**
+  `vcpkg.json` replaces `directxtk[xaudio2redist]` with `sdl3` and `stb` on
+  `builtin-baseline` `d92484ed3c5020c6679d095ad3e5add907887b62`. Packaging
+  (`cmake/release_package.cmake`, `cmake/packaged_documents.cmake`,
+  `scripts/check-release-package.ps1`, `scripts/ci/test_packaged_assets.py`)
+  now requires `LABRADOR_AUDIO_BACKEND=sdl3`, ships `SDL3.dll`, and installs
+  `licenses/SDL3-LICENSE.txt` and `licenses/stb-LICENSE.txt` from
+  `${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/<port>/copyright`.
+  `game/crash_record.cpp` and `scripts/acceptance/crash_record.cpp` classify
+  `SDL3.dll` as the engine runtime DLL.
+- **Decoupled strict warnings.** `game/CMakeLists.txt` and
+  `editor/CMakeLists.txt` link `labrador_strict_warnings` alongside
+  `labrador_settings` so ColourWars retains `/W4 /WX /permissive- /sdl`.
+- **Probe build contract.** `scripts/probe-build.ps1` and
+  `scripts/check-probe-helpers.ps1` require `d3d11`/`sdl3`/`sdl3`, link
+  `LabradorStb.lib` and `SDL3.lib`, and drop `DirectXTK.lib`,
+  `xaudio2_9redist.lib`, `Xinput.lib`, and the old DirectXTK/XAudio2/XInput
+  defines and include paths.
+- **API paper cuts.** `scripts/acceptance/story_audio/sound_group_checks.h`
+  uses non-`const SoundBank*` for playback mutators. `frame_pacing.cpp`,
+  `movement_feedback_visual.cpp`, and `paint_fx_visual.cpp` explicitly set
+  `ApplicationOptions::view_capacity = 4` (now defaulting to `1`; `main.cpp`
+  already set it via `crt_runtime.view_capacity()`). No 3-argument `RectangleF`
+  calls or `MaterialKind::d3d12` references existed in ColourWars.
+
+**Tracker status at this pin.** Labrador issues `#122`–`#125` were closed
+`answered` on 2026-12-13. Report 27's throwing-transport link fixture in
+`rumble_adapter.cpp` remains tracked under `ENG#27`; `ENG#PARKED` notes that
+`#122` is closed. Report 39's `FLT_MAX` JSON draft remains open.
+
+## Verification of the 2026-12-16 bump
+
+On MattPC (`d3d11` / `sdl3` / `sdl3` / `win32`):
+
+| Check | Result |
+|---|---|
+| Configure and build | Debug (414 targets) and Release (413 targets) game and editor passed with `/W4 /WX`, `check_layer_includes`, `check_contract_includes`, and `check_wave_bank` |
+| Shared probe helpers | `check-probe-helpers.ps1` passed 88 checks |
+| Default CPU acceptance | Release passed 90/90 cases; Debug passed 87/87 fast cases plus `debug_console` |
+| Release package | CPack ZIP built; `check-release-package.ps1` passed 25 checks on 69 files (`SDL3.dll`, `SDL3-LICENSE.txt`, `stb-LICENSE.txt`) |
+| Startup | Release, Debug, and extracted Release ZIP (`-SystemOnlyPath`) passed `-RequireAudio` with per-monitor v2 DPI awareness and graceful shutdown |
+| Real-GPU visual checks | `check-movement-feedback.ps1` and `check-paint-fx.ps1` passed in both Debug and Release on NVIDIA GeForce RTX 5080 |
+| CI Python & docs | `python -m unittest discover -s scripts/ci` passed 79/79 tests; `check_doc_links.py` resolved all local Markdown links |

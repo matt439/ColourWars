@@ -8,7 +8,7 @@ target_include_directories(colourwars_level_document PUBLIC "${PROJECT_SOURCE_DI
 add_dependencies(colourwars_level_document colourwars_check_contract_includes)
 target_include_directories(colourwars_level_document SYSTEM PRIVATE
     "${PROJECT_SOURCE_DIR}/external/rapidjson/include")
-target_link_libraries(colourwars_level_document PUBLIC labrador_settings)
+target_link_libraries(colourwars_level_document PUBLIC labrador_settings labrador_strict_warnings)
 
 # File > New starts from template.json, compiled in so the two cannot drift.
 # Editing the template reconfigures. One raw string literal, so the text may

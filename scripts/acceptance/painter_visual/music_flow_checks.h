@@ -34,7 +34,7 @@ void menu_music_flow_matrix(Application& app, GameData& data, const Presentation
     const std::filesystem::path& output)
 {
     StateContext& stack = app;
-    const SoundBank* bank = app.audio_resources()->sound_bank(presentation.menu().sound_bank);
+    SoundBank* bank = app.audio_resources()->sound_bank(presentation.menu().sound_bank);
     require(bank->audible(), "Menu-music hardware flow requires the accepted real sound bank");
     const auto music = bank->resolve_effect(presentation.main_menu().music.name);
     const auto arena = bank->resolve_effect("music.close_quarters");
@@ -212,7 +212,7 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
     const std::filesystem::path& output)
 {
     StateContext& stack = app;
-    const SoundBank* bank = app.audio_resources()->sound_bank(presentation.menu().sound_bank);
+    SoundBank* bank = app.audio_resources()->sound_bank(presentation.menu().sound_bank);
     require(bank->audible(), "Results-music hardware flow requires the accepted real sound bank");
     const auto music = bank->resolve_effect(presentation.results_menu().music.name);
     auto& play = live_play_settings(*data.settings_session());
@@ -295,8 +295,8 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
 #if COLOURWARS_DEV_TOOLS
             if (count == 1) { expected = SoundState::paused; }
 #endif
-            require(bank->effect_state(music) == expected && !bank->is_effect_looping(music),
-                "Actual results page did not begin the owned nonlooping coda");
+            require(bank->effect_state(music) == expected && bank->is_effect_looping(music),
+                "Actual results page did not begin the owned looping results track");
         };
         const auto results_ready = [&]
         {
@@ -429,20 +429,15 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
             {
                 if (count == 4)
                 {
-                    // One bounded real-time check covers the asynchronous
-                    // buffer drain that the recording backend cannot model.
-                    const ULONGLONG deadline = GetTickCount64() + 8000;
-                    while (bank->effect_state(music) == SoundState::playing && GetTickCount64() < deadline)
-                    {
-                        Sleep(10);
-                    }
-                    require(bank->effect_state(music) == SoundState::stopped,
-                        "Accepted results coda did not finish naturally within eight seconds");
+                    // PR #105 made ResultsAudio a looping track; verify it keeps
+                    // looping across focus loss and return until End exits.
                     stack.notify_activation(false);
+                    require(bank->effect_state(music) == SoundState::paused,
+                        "Focus loss on the End page did not pause the looping results track");
                     stack.notify_activation(true);
-                    require(bank->effect_state(music) == SoundState::stopped,
-                        "Focus return resurrected the naturally finished results coda");
-                    record(round, "natural-end-focus-return");
+                    require(bank->effect_state(music) == SoundState::playing && bank->is_effect_looping(music),
+                        "Focus return on the End page did not resume the looping results track");
+                    record(round, "end-focus-return");
                 }
                 // Cover both destruction routes: Change Teams for 2P, and
                 // Exit to Main Menu for the solo and four-seat fixtures.
@@ -470,7 +465,7 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
     const Presentation& presentation, const std::filesystem::path& output)
 {
     StateContext& stack = app;
-    const SoundBank* bank = app.audio_resources()->sound_bank("paint_exe");
+    SoundBank* bank = app.audio_resources()->sound_bank("paint_exe");
     require(bank->audible(), "Arena-music hardware flow requires the accepted real sound bank");
     // The cue the stage's own file names, not a copy of it here.
     const LevelLoadedInfo* stage = data.stage_catalog()->level_infos().get("close_quarters");

@@ -84,7 +84,7 @@ $painterSaveCounts = Get-PainterSaveCounts $run
                 $expectedDetails = if ($row.case -in @('legacy-initial', 'legacy-fill-crossed')) { 'false' } else { 'true' }
                 $expectedProceed = if ($row.case -in @('legacy-initial', 'legacy-fill-crossed', 'legacy-details',
                     'legacy-prompt-crossed', 'competitive-initial')) { 'false' } else { 'true' }
-                $visible = if ($row.role -ceq 'winner') { $expectedDetails -ceq 'true' -and $expectedRevealed -ceq 'false' }
+                $visible = if ($row.role -ceq 'winner') { $expectedDetails -ceq 'true' }
                     elseif ($row.role -ceq 'team-a') { $expectedDetails -ceq 'true' -and $row.fixture -cne 'solo-b' }
                     else { $expectedDetails -ceq 'true' -and $row.fixture -cne 'solo-a' }
                 $expectedVisible = if ($visible) { 'true' } else { 'false' }

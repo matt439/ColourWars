@@ -626,6 +626,7 @@ void Level::burst_projectiles()
 	std::vector<std::unique_ptr<Projectile>> drops;
 	for (Projectile* projectile : this->projectiles_)
 	{
+		if (projectile == nullptr) { continue; }
 		std::vector<std::unique_ptr<Projectile>> burst = projectile->take_burst();
 		if (dynamic_cast<const ProjectileGrenade*>(projectile) != nullptr && !burst.empty())
 		{

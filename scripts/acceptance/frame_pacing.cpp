@@ -194,6 +194,7 @@ int wmain(int argc, wchar_t** argv)
         DebugDirector debug(&tuning, &presentation);
         GameData data;
         ApplicationOptions options;
+        options.view_capacity = 4;
         options.window_class_name = L"ColourWarsFramePacingProbe";
         options.window_title = L"ColourWars diagnostic frame capture";
         options.resolution = resolution(argv[6]);

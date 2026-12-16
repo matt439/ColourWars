@@ -628,6 +628,7 @@ int wmain(int argc, wchar_t** argv)
         preferences.music_volume = 0;
         preferences.sfx_volume = 0;
         ApplicationOptions options;
+        options.view_capacity = 4;
         options.window_class_name = L"ColourWarsPaintFxProbe";
         options.window_title = L"ColourWars paint effects validation";
         options.resolution = ScreenResolution::s_1280_720;

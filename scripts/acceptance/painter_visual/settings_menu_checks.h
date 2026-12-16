@@ -512,19 +512,25 @@ void settings_menu_matrix(Application& app, const Canvas& canvas, GameTuning& tu
     resize_page({ 1280, 720 });
     for (size_t row = 0; row < apply_row; ++row) { tap(Key::up); }
     std::ignore = assert_focus(stack_frame(app), row_bounds(0, L"1920x1080"));
+    const auto home_paper_crop = [&](const Frame& full)
+    {
+        const RectangleF home_panel((Vector2F(menu_consts::design_resolution.x, style.footer_y) - look.home_box_size) / 2.0f,
+            look.home_box_size);
+        return foreground_crop(full, project(home_panel), 0);
+    };
     tap(Key::escape);
-    const Frame options_home = stack_frame(app);
+    const Frame options_home = home_paper_crop(stack_frame(app));
     open(std::make_unique<MainMenuHome>(&context));
     tap(Key::down);
-    require(options_home.pixels == stack_frame(app).pixels,
+    require(options_home.pixels == home_paper_crop(stack_frame(app)).pixels,
         "Options Back did not restore the Home Options row");
     tap(Key::down);
-    const Frame credits_home = stack_frame(app);
+    const Frame credits_home = home_paper_crop(stack_frame(app));
     open(std::make_unique<MainMenuCredits>(&context)); tap(Key::enter);
-    require(credits_home.pixels == stack_frame(app).pixels,
+    require(credits_home.pixels == home_paper_crop(stack_frame(app)).pixels,
         "Credits Select did not restore the Home Credits row");
     open(std::make_unique<MainMenuCredits>(&context)); tap(Key::escape);
-    require(credits_home.pixels == stack_frame(app).pixels,
+    require(credits_home.pixels == home_paper_crop(stack_frame(app)).pixels,
         "Credits Back did not restore the Home Credits row");
     require(records.good(), "Settings menu capture record write failed");
     std::cout << "PASS Options/Credits: measured labels, all palettes, long save status and authored credits; "

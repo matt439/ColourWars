@@ -82,6 +82,9 @@ namespace ColourWars
         [DllImport("user32.dll", SetLastError = true)]
         private static extern IntPtr SendMessageTimeout(IntPtr window, uint message,
             IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool PostMessage(IntPtr window, uint message,
+            IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")]
         private static extern bool IsIconic(IntPtr window);
         [DllImport("shcore.dll")]
@@ -159,18 +162,27 @@ namespace ColourWars
 
         public static bool RequestGameClose(IntPtr window, uint timeout)
         {
-            IntPtr result;
-            return SendMessageTimeout(window, 0x0010, IntPtr.Zero, IntPtr.Zero,
-                0, timeout, out result) != IntPtr.Zero;
+            return PostMessage(window, 0x0010, IntPtr.Zero, IntPtr.Zero);
         }
 
         public static bool MinimizeGame(IntPtr window)
         {
             const uint wmSysCommand = 0x0112;
             var scMinimize = new IntPtr(0xf020);
-            IntPtr result;
-            return SendMessageTimeout(window, wmSysCommand, scMinimize, IntPtr.Zero,
-                0, 5000, out result) != IntPtr.Zero && IsIconic(window);
+            if (!PostMessage(window, wmSysCommand, scMinimize, IntPtr.Zero))
+            {
+                return false;
+            }
+            var deadline = DateTime.UtcNow.AddMilliseconds(5000);
+            while (DateTime.UtcNow < deadline)
+            {
+                if (IsIconic(window))
+                {
+                    return true;
+                }
+                System.Threading.Thread.Sleep(10);
+            }
+            return IsIconic(window);
         }
 
         public static void CloseOwnedWindows(int processId)
@@ -345,8 +357,8 @@ try {
         throw 'The broken user stage was not refused with exactly one line.'
     }
     if ($RequireSoftwareTestAdapter) {
-        # Let the Win32 minimize path suspend rendering before closing the
-        # software-test window. The startup assertions above exercise it first.
+        # Post SC_MINIMIZE so the main loop handles it between frames rather than
+        # re-entrantly inside an in-flight DXGI Present(), then wait until iconic.
         $minimizeTimer = [Diagnostics.Stopwatch]::StartNew()
         $result.software_window_minimized_before_shutdown = [ColourWars.StartupWindow]::MinimizeGame($window)
         if (-not $result.software_window_minimized_before_shutdown) {
@@ -362,8 +374,8 @@ try {
         $process.Refresh()
         $result.shutdown_cpu_before_ms = [int][Math]::Round($process.TotalProcessorTime.TotalMilliseconds)
     } catch {}
-    # Address only the game window and account for delivery and teardown in
-    # the same deadline. The acknowledged send also distinguishes their failures.
+    # Post WM_CLOSE to the verified game window so DestroyWindow runs on the main
+    # message loop rather than re-entrantly inside DXGI Present(), within the same deadline.
     $shutdownTimer = [Diagnostics.Stopwatch]::StartNew()
     $result.shutdown_close_acknowledged = [ColourWars.StartupWindow]::RequestGameClose($window, 10000)
     $result.shutdown_close_send_ms = [int]$shutdownTimer.ElapsedMilliseconds

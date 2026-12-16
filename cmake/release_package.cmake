@@ -1,4 +1,4 @@
-# This game's supported release is the ordinary Windows x64 D3D11/XAudio2
+# This game's supported release is the ordinary Windows x64 D3D11/SDL3
 # build. Debug CRTs are not redistributable; reject packaging those builds.
 install(CODE [[
     if(NOT CMAKE_INSTALL_CONFIG_NAME STREQUAL "Release")
@@ -12,8 +12,8 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "Release" OR CMAKE_CONFIGURATION_TYPES)
 endif()
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8
     OR NOT LABRADOR_RENDER_BACKEND STREQUAL "d3d11"
-    OR NOT LABRADOR_AUDIO_BACKEND STREQUAL "xaudio2")
-    install(CODE "message(FATAL_ERROR \"Packaging supports MSVC x64, d3d11 and xaudio2 only.\")")
+    OR NOT LABRADOR_AUDIO_BACKEND STREQUAL "sdl3")
+    install(CODE "message(FATAL_ERROR \"Packaging supports MSVC x64, d3d11 and sdl3 only.\")")
 endif()
 if(LABRADOR_D3D_SOFTWARE_TEST)
     install(CODE "message(FATAL_ERROR \"Software-test builds are not redistributable. Configure with LABRADOR_D3D_SOFTWARE_TEST=OFF before packaging.\")")
@@ -59,7 +59,9 @@ function(colourwars_packaged_document source installed)
     colourwars_install_document("${PROJECT_SOURCE_DIR}/${source}" "${installed}")
 endfunction()
 function(colourwars_packaged_vcpkg_notice package installed)
-    colourwars_install_document("${${package}_DIR}/copyright" "${installed}")
+    colourwars_install_document(
+        "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${package}/copyright"
+        "${installed}")
 endfunction()
 include("${CMAKE_CURRENT_LIST_DIR}/packaged_documents.cmake")
 

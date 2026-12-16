@@ -60,8 +60,7 @@ class PackagedAssets(unittest.TestCase):
                     check("Packaged asset differs from reviewed source", asset)
                     path.write_bytes(original)
             for asset in ("tuning.json", "NOTICE", "licenses/paint_exe/sources.json",
-                          "licenses/DirectXTK-LICENSE.txt", "licenses/DirectXMath-LICENSE.txt",
-                          "licenses/XAudio2Redist-LICENSE.txt"):
+                          "licenses/SDL3-LICENSE.txt", "licenses/stb-LICENSE.txt"):
                 with self.subTest(asset=asset):
                     path = package / asset
                     original = path.read_bytes()

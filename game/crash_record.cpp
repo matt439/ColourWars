@@ -62,7 +62,7 @@ namespace
 	// What the engine brings beside the executable ($<TARGET_RUNTIME_DLLS>).
 	bool engine_runtime(const wchar_t* name, std::size_t length) noexcept
 	{
-		return same_text(name, length, L"DirectXTK.dll") || same_text(name, length, L"XAudio2_9Redist.dll");
+		return same_text(name, length, L"SDL3.dll");
 	}
 
 	// The app-local Microsoft C++ runtime the release ZIP carries.

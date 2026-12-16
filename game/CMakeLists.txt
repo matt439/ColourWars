@@ -280,6 +280,7 @@ target_link_libraries(colourwars_game
         shell32
     PRIVATE
         labrador_settings
+        labrador_strict_warnings
 )
 target_precompile_headers(colourwars_game PRIVATE pch.h)
 
@@ -299,7 +300,7 @@ endif()
 add_library(colourwars_rumble_gamepads STATIC input/rumble_gamepads.cpp)
 add_library(colourwars_display_awake STATIC display_awake.cpp)
 foreach(adapter IN ITEMS colourwars_rumble_gamepads colourwars_display_awake)
-    target_link_libraries(${adapter} PRIVATE colourwars_game labrador_settings)
+    target_link_libraries(${adapter} PRIVATE colourwars_game labrador_settings labrador_strict_warnings)
     target_precompile_headers(${adapter} REUSE_FROM colourwars_game)
 endforeach()
 
@@ -324,6 +325,7 @@ target_link_libraries(ColourWars PRIVATE
     colourwars_rumble_gamepads
     colourwars_display_awake
     labrador_settings
+    labrador_strict_warnings
 )
 target_precompile_headers(ColourWars REUSE_FROM colourwars_game)
 

@@ -261,6 +261,7 @@ namespace
 #include "scripts/acceptance/painter_visual/duration_text_checks.h"
 #include "scripts/acceptance/painter_visual/resolution_text_checks.h"
 #include "scripts/acceptance/painter_visual/end_continuation_checks.h"
+#include "scripts/acceptance/painter_visual/results_accent_reference.h"
 #include "scripts/acceptance/painter_visual/results_text_checks.h"
 #include "scripts/acceptance/painter_visual/session_result_checks.h"
 #include "scripts/acceptance/painter_visual/series_score_checks.h"
@@ -485,6 +486,7 @@ int wmain(int argc, wchar_t** argv)
         options.resolution = (hud_paper_tune_colours_only || hud_closing_shade_only || hud_closing_materials_only || hud_timer_tune_colour_only || hud_label_tune_colours_only || stage_preview_background_tune_colour_only) ? ScreenResolution::s_1920_1080 : ScreenResolution::s_1280_720;
         options.fullscreen = false;
         options.max_threads = 4;
+        options.view_capacity = 4;
         if (stage_scan_only || turbulence_mover_only || turbulence_shoulder_only || turbulence_slab_only || (argc == 4 && (std::wstring(argv[3]) == L"miniature-terrain" ||
             std::wstring(argv[3]) == L"cq-blockout" || std::wstring(argv[3]) == L"crossfeed" || std::wstring(argv[3]) == L"press-tower" || std::wstring(argv[3]) == L"turbulence-blockout" || std::wstring(argv[3]) == L"gate-permission" || std::wstring(argv[3]) == L"ferry-direction" || std::wstring(argv[3]) == L"surface-finish" || std::wstring(argv[3]) == L"route-warning" || keyboard_jump_only))) { options.view_capacity = 5; }
         if (crt_runtime.enabled()) { options.view_capacity = crt_runtime.view_capacity(); }

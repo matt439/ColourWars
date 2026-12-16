@@ -213,10 +213,10 @@ namespace
         const Case cases[] = {
             { exe, CrashModule::game, "the executable" },
             { L"d:\\games\\colour wars\\colourwars.EXE", CrashModule::game, "the executable in another case" },
-            { L"D:\\Games\\Colour Wars\\DirectXTK.dll", CrashModule::engine, "DirectXTK beside the exe" },
-            { L"D:\\Games\\Colour Wars\\xaudio2_9redist.DLL", CrashModule::engine, "XAudio2 redist in another case" },
-            { L"D:\\Games\\Colour Wars\\sub\\DirectXTK.dll", CrashModule::other, "DirectXTK below the exe folder" },
-            { L"E:\\Elsewhere\\DirectXTK.dll", CrashModule::other, "DirectXTK elsewhere" },
+            { L"D:\\Games\\Colour Wars\\SDL3.dll", CrashModule::engine, "SDL3 beside the exe" },
+            { L"D:\\Games\\Colour Wars\\sdl3.DLL", CrashModule::engine, "SDL3 in another case" },
+            { L"D:\\Games\\Colour Wars\\sub\\SDL3.dll", CrashModule::other, "SDL3 below the exe folder" },
+            { L"E:\\Elsewhere\\SDL3.dll", CrashModule::other, "SDL3 elsewhere" },
             { L"D:\\Games\\Colour Wars\\injected.dll", CrashModule::other, "an unlisted DLL beside the exe" },
             { L"D:\\Games\\Colour Wars\\msvcp140.dll", CrashModule::system, "the app-local C++ runtime" },
             { L"D:\\Games\\Colour Wars\\MSVCP140_ATOMIC_WAIT.dll", CrashModule::system, "a msvcp140 sibling" },
@@ -237,7 +237,7 @@ namespace
         }
         require(classify_crash_module(L"C:\\Windows\\System32\\x.dll", exe, L"C:\\Windows\\") == CrashModule::system,
             "A Windows directory with a trailing separator broke classification");
-        require(classify_crash_module(L"D:\\Games\\Colour Wars\\DirectXTK.dll", L"", windows) == CrashModule::other &&
+        require(classify_crash_module(L"D:\\Games\\Colour Wars\\SDL3.dll", L"", windows) == CrashModule::other &&
             classify_crash_module(L"C:\\Windows\\System32\\x.dll", exe, L"") == CrashModule::other,
             "Classification without a known exe or Windows directory must fall to other");
     }
@@ -262,9 +262,9 @@ namespace
 
         CrashDetails engine = other;
         engine.module = CrashModule::engine;
-        std::snprintf(engine.module_name, sizeof(engine.module_name), "%s", "directxtk.dll");
+        std::snprintf(engine.module_name, sizeof(engine.module_name), "%s", "sdl3.dll");
         const Record engine_record = parse_record(crash_record_text(FailurePhase::manifest, engine, {}));
-        require(engine_record.at("crash_module") == "engine" && engine_record.at("crash_module_name") == "directxtk.dll" &&
+        require(engine_record.at("crash_module") == "engine" && engine_record.at("crash_module_name") == "sdl3.dll" &&
             engine_record.at("crash_rva") == "0x00001234" && engine_record.at("phase") == "manifest",
             "An engine module lost its name or RVA");
 

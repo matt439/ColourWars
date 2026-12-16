@@ -191,6 +191,8 @@ void contribution_team_checks(Application& app, const Canvas& canvas, GameTuning
         list.set_viewport(viewport); list.set_camera(camera); list.set_filter(TextureFilter::point);
         canvas.draw(list, camera.visible_rectangle(viewport)); FocusGroup empty_focus;
         const MenuPaperArtwork paper(panel, app.render_resources(), &style, &look.art, &empty_focus); paper.draw(list);
+        draw_results_accents_reference(list, app.render_resources(), style, look.art, panel, info, details_visible,
+            {}, {}, {}, {}, results_winner_bounds_reference(app.render_resources(), snapshot, info));
         // Independent fixed identity artwork: raw source, explicit rectangles
         // and literal 3x5 P/digit masks. No production badge draw/before helper.
         const auto fill = [&](const RectangleF& rectangle, const Colour& colour)

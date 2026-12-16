@@ -605,13 +605,13 @@ Answered by the author on 2026-11-13:
   Reopen if an attended 3P or 4P session finds players cannot tell their own
   sounds apart; that would be a mix defect, which reopens audio under the rule
   in `TODO.md`.
-- **Crossfeed's own music is deferred with `POL#16` (`REV#42`).** Crossfeed keeps
-  `music.close_quarters` and its sting, shared with Close Quarters
+- **Crossfeed's own music shipped in PR #105 (`REV#42`, 2026-12-13), pending
+  attended listening.** Crossfeed now plays its dedicated showcase loop
+  `music.crossfeed` (`game/content/levels/crossfeed.json`), while its end sting
+  still reuses `music.end_sting.close_quarters`
   ([record](review/2026-11-10-project-review.md#crossfeed-shares-the-close-quarters-music-rev42)).
-  A new arrangement would enter the accepted bank unheard, so it waits for the
-  art and presentation pass. The collision is narrower than the record put it:
-  under the default Rotate pick the two arenas are never played back to back,
-  but a Random first pick or a Loser's pick can still put them together.
+  Attended listening sign-off for `music.crossfeed` (alongside PR #105's new
+  `music.hurry_up` and looping `music.results` tracks) remains an author check.
 
 Nothing else is still open here.
 
