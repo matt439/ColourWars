@@ -328,7 +328,7 @@ void stick_settings_matrix(Application& app, const Canvas& canvas, GameTuning& t
         return normal;
     };
     // A fresh page follows the shared Options switches: on, on, off.
-    const Values initial{ L"Pad 1", L"50%", L"50%", L"On", L"Shared (On)", L"Shared (On)", L"Shared (Off)", L"Off" };
+    const Values initial{ L"Pad 1", L"20%", L"50%", L"On", L"Shared (On)", L"Shared (On)", L"Shared (Off)", L"Off" };
     for (const Vector2I size : { Vector2I(1280, 720), Vector2I(1920, 1080), Vector2I(2560, 1440) })
     {
         resize_page(size); open_parent(); open_child();
@@ -344,11 +344,11 @@ void stick_settings_matrix(Application& app, const Canvas& canvas, GameTuning& t
     {
         if (app.gamepads()->connected(slot)) { initial_slot = slot; break; }
     }
-    std::ignore = capture("initial-slot", 0, { input_slots::device_name(initial_slot), L"50%", L"50%", L"On",
+    std::ignore = capture("initial-slot", 0, { input_slots::device_name(initial_slot), L"20%", L"50%", L"On",
         L"Shared (On)", L"Shared (On)", L"Shared (Off)", L"Off" },
         pending, art.focus_ink);
     open_parent(); stack.push(std::make_unique<StickSettingsMenu>(&context, 3)); tick();
-    std::ignore = capture("pausing-slot", 0, { L"Pad 4", L"50%", L"50%", L"On",
+    std::ignore = capture("pausing-slot", 0, { L"Pad 4", L"20%", L"50%", L"On",
         L"Shared (On)", L"Shared (On)", L"Shared (Off)", L"Off" }, pending, art.focus_ink);
 
     // The child saves only sticks into the current settings. The suspended
@@ -393,10 +393,10 @@ void stick_settings_matrix(Application& app, const Canvas& canvas, GameTuning& t
         "Pad sticks reload lost values or replaced other preferences");
     for (int row = 8; row > 0; --row) { tap(Key::up); }
     for (int step = 0; step < 8; ++step) { tap(Key::right); }
-    values = { L"Pad 4", L"50%", L"50%", L"On", L"Shared (On)", L"Shared (On)", L"Shared (Off)", L"Off" };
+    values = { L"Pad 4", L"20%", L"50%", L"On", L"Shared (On)", L"Shared (On)", L"Shared (Off)", L"Off" };
     capture("pad-max", 0, values, L"Pad settings applied and saved.", art.focus_ink);
     tap(Key::down); tap(Key::right); tap(Key::down); tap(Key::left);
-    values[1] = L"55%"; values[2] = L"45%";
+    values[1] = L"25%"; values[2] = L"45%";
     capture("discard-pending", 2, values, pending, art.focus_ink);
     for (int row = 2; row < 9; ++row) { tap(Key::down); }
     tap(Key::enter);

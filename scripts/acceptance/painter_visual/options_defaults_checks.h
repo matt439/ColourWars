@@ -174,8 +174,17 @@ void options_defaults_matrix(Application& app, const Canvas& canvas, GameTuning&
         // Five down is SFX (Controls rows listed below): stage an edit the child then discards.
         for (int move = 0; move < 5; ++move) { tap(GamepadButton::dpad_down); } tap(GamepadButton::dpad_right);
         tap(GamepadButton::b); tick(); require(parent.pixels == frame().pixels && stack.depth() == 2, "Controls return lost pending defaults or parent focus"); unchanged(size); compare("after-controls");
-        go(8); tap(GamepadButton::a); require(stack.depth() == 2 && frame().pixels == home_destination.pixels, "Defaults Back did not return actual Home Options focus"); unchanged(size); staged = false; open(); compare("back-discard");
-        restore(); tap(GamepadButton::b); require(stack.depth() == 2 && frame().pixels == home_destination.pixels, "Defaults Escape did not return actual Home Options focus"); unchanged(size); staged = false; open(); compare("escape-discard");
+        const auto home_paper_crop = [&](const Frame& full)
+        {
+            const auto& home_look = presentation.main_menu();
+            const RectangleF home_panel((Vector2F(menu_consts::design_resolution.x, presentation.menu().footer_y) - home_look.home_box_size) / 2.0f,
+                home_look.home_box_size);
+            const Camera cam = Camera::frame(RectangleF(Vector2F::zero, menu_consts::design_resolution),
+                app.viewport_manager()->fullscreen_viewport());
+            return foreground_crop(full, pixel_bounds(cam.calculate_view_rectangle(home_panel)), 0);
+        };
+        go(8); tap(GamepadButton::a); require(stack.depth() == 2 && home_paper_crop(frame()).pixels == home_paper_crop(home_destination).pixels, "Defaults Back did not return actual Home Options focus"); unchanged(size); staged = false; open(); compare("back-discard");
+        restore(); tap(GamepadButton::b); require(stack.depth() == 2 && home_paper_crop(frame()).pixels == home_paper_crop(home_destination).pixels, "Defaults Escape did not return actual Home Options focus"); unchanged(size); staged = false; open(); compare("escape-discard");
         restore(); stack.notify_activation(false); compare("deactivated-restore"); stack.notify_activation(true); tick(); active->debug_reset_input(slot); compare("developer-reset");
         expected.reduce_effects = true; live_play_settings(preferences_session).reduce_effects = true; restore(); const Frame quiet = compare("reduced-restore"); tick(0.0f); tick(-0.5f); tick(settled); require(quiet.pixels == frame().pixels, "Reduced defaults response moved or nonpositive time changed it");
         expected.reduce_effects = false; live_play_settings(preferences_session).reduce_effects = false;

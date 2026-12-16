@@ -5,9 +5,9 @@ void duration_text_checks(Application& app, const Canvas& canvas, GameTuning& tu
 {
     const Presentation original = presentation;
     const MatchTuning original_match = tuning.match();
-    require(original_match.duration == 240.0f && original_match.duration_choices ==
+    require(original_match.duration == 120.0f && original_match.duration_choices ==
         std::vector<float>{ 60.0f, 120.0f, 240.0f, 360.0f, 480.0f },
-        "Duration probe requires the independent shipped 240-second default and five choices");
+        "Duration probe requires the independent shipped 120-second default and five choices");
     const acceptance::IsolatedSave profile(output / "duration-profile");
     Save preferences; SettingsSession preferences_session(preferences);
     PlaySettings initial; initial.music_volume = initial.sfx_volume = 0;
@@ -184,20 +184,20 @@ void duration_text_checks(Application& app, const Canvas& canvas, GameTuning& tu
         unchanged(); return actual;
     };
     open(std::nullopt);
-    const Frame default_240 = compare("default-240", original, L"Default (4 min)", "duration-text-default.ppm");
+    const Frame default_120 = compare("default-120", original, L"Default (2 min)", "duration-text-default.ppm");
     cycle(Key::right, 60.0f); compare("cycle-60", original, L"1 min");
-    cycle(Key::right, 120.0f); compare("cycle-120", original, L"2 min");
-    cycle(Key::right, 240.0f); const Frame explicit_240 = compare("explicit-240", original, L"4 min");
-    require(default_240.pixels != explicit_240.pixels, "Equal numeric default/explicit durations lost their distinct wrapper");
+    cycle(Key::right, 120.0f); const Frame explicit_120 = compare("explicit-120", original, L"2 min");
+    require(default_120.pixels != explicit_120.pixels, "Equal numeric default/explicit durations lost their distinct wrapper");
+    cycle(Key::right, 240.0f); compare("cycle-240", original, L"4 min");
     cycle(Key::left, 120.0f); compare("left-120", original, L"2 min");
     cycle(Key::enter, 240.0f); compare("confirm-240", original, L"4 min");
     cycle(Key::right, 360.0f); cycle(Key::right, 480.0f); cycle(Key::right, std::nullopt);
-    compare("wrapped-default", original, L"Default (4 min)");
+    compare("wrapped-default", original, L"Default (2 min)");
     open(90.0f); compare("fractional-90", original, L"1.5 min");
     open(61.0f); compare("fractional-61", original, L"1.01667 min", "duration-text-fraction.ppm");
     open(600000000.0f); compare("scientific-off-choice", original, L"1e+07 min", "duration-text-scientific.ppm");
     cycle(Key::right, 60.0f); compare("off-choice-right", original, L"1 min");
-    open(std::nullopt); compare("numeric-live-before", original, L"Default (4 min)");
+    open(std::nullopt); compare("numeric-live-before", original, L"Default (2 min)");
     auto& match = const_cast<MatchTuning&>(tuning.match()); match.duration = 90.0f; match.duration_choices = { 90.0f };
     cycle(Key::right, 90.0f); compare("live-explicit-90", original, L"1.5 min");
     cycle(Key::right, std::nullopt); compare("live-default-90", original, L"Default (1.5 min)");
@@ -238,7 +238,7 @@ void duration_text_checks(Application& app, const Canvas& canvas, GameTuning& tu
     require(compare("resized-720", next, L"Use default [1.01667 minutes]").pixels == before_resize.pixels && updates == resize_start,
         "Duration resize round trip changed cached font/row geometry, input or update count");
     match = original_match; presentation = original; open(std::nullopt);
-    require(compare("restored-default", original, L"Default (4 min)").pixels == default_240.pixels,
+    require(compare("restored-default", original, L"Default (2 min)").pixels == default_120.pixels,
         "Restoring source and reopening Mode did not restore exact default duration pixels");
     require(updates == 86 && readbacks == 76 && rows == 25 && crops == 5 && openings == 8 && font_controls == 1 && records.good(),
         "Duration leaf probe drifted from its fixed update/readback/row/crop budgets");
@@ -328,7 +328,7 @@ void duration_target_checks(Application& app, GameTuning& tuning, Presentation& 
     TuningTarget tuning_target(&private_tuning, &private_presentation);
     write(tuning_path, valid_tuning);
     tuning_target.validate(valid_tuning, tuning_path.string(), &data, false); ++validations; ++primed;
-    require(private_tuning.match().duration == 240.0f, "Duration target applied its primed candidate before apply");
+    require(private_tuning.match().duration == 120.0f, "Duration target applied its primed candidate before apply");
     write(tuning_path, bad_tuning);
     const GameTuning bad_balance(tuning_path.string().c_str());
     bad_balance.validate_resources(resources, *app.audio_resources()); ++legacy_acceptances;
@@ -337,7 +337,7 @@ void duration_target_checks(Application& app, GameTuning& tuning, Presentation& 
     refusal([&] { ++validations; tuning_target.validate(bad_tuning, tuning_path.string(), &data, false); },
         "menu_text.values.duration_default"); ++target_refusals;
     tuning_target.apply(false);
-    require(private_tuning.match().duration == 240.0f,
+    require(private_tuning.match().duration == 120.0f,
         "Failed duration tuning validation retained a previously pending candidate"); ++failed_inert;
     write(tuning_path, valid_tuning);
     tuning_target.validate(valid_tuning, tuning_path.string(), &data, false); ++validations;

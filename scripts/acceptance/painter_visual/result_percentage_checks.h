@@ -176,7 +176,7 @@ void result_percentage_checks(Application& app, Registry<LevelLoadedInfo>& level
         const auto& style = snapshot.menu(); const auto& look = snapshot.results_menu();
         const std::string& item_font = wrong_font ? original.menu().item_font : style.item_font;
         const std::string& detail_font = wrong_font ? original.menu().detail_font : style.detail_font;
-        const std::array<bool, 3> visible{ details && !revealed, details && fixture.info.team_a_played,
+        const std::array<bool, 3> visible{ details, details && fixture.info.team_a_played,
             details && fixture.info.team_b_played };
         std::array<std::unique_ptr<colourwars::UiTextDropShadow>, 3> labels;
         for (size_t role = 0; role < labels.size(); ++role)
@@ -197,10 +197,10 @@ void result_percentage_checks(Application& app, Registry<LevelLoadedInfo>& level
         // centers, with the same absent-team and already-revealed gates.
         colourwars::UiTextDropShadow mark_a("independent-result-percentage-mark-a", L"A", item_font,
             Vector2F::zero, app.render_resources(), look.art.ink, Colour(), Vector2F::zero,
-            revealed || !fixture.info.team_a_played);
+            !fixture.info.team_a_played);
         colourwars::UiTextDropShadow mark_b("independent-result-percentage-mark-b", L"B", item_font,
             Vector2F::zero, app.render_resources(), look.art.ink, Colour(), Vector2F::zero,
-            revealed || !fixture.info.team_b_played);
+            !fixture.info.team_b_played);
         mark_a.set_position(Vector2F(562.0f, 550.0f) - mark_a.bounds().center());
         mark_b.set_position(Vector2F(1358.0f, 550.0f) - mark_b.bounds().center());
         colourwars::UiTextDropShadow score("independent-result-percentage-score", fixture.score, style.detail_font,
@@ -232,13 +232,12 @@ void result_percentage_checks(Application& app, Registry<LevelLoadedInfo>& level
             UiTexture block("independent-result-fill", style.sprite_sheet, style.fill_frame,
                 rectangle, app.render_resources(), colour); block.draw(list);
         };
-        if (!revealed)
         {
             fill(fill_box, look.art.ink);
             fill(RectangleF(614.0f, 494.0f, 692.0f, 112.0f), look.track_colour);
-            if (details && fixture.info.team_a_played)
+            if ((details || revealed) && fixture.info.team_a_played)
                 { fill(RectangleF(620.0f, 500.0f, look.team_fill_size.x * fixture.fill[0], look.team_fill_size.y), fixture.info.team_colours.team_a); }
-            if (details && fixture.info.team_b_played)
+            if ((details || revealed) && fixture.info.team_b_played)
             {
                 const float width = look.team_fill_size.x * fixture.fill[1];
                 fill(RectangleF(1300.0f - width, 500.0f, width, look.team_fill_size.y), fixture.info.team_colours.team_b);
@@ -249,6 +248,8 @@ void result_percentage_checks(Application& app, Registry<LevelLoadedInfo>& level
             if (visible[side + 1])
                 { const MenuPaperArtwork plate(plates[side], app.render_resources(), &style, &look.art, &empty_focus); plate.draw(list); }
         }
+        draw_results_accents_reference(list, app.render_resources(), style, look.art, panel, fixture.info, details,
+            mark_a.bounds(), mark_b.bounds(), plates[0], plates[1], labels[0]->bounds());
         list.set_filter(TextureFilter::linear);
         heading.draw(list); mark_a.draw(list); mark_b.draw(list); score.draw(list); outcome.draw(list);
         for (const auto& label : labels) { label->draw(list); }
@@ -311,14 +312,14 @@ void result_percentage_checks(Application& app, Registry<LevelLoadedInfo>& level
                 throw std::runtime_error("Actual result percentage, complete plate/fill or unchanged neighbor differs from its literal reference");
             }
         }
-        const std::array<bool, 3> visible{ details && !revealed, details && fixture.info.team_a_played, details && fixture.info.team_b_played };
+        const std::array<bool, 3> visible{ details, details && fixture.info.team_a_played, details && fixture.info.team_b_played };
         const std::array<const char*, 3> roles{ "winner", "team-a", "team-b" };
         if (negative_fonts)
         {
             const Frame wrong = result_reference(fixture, snapshot, words, revealed, details, true);
             for (size_t role = 0; role < visible.size(); ++role)
             {
-                if (!visible[role]) { continue; }
+                if (!visible[role] || std::wstring_view(words[role]).find(L'^') == std::wstring_view::npos) { continue; }
                 RectangleF tight(measured[role].position, measured[role].raw); tight.inflate(2.0f);
                 const RectangleI area = project(tight);
                 require(foreground_crop(actual, area, 0).pixels != foreground_crop(wrong, area, 0).pixels,

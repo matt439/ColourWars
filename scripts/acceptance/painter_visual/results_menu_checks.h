@@ -385,8 +385,13 @@ void results_menu_matrix(Application& app, const Canvas& canvas, GameTuning& tun
             "Sparse input-owner paint credit changed the wrong results row or was not rendered");
     }
 
-    // Team-colour changes reveal only the bars. A revealed page has no second
-    // fill animation, and an absent solo team has no bar even after time-up.
+    // Team-colour changes tint the score bars and Results card accents within
+    // the card bounds for both plain and revealed Results; an absent solo team
+    // has no bar or accent.
+    RectangleF paper_bounds = panel;
+    paper_bounds.inflate(Vector2F(art.keyline_width + art.shadow_offset + 4.0f));
+    const RectangleI paper_pixels = pixel_bounds(project(paper_bounds));
+    const RectangleF paper_area(Vector2F(paper_pixels.position()), Vector2F(paper_pixels.size()));
     for (const bool revealed : { false, true })
     {
         roster(2);
@@ -401,28 +406,29 @@ void results_menu_matrix(Application& app, const Canvas& canvas, GameTuning& tun
             changed.team_colours = TeamColour(Colour(1.0f, 0.0f, 1.0f), Colour(0.0f, 1.0f, 1.0f));
             open(changed, single, revealed); finish();
             const Frame recoloured = stack_frame(app);
-            if (revealed)
-            {
-                require(normal.pixels == recoloured.pixels,
-                    "Already-revealed results rendered a second team-coloured score bar");
-            }
-            else
-            {
-                const RectangleF track(fill_box.position() + look.team_fill_border, look.team_fill_size);
-                const RectangleI track_pixels = pixel_bounds(project(track));
-                require(foreground_local_delta(normal, recoloured,
-                    RectangleF(Vector2F(track_pixels.position()), Vector2F(track_pixels.size()))) > 100,
-                    "Plain results score bars disappeared or escaped the true scoring track");
-                changed = info;
-                changed.team_colours.team_a = Colour(1.0f, 0.0f, 1.0f);
-                open(changed, single, false); finish();
-                const RectangleI team_a_pixels = foreground_delta_bounds(normal, stack_frame(app));
-                const RectangleF expected = project(RectangleF(track.position(),
-                    Vector2F(track.width * info.team_a_ratio(), track.height)));
-                require(team_a_pixels.width > 0 && std::abs(static_cast<float>(team_a_pixels.x) - expected.x) < 2.0f &&
-                    std::abs(static_cast<float>(team_a_pixels.right()) - expected.right()) < 2.0f,
-                    "Competitive results bar no longer shows its share of painted surface");
-            }
+            const RectangleF track(fill_box.position() + look.team_fill_border, look.team_fill_size);
+            const RectangleI track_pixels = pixel_bounds(project(track));
+            require(foreground_local_delta(normal, recoloured, paper_area) > 100,
+                "Results team-colour accents or bars disappeared or escaped the Results card");
+            require(foreground_local_delta(foreground_crop(normal, track_pixels, 0),
+                foreground_crop(recoloured, track_pixels, 0),
+                RectangleF(Vector2F::zero, Vector2F(track_pixels.size()))) > 100,
+                "Results score bars disappeared inside the scoring track");
+            changed = info;
+            changed.team_colours.team_a = Colour(1.0f, 0.0f, 1.0f);
+            open(changed, single, revealed); finish();
+            const Frame team_a_recoloured = stack_frame(app);
+            require(foreground_local_delta(normal, team_a_recoloured, paper_area) > 100,
+                "Team A recolouring escaped the Results card");
+            const RectangleI team_a_pixels = foreground_delta_bounds(
+                foreground_crop(normal, track_pixels, 0),
+                foreground_crop(team_a_recoloured, track_pixels, 0));
+            const RectangleF expected = project(RectangleF(track.position(),
+                Vector2F(track.width * info.team_a_ratio(), track.height)));
+            require(team_a_pixels.width > 0 &&
+                std::abs(static_cast<float>(track_pixels.x + team_a_pixels.x) - expected.x) < 2.0f &&
+                std::abs(static_cast<float>(track_pixels.x + team_a_pixels.right()) - expected.right()) < 2.0f,
+                "Competitive results bar no longer shows its share of painted surface");
             const std::string stem = std::string("results-menu-palette-") + TeamColourTools::palette_key(palette) +
                 (revealed ? "-revealed" : "-plain");
             save(normal, output / (stem + "-720p.ppm"));
@@ -435,6 +441,7 @@ void results_menu_matrix(Application& app, const Canvas& canvas, GameTuning& tun
         open(info, single, false); finish();
         const Frame normal = stack_frame(app);
         const RectangleF track(fill_box.position() + look.team_fill_border, look.team_fill_size);
+        const RectangleI track_pixels = pixel_bounds(project(track));
         // The unused side is neutral, including near its edge. Linear
         // sampling of the one-texel frame leaks adjacent atlas colours here.
         const Vector2F sample = camera().calculate_view_position(Vector2F(
@@ -455,7 +462,12 @@ void results_menu_matrix(Application& app, const Canvas& canvas, GameTuning& tun
         if (team_b) { changed.team_colours.team_b = Colour(1.0f, 0.0f, 1.0f); }
         else { changed.team_colours.team_a = Colour(1.0f, 0.0f, 1.0f); }
         open(changed, single, false); finish();
-        const RectangleI painted = foreground_delta_bounds(normal, stack_frame(app));
+        const Frame team_recoloured = stack_frame(app);
+        require(foreground_local_delta(normal, team_recoloured, paper_area) > 100,
+            "Solo results recolouring escaped the Results card");
+        const RectangleI painted = foreground_delta_bounds(
+            foreground_crop(normal, track_pixels, 0),
+            foreground_crop(team_recoloured, track_pixels, 0));
         const float expected_width = camera().scale * look.team_fill_size.x * info.coverage_ratio();
         require(painted.width > 0 && std::abs(static_cast<float>(painted.width) - expected_width) < 2.0f,
             "Solo results bar no longer shows actual arena coverage");

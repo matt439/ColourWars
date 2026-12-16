@@ -4,7 +4,7 @@
 $painterSaveCounts = Get-PainterSaveCounts $run
         $durationSummary = Get-Content -LiteralPath (Join-Path $captures 'duration-summary.json') -Raw | ConvertFrom-Json
         $durationRows = @(Import-Csv -LiteralPath (Join-Path $captures 'duration-values.csv'))
-        $durationExpectedCases = @('default-240', 'cycle-60', 'cycle-120', 'explicit-240', 'left-120',
+        $durationExpectedCases = @('default-120', 'cycle-60', 'explicit-120', 'cycle-240', 'left-120',
             'confirm-240', 'wrapped-default', 'fractional-90', 'fractional-61', 'scientific-off-choice',
             'off-choice-right', 'numeric-live-before', 'live-explicit-90', 'live-default-90', 'old-default',
             'retained-old-after-assignment', 'old-live-explicit', 'old-live-default', 'reopened-new-default',

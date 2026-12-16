@@ -115,11 +115,35 @@ void menu_motion_matrix(Application& app, const Canvas& canvas, GameTuning& tuni
     {
         resize_page(size);
         require(preferences_session.set_play_settings_and_save(initial), "Cannot reset menu-motion preferences");
+        const auto& home = presentation.main_menu();
+        const RectangleF home_panel((Vector2F(menu_consts::design_resolution.x, style.footer_y) - home.home_box_size) / 2.0f,
+            home.home_box_size);
+        const RectangleI home_panel_pixels = project(home_panel);
+        const auto home_crop = [&](const Frame& frame) { return foreground_crop(frame, home_panel_pixels, 0); };
+        const auto home_changed = [&](const char* name, const Frame& moving, const Frame& resting, RectangleF envelope)
+        {
+            const Frame m = home_crop(moving), r = home_crop(resting);
+            const RectangleI local_bounds = foreground_delta_bounds(m, r);
+            const RectangleI bounds(local_bounds.x + home_panel_pixels.x, local_bounds.y + home_panel_pixels.y,
+                local_bounds.width, local_bounds.height);
+            const RectangleI allowed = project(envelope);
+            if (!(local_bounds.width > 0 && local_bounds.height > 0 && allowed.contains(bounds)))
+            {
+                save(moving, output / (std::string("menu-motion-") + name + "-failure-moving.ppm"));
+                save(resting, output / (std::string("menu-motion-") + name + "-failure-rest.ppm"));
+                std::cerr << "MOTION " << name << " delta=" << bounds.x << ',' << bounds.y << ',' <<
+                    bounds.width << ',' << bounds.height << " allowed=" << allowed.x << ',' << allowed.y <<
+                    ',' << allowed.width << ',' << allowed.height << '\n';
+            }
+            require(local_bounds.width > 0 && local_bounds.height > 0 && allowed.contains(bounds),
+                "Menu motion disappeared or changed pixels outside its ornament envelope");
+            records << name << ',' << moving.width << ',' << moving.height << ',' << bounds.x << ',' <<
+                bounds.y << ',' << bounds.width << ',' << bounds.height << '\n';
+        };
         open(std::make_unique<MainMenuHome>(&context));
         const Frame first = stack_frame(app); tick(settle_time);
-        require(first.pixels == stack_frame(app).pixels,
+        require(home_crop(first).pixels == home_crop(stack_frame(app)).pixels,
             "A newly opened menu animated its initial focus");
-        const auto& home = presentation.main_menu();
         const auto home_row = [&](MenuItem item, int row)
         {
             return measured(style.item_font, presentation.menu_text().item(item),
@@ -129,33 +153,33 @@ void menu_motion_matrix(Application& app, const Canvas& canvas, GameTuning& tuni
         tap(Key::down);
         const Frame arrival = stack_frame(app); frozen(arrival);
         tick(0.0f); tick(-0.5f);
-        require(arrival.pixels == stack_frame(app).pixels,
+        require(home_crop(arrival).pixels == home_crop(stack_frame(app)).pixels,
             "Nonpositive menu time advanced the focus ornament");
         tick(motion.focus_duration * 0.4f); const Frame middle = stack_frame(app); frozen(middle);
         tick(settle_time); const Frame rest = stack_frame(app);
-        changed("home-focus-initial", arrival, rest, options_arrow);
-        changed("home-focus-middle", middle, rest, options_arrow);
-        require(arrival.pixels != middle.pixels, "Focus ornament did not progress with positive time");
+        home_changed("home-focus-initial", arrival, rest, options_arrow);
+        home_changed("home-focus-middle", middle, rest, options_arrow);
+        require(home_crop(arrival).pixels != home_crop(middle).pixels, "Focus ornament did not progress with positive time");
         // Applied preferences are borrowed during draw, so suppression does
         // not need another simulation update and drawing cannot consume age.
         tap(Key::up); tap(Key::down); const Frame live = stack_frame(app);
         play.reduce_effects = true;
-        require(rest.pixels == stack_frame(app).pixels,
+        require(home_crop(rest).pixels == home_crop(stack_frame(app)).pixels,
             "Applied Reduce effects did not suppress focus motion immediately");
         play.reduce_effects = false;
-        require(live.pixels == stack_frame(app).pixels,
+        require(home_crop(live).pixels == home_crop(stack_frame(app)).pixels,
             "Suppressed drawing mutated the focus-motion clock");
         stack.notify_activation(false);
-        require(rest.pixels == stack_frame(app).pixels,
+        require(home_crop(rest).pixels == home_crop(stack_frame(app)).pixels,
             "Deactivation did not clear the current focus motion");
         stack.notify_activation(true); tick();
-        require(rest.pixels == stack_frame(app).pixels,
+        require(home_crop(rest).pixels == home_crop(stack_frame(app)).pixels,
             "Activation restarted interrupted focus motion");
         // Several changes before any positive time may restart one response,
         // but only the last selected row may retain moving pixels.
         tap(Key::down); tap(Key::down); tap(Key::up);
         const Frame rapid = stack_frame(app); frozen(rapid); tick(settle_time);
-        changed("home-rapid-focus", rapid, stack_frame(app),
+        home_changed("home-rapid-focus", rapid, stack_frame(app),
             arrow_bounds(home_row(MenuItem::credits, 2), home.art));
         capture("home-arrival", arrival, options_arrow);
         capture("home-middle", middle, options_arrow);

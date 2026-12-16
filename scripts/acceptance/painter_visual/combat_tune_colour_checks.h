@@ -132,7 +132,7 @@ public:
     }
 
     void check_team(const Frame& frame) const
-    { require(monitor_rgb(frame, 510, 241) == 0x2CA8CE, "Combat tint changed an opaque full-life elimination interior"); }
+    { require(monitor_rgb(frame, 490, 248) == 0x2CA8CE, "Combat tint changed an opaque full-life elimination interior"); }
     size_t readbacks() const { return this->readbacks_; }
     static RectangleI panel() { return { 180, 160, 420, 360 }; }
 

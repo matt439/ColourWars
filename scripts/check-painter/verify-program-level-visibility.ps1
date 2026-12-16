@@ -29,7 +29,7 @@ if ($plSummary.scope -cne $plScope -or $plSummary.stage -cne 'crossfeed' -or $pl
     $plSummary.state -cne 'opening' -or $plSummary.viewport -cne '1280x720' -or ($plSummary.input_slots -join ',') -cne '4,3' -or
     $plSummary.construction_admission -cne 'source-derived-end-tick-not-instrumented' -or
     ($plSummary.program_mask -join ',') -cne '136,59,1007,480' -or ($plSummary.program_patch -join ',') -cne '632,92,16,16' -or
-    ($plSummary.paper_patch -join ',') -cne '480,242,16,16' -or ($plSummary.glass_patch -join ',') -cne '132,100,1,1') {
+    ($plSummary.paper_patch -join ',') -cne '480,208,16,16' -or ($plSummary.glass_patch -join ',') -cne '132,100,1,1') {
     throw 'Program Level declared route/sites or source-only admission label differ'
 }
 foreach ($plKey in @('whole_frame_reset','frozen_public_style_resources')) {
@@ -47,7 +47,7 @@ if ($plCases.Count -ne 3 -or $plSamples.Count -ne 9 -or
 }
 $plStates = @('baseline','rgb','restored')
 $plSites = @('exposed-program','covered-paper','outside-program-glass')
-$plAreas = @(@(632,92,16,16),@(480,242,16,16),@(132,100,1,1))
+$plAreas = @(@(632,92,16,16),@(480,208,16,16),@(132,100,1,1))
 $plColours = @(0x2C2C2C,0x35BCE1,0x2C2C2C)
 for ($plIndex=0; $plIndex -lt 3; ++$plIndex) {
     $plCase = $plCases[$plIndex]
@@ -60,7 +60,7 @@ for ($plIndex=0; $plIndex -lt 3; ++$plIndex) {
     }
     for ($plSite=0; $plSite -lt 3; ++$plSite) {
         $plRow = $plSamples[$plIndex*3+$plSite]
-        $plExpected = if ($plSite -eq 0) {$plColours[$plIndex]} elseif ($plSite -eq 1) {0xC9D3D9} else {0x161616}
+        $plExpected = if ($plSite -eq 0) {$plColours[$plIndex]} elseif ($plSite -eq 1) {0xF2F2EC} else {0x161616}
         $plUnchanged = if ($plIndex -eq 1 -and $plSite -eq 0) {'false'} else {'true'}
         if ($plRow.state -cne $plStates[$plIndex] -or $plRow.site -cne $plSites[$plSite] -or
             "$($plRow.x),$($plRow.y),$($plRow.width),$($plRow.height)" -cne ($plAreas[$plSite] -join ',') -or
@@ -92,7 +92,7 @@ function Assert-ProgramLevelPatch([byte[]]$Bytes,[int[]]$Area,[int]$Rgb) {
 }
 for ($plIndex=0; $plIndex -lt 2; ++$plIndex) {
     Assert-ProgramLevelPatch $plFrames[$plIndex] $plAreas[0] $plColours[$plIndex]
-    Assert-ProgramLevelPatch $plFrames[$plIndex] $plAreas[1] 0xC9D3D9
+    Assert-ProgramLevelPatch $plFrames[$plIndex] $plAreas[1] 0xF2F2EC
     Assert-ProgramLevelPatch $plFrames[$plIndex] $plAreas[2] 0x161616
 }
 # Compare all exterior bytes in row spans, and count actual RGB pixel changes

@@ -171,7 +171,10 @@ void session_result_checks(Application& app, const Canvas& canvas, GameTuning& t
         list.set_viewport(viewport); list.set_camera(camera); list.set_filter(TextureFilter::point);
         canvas.draw(list, camera.visible_rectangle(viewport)); FocusGroup empty_focus;
         const MenuPaperArtwork paper(panel, app.render_resources(), &style, &look.art, &empty_focus);
-        paper.draw(list); list.set_filter(TextureFilter::linear);
+        paper.draw(list);
+        draw_results_accents_reference(list, app.render_resources(), style, look.art, panel, fixture.info, details_visible,
+            {}, {}, {}, {}, results_winner_bounds_reference(app.render_resources(), snapshot, fixture.info));
+        list.set_filter(TextureFilter::linear);
         heading.draw(list); score.draw(list); result.draw(list);
         require(readbacks < 94, "Session result reference exceeded its fixed readback budget");
         ++readbacks; return read(renderer);

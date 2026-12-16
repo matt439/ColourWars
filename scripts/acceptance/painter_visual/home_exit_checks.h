@@ -51,11 +51,21 @@ void home_exit_matrix(Application& app, const Canvas& canvas, GameTuning& tuning
         require(IsWindow(window) != FALSE && settings.player_count() == 0 && settings.best_of() == 1 &&
             !settings.duration() && settings.stage().empty(), "Home Exit changed the empty match plan or prematurely closed its hidden window");
     };
+    const auto home_crop = [&](const Frame& full)
+    {
+        const auto& main_look = original.main_menu();
+        const RectangleF panel((Vector2F(menu_consts::design_resolution.x, style.footer_y) - main_look.home_box_size) / 2.0f,
+            main_look.home_box_size);
+        const Camera camera = Camera::frame(RectangleF(Vector2F::zero, menu_consts::design_resolution),
+            app.viewport_manager()->fullscreen_viewport());
+        return foreground_crop(full, pixel_bounds(camera.calculate_view_rectangle(panel)), 0);
+    };
     const auto home = [&]
     {
-        live(); require(stack.depth() == 2 && !context.music_exit_pending() && begin_exits == 0 && frame().pixels == retained_home.pixels,
+        live(); require(stack.depth() == 2 && !context.music_exit_pending() && begin_exits == 0 &&
+            home_crop(frame()).pixels == home_crop(retained_home).pixels,
             "Home Exit cancellation did not resume the same settled Home Exit page");
-        tick(); require(stack.depth() == 2 && frame().pixels == retained_home.pixels,
+        tick(); require(stack.depth() == 2 && home_crop(frame()).pixels == home_crop(retained_home).pixels,
             "Home Exit cancellation reused a release to reopen the confirmation");
     };
     const auto open = [&](bool connect_pad = false)

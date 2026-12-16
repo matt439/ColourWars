@@ -193,7 +193,10 @@ void competitive_winner_checks(Application& app, const Canvas& canvas, GameTunin
         list.set_viewport(viewport); list.set_camera(camera); list.set_filter(TextureFilter::point);
         canvas.draw(list, camera.visible_rectangle(viewport)); FocusGroup empty_focus;
         const MenuPaperArtwork paper(panel, app.render_resources(), &style, &look.art, &empty_focus);
-        paper.draw(list); list.set_filter(TextureFilter::linear);
+        paper.draw(list);
+        draw_results_accents_reference(list, app.render_resources(), style, look.art, panel,
+            fixture.info, details_visible, {}, {}, {}, {}, winner_bounds);
+        list.set_filter(TextureFilter::linear);
         heading.draw(list); winner.draw(list); score.draw(list); outcome.draw(list);
         require(readbacks < 99, "Competitive winner reference exceeded its fixed readback budget");
         ++readbacks; return read(renderer);
@@ -338,14 +341,14 @@ void competitive_winner_checks(Application& app, const Canvas& canvas, GameTunin
     }
     presentation = original; open(cases[0], false); finish(false);
     compare("restored-default", cases[0], original, cases[0].winner, false, true, true, true); proceed();
-    // Preserve the existing post-reveal policy: A/B and nonzero solo coverage
-    // stay hidden when constructed already revealed; draw above stays visible.
+    // PR #105 keeps the winner headline visible with colour accents even when
+    // constructed already revealed.
     for (const size_t index : { size_t(0), size_t(1), size_t(3) })
     {
         const auto& fixture = cases[index]; const std::wstring literal = index == 3 ? fixture.winner : next_words[index];
         presentation = next; open(fixture, true);
-        compare("already-revealed-initial", fixture, next, literal, true, true, false, false, true);
-        finish(true); compare("already-revealed-ready", fixture, next, literal, true, true, true, false, true); proceed();
+        compare("already-revealed-initial", fixture, next, literal, true, true, false, true, true);
+        finish(true); compare("already-revealed-ready", fixture, next, literal, true, true, true, true, true); proceed();
     }
     require(updates == 102 && readbacks == 99 && rows == 32 && crops == 8 && openings == 14 && pops == 14 &&
         font_controls == 3 && records.good(), "Competitive winner drifted from its fixed update/readback/CSV/crop/action budget");

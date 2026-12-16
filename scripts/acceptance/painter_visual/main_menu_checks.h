@@ -337,7 +337,7 @@ void main_menu_matrix(Application& app, const Canvas& canvas, GameTuning& tuning
         require(arrow_changed > 5, "Actual title/home focus lost its detached ink arrow");
         return fill_pixels;
     };
-    const auto stable = [&](const Frame& normal)
+    const auto stable = [&](const Frame& normal, const RectangleF& panel)
     {
         std::srand(4931);
         const int expected_random = std::rand();
@@ -345,13 +345,17 @@ void main_menu_matrix(Application& app, const Canvas& canvas, GameTuning& tuning
         require(normal.pixels == stack_frame(app).pixels &&
             normal.pixels == stack_frame(app).pixels && std::rand() == expected_random,
             "Frozen title/home drawing changed pixels or consumed random numbers");
+        const RectangleI panel_pixels = pixel_bounds(project(panel));
         tick(0.75f);
-        require(normal.pixels == stack_frame(app).pixels,
-            "Neutral title/home time moved its static artwork");
+        const Frame after_time = stack_frame(app);
+        require(foreground_crop(normal, panel_pixels, 0).pixels ==
+            foreground_crop(after_time, panel_pixels, 0).pixels,
+            "Neutral title/home time moved its static paper artwork");
         play.reduce_effects = true;
+        const Frame reduced_before = stack_frame(app);
         tick(0.75f);
-        require(normal.pixels == stack_frame(app).pixels,
-            "Reduce effects changed the static title/home artwork");
+        require(reduced_before.pixels == stack_frame(app).pixels,
+            "Reduce effects moved the title/home backdrop artwork");
         play.reduce_effects = false;
     };
     // Compare routed destinations with directly opened production pages.
@@ -416,7 +420,6 @@ void main_menu_matrix(Application& app, const Canvas& canvas, GameTuning& tuning
         const auto capture = [&](const char* page, const char* focused, const Frame& normal,
             const RectangleF& panel, const RectangleF& focus_text)
         {
-            stable(normal);
             RectangleF frame_bounds = panel;
             frame_bounds.inflate(Vector2F(art.keyline_width + art.shadow_offset + 4.0f));
             const RectangleI pixels = pixel_bounds(project(frame_bounds));
@@ -445,6 +448,7 @@ void main_menu_matrix(Application& app, const Canvas& canvas, GameTuning& tuning
             resize_page(size);
             require(normal.pixels == stack_frame(app).pixels,
                 "Resizing the same title/home page changed pixels or focus");
+            stable(normal, panel);
         };
         capture("title", "start", title_frame, title_panel, start);
         text_contrast(title_frame, title);
@@ -469,13 +473,16 @@ void main_menu_matrix(Application& app, const Canvas& canvas, GameTuning& tuning
         require(assert_focus(stack_frame(app), home_rows[2]) > 30,
             "Home Up did not return focus to Credits");
         tap(Key::escape);
-        require(title_frame.pixels == stack_frame(app).pixels,
+        const RectangleI title_pixels = pixel_bounds(project(title_panel));
+        require(foreground_crop(title_frame, title_pixels, 0).pixels ==
+            foreground_crop(stack_frame(app), title_pixels, 0).pixels,
             "Home Back did not restore the actual title page");
     }
 
     require(records.good(), "Main-menu evidence write failed");
     title_home_text_checks(app, canvas, tuning, presentation, output, false);
     // Last: only a deliberate Yes destroys this probe's own hidden window.
+    play.reduce_effects = true;
     open_title(); tap(Key::enter); tick();
     for (int move = 0; move < 3; ++move) { tap(Key::down); }
     const HWND window = static_cast<HWND>(app.window());

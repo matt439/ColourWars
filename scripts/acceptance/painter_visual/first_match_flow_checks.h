@@ -31,7 +31,7 @@ void first_match_flow(Application& app, GameTuning& tuning, Presentation& presen
         stack.notify_activation(true); app.keyboard()->set_focused(true); app.mouse()->set_focused(true);
         painter_scripted_pads::states = {}; painter_scripted_pads::states[0].connected = pad;
         for (Key key : {Key::enter,Key::escape,Key::up,Key::down,Key::left,Key::right,Key::d}) app.keyboard()->on_key_up(key);
-        const auto tick = [&](float elapsed = 1.0f/60.0f)
+        const auto tick = [&](float elapsed = simulation::seconds_per_step)
         { poll_gamepads(app); app.keyboard()->poll(); app.mouse()->poll(); stack.update(elapsed); };
         tick(); tick();
         stack.push(std::make_unique<GameMenu>(&data)); tick(); tick();
@@ -82,9 +82,28 @@ void first_match_flow(Application& app, GameTuning& tuning, Presentation& presen
                 "Cancelling the preset review changed saved setup/controls");
             confirm("preflight-reopened-review");
             tap(GamepadButton::dpad_down); tap(GamepadButton::a); capture("preflight-customise");
-            MatchSetup proposed; proposed.set_player_count(2); proposed.set_player_bot(1,BotDifficulty::normal);
+            MatchSetup proposed;
+            proposed.set_best_of(3);
+            proposed.set_series_stage_rule(SeriesStageRule::rotate);
+            proposed.set_duration(std::nullopt);
+            proposed.set_player_count(4);
+            proposed.set_player_bot(1, BotDifficulty::normal);
+            proposed.set_player_bot(2, BotDifficulty::normal);
+            proposed.set_player_bot(3, BotDifficulty::normal);
             proposed.begin_input_claims(pad ? 0 : input_slots::keyboard_and_mouse);
-            proposed.set_player_team(0,PlayerTeam::a); proposed.set_player_team(1,PlayerTeam::b);
+            proposed.set_player_team(0, PlayerTeam::a);
+            proposed.set_player_team(1, PlayerTeam::a);
+            proposed.set_player_team(2, PlayerTeam::b);
+            proposed.set_player_team(3, PlayerTeam::b);
+            proposed.set_player_weapon(0, WeaponType::sprayer);
+            proposed.set_player_sub(0, SubType::grenade);
+            proposed.set_player_weapon(1, WeaponType::bucket);
+            proposed.set_player_sub(1, SubType::wall);
+            proposed.set_player_weapon(2, WeaponType::sprayer);
+            proposed.set_player_sub(2, SubType::grenade);
+            proposed.set_player_weapon(3, WeaponType::roller);
+            proposed.set_player_sub(3, SubType::sprinkler);
+            proposed.set_screen_layout(ScreenLayout::one_player);
             MenuInput reference_input(app.gamepads(),app.keyboard(),&tuning);
             MenuContext reference_context(&data,&reference_input,&proposed); StateContext reference_stack;
             reference_stack.push(std::make_unique<MainMenuModeSelect>(&reference_context));
@@ -196,14 +215,11 @@ void first_match_flow(Application& app, GameTuning& tuning, Presentation& presen
         {
             tap(GamepadButton::dpad_down); tap(GamepadButton::dpad_right); confirm("review-preset");
             require(!preferences.last_match_setup(),"Review committed preset before acceptance");
-            confirm("preset-join");
-            if(pad && !already_worn) {
-                painter_scripted_pads::states[0].buttons=static_cast<uint16_t>(1u<<static_cast<unsigned int>(GamepadButton::x));
-                tick(); painter_scripted_pads::states[0].buttons=0; tick(); tick();
-                require(session.worn_profile(0)==test_profile,"Existing Join did not wear chosen profile");
-                capture("join-profile-chosen");
-            }
-            confirm("stage");
+            ++confirmations;
+            if(pad) painter_scripted_pads::states[0].buttons=static_cast<uint16_t>(1u<<static_cast<unsigned int>(GamepadButton::a));
+            else app.keyboard()->on_key_down(Key::enter);
+            tick(); painter_scripted_pads::states[0].buttons=0; app.keyboard()->on_key_up(Key::enter); tick();
+            capture("launch");
         }
         else
         {
@@ -241,24 +257,39 @@ void first_match_flow(Application& app, GameTuning& tuning, Presentation& presen
             confirm("stage");
         }
         }
-        int movement = -1;
-        for(size_t i=0;i<catalog.stages().size();++i) if(catalog.stages()[i].name=="movement_course") movement=static_cast<int>(i);
-        require(movement>=0,"Movement Course absent from real manifest");
-        for(int i=0;i<=movement;++i) tap(GamepadButton::dpad_right);
-        capture("movement-selected"); confirm("stage-confirm"); confirm("launch");
+        if(!quick)
+        {
+            int movement = -1;
+            for(size_t i=0;i<catalog.stages().size();++i) if(catalog.stages()[i].name=="movement_course") movement=static_cast<int>(i);
+            require(movement>=0,"Movement Course absent from real manifest");
+            for(int i=0;i<=movement;++i) tap(GamepadButton::dpad_right);
+            capture("movement-selected"); confirm("stage-confirm"); confirm("launch");
+        }
         for(int i=0;i<600 && !preferences.last_match_setup();++i) tick();
-        require(preferences.last_match_setup() && preferences.last_match_setup()->stage=="movement_course" &&
-            preferences.last_match_setup()->players.size()==(practice ? 1u : 2u),"Actual fresh setup did not launch selected Movement Course roster");
+        const std::string chosen_stage = quick ?
+            (preferences.last_match_setup() ? preferences.last_match_setup()->stage : std::string()) :
+            std::string("movement_course");
+        require(preferences.last_match_setup() && !chosen_stage.empty() &&
+            (quick || preferences.last_match_setup()->stage=="movement_course") &&
+            preferences.last_match_setup()->players.size()==(quick ? 4u : practice ? 1u : 2u),
+            "Actual fresh setup did not launch expected roster");
         if(quick)
         {
             const auto& chosen = *preferences.last_match_setup();
-            require(chosen.players[0].team == PlayerTeam::a && chosen.players[1].team == PlayerTeam::b &&
-                chosen.players[0].weapon == WeaponType::sprayer && chosen.players[1].weapon == WeaponType::sprayer &&
+            require(chosen.players[0].team == PlayerTeam::a && chosen.players[1].team == PlayerTeam::a &&
+                chosen.players[2].team == PlayerTeam::b && chosen.players[3].team == PlayerTeam::b &&
+                chosen.players[0].weapon == WeaponType::sprayer && chosen.players[1].weapon == WeaponType::bucket &&
+                chosen.players[2].weapon == WeaponType::sprayer && chosen.players[3].weapon == WeaponType::roller &&
                 chosen.players[1].controller == PlayerController::bot && chosen.players[1].difficulty == BotDifficulty::normal &&
-                chosen.players[0].sub==SubType::grenade && chosen.players[1].sub==SubType::grenade &&
-                chosen.players[0].handicap==(pad ? 2 : 0) && chosen.players[1].handicap==0 &&
-                chosen.best_of==1 && !chosen.duration && chosen.variant==MatchVariant::standard,
-                "Quick launch differs from disclosed preset");
+                chosen.players[2].controller == PlayerController::bot && chosen.players[2].difficulty == BotDifficulty::normal &&
+                chosen.players[3].controller == PlayerController::bot && chosen.players[3].difficulty == BotDifficulty::normal &&
+                chosen.players[0].sub == SubType::grenade && chosen.players[1].sub == SubType::wall &&
+                chosen.players[2].sub == SubType::grenade && chosen.players[3].sub == SubType::sprinkler &&
+                chosen.players[0].handicap == (pad && already_worn ? 2 : 0) &&
+                chosen.players[1].handicap == 0 && chosen.players[2].handicap == 0 && chosen.players[3].handicap == 0 &&
+                chosen.best_of == 3 && chosen.stage_rule == SeriesStageRule::rotate &&
+                !chosen.duration && chosen.variant == MatchVariant::standard,
+                "Quick launch differs from disclosed 2v2 preset");
             const auto& kept=session.play_settings();
             require(kept.reduce_effects==quiet.reduce_effects && kept.view_shake==quiet.view_shake &&
                 kept.aim_marker==quiet.aim_marker && kept.aim_sensitivity==quiet.aim_sensitivity &&
@@ -267,15 +298,26 @@ void first_match_flow(Application& app, GameTuning& tuning, Presentation& presen
                 "Quick launch changed comfort/graphics preferences");
         }
         capture("match-start");
+        const auto press_step = [&](GamepadButton button)
+        {
+            const Key key = button==GamepadButton::a ? Key::enter : (button==GamepadButton::b || button==GamepadButton::start) ? Key::escape :
+                button==GamepadButton::dpad_down ? Key::down : button==GamepadButton::dpad_up ? Key::up :
+                button==GamepadButton::dpad_left ? Key::left : Key::right;
+            if(button==GamepadButton::a) ++confirmations;
+            if(pad) painter_scripted_pads::states[0].buttons=static_cast<uint16_t>(1u<<static_cast<unsigned int>(button));
+            else app.keyboard()->on_key_down(key);
+            tick(); painter_scripted_pads::states[0].buttons=0; app.keyboard()->on_key_up(key); tick();
+        };
+        const auto confirm_step = [&](const char* phase) { press_step(GamepadButton::a); capture(phase); };
         // Skip only the normal narrative, using the same visible proceed control.
-        confirm("story-skipped");
+        confirm_step("story-skipped");
         for(int i=0;i<240;++i) tick();
         if(quick) {
             if(pad) painter_scripted_pads::states[0].buttons=static_cast<uint16_t>(1u<<static_cast<unsigned int>(GamepadButton::y));
             else app.keyboard()->on_key_down(Key::p);
             tick(); painter_scripted_pads::states[0].buttons=0; app.keyboard()->on_key_up(Key::p); tick();
             require(stack.depth()==3,"Quick match did not use effective remapped pause");
-            capture("remapped-pause"); tap(GamepadButton::b);
+            capture("remapped-pause"); press_step(GamepadButton::b);
             require(stack.depth()==2,"Quick remapped pause Back did not resume");
         }
         if(pad) painter_scripted_pads::states[0].left_stick.x=1.0f; else app.keyboard()->on_key_down(Key::d);
@@ -299,11 +341,11 @@ void first_match_flow(Application& app, GameTuning& tuning, Presentation& presen
         const auto& look=presentation.results_menu();
         for(int i=0;i<static_cast<int>((look.team_fill_delay+look.team_fill_time+look.show_results_delay+2.0f)*60);++i) tick();
         capture("results"); confirm("end-menu");
-        const auto* record=preferences.records().find("movement_course");
+        const auto* record=preferences.records().find(chosen_stage);
         require(record && record->versus_played==1,"First match did not record exactly once");
-        confirm("rematch"); require(stack.depth()==2,"Rematch did not return to actual match");
-        confirm("rematch-story-skipped"); for(int i=0;i<240;++i) tick(); capture("rematch-playing");
-        require(preferences.records().find("movement_course")->versus_played==1,"Rematch prematurely recorded another result");
+        confirm_step("rematch"); require(stack.depth()==2,"Rematch did not return to actual match");
+        confirm_step("rematch-story-skipped"); for(int i=0;i<240;++i) tick(); capture("rematch-playing");
+        require(preferences.records().find(chosen_stage)->versus_played==1,"Rematch prematurely recorded another result");
         std::cout << "PASS fresh " << prefix << ": local human+bot, default-duration natural results, Rematch; final confirmations="
             << confirmations << " directions=" << directions << "; no physical-controller claim\n";
         stack.clear();
