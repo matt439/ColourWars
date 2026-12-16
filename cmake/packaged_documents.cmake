@@ -16,6 +16,5 @@ colourwars_packaged_document("game/art/sources/fonts/licenses/Lato-OFL.txt" "lic
 colourwars_packaged_document("game/art/sources/fonts/licenses/BowlbyOne-OFL.txt" "licenses/fonts/BowlbyOne-OFL.txt")
 colourwars_packaged_document("game/art/sources/fonts/licenses/CourierPrime-OFL.txt" "licenses/fonts/CourierPrime-OFL.txt")
 colourwars_packaged_document("external/rapidjson/license.txt" "licenses/rapidjson-LICENSE.txt")
-colourwars_packaged_vcpkg_notice(directxtk "licenses/DirectXTK-LICENSE.txt")
-colourwars_packaged_vcpkg_notice(directxmath "licenses/DirectXMath-LICENSE.txt")
-colourwars_packaged_vcpkg_notice(xaudio2redist "licenses/XAudio2Redist-LICENSE.txt")
+colourwars_packaged_vcpkg_notice(sdl3 "licenses/SDL3-LICENSE.txt")
+colourwars_packaged_vcpkg_notice(stb "licenses/stb-LICENSE.txt")

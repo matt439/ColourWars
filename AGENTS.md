@@ -10,17 +10,17 @@ engine, consumed as a submodule at `external/labrador`. This repository is an
 ordinary C++ application that links the engine. The game uses a Win32 entry
 point and Windows implementations of rendering, audio and gamepad input.
 
-The engine now has **five render backends** — `d3d11`, `d3d12`, `gl`, `vulkan`
-and `null`, chosen at configure time by `LABRADOR_RENDER_BACKEND`, **three
-audio backends** — `xaudio2`, `webaudio` and `null`, chosen by
-`LABRADOR_AUDIO_BACKEND` — and **two input backends** for the pad — `xinput`
-and `web`, chosen by `LABRADOR_INPUT_BACKEND`. This repository sets none of
-them and gets the Windows defaults, `d3d11`, `xaudio2` and `xinput`, which are
-the ones it has always had. The rest are the engine's business: `gl` and the
-two newer Direct3D and Vulkan paths are the implementations that prove the
-render seam, and each `null` records what it was asked to do so a headless test
-can read it back. There is nothing to do here unless this game grows a reason
-to run without a GPU or without a speaker.
+The engine now has **four render backends** — `d3d11`, `gl`, `vulkan` and `null`,
+chosen at configure time by `LABRADOR_RENDER_BACKEND`, **three audio backends** —
+`sdl3`, `webaudio` and `null`, chosen by `LABRADOR_AUDIO_BACKEND`, **two input
+backends** for the pad — `sdl3` and `web`, chosen by `LABRADOR_INPUT_BACKEND`,
+and **three window backends** — `win32`, `sdl3` and `web`, chosen by
+`LABRADOR_WINDOW_BACKEND`. This repository sets none of them and gets the Windows
+defaults, `d3d11`, `sdl3`, `sdl3` and `win32`. The rest are the engine's
+business: `gl` and `vulkan` are the implementations that prove the render seam,
+and each `null` records what it was asked to do so a headless test can read it
+back. There is nothing to do here unless this game grows a reason to run without
+a GPU or without a speaker.
 
 The project was ColourWars, then ChromaClash, then ArtAttack, and has taken its
 first name back. The identifiers have now followed: the engine swept its own
@@ -354,9 +354,10 @@ where the engine is at fault, in the report ledger. Don't just leave the pin
 where it is.
 
 Engine changes belong in the Labrador repository, not here. `labrador_settings`
-— the `/W4 /WX` interface target every real target compiles against — is defined
-by the engine and deliberately *not* copied here; two definitions across two
-repositories would drift.
+and `labrador_strict_warnings` — the interface targets carrying mandatory
+language/ABI settings and `/W4 /WX` warnings that every real target compiles
+against — are defined by the engine and deliberately *not* copied here; two
+definitions across two repositories would drift.
 
 What this client owes the engine instead is a **report**, and there is a ledger
 of them at [docs/review/engine-reports.md](docs/review/engine-reports.md): each

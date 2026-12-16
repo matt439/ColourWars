@@ -29,7 +29,7 @@ namespace
 			}
 		}
 		int previews = 0;
-		const SoundBank* bank = world.audio.sound_bank("paint_exe");
+		SoundBank* bank = world.audio.sound_bank("paint_exe");
 		for (const bool music_muted : { true, false })
 		{
 			world.set_music_volume(music_muted ? 0 : 100);

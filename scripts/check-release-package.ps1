@@ -64,7 +64,7 @@ if ($leaked.Count -gt 0) {
 }
 $checks++
 
-foreach ($required in 'DirectXTK.dll', 'xaudio2_9redist.dll', 'msvcp140.dll',
+foreach ($required in 'SDL3.dll', 'msvcp140.dll',
     'vcruntime140.dll', 'vcruntime140_1.dll', 'build-info.txt') {
     if (-not (Test-Path -LiteralPath (Join-Path $package $required))) {
         throw "Package is missing $required"
