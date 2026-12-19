@@ -35,10 +35,10 @@ New here? On Home, move right from Play to How to play. Its three pages
 explain practice/local setup, show your saved controls, and explain results
 and rematches. Back returns to Home; the guide does not change your setup.
 
-For a quick match against a Normal bot, choose Play a bot on Home. Review
-the Sprayer and Grenade preset and choose Continue to Join. Confirm on Join
-Players, then pick an arena. Choose Customise on the preset screen to use
-the full setup with your own teams, tools, bot difficulty and match rules.
+For a quick 2v2 match against Normal bots, choose Play a bot on Home. Press
+Start 2v2 to jump straight into a 2v2 match (you and three Normal bots, with
+rotating arenas), or choose Customise for the full setup with your own teams,
+tools, bot difficulty and match rules.
 
 Play > Single Match (or Best of 3 / Best of 5) > choose how many players.
 The device you choose with becomes Player 1.
@@ -55,10 +55,9 @@ on Weapon Select. Choose Movement Course on Stage Select for lessons on
 moving, jumping, dropping through platforms, refilling paint and using your
 sub.
 
-Up to four players: one may use the keyboard and mouse, the others need
-Xbox-style (XInput) controllers. PlayStation and Switch controllers are not
-recognised directly; they need software that presents an Xbox controller to
-Windows, such as Steam Input.
+Up to four players: one may use the keyboard and mouse, and the others can use
+Xbox, PlayStation, Switch or other standard controllers supported by SDL3.
+On-screen prompts use Xbox-style button names.
 
                       Gamepad              Keyboard and mouse
   Move                Left stick           A / D
@@ -91,7 +90,7 @@ then press A / Enter again.
                       beneath it.
   Random              Picks one of the three for you.
 
-A sub costs half a tank of paint and only fires when that much is in the
+A sub costs 30% of a tank of paint and only fires when that much is in the
 tank, and there is a short wait between uses. The small square beside PAINT
 on your HUD is solid when it is ready. With Endless paint the cost goes and
 only the wait remains.
@@ -101,10 +100,10 @@ refill faster. Enemy paint slows you and stops your paint refilling; step
 onto your own paint or unpainted ground to refill again.
 
 On Sluice Works, paint the sides of the gate to open the lower passage for
-your team. Either team can cross the bridge above it. For a different rule,
-pick Turbulence Yard - Fill Trial in Stage Select. Paint the marked sides of
-the centre block to fill its top, then defend your paint as the other team
-tries to take it back.
+your team. Either team can cross the bridge above it. Crossfeed, Sluice Works
+and Turbulence Yard - Fill Trial also have paint-fill targets: paint the
+marked trigger faces to fill the linked target face, then defend your paint
+as the other team tries to take it back.
 
 Menus: left stick or D-pad / arrow keys to move, A / Enter (or a left
 click) to choose, B / Escape (or a right click) to go back. A click acts on

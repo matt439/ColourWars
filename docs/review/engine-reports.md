@@ -285,8 +285,8 @@ filed ([Closed](#6-no-audio-bus-master-gain-listener-or-voice-cap--accepted-narr
 
 | # | Report | Exhibit | Status |
 |---|---|---|---|
-| 27 | Scripted pad input without replacing engine members | [`rumble_adapter.cpp`](../../scripts/acceptance/rumble_adapter.cpp) retains a throwing transport fixture; the other five reader fixtures use the supported source | `v0.4.0`'s `ScriptedGamepadSource` spent 2026-11-17 for snapshots and the Application path; exception injection has no supported equivalent. [#122](https://github.com/matt439/Labrador/issues/122) remains open without a tracker response |
-| 39 | A float written as `FLT_MAX` does not read back | the [`boundary_factor`](../../scripts/acceptance/gameplay_tuning.cpp) check, moved one float below `FLT_MAX` | the parser is unchanged in `v0.4.0`; drafted, not filed; the author chooses the issue route or an engine fix (`ENG#39`) |
+| 27 | Scripted pad input without replacing engine members | [`rumble_adapter.cpp`](../../scripts/acceptance/rumble_adapter.cpp) retains a throwing transport fixture; the other five reader fixtures use the supported source | `v0.4.0`'s `ScriptedGamepadSource` spent 2026-11-17 for snapshots and the Application path; exception injection has no supported equivalent. [#122](https://github.com/matt439/Labrador/issues/122) closed `answered` on 2026-12-13; the fixture remains tracked under `ENG#27` |
+| 39 | A float written as `FLT_MAX` does not read back | the [`boundary_factor`](../../scripts/acceptance/gameplay_tuning.cpp) check, moved one float below `FLT_MAX` | the parser is unchanged at `v0.5.0`; drafted, not filed; the author chooses the issue route or an engine fix (`ENG#39`) |
 
 The live client items are listed above. The author waived the startup captures
 requested in [report 19](#19-no-public-later-show-convenience-for-a-hidden-application--needs-more-evidence-cacf112)
@@ -320,10 +320,10 @@ shipped without the fix, so on 2026-11-05 the author closed it as declined
 | 27 | No headless or recording pad backend; a consumer test could substitute `GamepadReader` only by redefining it | historically the `namespace labrador` blocks in `action_bindings.cpp`, `input_bindings.cpp`, `keyboard_jump_capture.cpp`, `painter_visual.cpp`, `rumble_adapter.cpp` and `toggle_fire.cpp`. At `v0.4.0` only [`rumble_adapter.cpp`](../../scripts/acceptance/rumble_adapter.cpp) retains its block, to inject transport exceptions; the other five use `ScriptedGamepadSource`. The pad-coverage "XInput is the only pad reader" entry under [What is deliberately not here](#what-is-deliberately-not-here) stays |
 | 28 | Public types and members removed with an engine-only caller count, against the rule from report 7 as extended by `c369e8b`; the deprecation-release ask is declined by policy | `game/carried/` and the `HYG#25` removed-member list |
 | 29 | ~~`Scene` gives no typed access to short-lived objects and no retirement notice~~ withdrawn 2026-11-03, see [Closed](#closed) | the tag test and downcast loops at `game/objects/level.cpp:442-452` and `:606-614`; since `HYG#42` (2026-10-30) those loops ask each object for its role, and the downcast they paid is the one cross-cast in [`Collider::of`](../../game/objects/collider.cpp), which every scene walk and every contact now pays instead |
-| 30 | A device-unavailable startup failure can be classified only by its message text | `game/fatal_report.cpp:115` and the exact-text checks at `scripts/sandbox/logon.ps1:218` and `:248`; `scripts/check-startup.ps1:225` and `:248` held the same match until 2026-11-04 |
+| 30 | ~~A device-unavailable startup failure can be classified only by its message text~~ answered and consumed, see [Closed](#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection) | `game/fatal_report.cpp:115` and the exact-text checks at `scripts/sandbox/logon.ps1:218` and `:248`; `scripts/check-startup.ps1:225` and `:248` held the same match until 2026-11-04 |
 | 31 | ~~`JsonValue` cannot report keys nobody read, so a misspelled optional key is silent~~ answered in `v0.3.0` and spent 2026-11-05, see [Closed](#closed) | the optional `has()` reads in `game/config/tuning.cpp` (`:461`, `:477`, `:484` and others) |
 | 32 | ~~Word wrap by measured width is client code; the engine backlog's OCA-77 premise ("no caller in either client wraps by width") is false~~ answered and spent in `v0.3.0`, see [Closed](#closed) | `game/config/text_wrap.h` and its caller `WrappedTextDropShadow` |
-| 33 | `CollisionObject::on_contact` hands the other party over `const` (unchanged on master `8e91aab`), so a response that changes both parties has no route back to the other one | [`Projectile::answer_paint_contact`](../../game/objects/projectile.h), the one `const_cast` in `game/`: a painted surface's answer reaches the projectile through it, where it used to reach `mutable` flags through a `const` method (`HYG#49`, 2026-10-30) |
+| 33 | ~~`CollisionObject::on_contact` hands the other party over `const`, so a response that changes both parties has no route back to the other one~~ answered and consumed, see [Closed](#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection) | [`Projectile::answer_paint_contact`](../../game/objects/projectile.h), the one `const_cast` in `game/`: a painted surface's answer reaches the projectile through it, where it used to reach `mutable` flags through a `const` method (`HYG#49`, 2026-10-30) |
 
 ## 27. No headless or recording pad backend - **draft with link-seam exhibit**
 
@@ -2184,8 +2184,11 @@ still only reads.
   and is the engine's one input thread; posting it is the author's call, under
   the [publication gate](#publication-gate-engpublish).
 
-  **Drafted to ride on #122 (2026-11-13).** The author chose the comment on
-  #122 as the vehicle. Rechecked that day against upstream master `1dc8533`
+  **Drafted to ride on #122 (2026-11-13); `#122` closed 2026-12-13.** The
+  author chose the comment on #122 as the vehicle; Labrador closed #122 as
+  `answered` on 2026-12-13, so a fresh input report would be needed if this
+  ask is pursued. The earlier note stands as history: rechecked that day
+  against upstream master `1dc8533`
   (confirmed with `ls-remote`): `engine/input/mouse.h` and `mouse.cpp` still
   declare no name function, and the only `MouseButton` mapping in the tree is
   the web backend's `mouse_button_from_dom`, which maps DOM button numbers, not
@@ -2193,7 +2196,7 @@ still only reads.
   with a synthetic five-row table and engine paths only, and is not posted: it
   waits for the author to approve its exact text, and for a fresh master
   recheck before it goes. Until then it stays here.
-  It is separate from the "XInput is the only pad reader" entry below
+  It is separate from the SDL3 pad-backend entry below
   and from `ROAD#23`, which are about which pads are read, not how a binding is
   spelled.
 
@@ -2204,7 +2207,7 @@ still only reads.
   second time. Nothing here is a workaround waiting on it:
   `release_package.cmake` follows `TARGET_RUNTIME_DLLS:ColourWars`, adds the
   MSVC runtime through `InstallRequiredSystemLibraries`, refuses
-  configurations outside Release x64 D3D11/XAudio2, and CI inspects the ZIP.
+  configurations outside Release x64 D3D11/SDL3, and CI inspects the ZIP.
   It works, so there is no exhibit to delete. If PI-11 is accepted, read it
   against that file. A clean-PC run is still `ROAD#1`. Parked as `ENG#PARKED`.
 
@@ -2280,13 +2283,14 @@ still only reads.
   waits for the first focused update, which an engine presence query would
   not change. **Reopen** if shipped code must treat an alt-tab differently from
   a minimise; the full draft is in the parent of the commit that parked it.
-- **XInput is the only pad reader.** `engine/input/gamepad_reader.h` is one
-  concrete class chosen at build time (`sample`, `read`, `suspend`, `resume`,
-  `vibrate`, `stop_vibration`), with XInput and browser backends and no other
-  Windows one, so a GameInput backend (DualSense, DualShock, Switch Pro without
-  Steam Input) would be an engine addition behind an existing seam. No exhibit:
-  nothing here works around it. `ROAD#2` brings one such pad to observe the
-  limit, and `ROAD#23` owns the client's side of non-XInput pads.
+- **Pad backend coverage (superseded on Windows by SDL3 at `v0.5.0`).**
+  Before `v0.5.0`, `LABRADOR_INPUT_BACKEND` on Windows offered only `xinput`,
+  leaving PlayStation and Switch controllers without direct support. At
+  `v0.5.0` the Windows default moved to `sdl3` (`SDL_Gamepad`), supporting
+  Xbox, PlayStation, Switch and other standard controllers directly; the engine
+  also keeps the `web` backend. No exhibit: nothing here works around it.
+  `ROAD#2` covers physical-pad verification, and `ROAD#23` owns the client's
+  glyph/prompt side.
 
 - **`DrawList` colour transforms beyond multiply** (folded in 2026-11-12 from
   `GAP#F10`). The [gap audit](gap-audit.md)'s F10 found that a per-draw

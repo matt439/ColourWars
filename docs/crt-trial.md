@@ -83,7 +83,8 @@ Debug and Release builds passed. Focused Debug `crt_trial`, `settings`, `player_
 `out/validation/crt-settings-final-core/x64-debug`.
 The full focused `menu_text` CPU suite also passed:
 `out/validation/crt-menu-text-final/x64-debug`. Existing independent Options
-row/fit fixtures were updated for the Graphics entry and 72-pixel row spacing;
+row/fit fixtures were updated for the Graphics entry and 72-pixel row spacing
+(later adjusted to 80 for nine rows);
 inclusive-edge acceptance and +0.25 overflow rejection remain intact.
 
 The hidden Graphics child test passed pending/Back cancellation, durable save

@@ -200,8 +200,8 @@ Explicit `OutputDirectory` paths on the painter/acceptance runners and their
 selection checkers, and painter `TrialPath`, use the caller's PowerShell
 filesystem location when relative. The movement-feedback, paint-fx,
 display-awake, frame-pacing, acceptance-process, stage-registration,
-debug-console, finish-details, startup, failure-reporting and sandbox-release scripts follow the same
-`OutputDirectory` rule.
+debug-console, finish-details, startup, failure-reporting, sandbox-release and
+run-balance scripts follow the same `OutputDirectory` rule.
 The selection checks cover separate
 PowerShell/process directories, trial hashes and caller-state restoration.
 If worktree-status collection is unavailable, painter's explicit
@@ -310,17 +310,18 @@ The [first-run review](docs/review/2026-11-10-first-run-review.md) ran the
 PowerShell build helper from a fresh clone without a developer environment.
 CI runs [build-helper fixtures](scripts/check-build.ps1) for tool discovery,
 diagnostics and streamed output. The
-[2026-11-17 pin qualification](docs/review/engine-reports.md#verification-of-the-2026-11-17-bump)
-ran default acceptance in both presets and the selected optional checks under
-Windows PowerShell 5.1. A failing scheduled nightly is the signal to look;
+[2026-12-16 pin qualification](docs/review/engine-reports.md#verification-of-the-2026-12-16-bump)
+ran default acceptance in both presets and the visual, startup and package
+checks on `v0.5.0` (`d3d11` / `sdl3` / `sdl3` / `win32`). A failing scheduled
+nightly is the signal to look;
 the rest of the time, nothing is owed.
 
 ## Audio: accepted replacement bank and optional fallback
 
 A fresh clone includes `game/content/sounds/paint_exe.xwb` and its definition.
 The build validates the tracked bank before staging it; normal game builds do
-not need Python or FFmpeg. The 106 accepted masters, four umbrella masters
-pending attended listening, retained CC0 recordings,
+not need Python or FFmpeg. The 115 WAV masters (99 unchanged accepted masters
+and 16 pending attended listening), retained CC0 recordings,
 editable scores/recipes and per-wave provenance live under
 [game/audio/paint_exe/](game/audio/paint_exe/README.md), which documents bank
 reproduction with `scripts/audio/tools/XWBTool.exe`.
@@ -395,7 +396,8 @@ they describe. The rules that follow from that structure:
   `dev_tools.h` gate). `cmake/check_layer_includes.cmake` fails the build on a
   break of either rule or of the `GameData` one above.
 - **The engine-free contract headers** (`game/contracts/`: `level_format.h`,
-  `simulation.h`, the `*_contract.h` and `*paint*_geometry.h` headers) include
+  `simulation.h`, the `*_contract.h`, `*paint*_geometry.h`,
+  `paint_fill_region.h` and `match_variant.h` headers) include
   only the standard library and each other, because the editor compiles them
   without the engine's include path. A new one goes in that folder, where
   `cmake/check_contract_includes.cmake` fails the build on any other include.

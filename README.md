@@ -27,10 +27,11 @@ matches the `HOW-TO-PLAY.txt` beside the executable in that ZIP.
 - Windows 10 or 11, 64-bit, and a Direct3D 11-capable graphics card or chip.
   Run on the PC's local desktop; Remote Desktop and most virtual machines
   cannot run it.
-- Xbox-style (XInput) controllers, or one player on keyboard and mouse.
-  PlayStation and Switch controllers need software that presents an Xbox
-  controller to Windows, such as
-  [Steam Input](https://partner.steamgames.com/doc/features/steam_controller/getting_started_for_players).
+- Standard game controllers supported by SDL3 (including Xbox, PlayStation
+  and Switch controllers), or one player on keyboard and mouse. On-screen
+  prompts use Xbox-style button names. (The older v0.1.0 release required
+  Xbox-style XInput controllers or a mapper such as
+  [Steam Input](https://partner.steamgames.com/doc/features/steam_controller/getting_started_for_players).)
 
 ### Start a match
 
@@ -92,7 +93,7 @@ The grenade bursts into paint and hurts enemies; the sprinkler sticks where
 it lands and sprays paint until its time runs out or enemy shots break it;
 the wall stops enemy shots and drips paint on the floor beneath it.
 
-A sub costs half a paint tank and has a short cooldown. The square after
+A sub costs 30% of a paint tank and has a short cooldown. The square after
 **PAINT** on the HUD is solid when it is ready. Endless paint removes the
 cost but keeps the cooldown. The roller has fixed aim; other tools follow
 the right stick or mouse.
@@ -120,10 +121,10 @@ red/azure and magenta/forest are checked under protan, deutan and tritan
 colour-vision simulation. HUD and Results also identify teams by A/B letters.
 
 A controller disconnect pauses play. Reconnect every missing player before
-choosing Resume; reconnecting alone never resumes. If Windows gives a
-reconnected pad a different XInput slot, press **Start** on it to reclaim the
-first missing seat. Quit remains available. During setup, reconnect or go
-back to player count to choose a new roster.
+choosing Resume; reconnecting alone never resumes. If a reconnected pad gets
+a different controller slot, press **Start** on it to reclaim the first
+missing seat. Quit remains available. During setup, reconnect or go back to
+player count to choose a new roster.
 
 ## If something goes wrong
 
@@ -138,10 +139,11 @@ back to player count to choose a new roster.
   from this repository, **More info > Run anyway** opens it. If antivirus
   removed a file, check Windows Security's **Protection history** for the
   reason and verify the download's source before restoring it.
-- **A controller does nothing.** The game reads Xbox-style (XInput) pads.
-  PlayStation and Switch pads need a mapper that exposes an Xbox controller,
-  such as Steam Input. One player can use keyboard and mouse; Player 1 can
-  also turn an empty seat into a bot with Left/Right on Join Players.
+- **A controller does nothing.** Current source builds read standard
+  controllers through SDL3 (the older v0.1.0 release required Xbox-style
+  XInput pads or a mapper such as Steam Input). Make sure the controller is
+  recognised by Windows; one player can use keyboard and mouse, and Player 1
+  can also turn an empty seat into a bot with Left/Right on Join Players.
 - **Cloning or building reports a long path.** Use a short folder such as
   `C:\ColourWars`. Moving a partly built folder leaves old paths in CMake's
   cache; a fresh clone in the short folder avoids them.
@@ -200,12 +202,14 @@ engine submodule and cannot be built as downloaded.
 The [source player guide](docs/HOW-TO-PLAY.txt) covers changes since v0.1.0.
 
 - On Home, **How to play** explains setup, controls and results. **Play a bot**
-  sets up a preset match against a Normal bot, and Movement Course now teaches
-  how to use your sub weapon.
+  launches a 2v2 Quick Play match against three Normal bots (**Start 2v2**) or
+  opens **Customise** for full setup, and Movement Course now teaches how to
+  use your sub weapon.
 - **Sluice Works** is in the Random pool and series rotation. Paint the sides
   of its gate to claim the passage under the bridge, or climb over it from
-  either loading dock. To try the fill mechanic, choose **Turbulence Yard -
-  Fill Trial** by name and paint the sides of the centre block to claim its top.
+  either loading dock. **Crossfeed**, **Sluice Works** and **Turbulence Yard -
+  Fill Trial** use paint-fill targets, where painting the marked trigger faces
+  claims a linked target face.
 - **Umbrella** fires a short fan of paint. Hold Shoot and aim toward incoming
   shots to block them with the canopy. Teammates can fire through it. If it
   breaks, you can still fire while it recovers.

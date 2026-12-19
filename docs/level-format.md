@@ -168,7 +168,8 @@ does not use it for lookup, collision or uniqueness.
 | Array | `type` | Allowed `collision_type` | Geometry and extra fields |
 |---|---|---|---|
 | `collision_objects` | `Structure` | `STRUCTURE`, `STRUCTURE_JUMP_THROUGH` | Rectangle; optional `material`. Fixed solid or jump-through terrain; no scoring paint. |
-| `collision_objects` | `StructurePaintable` | `STRUCTURE_PAINTABLE`, `STRUCTURE_JUMP_THROUGH` | Rectangle plus all four `paintable_faces` booleans; optional `material` and horizontal `motion`. Paint-scoring solid or jump-through terrain. |
+| `collision_objects` | `StructurePaintable` | `STRUCTURE_PAINTABLE`, `STRUCTURE_JUMP_THROUGH` | Rectangle plus all four `paintable_faces` booleans; optional `material`, `gate` (`"paint"`, solid static only) and horizontal or vertical `motion` (vertical requires `STRUCTURE_PAINTABLE`). Paint-scoring solid or jump-through terrain. |
+| `collision_objects` | `FixedSlabPaintable` | `STRUCTURE_FIXED_SLAB` | `slab` (`x`, `y`, `rise`: `"left"` or `"right"`), required `material: "eraser"` and all four `paintable_faces` booleans; fixed 160x80x24 scored slope (no sprite fields or motion). |
 | `collision_objects` | `StructureRamp` | `STRUCTURE_RAMP_RIGHT`, `STRUCTURE_RAMP_LEFT` | `triangle` with six coordinates; optional `material`. Fixed ramp collision; no scoring paint. |
 | `non_collision_objects` | `Visual` | None is read | Rectangle; optional `drift`. Decorative art with no collision or score; backdrop props use sheet `terrain`. |
 
@@ -379,10 +380,12 @@ read all of this through `game/contracts/team_gate_contract.h`, in the same word
 
 ### Paint fill
 
-A level can link exposed scoring faces of two fixed rectangular paintables
+A level can link exposed scoring faces of fixed rectangular paintables
 with one optional top-level `paint_fill`. Its receiver can be another face
-of the same object. The [Yard Fill Trial](../game/content/levels/turbulence_fill_trial.json)
-uses both sides of its central baffle to control the top.
+of the same object. [Crossfeed](../game/content/levels/crossfeed.json),
+[Sluice Works](../game/content/levels/sluice_works.json) and the
+[Yard Fill Trial](../game/content/levels/turbulence_fill_trial.json) use it;
+the Yard Fill Trial uses both sides of its central baffle to control the top.
 
 ```json
 "paint_fill": {
@@ -391,12 +394,23 @@ uses both sides of its central baffle to control the top.
 }
 ```
 
+Optional keys on `paint_fill`:
+
+- `extra_targets`: an array of `{ "object": "<name>", "face": "<side>" }`
+  entries painted alongside `target` (each distinct and non-overlapping with
+  the trigger).
+- `unlock_time_remaining`: remaining match seconds in `[0, 3600]` at which the
+  fill unlocks (`0`, the default, unlocks from match start).
+- `cooldown`: per-stage cooldown override in live match seconds in `(0, 3600]`
+  (omitted uses `paint.fill.cooldown` in `tuning.json`).
+
 Use unique collision-object names. Each endpoint must be a stationary
 `StructurePaintable`. Choose one to four distinct trigger faces and one
-destination face from `top`, `bottom`, `left` and `right`. Each face must
-be enabled and have exposed scoring area. The target must be separate from
-the trigger. Partially covered faces use only their exposed strips. The
-editor validates each edit against the same declaration that startup reads.
+destination face (plus any `extra_targets`) from `top`, `bottom`, `left` and
+`right`. Each face must be enabled and have exposed scoring area. The target
+must be separate from the trigger. Partially covered faces use only their
+exposed strips. The editor validates each edit against the same declaration
+that startup reads (`game/config/paint_fill_json.h`).
 See [Paint fill authoring](level-editor.md#paint-fill-authoring) for the JSON
 and inspector workflow.
 
@@ -513,7 +527,9 @@ refused at load rather than clamped by playback.
 Names resolve as **effect instance** identifiers in the bank's JSON definition,
 not raw wave indices or audio paths. For example, the template uses
 `music.close_quarters` and `music.end_sting.close_quarters`; the other accepted
-arena suffixes are `king_of_the_hill` and `turbulence`. Movement Course omits
+arena tracks are `music.crossfeed`, `music.king_of_the_hill` and
+`music.turbulence` (with ending stings `king_of_the_hill` and `turbulence`).
+Movement Course omits
 both pairs. The optional missing-bank substitution remains supported: an absent
 bank becomes silent and cannot establish whether named cues exist in the real
 bank. See the [audio inventory](audio-inventory.md).

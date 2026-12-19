@@ -68,7 +68,7 @@ if a component is missing it names it. See [scripts/build.ps1](../scripts/build.
 ### Developer build
 
 **Windows only**: the game starts from `wWinMain` and builds the engine's
-default backends, Direct3D 11 for rendering and XAudio2 for audio.
+default backends, Direct3D 11 for rendering and SDL3 for audio and gamepad input.
 
 ### Clone
 
@@ -95,7 +95,7 @@ Labrador is public, so the submodule needs no credentials of its own.
   reads it for the toolchain file, and configuring fails without it. Visual Studio ships a copy
   at `<VS install>\VC\vcpkg` if you have no other.
 
-DirectX Tool Kit is in `vcpkg.json` and is fetched at configure time.
+`lodepng`, `sdl3` and `stb` are in `vcpkg.json` and are fetched at configure time.
 
 ### Configure and build
 
@@ -232,9 +232,9 @@ The shareable build is
 `out/build/x64-release/packages/ColourWars-<version>-windows-x64.zip`
 (`ColourWars-0.1.0-windows-x64.zip` for version 0.1.0). Extract the entire
 ZIP and run `ColourWars.exe` on Windows 10/11 x64 with a Direct3D 11-capable
-GPU. The ZIP includes DirectXTK, XAudio2Redist and the release MSVC runtime DLLs
-beside the executable; Visual Studio and vcpkg are not needed to play. Windows
-provides Direct3D, XInput and the Universal CRT.
+GPU. The ZIP includes `SDL3.dll` and the release MSVC runtime DLLs beside the
+executable; Visual Studio and vcpkg are not needed to play. Windows provides
+Direct3D and the Universal CRT.
 
 The title screen displays the version, game revision and build configuration
 (`v0.1.0 / Build <revision> / Release`; the words are
@@ -267,7 +267,7 @@ a PDB from any other build does not fit.
 Only the assets listed in [cmake/runtime_assets.cmake](../cmake/runtime_assets.cmake)
 are staged and packaged; configure checks that the list matches the runtime manifest.
 The ZIP includes licence notices, the player guide `HOW-TO-PLAY.txt`, seven
-compiled fonts, six sprite sheets, fourteen arenas and Movement Course. The
+compiled fonts, five sprite sheets, fourteen arenas and Movement Course. The
 arenas include Sluice Works and the Turbulence Yard trials, including the Fill
 Trial. The ZIP also carries tuning, presentation, the replacement sound-bank
 definition and validated `paint_exe.xwb`, with audio provenance and CC0 terms.
@@ -341,8 +341,9 @@ audio. The live bank is `game/content/sounds/paint_exe.xwb`; its definition is
 `paint_exe.json` beside it. The build validates the tracked bank before staging
 it. Normal game builds need no audio encoder or Python installation.
 
-All 106 accepted masters, editable scores/recipes, retained CC0 recordings and
-per-wave provenance are in [game/audio/paint_exe](../game/audio/paint_exe/README.md).
+All 115 WAV masters (99 unchanged accepted masters and 16 pending attended
+listening), editable scores/recipes, retained CC0 recordings and per-wave
+provenance are in [game/audio/paint_exe](../game/audio/paint_exe/README.md).
 That page describes how to reproduce the bank with FFmpeg and
 `scripts/audio/tools/XWBTool.exe`. Music uses MS-ADPCM; short effects use PCM16.
 The private legacy bank is retired and never staged or packaged. See
