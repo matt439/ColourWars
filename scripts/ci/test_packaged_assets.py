@@ -8,6 +8,25 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def find_cmake():
+    cmake = shutil.which("cmake")
+    if cmake:
+        return cmake
+    vswhere = Path(r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe")
+    if vswhere.is_file():
+        found = subprocess.run([
+            str(vswhere), "-latest", "-products", "*",
+            "-property", "installationPath"], capture_output=True, text=True, check=False)
+        for line in found.stdout.splitlines():
+            candidate = Path(line.strip()) / "Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe"
+            if candidate.is_file():
+                return str(candidate)
+    return "cmake"
+
+
+CMAKE = find_cmake()
+
+
 def stage_documents(scratch, package):
     fixture = scratch / "stage-documents.cmake"
     fixture.write_text("""
@@ -20,7 +39,7 @@ function(colourwars_packaged_vcpkg_notice package installed)
 endfunction()
 include("${SOURCE_DIR}/cmake/packaged_documents.cmake")
 """, encoding="utf-8")
-    subprocess.run(["cmake", f"-DSOURCE_DIR={ROOT}", f"-DPACKAGE_DIR={package}",
+    subprocess.run([CMAKE, f"-DSOURCE_DIR={ROOT}", f"-DPACKAGE_DIR={package}",
                     "-P", str(fixture)], check=True)
 
 
@@ -29,8 +48,12 @@ class PackagedAssets(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             package = Path(scratch) / "package"
             # Extract the simple authoritative CMake list, not another asset list.
-            assets = (ROOT / "cmake/runtime_assets.cmake").read_text().split(
-                "set(COLOURWARS_RUNTIME_ASSETS", 1)[1].split(")", 1)[0].split()
+            raw_assets = (ROOT / "cmake/runtime_assets.cmake").read_text(encoding="utf-8").split(
+                "set(COLOURWARS_RUNTIME_ASSETS", 1)[1].split(")", 1)[0]
+            assets = " ".join(
+                line for line in raw_assets.splitlines()
+                if not line.lstrip().startswith("#")
+            ).split()
             for asset in assets:
                 destination = package / asset
                 destination.parent.mkdir(parents=True, exist_ok=True)
@@ -39,7 +62,7 @@ class PackagedAssets(unittest.TestCase):
 
             def check(expected=None, installed=None):
                 result = subprocess.run([
-                    "cmake", f"-DPACKAGE_DIR={package}", "-P",
+                    CMAKE, f"-DPACKAGE_DIR={package}", "-P",
                     str(ROOT / "cmake/check_packaged_assets.cmake")],
                     capture_output=True, text=True)
                 if expected is None:
@@ -68,7 +91,7 @@ class PackagedAssets(unittest.TestCase):
                     check("Packaged asset missing or not a regular file", asset)
                     path.write_bytes(original)
             extra = package / "textures/unreviewed.txt"
-            extra.write_text("not shipped")
+            extra.write_text("not shipped", encoding="utf-8")
             check("Unreviewed packaged runtime asset", "textures/unreviewed.txt")
             extra.unlink()
             check()

@@ -16,7 +16,7 @@ LABELS = ('Resolution', 'Fullscreen', 'Vsync', 'Team palette', 'Controls / audio
 def font_heights(name):
     data = (ROOT / 'game/content/fonts' / (name + '.spritefont')).read_bytes()
     if data[:8] != b'DXTKfont':
-        raise ValueError('Expected the shipped DirectXTK spritefont format')
+        raise ValueError('Expected the shipped MakeSpriteFont binary format')
     count, = struct.unpack_from('<I', data, 8)
     spacing, = struct.unpack_from('<f', data, 12 + count * 32)
     heights = {}
@@ -53,7 +53,7 @@ def layout_findings(presentation):
 
 class OptionsLayout(unittest.TestCase):
     def setUp(self):
-        self.presentation = json.loads((ROOT / 'game/content/presentation.json').read_text())
+        self.presentation = json.loads((ROOT / 'game/content/presentation.json').read_text(encoding="utf-8"))
 
     def test_shipped_nine_rows_have_clearance(self):
         self.assertEqual(layout_findings(self.presentation), [])

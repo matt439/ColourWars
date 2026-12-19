@@ -3,7 +3,6 @@ import argparse
 import concurrent.futures
 import csv
 import hashlib
-import io
 import json
 import os
 import re
@@ -27,9 +26,16 @@ def digest(path):
 
 def write_json(path, value):
     temp = path.with_name(path.name + '.' + uuid.uuid4().hex + '.tmp')
-    with temp.open('x',encoding='utf-8',newline='\n') as stream:
-        stream.write(json.dumps(value, indent=2, sort_keys=True) + '\n')
-    os.replace(temp, path)
+    try:
+        with temp.open('x',encoding='utf-8',newline='\n') as stream:
+            stream.write(json.dumps(value, indent=2, sort_keys=True) + '\n')
+        os.replace(temp, path)
+    except BaseException:
+        try:
+            temp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 def safe_name(value):
     return isinstance(value, str) and value and all(c.isascii() and (c.isalnum() or c in '-_') for c in value)
@@ -144,12 +150,12 @@ def verify_pins(pins):
 
 def pin_inputs(exe, content, design_source):
     paths = [exe, content/'tuning.json', content/'presentation.json', content/'manifest.json',
-             content/'ColourWars.exe', REPO/'out/build/x64-debug/generated/build-info.txt',
+             content/'ColourWars.exe', content.parent/'generated/build-info.txt',
              Path(__file__), Path(__file__).with_name('job_process.py'), REPO/'scripts/run-balance-matrix.ps1', design_source]
     policy=REPO/'cmake/runtime_assets.cmake'
     paths.append(policy)
     paths += sorted((REPO/'scripts/acceptance/balance_runner').glob('*.*'))
-    paths += [REPO/'scripts/acceptance/balance_runner.cpp', REPO/'out/build/x64-debug/game/colourwars_game.lib']
+    paths += [REPO/'scripts/acceptance/balance_runner.cpp', content/'colourwars_game.lib']
     paths += [REPO/'scripts/acceptance/balance_regions'/n for n in ('metrics.h','metrics.cpp','csv.cpp')]
     paths += sorted(p for p in (REPO/'game').rglob('*') if p.is_file() and p.suffix in ('.cpp','.h'))
     pins={str(p.resolve()):digest(p) for p in paths}
@@ -184,14 +190,23 @@ class RunControl:
 def process_alive(pid):
     if os.name=='nt':
         import ctypes
+        from ctypes import wintypes
         kernel=ctypes.WinDLL('kernel32',use_last_error=True)
-        kernel.OpenProcess.restype=ctypes.c_void_p
-        kernel.CloseHandle.argtypes=[ctypes.c_void_p]
+        kernel.OpenProcess.argtypes=[wintypes.DWORD,wintypes.BOOL,wintypes.DWORD]
+        kernel.OpenProcess.restype=wintypes.HANDLE
+        kernel.GetExitCodeProcess.argtypes=[wintypes.HANDLE,ctypes.POINTER(wintypes.DWORD)]
+        kernel.GetExitCodeProcess.restype=wintypes.BOOL
+        kernel.CloseHandle.argtypes=[wintypes.HANDLE]
         handle=kernel.OpenProcess(0x1000,False,pid)
         if not handle:
             return ctypes.get_last_error()!=87 # Invalid PID is gone; access denied stays owned.
-        kernel.CloseHandle(handle)
-        return True
+        try:
+            code=wintypes.DWORD()
+            if not kernel.GetExitCodeProcess(handle,ctypes.byref(code)):
+                return True
+            return code.value==259 # STILL_ACTIVE
+        finally:
+            kernel.CloseHandle(handle)
     try:
         os.kill(pid,0)
         return True
@@ -202,11 +217,14 @@ def acquire_lock(path):
     for _ in range(3):
         try:
             fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL)
-            os.write(fd,json.dumps({'pid':os.getpid()}).encode());os.close(fd)
+            try:
+                os.write(fd,json.dumps({'pid':os.getpid()}).encode('utf-8'))
+            finally:
+                os.close(fd)
             return
         except FileExistsError:
             try:
-                owner=json.loads(path.read_text())
+                owner=json.loads(path.read_text(encoding='utf-8'))
                 pid=owner['pid'] if isinstance(owner,dict) else owner
                 if type(pid) is not int or pid<=0 or process_alive(pid):
                     raise ValueError('Matrix output is locked by a live or unverified owner: '+str(path))
@@ -256,7 +274,7 @@ def run_job(job, out, exe, content, signature, timeout, control=None):
           'started_utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}
     write_json(receipt,info)
     start=time.monotonic()
-    env=os.environ.copy();env['PATH']=str(content)+os.pathsep+env['PATH'];env['COLOURWARS_MUTE']='1'
+    env=os.environ.copy();env['PATH']=str(content)+os.pathsep+env.get('PATH','');env['COLOURWARS_MUTE']='1'
     with (attempt/'run.log').open('wb') as log:
         try:
             # The native runner has no child processes. On a deadline this owns
@@ -353,7 +371,7 @@ def main(argv=None):
         info=None
         try:
             receipt=out/'matrix-info.json'
-            if receipt.exists() and json.loads(receipt.read_text())['signature']!=signature:
+            if receipt.exists() and json.loads(receipt.read_text(encoding='utf-8'))['signature']!=signature:
                 raise ValueError('Resume refused: design, executable, content or source pins changed; choose a new output directory')
             info={'schema_version':1,'signature':signature,'design':design,'input_pins':pins,'outcome':'running',
                   'jobs':len(jobs),'matches':sum(len(j['seeds']) for j in jobs),'device_free':True,'human_acceptance':False}

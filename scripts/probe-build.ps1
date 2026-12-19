@@ -99,7 +99,7 @@ function Get-ProbeBuild {
     foreach ($path in $outputs) {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing build output: $path" }
     }
-    $arguments = @('/nologo', '/EHsc', '/std:c++20', '/W4', '/WX', '/permissive-', '/utf-8',
+    $arguments = @('/nologo', '/EHsc', '/std:c++20', '/W4', '/WX', '/permissive-', '/utf-8', '/sdl',
         '/DUNICODE', '/D_UNICODE', '/external:W0')
     if ($debug) { $arguments += '/MDd' } else { $arguments += @('/MD', '/DNDEBUG') }
     # /Z7 keeps the debug information in each object, so parallel probe
@@ -109,10 +109,7 @@ function Get-ProbeBuild {
         $arguments += '/I' + (ConvertTo-ProbeResponsePath $include)
     }
     # RapidJSON belongs to this client, separately from Labrador's own copy.
-    foreach ($include in @((Join-Path $Repo 'external/rapidjson/include'),
-        (Join-Path $installed 'include'))) {
-        $arguments += '/external:I' + (ConvertTo-ProbeResponsePath $include)
-    }
+    $arguments += '/external:I' + (ConvertTo-ProbeResponsePath (Join-Path $Repo 'external/rapidjson/include'))
     [pscustomobject]@{
         Cache = $cache; Debug = $debug; Configuration = $configuration
         Asan = $asan; SanitizerRuntimeDirectory = $sanitizerRuntimeDirectory

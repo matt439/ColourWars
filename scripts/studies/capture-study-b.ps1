@@ -189,13 +189,14 @@ function Build-Variant([string]$variant) {
     $configure = if (Test-Path -LiteralPath (Join-Path $tree "out\build\$preset\CMakeCache.txt")) { '' } else { "cmake --preset $preset || exit /b 1" }
     $lines = @(
         '@echo off',
+        'chcp 65001 >nul',
         "call `"$vcvars`" >nul",
         "set `"VCPKG_ROOT=$vcpkg`"",
         "cd /d `"$tree`"",
         $configure,
         "cmake --build --preset $preset || exit /b 1"
     )
-    [IO.File]::WriteAllText($bat, (($lines | Where-Object { $_ }) -join "`r`n") + "`r`n", [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText($bat, (($lines | Where-Object { $_ }) -join "`r`n") + "`r`n", [Text.UTF8Encoding]::new($false))
     Write-Host "building $variant (log $log)"
     $started = Get-Date
     $process = Start-Process -FilePath 'cmd.exe' -ArgumentList "/c `"$bat`"" -NoNewWindow -Wait -PassThru `

@@ -16,7 +16,7 @@ if list(off.glob('crt-1080-*.ppm')):
 assert {p.name for p in off.glob('crt-*.ppm')} == expected
 assert {p.name for p in on.glob('crt-*.ppm')} == expected
 assert (off / 'crt-trial.csv').read_bytes() == (on / 'crt-trial.csv').read_bytes()
-look = json.loads(Path('game/content/presentation.json').read_text())['opening']['glass']
+look = json.loads((Path(__file__).resolve().parent.parent / 'game/content/presentation.json').read_text(encoding='utf-8'))['opening']['glass']
 rows = []
 for name in sorted(expected):
     a, b = (np.array(Image.open(path / name)) for path in (off, on))

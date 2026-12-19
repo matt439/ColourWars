@@ -1,5 +1,5 @@
 # Shared by the Release installer and the extracted-package verifier. The
-# first argument is a source path or vcpkg config package name, the second
+# first argument is a source path or vcpkg port name, the second
 # is the complete installed path.
 colourwars_packaged_document("LICENSE" "LICENSE")
 colourwars_packaged_document("NOTICE" "NOTICE")

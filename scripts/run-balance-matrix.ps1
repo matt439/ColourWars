@@ -18,10 +18,10 @@ $definition = Import-PowerShellDataFile -LiteralPath $designPath
 $json = $definition | ConvertTo-Json -Depth 12
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $driver = Join-Path $PSScriptRoot 'balance/matrix.py'
-$args = @($driver, '--design-stdin', '--design-source', $designPath, '--out', $output,
+$pythonArgs = @($driver, '--design-stdin', '--design-source', $designPath, '--out', $output,
     '--parallel', $Parallel.ToString(), '--timeout', $RunTimeoutSeconds.ToString())
 # Validate the complete design and output scope before configuring or compiling.
-$json | & python @args --plan-only
+$json | & python @pythonArgs --plan-only
 if ($LASTEXITCODE -ne 0) { throw 'Invalid balance matrix plan.' }
 if ($PlanOnly) { return }
 if (-not $RunnerExecutable) {
@@ -30,5 +30,5 @@ if (-not $RunnerExecutable) {
     $RunnerExecutable = Join-Path $compile 'x64-debug/balance_runner.exe'
 }
 $exe = (Resolve-Path -LiteralPath $RunnerExecutable).ProviderPath
-$json | & python @args --exe $exe
+$json | & python @pythonArgs --exe $exe
 if ($LASTEXITCODE -ne 0) { throw 'Balance matrix failed; retained job logs and receipts identify the failure.' }

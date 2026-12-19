@@ -833,7 +833,7 @@ def main(argv=None):
             print(f"Wrote {args.out / 'summary.md'}")
         else:
             sys.stdout.write(text)
-    except ValueError as error:
+    except (ValueError, OSError, KeyError) as error:
         print(f"analyze.py: {error}", file=sys.stderr)
         return 2
     return 0

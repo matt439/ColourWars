@@ -1,6 +1,6 @@
 # The seven runtime atlases are tracked output of a recipe
 # (game/art/sources/fonts/fonts.json) that scripts/build-fonts.ps1 runs with
-# MakeSpriteFont. Regeneration needs installed Office faces, so it is never part
+# MakeSpriteFont. Regeneration needs the bundled SIL OFL faces installed, so it is never part
 # of a build. What a build can check without the tool is that each atlas is the
 # shape the recipe and the game expect: the DXTKfont layout, exactly the glyph
 # region drawable_text accepts and nothing else, no default character, the

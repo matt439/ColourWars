@@ -28,7 +28,6 @@ from _paths import inside_repo_but_not_out
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 MARKER = ".study-a-selftest"
 
 try:
@@ -130,7 +129,8 @@ def main(argv):
     try:
         subprocess.run([sys.executable, os.path.join(HERE, "make-references.py"), "--out", refs],
                        check=True, stdout=subprocess.DEVNULL)
-        items = {i["name"]: i for i in json.load(open(os.path.join(refs, "items.json")))["items"]}
+        with open(os.path.join(refs, "items.json"), encoding="utf-8") as handle:
+            items = {i["name"]: i for i in json.load(handle)["items"]}
         fig, bricks, pot = (items[n]["rows"] for n in ("figure", "bricks", "brushpot"))
 
         expect = {}
@@ -182,7 +182,8 @@ def main(argv):
             handle.write(b"")   # misnamed: must be skipped, not read
 
         analyse()
-        results = {d["stem"]: d for d in json.load(open(os.path.join(out, "drawings.json")))}
+        with open(os.path.join(out, "drawings.json"), encoding="utf-8") as handle:
+            results = {d["stem"]: d for d in json.load(handle)}
 
         failures = []
         auto = ["ASYM", "GAP", "OVER", "UNDER", "PROP", "PLACE", "STRAY"]
@@ -243,7 +244,8 @@ def main(argv):
                 writer.writeheader()
                 writer.writerows(rows)
         analyse()
-        report = open(os.path.join(out, "report.md"), encoding="utf-8").read()
+        with open(os.path.join(out, "report.md"), encoding="utf-8") as handle:
+            report = handle.read()
 
         def code_row(code):
             return next(line for line in report.splitlines() if line.startswith(f"| {code} | manual |"))
@@ -263,7 +265,8 @@ def main(argv):
             writer.writerow(["drawing", "code", "present"])
             writer.writerow([stems[4], "WEIGHT", "0"])
         analyse()
-        report = open(os.path.join(out, "report.md"), encoding="utf-8").read()
+        with open(os.path.join(out, "report.md"), encoding="utf-8") as handle:
+            report = handle.read()
         weight = code_row("WEIGHT")
         if not weight.startswith("| WEIGHT | manual | 3/16 | 3/12 (25%) | 0/3 (0%) | 3/0 |") or "**yes**" in weight:
             failures.append(f"coding-resolved.csv should override one row only: {weight}")

@@ -55,7 +55,7 @@ $checks++
 
 $files = @(Get-ChildItem -LiteralPath $package -File -Recurse)
 $leaked = @($files | Where-Object {
-    $_.Extension -in '.wav', '.mp3', '.ogg', '.pdb' -or $_.FullName -eq (Join-Path $package 'README.md') -or
+    $_.Extension -in '.wav', '.mp3', '.ogg', '.flac', '.pdb' -or $_.FullName -eq (Join-Path $package 'README.md') -or
     ($_.Extension -eq '.xwb' -and $_.FullName -ne (Join-Path $package 'sounds\paint_exe.xwb')) -or
     ($_.Extension -eq '.exe' -and $_.Name -ne 'ColourWars.exe')
 })
@@ -86,8 +86,13 @@ foreach ($name in '.?AVDebugConsoleState@@', '.?AVDebugRegistry@@', '.?AVLambdaC
     '.?AVDebugMenuPage@@', '.?AVNumberVariable@@',
     '.?AVBot@@', '.?AVPaintBot@@', '.?AVBotDriver@@', '.?AVReplayRecorder@@',
     '.?AVReplayPlayer@@', '.?AVTuneTarget@@', '.?AVTuningTarget@@',
-    '.?AVDebugBackgroundInput@@', '.?AVDebugWait@@', '.?AVUpdatesWait@@', '.?AVMatchWait@@') {
+    '.?AVDebugBackgroundInput@@', '.?AVDebugWait@@', '.?AVUpdatesWait@@', '.?AVMatchWait@@',
+    '.?AVTimelapseWait@@') {
     if ($exe.Contains($name)) { throw "Developer console code leaked into the package: $name" }
+    $checks++
+}
+foreach ($token in 'script.background', 'COLOURWARS_SHADER_PLAYGROUND') {
+    if ($exe.Contains($token)) { throw "Developer console marker leaked into the package: $token" }
     $checks++
 }
 

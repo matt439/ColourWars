@@ -37,7 +37,7 @@ class RuntimeBankChecks(unittest.TestCase):
         self.bank.write_bytes(b"accepted fixture bank")
         self.receipt = self.folder / "receipt.json"
         self.receipt.write_text(json.dumps({"bytes": self.bank.stat().st_size,
-            "sha256": pipeline.sha256(self.bank), "waves": ["ui.confirm"]}))
+            "sha256": pipeline.sha256(self.bank), "waves": ["ui.confirm"]}), encoding="utf-8")
         self.definition = {"waves": ["ui.confirm"], "create_effect_instance_for_each_wave": False,
                            "sound_effect_instances": [{"name": "probe", "wave": "ui.confirm"}]}
         self.write_definition()
@@ -46,7 +46,7 @@ class RuntimeBankChecks(unittest.TestCase):
         self.scratch.cleanup()
 
     def write_definition(self) -> None:
-        (self.folder / "paint_exe.json").write_text(json.dumps(self.definition))
+        (self.folder / "paint_exe.json").write_text(json.dumps(self.definition), encoding="utf-8")
 
     def check(self, *, require: bool = False) -> subprocess.CompletedProcess:
         return subprocess.run(["cmake", f"-DBANK_DIR={self.folder}", f"-DRECEIPT={self.receipt}",
@@ -116,8 +116,8 @@ class RuntimeBankChecks(unittest.TestCase):
             publication.runtime_masters(manifest, report, record)
 
     def test_tracked_bank_names_and_hash_match_accepted_receipt(self) -> None:
-        receipt = json.loads((ROOT / "scripts/audio/runtime-bank.json").read_text())
-        acceptance = json.loads((ROOT / "game/audio/paint_exe/acceptance.json").read_text())
+        receipt = json.loads((ROOT / "scripts/audio/runtime-bank.json").read_text(encoding="utf-8"))
+        acceptance = json.loads((ROOT / "game/audio/paint_exe/acceptance.json").read_text(encoding="utf-8"))
         bank = (ROOT / "game/content/sounds/paint_exe.xwb").read_bytes()
         self.assertEqual(hashlib.sha256(bank).hexdigest(), receipt["sha256"])
         self.assertEqual(len(bank), receipt["bytes"])

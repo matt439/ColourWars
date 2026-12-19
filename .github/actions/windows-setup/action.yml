@@ -18,7 +18,7 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/AppData/Local/vcpkg/archives
-        key: colourwars-vcpkg-${{ steps.vcpkg.outputs.image }}-${{ hashFiles('vcpkg.json') }}
+        key: colourwars-vcpkg-${{ steps.vcpkg.outputs.image }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/x64-windows-asan.cmake') }}
         restore-keys: colourwars-vcpkg-${{ steps.vcpkg.outputs.image }}-
 
     - name: Set up MSVC

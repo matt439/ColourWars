@@ -170,9 +170,26 @@ class WindowsJobProcess:
             if remaining is not None and remaining <= 0:
                 raise subprocess.TimeoutExpired(self.arguments, timeout)
 
+    def close(self):
+        with self._mutex:
+            if self._process:
+                self._kernel.CloseHandle(self._process)
+                self._process = None
+            if self._job:
+                self._kernel.CloseHandle(self._job)
+                self._job = None
+
+    def __del__(self):
+        if getattr(self, '_mutex', None) is not None and (getattr(self, '_process', None) or getattr(self, '_job', None)):
+            try:
+                self.close()
+            except Exception:
+                pass
+
     def terminate(self):
         with self._mutex:
             if self._observe(0) is None and not self._kernel.TerminateProcess(self._process, 1):
-                # A process can exit between observation and termination.
-                if self._observe(0) is None:
-                    raise self._c.WinError(self._c.get_last_error())
+                error = self._c.get_last_error()
+                # A process can exit (ERROR_ACCESS_DENIED / invalid state) between observation and termination.
+                if self._observe(0) is None and error != 5:
+                    raise self._c.WinError(error)

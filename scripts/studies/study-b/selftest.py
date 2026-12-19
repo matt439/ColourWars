@@ -32,6 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True  # keep __pycache__ out of the repository
 import analyse  # noqa: E402
+from _paths import inside_repo_but_not_out  # noqa: E402
 
 # The six pairs in game/objects/team_colour.h.
 PALETTES = ["blue_orange", "pink_green", "blue_yellow", "purple_gold", "red_azure", "magenta_forest"]
@@ -441,6 +442,8 @@ def main():
         unit_checks(failures)
 
         if args.keep:
+            if inside_repo_but_not_out(args.keep):
+                raise SystemExit("error: --keep path must be outside the repository or under out/: %s" % args.keep)
             shutil.copytree(tmp, args.keep, dirs_exist_ok=True)
             print("Fixture kept in %s" % args.keep)
     finally:

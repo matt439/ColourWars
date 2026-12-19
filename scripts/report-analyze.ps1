@@ -101,9 +101,9 @@ if ($baselinePath) {
     $keys = @(@($found) + @($accepted) | ForEach-Object { "$($_.code)|$($_.file)" } | Sort-Object -Unique)
     foreach ($key in $keys) {
         $now = [Collections.Generic.List[object]]::new()
-        foreach ($entry in @($found | Where-Object { "$($_.code)|$($_.file)" -ceq $key } | Sort-Object line)) { $now.Add($entry) }
+        foreach ($entry in @($found | Where-Object { "$($_.code)|$($_.file)" -ieq $key } | Sort-Object line)) { $now.Add($entry) }
         $was = [Collections.Generic.List[object]]::new()
-        foreach ($entry in @($accepted | Where-Object { "$($_.code)|$($_.file)" -ceq $key } | Sort-Object line)) { $was.Add($entry) }
+        foreach ($entry in @($accepted | Where-Object { "$($_.code)|$($_.file)" -ieq $key } | Sort-Object line)) { $was.Add($entry) }
         foreach ($entry in @($was)) {
             $same = @($now | Where-Object { $_.line -eq $entry.line })
             if ($same.Count) { $null = $now.Remove($same[0]); $null = $was.Remove($entry) }

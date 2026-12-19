@@ -89,33 +89,33 @@ class ProductionChecks(unittest.TestCase):
                   "path": "source.wav", "sha256": pipeline.sha256(self.wav), "obtained": "2026-10-14",
                   "redistribution": True, "release_use": True, "attribution": "None required"}
         source_path = self.root / "sources.json"
-        source_path.write_text(json.dumps({"sources": [source]}))
+        source_path.write_text(json.dumps({"sources": [source]}), encoding="utf-8")
         cue = {"id": "ui.confirm", "tier": 1, "path": "source.wav", "loop": False,
                "source_ids": ["test-recording"], "description": "A fixture click"}
         manifest = {"version": 1, "required_cues": ["ui.confirm"], "cues": [cue]}
         manifest_path = self.root / "cues.json"
-        manifest_path.write_text(json.dumps(manifest))
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         _, report = pipeline.validate(manifest_path, source_path, self.root)
         self.assertEqual(report["coverage"]["tier_counts"], {"1": 1, "2": 0, "3": 0})
         cue["sha256"] = pipeline.sha256(self.wav)
-        manifest_path.write_text(json.dumps(manifest))
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         pipeline.validate(manifest_path, source_path, self.root)
         cue["sha256"] = "0" * 64
-        manifest_path.write_text(json.dumps(manifest))
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         with self.assertRaisesRegex(pipeline.InvalidAudio, "derivative SHA-256"):
             pipeline.validate(manifest_path, source_path, self.root)
         del cue["sha256"]
         manifest["required_cues"].append("ui.cancel")
-        manifest_path.write_text(json.dumps(manifest))
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         with self.assertRaisesRegex(pipeline.InvalidAudio, "required cues"):
             pipeline.validate(manifest_path, source_path, self.root)
         source["redistribution"] = False
-        source_path.write_text(json.dumps({"sources": [source]}))
+        source_path.write_text(json.dumps({"sources": [source]}), encoding="utf-8")
         with self.assertRaisesRegex(pipeline.InvalidAudio, "explicitly permitted"):
             pipeline.load_sources(source_path, self.root)
         source["redistribution"] = True
         source["sha256"] = "0" * 64
-        source_path.write_text(json.dumps({"sources": [source]}))
+        source_path.write_text(json.dumps({"sources": [source]}), encoding="utf-8")
         with self.assertRaisesRegex(pipeline.InvalidAudio, "SHA-256"):
             pipeline.load_sources(source_path, self.root)
 
