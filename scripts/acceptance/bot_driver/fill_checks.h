@@ -34,15 +34,15 @@ namespace bot_fill_acceptance
         {
             if (!present || !sees(trigger)) { return std::nullopt; }
             BotFillObservation observation{};
-            observation.trigger_tiles = { { { 90.0f, 0.0f }, PlayerTeam::a, 48.0f },
-                { trigger, PlayerTeam::none, 48.0f } };
+            observation.trigger_tiles = { { { 90.0f, 0.0f }, PlayerTeam::a },
+                { trigger, PlayerTeam::none } };
             for (const auto point : more_triggers)
             {
-                if (sees(point)) { observation.trigger_tiles.push_back({ point, PlayerTeam::b, 48.0f }); }
+                if (sees(point)) { observation.trigger_tiles.push_back({ point, PlayerTeam::b }); }
             }
-            observation.target_tiles.push_back({ { 0.0f, -10.0f }, PlayerTeam::a, 48.0f });
+            observation.target_tiles.push_back({ { 0.0f, -10.0f }, PlayerTeam::a });
             if (sees({ 0.0f, -20.0f }))
-            { observation.target_tiles.push_back({ { 0.0f, -20.0f }, second_target, 48.0f }); }
+            { observation.target_tiles.push_back({ { 0.0f, -20.0f }, second_target }); }
             observation.leader = leader;
             observation.last_team = last;
             return observation;

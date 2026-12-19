@@ -85,10 +85,7 @@ void MatchBot::choose_ascent(const MatchBotObservation& view)
 		{
 			if (obstacle == bounds || obstacle.bottom() > body_top ||
 				obstacle.right() <= span_left || obstacle.left() >= span_right) { continue; }
-			bool one_way = false;
-			for (const MatchBotSupport& platform : view.supports)
-			{ one_way = one_way || (platform.one_way && obstacle == platform.bounds); }
-			if (one_way) { continue; }
+			if (is_one_way_obstacle(view.supports, obstacle)) { continue; }
 			headroom = std::min(headroom, body_top - obstacle.bottom());
 		}
 		const float effective_reach = headroom < rise ?
@@ -271,7 +268,7 @@ void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& in
 	if (crossing && !this->ascent_airborne_)
 	{ input.x_movement = landing.x > view.center.x ? 1.0f : -1.0f; }
 	input.left_analog_stick = Vector2F(input.x_movement, 0.0f);
-	const float launch_margin = crossing ? std::max(3.0f, std::fabs(view.velocity.x) / static_cast<float>(simulation::simulation_hz) + 2.0f) : 3.0f;
+	const float launch_margin = crossing ? std::max(3.0f, std::fabs(view.velocity.x) * simulation::seconds_per_step + 2.0f) : 3.0f;
 	if (!this->ascent_airborne_ && std::fabs(view.center.x - destination) <= launch_margin &&
 		(crossing || std::fabs(view.velocity.x) <= this->locomotion_.ground(view.footing).initial) && !this->jump_was_held_)
 	{ this->jump_left_ = this->locomotion_.held_jump_steps(); }

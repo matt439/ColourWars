@@ -59,7 +59,6 @@ struct BotFillTile
 {
 	labrador::Vector2F point = labrador::Vector2F::zero;
 	PlayerTeam team = PlayerTeam::none;
-	float area = 0.0f;
 };
 
 struct BotFillObservation

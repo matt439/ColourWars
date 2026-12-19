@@ -104,7 +104,7 @@ std::optional<BotFillObservation> LevelBotWorld::visible_fill(PlayerTeam viewer,
             case PaintSurfaceFace::top: point.y = first.y - 0.1f; break;
             case PaintSurfaceFace::bottom: point.y = last.y + 0.1f; break;
             }
-            if (sees(point)) { visible.push_back({ point, tile.team, tile.scored_area }); }
+            if (sees(point)) { visible.push_back({ point, tile.team }); }
         }
         return visible;
     };
