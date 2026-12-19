@@ -15,6 +15,7 @@
 #include <iostream>
 #include <iterator>
 #include <limits>
+#include <process.h>
 #include <stdexcept>
 
 namespace balance_runner
