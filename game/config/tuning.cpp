@@ -196,7 +196,7 @@ namespace
 		bots.progress_window_steps = steps(json, "progress_window_steps");
 		bots.progress_distance = read_positive(json, "progress_distance");
 		bots.finish_dwell_steps = steps(json, "finish_dwell_steps");
-		bots.deliberate_shot_interval = read_non_negative(json, "deliberate_shot_interval");
+		bots.deliberate_shot_interval = read_positive(json, "deliberate_shot_interval");
 		bots.refill_retreat_margin = read_positive(json, "refill_retreat_margin");
 		bots.mover_hold_steps = steps(json, "mover_hold_steps");
 		bots.refill_off_enemy_paint = json.boolean("refill_off_enemy_paint");
