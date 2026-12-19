@@ -102,7 +102,10 @@ try {
     Wait-Exit $process $RunSeconds 'exec review_finish_details'
 }
 finally {
-    if ($process -ne $null -and -not $process.HasExited) { $process.Kill() }
+    if ($process -ne $null) {
+        if (-not $process.HasExited) { try { $process.Kill() } catch {} }
+        $process.Dispose()
+    }
 }
 
 $log = Get-Transcript

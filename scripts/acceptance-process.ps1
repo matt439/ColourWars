@@ -6,5 +6,5 @@ function Initialize-AcceptanceProcess {
     param()
 
     if ('ColourWars.Acceptance.OwnedCommand' -as [type]) { return }
-    Add-Type -Path (Join-Path $PSScriptRoot 'acceptance-process/owned-command.cs') -ErrorAction Stop
+    Add-Type -LiteralPath (Join-Path $PSScriptRoot 'acceptance-process/owned-command.cs') -ErrorAction Stop
 }

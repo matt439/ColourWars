@@ -182,31 +182,11 @@ if ($BuildDirectory -and -not $SkipBuild) {
     throw '-BuildDirectory requires -SkipBuild and an existing configured build.'
 }
 
-function Invoke-Logged {
-    param([string] $Command, [string[]] $Arguments, [string] $LogPath)
-    $ErrorActionPreference = 'Continue'
-    $output = & $Command @Arguments 2>&1
-    $code = $LASTEXITCODE
-    $output | Out-File -LiteralPath $LogPath -Encoding utf8
-    if ($code -ne 0) {
-        $output | ForEach-Object { Write-Host $_ }
-        throw "$Command exited with $code. See $LogPath"
-    }
-}
-
-function Quote-Path {
-    param([string] $Path)
-    if ($Path.Contains('"') -or $Path.Contains("`r") -or $Path.Contains("`n")) {
-        throw 'A path contains an unsupported quote or newline.'
-    }
-    return '"' + [IO.Path]::GetFullPath($Path) + '"'
-}
-
 $probeArguments = @()
 if ($focusedSelectors.Count -eq 1) {
     $selector = $focusedSelectors[0] -creplace 'Only$', ''
     $probeArguments += (($selector -creplace '([a-z0-9])([A-Z])', '$1-$2').ToLowerInvariant())
-    if ($trialMode) { $probeArguments += Quote-Path $trialResolved }
+    if ($trialMode) { $probeArguments += ConvertTo-ProbeResponsePath $trialResolved }
 }
 
 . (Join-Path $PSScriptRoot 'check-painter/hash.ps1')
@@ -273,9 +253,9 @@ $previousQuietGame = Enter-QuietGame
 try {
     if (-not $SkipBuild) {
         Write-Host "Configure and build $Preset; logs: $run"
-        Invoke-Logged -Command 'cmake' -Arguments @('--preset', $Preset) `
+        Invoke-ProbeLogged -Command 'cmake' -Arguments @('--preset', $Preset) `
             -LogPath (Join-Path $run 'configure.log')
-        Invoke-Logged -Command 'cmake' -Arguments @('--build', '--preset', $Preset, '--parallel', '1') `
+        Invoke-ProbeLogged -Command 'cmake' -Arguments @('--build', '--preset', $Preset, '--parallel', '1') `
             -LogPath (Join-Path $run 'build.log')
     }
     # Every painter mode supplies a fake rumble factory; never link the motor adapter.
@@ -309,14 +289,14 @@ try {
         if ($HudPaperTuneColoursOnly -and ($arguments -contains '/DCOLOURWARS_PAINTER_SCRIPTED_PADS')) {
             throw 'HudPaperTuneColoursOnly requires the normal gamepad reader.'
         }
-        $arguments += @((Quote-Path $source), ('/Fe:' + (Quote-Path $executable)),
-            ('/Fo:' + (Quote-Path (Join-Path $run "painter_visual$variantSuffix.obj"))))
-        $arguments += @($libraries | ForEach-Object { Quote-Path $_ })
+        $arguments += @((ConvertTo-ProbeResponsePath $source), ('/Fe:' + (ConvertTo-ProbeResponsePath $executable)),
+            ('/Fo:' + (ConvertTo-ProbeResponsePath (Join-Path $run "painter_visual$variantSuffix.obj"))))
+        $arguments += @($libraries | ForEach-Object { ConvertTo-ProbeResponsePath $_ })
         $arguments += $probeBuild.WindowsLibraries
         $arguments | Out-File -LiteralPath $responseFile -Encoding unicode
         $reader = if ($scriptedPads) { 'scripted pads' } else { 'normal pads' }
         Write-Host "Compile painter visual probe ($Preset, $reader)"
-        Invoke-Logged -Command $cache.CMAKE_CXX_COMPILER -Arguments @("@$responseFile") `
+        Invoke-ProbeLogged -Command $cache.CMAKE_CXX_COMPILER -Arguments @("@$responseFile") `
             -LogPath (Join-Path $run "compile$variantSuffix.log")
         $compiledVariants += [ordered]@{
             reader = $reader
@@ -346,7 +326,7 @@ try {
     )
     $env:PATH = "$gameDirectory;$previousPath"
     $env:LOCALAPPDATA = $privateProfile
-    $probeArguments = @((Quote-Path $gameDirectory), (Quote-Path $captures)) + $probeArguments
+    $probeArguments = @((ConvertTo-ProbeResponsePath $gameDirectory), (ConvertTo-ProbeResponsePath $captures)) + $probeArguments
     if ($HostedSoftwareFunctional) { $probeArguments += '--hosted-software-functional' }
     $process = Start-Process -FilePath $executable -WindowStyle Hidden -PassThru `
         -WorkingDirectory $working -ArgumentList $probeArguments `
@@ -363,7 +343,7 @@ try {
     $runLines = @(Get-Content -LiteralPath (Join-Path $run 'run.log'))
     $runLines | ForEach-Object { Write-Host $_ }
     $deviceLines = @($runLines | Where-Object { $_ -match '^DEVICE ' })
-    $result.device_line = $deviceLines -join '\n'
+    $result.device_line = $deviceLines -join "`n"
     if ($process.ExitCode -ne 0) {
         Get-Content -LiteralPath (Join-Path $run 'run.err') | ForEach-Object { Write-Host $_ }
         throw "Visual probe exited with $($process.ExitCode)."
@@ -385,7 +365,7 @@ try {
         $process = $null
         $env:PATH = "$gameDirectory;$previousPath"
         $env:LOCALAPPDATA = $privateProfile
-        $readerArguments = @((Quote-Path $gameDirectory), (Quote-Path $captures), 'remembered-setup-read')
+        $readerArguments = @((ConvertTo-ProbeResponsePath $gameDirectory), (ConvertTo-ProbeResponsePath $captures), 'remembered-setup-read')
         if ($HostedSoftwareFunctional) { $readerArguments += '--hosted-software-functional' }
         try {
             $process = Start-Process -FilePath $executable -WindowStyle Hidden -PassThru `
@@ -406,7 +386,7 @@ try {
         $runLines = @(Get-Content -LiteralPath (Join-Path $run 'reader.log'))
         $runLines | ForEach-Object { Write-Host $_ }
         $deviceLines = @($runLines | Where-Object { $_ -match '^DEVICE ' })
-        $result.device_line = $deviceLines -join '\n'
+        $result.device_line = $deviceLines -join "`n"
         if ($process.ExitCode -ne 0) {
             Get-Content -LiteralPath (Join-Path $run 'reader.err') | ForEach-Object { Write-Host $_ }
             throw "Remembered setup reader exited with $($process.ExitCode)."

@@ -770,7 +770,7 @@ void Weapon::reset_ammo(bool reset_feedback)
 	this->low_elapsed_ = 0.0f;
 	if (reset_feedback)
 	{
-		this->shoot_timer_ = 0.0f;
+		this->shoot_timer_ = this->shoot_interval() + 1.0f;
 		this->shooting_this_update_ = false;
 		this->clear_rumble_events();
 		this->reset_motion();

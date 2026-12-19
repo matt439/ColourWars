@@ -8,7 +8,6 @@ void first_match_flow(Application& app, GameTuning& tuning, Presentation& presen
     const auto& sprayer = presentation.main_menu().weapon_descriptions[static_cast<size_t>(WeaponType::sprayer)];
     const auto& grenade = presentation.menu_text().subs.descriptions[static_cast<size_t>(SubType::grenade)];
     StateContext& stack = app;
-    struct Clear { StateContext& stack; ~Clear() { stack.clear(); painter_scripted_pads::states = {}; } } clear{stack};
     for (bool quick : {false, true})
     for (bool practice : {true, false})
     for (bool pad : {false, true})
@@ -25,6 +24,7 @@ void first_match_flow(Application& app, GameTuning& tuning, Presentation& presen
         require(session.set_play_settings_and_save(quiet), "Cannot isolate silent flow preferences");
         GameData data; data.set_application(&app); data.set_save(&preferences); data.set_settings_session(&session);
         data.set_tuning(&tuning); data.set_presentation(&presentation); data.set_stage_catalog(&catalog); data.set_crt_runtime(&crt_runtime);
+        struct Clear { StateContext& stack; ~Clear() { stack.clear(); painter_scripted_pads::states = {}; } } clear{stack};
         app.viewport_manager()->set_layout(ScreenLayout::one_player);
         app.resolution_manager()->set_resolution_exactly({1280,720});
         std::ignore = app.renderer()->window_size_changed(1280,720);
@@ -104,8 +104,10 @@ void first_match_flow(Application& app, GameTuning& tuning, Presentation& presen
             proposed.set_player_weapon(3, WeaponType::roller);
             proposed.set_player_sub(3, SubType::sprinkler);
             proposed.set_screen_layout(ScreenLayout::one_player);
+            {
             MenuInput reference_input(app.gamepads(),app.keyboard(),&tuning);
             MenuContext reference_context(&data,&reference_input,&proposed); StateContext reference_stack;
+            struct RefClear { StateContext& main; StateContext& ref; ~RefClear() { main.clear(); ref.clear(); } } ref_clear{stack, reference_stack};
             reference_stack.push(std::make_unique<MainMenuModeSelect>(&reference_context));
             app.renderer()->begin_frame(); reference_stack.draw(*app.renderer()); const Frame reference=read(*app.renderer());
             require(reference.pixels==stack_frame(app).pixels,"Customise did not open the existing full Mode page");
@@ -194,6 +196,7 @@ void first_match_flow(Application& app, GameTuning& tuning, Presentation& presen
                 stack.clear();
                 guest = {};
                 tick(); tick();
+            }
             }
             stack.push(std::make_unique<GameMenu>(&data)); tick(); tick();
             confirmations=0; directions=0; // timed/count comparison begins at fresh Title, after separate recovery rehearsal.

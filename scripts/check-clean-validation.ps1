@@ -137,6 +137,28 @@ try {
     Assert-Clean (@(Get-ChildItem -LiteralPath $scratch -Recurse -Directory | Where-Object { $_.Name -match '^[0-9a-f]{32}$' -or $_.Name -match '-of-' }).Count -eq 0) 'Keep 0 left a run'
     foreach ($file in $tree.others) { Assert-Clean (Test-Path -LiteralPath $file) "Keep 0 removed a file outside every run: $file" }
 
+    # Junction safety: a junction inside a run is never traversed during dry-run,
+    # ReceiptsOnly or Apply, and its external target survives run removal.
+    $junctionTarget = Join-Path $scratch 'junction-target'
+    $null = New-Item -ItemType Directory -Path $junctionTarget -Force
+    $targetFile = Join-Path $junctionTarget 'external.bin'
+    [IO.File]::WriteAllBytes($targetFile, [byte[]]::new(8192))
+    $junctionRoot = Join-Path $scratch 'junction-root'
+    $oldJunctionRun = New-Run (Join-Path $junctionRoot 'stage-registration/x64-debug') 5
+    $keptJunctionRun = New-Run (Join-Path $junctionRoot 'stage-registration/x64-debug') 1
+    $null = New-Item -ItemType Junction -Path (Join-Path $oldJunctionRun 'linked') -Target $junctionTarget
+    $null = New-Item -ItemType Junction -Path (Join-Path $keptJunctionRun 'linked') -Target $junctionTarget
+    $dryJunction = @(& $cleaner -Path @($junctionRoot) -Keep 1 -ReceiptsOnly -PassThru 6>$null)
+    Assert-Clean ($dryJunction.Count -eq 2) 'junction dry run did not find two runs'
+    Assert-Clean ($dryJunction[0].bytes -lt 8192 -and $dryJunction[1].bytes -lt 8192) 'junction dry run counted external target bytes'
+    Assert-Clean (Test-Path -LiteralPath $targetFile) 'junction dry run touched target'
+    $null = & $cleaner -Path @($junctionRoot) -Keep 1 -ReceiptsOnly -Apply 6>$null
+    Assert-Clean (-not (Test-Path -LiteralPath $oldJunctionRun)) 'junction Apply did not remove old run'
+    Assert-Clean (Test-Path -LiteralPath (Join-Path $keptJunctionRun 'linked')) 'junction ReceiptsOnly dropped link unexpectedly'
+    Assert-Clean (-not (Test-Path -LiteralPath (Join-Path $keptJunctionRun 'painter_visual.exe'))) 'junction ReceiptsOnly did not trim kept run'
+    Assert-Clean (Test-Path -LiteralPath $targetFile) 'junction cleanup deleted external target file'
+    [IO.Directory]::Delete((Join-Path $keptJunctionRun 'linked'), $false)
+
     # Unsafe roots.
     Assert-Refused @([IO.Path]::GetPathRoot($scratch)) 'Refusing a drive root'
     Assert-Refused @((Join-Path $PSScriptRoot '..')) 'Refusing a checkout'

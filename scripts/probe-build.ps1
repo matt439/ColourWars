@@ -7,6 +7,24 @@ function ConvertTo-ProbeResponsePath([string] $Path) {
     return '"' + [IO.Path]::GetFullPath($Path) + '"'
 }
 
+function Invoke-ProbeLogged {
+    param([string] $Command, [string[]] $Arguments, [string] $LogPath)
+    $savedPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $output = & $Command @Arguments 2>&1
+        $code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $savedPreference
+    }
+    $output | Out-File -LiteralPath $LogPath -Encoding utf8
+    if ($code -ne 0) {
+        $output | ForEach-Object { Write-Host $_ }
+        throw "$Command exited with $code. See $LogPath"
+    }
+}
+
 function Get-ProbeCaptureLimit([string] $Repo) {
     $header = Join-Path $Repo 'game/debug/capture/debug_perf.h'
     $text = [IO.File]::ReadAllText($header)

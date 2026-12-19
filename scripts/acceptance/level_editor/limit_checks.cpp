@@ -88,6 +88,12 @@ namespace level_editor_acceptance
         const std::string nesting = "more than " + std::to_string(limit::max_nesting) + " deep";
         refuses_file(document, nested("nested-over", limit::max_nesting), nesting, "A level nested past the limit opened");
         refuses_file(document, nested("nested-deep", 100000), nesting, "A deeply nested level opened");
+        const std::string deep_value = std::string(limit::max_nesting + 1, '[') + std::string(limit::max_nesting + 1, ']');
+        refuses([&] { document.paste_text("{\"colourwars_level_object\":1,\"list\":\"non_collision_objects\",\"object\":{\"z\":" + deep_value + "}}"); },
+            nesting, "paste_text accepted over-deep nesting");
+        const Entry bounds_entry = entry(document, EntryKind::bounds);
+        reject_without_change(document, [&] { document.set_property(bounds_entry, "out_of_bounds/x", deep_value); },
+            "set_property accepted over-deep nesting");
 
         // An edit past a limit is refused and changes nothing.
         const Entry floor_entry = named(document, EntryKind::collision, "paintable_floor");

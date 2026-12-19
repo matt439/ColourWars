@@ -94,7 +94,7 @@ namespace
 			const StickResponse response = stick_response({ 0.625f, 0.0f },
 				{ 0.375f, 0.5f }, 0.8f, preferences, slot);
 			require(approximately(response.movement, movement[slot]) && approximately(response.aim, aim[slot]),
-				"Stick response used another XInput slot's movement or aim preferences");
+				"Stick response used another gamepad slot's movement or aim preferences");
 		}
 		preferences.sticks[1] = { 75, 75 };
 		const StickResponse changed = stick_response({ 0.625f, 0.0f },

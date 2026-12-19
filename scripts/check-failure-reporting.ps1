@@ -294,7 +294,7 @@ function Test-FailureCase {
                 if (-not $process.WaitForExit(3000)) {
                     # Only the process created above; no foreground state or
                     # other game/tool processes are altered.
-                    $process.Kill()
+                    try { $process.Kill() } catch {}
                     $null = $process.WaitForExit(3000)
                 }
             }

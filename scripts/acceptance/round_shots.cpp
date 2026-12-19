@@ -303,6 +303,8 @@ namespace
             "A circle ball falling onto a fixed slab did not stop on it");
         // A circle's paint footprint on a slab is its square, as everywhere.
         slab->on_contact(*ball, Vector2F::zero, 0.0f);
+        require(slab->paint_total().team_a > 0.0f,
+            "A circle ball on a fixed slab did not paint the slab");
         std::cout << "PASS slab: a circle ball stops on a fixed slab and paints it without refusal\n";
     }
 }

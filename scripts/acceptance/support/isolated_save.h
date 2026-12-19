@@ -59,7 +59,7 @@ namespace acceptance
                 std::filesystem::create_directory(this->save_path().parent_path());
             }
             require(_wputenv_s(L"LOCALAPPDATA", this->root_.c_str()) == 0,
-                "Cannot point LOCALAPPDATA at " + this->root_.string());
+                "Cannot point LOCALAPPDATA at " + utf8_path(this->root_));
         }
         ~IsolatedSave()
         {

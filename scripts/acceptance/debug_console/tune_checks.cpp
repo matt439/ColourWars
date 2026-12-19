@@ -434,6 +434,26 @@ namespace debug_console_acceptance
 		require(impl.execute("tune.save").ok && log_contains(log, "tune.save: no edits to save",
 			DebugSeverity::info), "Nothing to save says so");
 
+		// Strict tune.save / tune.diff argument parsing.
+		impl.set_content_directories(scratch.source, scratch.staged);
+		require(impl.execute("tune tuning.player.gravity " + token(base + 150.0)).ok &&
+			impl.execute("tune presentation.movement_feedback.minimum_strength prev").ok,
+			"Stage edits in both documents for strict tune.save checks");
+		const std::string pres_before_force = read_text(scratch.source / L"presentation.json");
+		require(!impl.execute("tune.save bogus").ok &&
+			!impl.execute("tune.save tuning bogus").ok &&
+			!impl.execute("tune.save tuning force extra").ok &&
+			!impl.execute("tune.diff bogus").ok &&
+			!impl.execute("tune.diff tuning extra").ok &&
+			read_text(scratch.source / L"presentation.json") == pres_before_force,
+			"Invalid tune.save/tune.diff arguments are rejected without writing");
+		require(impl.execute("tune.save force tuning").ok &&
+			impl.tune_document("tuning")->edits().empty() &&
+			!impl.tune_document("presentation")->edits().empty() &&
+			read_text(scratch.source / L"presentation.json") == pres_before_force,
+			"tune.save force tuning saves only tuning and leaves presentation untouched");
+		impl.execute("tune.reset");
+
 		// No source tree: tune.save says what it needs.
 		impl.set_content_directories(scratch.root / L"missing", scratch.staged);
 		require(impl.execute("tune tuning.player.gravity " + token(base + 300.0)).ok &&

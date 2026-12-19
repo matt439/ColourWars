@@ -1,13 +1,13 @@
 #include "game/pch.h"
 #include "game/debug/dev_tools.h"
 #include "scripts/acceptance/moving_structure/loader_fixture.h"
+#include "scripts/acceptance/support/scratch.h"
 #include <iostream>
 
 #if COLOURWARS_DEV_TOOLS
 #include "game/debug/replay/match_fingerprint.h"
 #include "game/debug/replay/replay.h"
 #include "game/debug/replay/hash.h"
-#include <process.h>
 
 namespace moving_structure_acceptance
 {
@@ -128,10 +128,8 @@ namespace moving_structure_acceptance
 
     void check_public_replay(World& world)
     {
-        const auto directory = std::filesystem::temp_directory_path() /
-            (L"colourwars_public_moving_replay_" + std::to_wstring(_getpid()));
-        require(!std::filesystem::exists(directory), "Refusing to overwrite an earlier public replay receipt directory");
-        std::filesystem::create_directories(directory);
+        const acceptance::ScratchDirectory scratch(L"public-moving-replay");
+        const auto& directory = scratch.root();
         std::cout << "Public moving replay receipts: " << labrador::path_to_utf8(directory) << '\n';
         replay_loaded_stage(world, directory, false);
         replay_loaded_stage(world, directory, true);

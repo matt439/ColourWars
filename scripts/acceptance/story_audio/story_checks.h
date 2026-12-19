@@ -123,7 +123,7 @@
 	void check_match_content(World& world, const ContentVariant& content)
 	{
 		for (const char* key : { "glass_in", "close", "celebrate", "slump", "colour_in", "skip", "undo",
-			"last_ten", "room_tone" })
+			"last_ten", "room_tone", "hurry_up" })
 		{
 			bool rejected = false;
 			try
@@ -157,6 +157,41 @@
 						message.find("'volume'") != std::string::npos;
 				}
 				require(rejected, "Out-of-range match cue volume was accepted or lost its authored key");
+			}
+		}
+		// player.sounds.hit_confirm content validation (missing wave + volume bounds).
+		{
+			bool rejected = false;
+			try
+			{
+				const GameTuning bad = content.tuning([&](rapidjson::Document& json)
+				{
+					json["player"]["sounds"]["hit_confirm"]["name"].SetString("missing.hit.confirm", json.GetAllocator());
+				});
+				bad.validate_resources(world.render, world.audio);
+			}
+			catch (const std::exception& error)
+			{
+				rejected = std::string(error.what()).find("player.sounds.hit_confirm.name") != std::string::npos;
+			}
+			require(rejected, "Missing player.sounds.hit_confirm was accepted or lost its authored key");
+			for (float volume : { -0.01f, 1.01f })
+			{
+				rejected = false;
+				try
+				{
+					content.tuning([&](rapidjson::Document& json)
+					{
+						json["player"]["sounds"]["hit_confirm"]["volume"].SetFloat(volume);
+					});
+				}
+				catch (const std::exception& error)
+				{
+					const std::string message = error.what();
+					rejected = message.find("hit_confirm") != std::string::npos &&
+						message.find("'volume'") != std::string::npos;
+				}
+				require(rejected, "Out-of-range player.sounds.hit_confirm volume was accepted");
 			}
 		}
 	}

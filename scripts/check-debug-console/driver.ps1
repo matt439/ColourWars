@@ -130,11 +130,11 @@ function Get-Transcript {
     if (-not (Test-Path -LiteralPath $transcript)) { return '' }
     # The game holds the transcript open for writing.
     $stream = [IO.File]::Open($transcript, 'Open', 'Read', 'ReadWrite')
+    $reader = New-Object IO.StreamReader($stream)
     try {
-        $reader = New-Object IO.StreamReader($stream)
         return $reader.ReadToEnd()
     }
-    finally { $stream.Dispose() }
+    finally { $reader.Dispose(); $stream.Dispose() }
 }
 
 # Runs one console line: open, type, Enter. Commands that close the console
@@ -288,7 +288,7 @@ function Get-TuningMenuNavigation {
         $plan | Set-Content -LiteralPath (Join-Path $scratch 'navigation.json') -Encoding utf8
         # Windows PowerShell emits a JSON array as one pipeline object. Emit
         # its elements explicitly so both hosts receive the same sequence.
-        $parsed = $plan | ConvertFrom-Json
+        $parsed = ($plan -join "`n") | ConvertFrom-Json
         foreach ($step in $parsed) { $step }
     }
     finally { $env:PATH = $savedPath }

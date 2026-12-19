@@ -130,7 +130,8 @@
 	{
 		const auto& tuning = balance.weapon(weapon.type());
 		const float cost = tuning.details.ammo_usage;
-		const size_t volley = weapon.type() == WeaponType::mister ? 5u : 1u;
+		const size_t volley = weapon.type() == WeaponType::mister ? 5u :
+			(weapon.type() == WeaponType::umbrella ? static_cast<size_t>(tuning.pellets) : 1u);
 		int shots = 0;
 		for (int tick = 0; tick < 2400 && world.wave_plays(tuning.feedback_sounds.empty.name) == 0; ++tick)
 		{
@@ -158,7 +159,7 @@
 			json["weapons"]["ammo_regen_delay"].SetFloat(1000.0f);
 		});
 		for (const auto type : { WeaponType::sprayer, WeaponType::sniper, WeaponType::roller,
-			WeaponType::mister, WeaponType::bucket })
+			WeaponType::mister, WeaponType::bucket, WeaponType::umbrella })
 		{
 			world.set_sfx_volume(40);
 			world.begin = recorded_sounds(world.device).size();
@@ -256,7 +257,7 @@
 		world.level.reset();
 		world.set_sfx_volume(40);
 		for (const auto type : { WeaponType::sprayer, WeaponType::sniper, WeaponType::roller,
-			WeaponType::mister, WeaponType::bucket })
+			WeaponType::mister, WeaponType::bucket, WeaponType::umbrella })
 		{
 			world.begin = recorded_sounds(world.device).size();
 			const auto& feedback = world.tuning.weapon(type).feedback_sounds;

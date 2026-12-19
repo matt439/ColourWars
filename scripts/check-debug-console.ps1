@@ -348,7 +348,10 @@ try {
     Write-Host "PASS debug console driven: launch, status, F9-F10, debug menu, staging, overlays, check_drive.cfg (goto direct and behind a restart, cheats, screenshot), unwinding, check_menus.cfg, quit; narrow-window panels in narrow-panels.png. Screenshots: $output"
 }
 finally {
-    if ($process -ne $null -and -not $process.HasExited) { $process.Kill() }
+    if ($process -ne $null) {
+        if (-not $process.HasExited) { try { $process.Kill() } catch {} }
+        $process.Dispose()
+    }
 }
 }
 
@@ -528,7 +531,10 @@ try {
     Write-Host "PASS debug console driven, phase 3: four-seat paint-bot match, status, live tune and tune.diff/reset$(if ($SaveToSource) { ', tune.save on the source file (one value, checked with git; restored byte for byte)' } else { '' }), record 600 and play MATCH (as scripts), tuning menu Right; screenshots p3-*.png in $output"
 }
 finally {
-    if ($process -ne $null -and -not $process.HasExited) { $process.Kill() }
+    if ($process -ne $null) {
+        if (-not $process.HasExited) { try { $process.Kill() } catch {} }
+        $process.Dispose()
+    }
 }
 }
 
@@ -587,7 +593,7 @@ try {
     if ($shots.Count -ne 6) { throw "review_feedback_ab wrote $($shots.Count) PNGs, not 6." }
     foreach ($frame in 't040', 't096', 't156') {
         $on = Join-Path $folder "$frame-on.png"; $off = Join-Path $folder "$frame-off.png"
-        if (-not (Test-Path $on) -or -not (Test-Path $off)) { throw "Missing $frame pair." }
+        if (-not (Test-Path -LiteralPath $on) -or -not (Test-Path -LiteralPath $off)) { throw "Missing $frame pair." }
         if (Test-SameBytes $on $off) { throw "${frame}: feedback on and off drew the same picture." }
     }
     $checksums = @([regex]::Matches($log, 'checksum ([0-9a-f]{16}) at update (\d+), paint [^\r\n]*, bursts (\d+)'))
@@ -711,6 +717,9 @@ try {
     Write-Host "PASS debug console driven, phase 4: +exec review_feedback_ab (6 PNGs, on/off differ, bursts on screen; autoexec first), station_tour (13), bots_4p (1); bind Shift+F5 and F5; tune writes nothing to TEMP; live console (P1 still, match running, Escape without a pause menu); perf; binds.cfg and history.txt across a restart. Evidence: $output"
 }
 finally {
-    if ($process -ne $null -and -not $process.HasExited) { $process.Kill() }
+    if ($process -ne $null) {
+        if (-not $process.HasExited) { try { $process.Kill() } catch {} }
+        $process.Dispose()
+    }
 }
 }

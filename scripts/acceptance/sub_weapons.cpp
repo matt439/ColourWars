@@ -516,7 +516,7 @@ namespace
             const int window = tuning.bot(difficulty).reaction_steps * 3 + 2;
             const float error = tuning.bot(difficulty).aim_error_radians;
             for (const WeaponType tool : { WeaponType::sprayer, WeaponType::sniper, WeaponType::roller,
-                WeaponType::mister, WeaponType::bucket })
+                WeaponType::mister, WeaponType::bucket, WeaponType::umbrella })
             {
                 const MatchBotObservation view = bot_view(tuning, tool, near_enemy);
                 std::optional<float> fixed;
@@ -566,6 +566,13 @@ namespace
                 require(run_bot(reserved, reaching, window).presses.empty(),
                     "A bot outside a fight threw its tank below the sub reserve");
                 reaching.ammo = 1.0f;
+                if (tool == WeaponType::umbrella)
+                {
+                    MatchBot guarding(&tuning, difficulty, 31);
+                    require(run_bot(guarding, reaching, window).presses.empty(),
+                        "An Umbrella bot dropped its canopy under distant enemy threat to throw");
+                    reaching.canopy_broken = true;
+                }
                 MatchBot full(&tuning, difficulty, 31);
                 require(run_bot(full, reaching, window).presses.size() == 1,
                     "A bot outside a fight did not throw from a full tank");
@@ -595,7 +602,7 @@ namespace
             const int window = tuning.bot(difficulty).reaction_steps * 3 + 2;
             const float error = tuning.bot(difficulty).aim_error_radians;
             for (const WeaponType tool : { WeaponType::sprayer, WeaponType::sniper, WeaponType::roller,
-                WeaponType::mister, WeaponType::bucket })
+                WeaponType::mister, WeaponType::bucket, WeaponType::umbrella })
             {
                 // Sprinkler: open paintable floor, nobody in sight.
                 MatchBotObservation open = bot_view(tuning, tool, {});
@@ -1195,6 +1202,41 @@ namespace
                 "A sweep form let a shot whose path entered a wall's corner pass it");
             require(stopped.right() > face.left() && stopped.right() < face.left() + 1.0f,
                 "A sweep form did not stop a shot just inside the wall face it entered");
+        }
+        // Standing flush against an enemy wall must hit the wall, not shoot through it.
+        for (const WeaponType tool : { WeaponType::sprayer, WeaponType::sniper })
+        {
+            MatchSetup duel = setup(MatchVariant::standard, false);
+            duel.set_player_weapon(0, tool);
+            duel.set_player_sub(0, SubType::wall);
+            duel.set_duration(120.0f);
+            auto duel_level = world.level(duel);
+            duel_level->start_without_countdown();
+            std::vector<PlayerInputData> duel_inputs(input_slots::count);
+            duel_inputs[0].connected = true;
+            duel_level->update(duel_inputs, dt);
+            const Vector2F p0 = duel_level->player(0).center();
+            const float floor_y = p0.y + game.player().size.y / 2.0f;
+            const Vector2F wsize = tuning.body.details.col_rect_size;
+            auto* enemy_wall = dynamic_cast<ProjectileWall*>(duel_level->admit_projectile(std::make_unique<ProjectileWall>(
+                RectangleF(Vector2F(p0.x + game.player().size.x / 2.0f + wsize.x / 2.0f + 1.0f, floor_y - wsize.y / 2.0f - 1.0f), wsize),
+                Vector2F(0.0f, tuning.throw_speed), PlayerTeam::b, 1, Colour::white, &world.assets.render,
+                strip(tuning.body), strip(tuning.burst), &tuning)));
+            for (int count = 0; !enemy_wall->planted() && count < 60; ++count) { duel_level->update(duel_inputs, dt); }
+            require(enemy_wall->planted(), "Enemy wall did not plant for launch-obstruction check");
+            const int before_hits = enemy_wall->hits_left();
+            const float before_ammo = duel_level->player(0).weapon_ammo();
+            duel_inputs[0].primary_shoot = true;
+            duel_inputs[0].shoot_direction_requested = true;
+            duel_inputs[0].shoot_direction = Vector2F(1.0f, 0.0f);
+            duel_inputs[0].shoot_angle = 0.0f;
+            for (int count = 0; count < 90 && enemy_wall->hits_left() == before_hits; ++count)
+            {
+                duel_level->update(duel_inputs, dt);
+            }
+            require(duel_level->player(0).weapon_ammo() < before_ammo &&
+                enemy_wall->hits_left() < before_hits,
+                "A weapon pressed flush against an enemy ProjectileWall shot through it");
         }
         std::cout << "PASS wall: set down " << tuning.reach << " to either side at the player's feet; it stands, "
             "stops enemy shots and not its own team's, paints beneath, goes after its lifetime and on its "

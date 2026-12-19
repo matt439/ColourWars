@@ -3,6 +3,7 @@
 #include "game/objects/level_builder.h"
 #include "game/objects/level_loaded_info.h"
 #include "game/objects/level_object_builder.h"
+#include "game/objects/match_audio.h"
 #include "game/objects/weapon_builder.h"
 #include "game/objects/structure.h"
 #include "game/objects/structure_paintable.h"

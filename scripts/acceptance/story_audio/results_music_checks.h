@@ -451,7 +451,9 @@
 			{ "king_of_the_hill", "music.king_of_the_hill", "music.end_sting.king_of_the_hill" },
 			{ "turbulence", "music.turbulence", "music.end_sting.turbulence" },
 			{ "crossfeed", "music.crossfeed", "music.end_sting.close_quarters" },
-			{ "press_tower", "music.king_of_the_hill", "music.end_sting.king_of_the_hill" }
+			{ "press_tower", "music.king_of_the_hill", "music.end_sting.king_of_the_hill" },
+			{ "sluice_works", "music.turbulence", "music.end_sting.turbulence" },
+			{ "turbulence_fill_trial", "music.turbulence", "music.end_sting.turbulence" }
 		};
 		for (const ArenaSounds& arena : arenas)
 		{

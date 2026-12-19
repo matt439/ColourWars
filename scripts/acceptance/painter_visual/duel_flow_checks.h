@@ -15,6 +15,7 @@ void duel_flow(Application& app, GameTuning& tuning, Presentation& presentation,
         require(session.set_play_settings_and_save(prefs),"Cannot seed private duel preferences");
         GameData data; data.set_application(&app); data.set_save(&preferences); data.set_settings_session(&session);
         data.set_tuning(&tuning); data.set_presentation(&presentation); data.set_stage_catalog(&catalog); data.set_crt_runtime(&crt_runtime);
+        struct Clear { StateContext& stack; ~Clear() { stack.clear(); painter_scripted_pads::states = {}; } } clear{stack};
         const int pad=keyboard_host ? 3 : 2;
         const int host=keyboard_host ? input_slots::keyboard_and_mouse : pad;
         const int guest=keyboard_host ? pad : input_slots::keyboard_and_mouse;

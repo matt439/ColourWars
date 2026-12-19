@@ -42,26 +42,6 @@ if (-not $OutputDirectory) {
     $OutputDirectory = Join-Path $PSScriptRoot '../out/validation/movement-feedback'
 }
 
-function Invoke-Logged {
-    param([string] $Command, [string[]] $Arguments, [string] $LogPath)
-    $ErrorActionPreference = 'Continue'
-    $output = & $Command @Arguments 2>&1
-    $code = $LASTEXITCODE
-    $output | Out-File -LiteralPath $LogPath -Encoding utf8
-    if ($code -ne 0) {
-        $output | ForEach-Object { Write-Host $_ }
-        throw "$Command exited with $code. See $LogPath"
-    }
-}
-
-function Quote-Path {
-    param([string] $Path)
-    if ($Path.Contains('"') -or $Path.Contains("`r") -or $Path.Contains("`n")) {
-        throw 'A path contains an unsupported quote or newline.'
-    }
-    return '"' + [IO.Path]::GetFullPath($Path) + '"'
-}
-
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $build = if ($BuildDirectory) { Resolve-CheckFileSystemPath $BuildDirectory } else { Join-Path $repo "out/build/$Preset" }
 $outputRoot = Resolve-CheckFileSystemPath $OutputDirectory
@@ -119,9 +99,9 @@ $previousQuietGame = Enter-QuietGame
 try {
     if (-not $SkipBuild) {
         Write-Host "Configure and build $Preset; logs: $run"
-        Invoke-Logged -Command 'cmake' -Arguments @('--preset', $Preset) `
+        Invoke-ProbeLogged -Command 'cmake' -Arguments @('--preset', $Preset) `
             -LogPath (Join-Path $run 'configure.log')
-        Invoke-Logged -Command 'cmake' -Arguments @('--build', '--preset', $Preset, '--parallel', '1') `
+        Invoke-ProbeLogged -Command 'cmake' -Arguments @('--build', '--preset', $Preset, '--parallel', '1') `
             -LogPath (Join-Path $run 'build.log')
     }
     $probeBuild = Get-ProbeBuild -Repo $repo -Preset $Preset -BuildDirectory $build -RequiredContent @('presentation.json')
@@ -135,13 +115,13 @@ try {
     $responseFile = Join-Path $run 'compile.rsp'
     $arguments = @($probeBuild.CompileArguments)
     if ($debug) { $arguments += '/Zi' }
-    $arguments += @((Quote-Path $source), ('/Fe:' + (Quote-Path $executable)),
-        ('/Fo:' + (Quote-Path (Join-Path $run 'movement_feedback_visual.obj'))))
-    $arguments += @($libraries | ForEach-Object { Quote-Path $_ })
+    $arguments += @((ConvertTo-ProbeResponsePath $source), ('/Fe:' + (ConvertTo-ProbeResponsePath $executable)),
+        ('/Fo:' + (ConvertTo-ProbeResponsePath (Join-Path $run 'movement_feedback_visual.obj'))))
+    $arguments += @($libraries | ForEach-Object { ConvertTo-ProbeResponsePath $_ })
     $arguments += $probeBuild.WindowsLibraries
     $arguments | Out-File -LiteralPath $responseFile -Encoding unicode
     Write-Host "Compile movement feedback visual probe ($Preset)"
-    Invoke-Logged -Command $cache.CMAKE_CXX_COMPILER -Arguments @("@$responseFile") `
+    Invoke-ProbeLogged -Command $cache.CMAKE_CXX_COMPILER -Arguments @("@$responseFile") `
         -LogPath (Join-Path $run 'compile.log')
 
     $result.staged_content_hashes = @(
@@ -153,8 +133,8 @@ try {
     $env:PATH = "$gameDirectory;$previousPath"
     $env:LOCALAPPDATA = $profile
     $process = Start-Process -FilePath $executable -WindowStyle Hidden -PassThru `
-        -WorkingDirectory $working -ArgumentList @((Quote-Path $gameDirectory),
-            (Quote-Path $captures), $SequenceFrames.ToString(),
+        -WorkingDirectory $working -ArgumentList @((ConvertTo-ProbeResponsePath $gameDirectory),
+            (ConvertTo-ProbeResponsePath $captures), $SequenceFrames.ToString(),
             $(if ($OnePlayerRouteSequences) { '1' } else { '0' }),
             $(if ($AllowSoftwareAdapter) { '1' } else { '0' }),
             $(if ($HostedSoftwareFunctional) { '1' } else { '0' })) `
@@ -188,7 +168,7 @@ try {
         throw 'The probe did not report one adapter matching the requested policy.'
     }
     Assert-CheckDiagnostics -Lines @(Get-Content -LiteralPath (Join-Path $run 'run.err')) `
-        -AllowDebugAdapter:$debug -AllowSoftwareTestAdapter:$HostedSoftwareFunctional
+        -AllowDebugAdapter:$debug -AllowSoftwareTestAdapter:($HostedSoftwareFunctional -or $AllowSoftwareAdapter)
     if (Test-Path -LiteralPath (Join-Path $profile 'ColourWars/save_data.json')) {
         throw 'The visual probe unexpectedly created a save.'
     }

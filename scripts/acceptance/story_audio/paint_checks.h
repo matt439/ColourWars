@@ -47,7 +47,7 @@
 				rejected([&](rapidjson::Document& json) { json["paint"][key]["volume"].SetFloat(gain); }, key);
 			}
 		}
-		for (const char* tool : { "spray", "jet", "rolling", "mist", "ball" })
+		for (const char* tool : { "spray", "jet", "rolling", "mist", "ball", "pellet" })
 		{
 			rejected([&](rapidjson::Document& json)
 			{

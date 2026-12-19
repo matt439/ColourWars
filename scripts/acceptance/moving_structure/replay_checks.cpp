@@ -9,7 +9,6 @@
 #include "game/debug/replay/match_fingerprint.h"
 #include "game/debug/replay/replay.h"
 #include "game/debug/replay/hash.h"
-#include <process.h>
 
 namespace moving_structure_acceptance
 {
@@ -327,10 +326,8 @@ namespace
 
 void check_replay(World& world)
 {
-    const auto directory = std::filesystem::temp_directory_path() /
-        (L"colourwars_horizontal_replay_" + std::to_wstring(_getpid()));
-    require(!std::filesystem::exists(directory),"Refusing to overwrite an earlier owned replay fixture directory");
-    std::filesystem::create_directories(directory);
+    const acceptance::ScratchDirectory scratch(L"horizontal-replay");
+    const auto& directory = scratch.root();
     const auto path = directory / L"manual.json";
     legacy_bytes(path); static_hashes(world); arrangement(world);
     constexpr int length = 240;

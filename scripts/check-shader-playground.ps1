@@ -128,6 +128,7 @@ function Invoke-ShaderLaunch([int] $Players, [bool] $Playground) {
         if (-not $process.WaitForExit($RunSeconds * 1000)) {
             throw "Game exceeded its $RunSeconds-second deadline."
         }
+        $process.WaitForExit()
         $launch.exit_code = $process.ExitCode
 
         $transcript = Get-Content -LiteralPath $log -Raw -Encoding UTF8
@@ -278,7 +279,8 @@ namespace ColourWars {
     }
 
     $devices = @($result.launches | ForEach-Object { $_.device | ConvertTo-Json -Compress } | Select-Object -Unique)
-    Add-ShaderCheck 'all' 'same-adapter' ($devices.Count -eq 1 -and $null -ne $result.launches[0].device) $devices
+    $missingDevices = @($result.launches | Where-Object { $null -eq $_.device }).Count
+    Add-ShaderCheck 'all' 'same-adapter' ($missingDevices -eq 0 -and $devices.Count -eq 1) $devices
     $failed = @($result.checks | Where-Object { -not $_.passed })
     if ($failed.Count -gt 0) {
         throw "$($failed.Count) shader check(s) failed: $(($failed | ForEach-Object { "$($_.layout)/$($_.check)" }) -join ', ')."

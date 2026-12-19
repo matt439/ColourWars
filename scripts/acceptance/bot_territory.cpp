@@ -304,6 +304,33 @@ namespace
             }
         }
         require(painted == 30, "Local territory trials did not cover their finite contract");
+        // Sniper support_paint must not clobber a sub_pressed throw aim.
+        MatchBot sniper_bot(&world.assets.tuning, BotDifficulty::normal, 41);
+        MatchBotObservation view;
+        view.alive = view.grounded = true;
+        view.weapon = WeaponType::sniper;
+        view.sub = SubType::grenade;
+        view.sub_ready = true;
+        view.ammo = 1.0f;
+        view.size = world.assets.tuning.player().size;
+        view.engage_distance = 100.0f;
+        view.enemies.push_back({ Vector2F(320.0f, 0.0f), Vector2F::zero });
+        view.obstacles.emplace_back(-2000.0f, view.size.y * 0.5f, 4000.0f, 100.0f);
+        view.supports.push_back({ view.obstacles.back(), false, true });
+        view.support_paint = Vector2F(40.0f, 80.0f);
+        bool saw_sub = false;
+        for (int step = 0; step < 60; ++step)
+        {
+            const PlayerInputData out = sniper_bot.think(view);
+            if (out.sub_pressed)
+            {
+                saw_sub = true;
+                require(out.shoot_direction_requested && out.shoot_direction.y < 0.2f,
+                    "Sniper support_paint clobbered a sub_pressed throw aim");
+                break;
+            }
+        }
+        require(saw_sub, "Sniper throw fixture never pressed sub");
     }
 }
 

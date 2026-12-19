@@ -181,5 +181,5 @@ function Complete-HudTimerColourEvidence {
     if (!$foreground.png_complete -or !$shadow.png_complete -or !$closing.png_complete) { throw 'All three timer roles must finish PNG verification' }
     $script:timerFamilyObserved.png_crops=@($foreground.png_crops)+@($shadow.png_crops)+@($closing.png_crops)
     $script:timerFamilyObserved.png_count=12;$script:timerFamilyObserved.png_pixels=81744
-    $script:timerFamilyObserved.png_rgb_bytes=223992;$script:timerFamilyObserved.png_complete=$true
+    $script:timerFamilyObserved.png_rgb_bytes=245232;$script:timerFamilyObserved.png_complete=$true
 }

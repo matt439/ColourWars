@@ -9,11 +9,8 @@
 #include "engine/audio/sound_bank.h"
 #include "engine/render/colour.h"
 
-// Read the real scored tiles by face, as the Movement Course paint station
-// does. Load dependencies normally before opening this one declaration.
-#define private public
 #include "game/objects/structure_paintable.h"
-#undef private
+#include "scripts/acceptance/support/paint_samples.h"
 
 #include "scripts/acceptance/crossfeed/fixtures.h"
 
@@ -36,26 +33,21 @@ namespace crossfeed_acceptance
         std::array<float, 4> face_area(const Run& run, const std::string& name, PlayerTeam team)
         {
             std::array<float, 4> result{};
-            const float thickness = run.services.tuning.paint().thickness;
             for (const auto& [surface, object] : run.structures)
             {
                 if (surface->name != name) { continue; }
                 const auto* scoring = dynamic_cast<const StructurePaintable*>(object);
                 require(scoring != nullptr, "Crossfeed trajectory face target is not paintable");
-                const RectangleF& r = surface->rectangle;
-                for (const PaintTile& tile : scoring->paint_tiles_)
+                for (const PaintSurfaceSample& sample : acceptance::snapshot(*scoring))
                 {
-                    if (tile.team() != team) { continue; }
-                    const RectangleF b = tile.bounds();
-                    if (approximately(b.height, thickness) && approximately(b.top(), r.top()))
-                    { result[0] += tile.area(); }
-                    else if (approximately(b.height, thickness) && approximately(b.bottom(), r.bottom()))
-                    { result[1] += tile.area(); }
-                    else if (approximately(b.width, thickness) && approximately(b.left(), r.left()))
-                    { result[2] += tile.area(); }
-                    else if (approximately(b.width, thickness) && approximately(b.right(), r.right()))
-                    { result[3] += tile.area(); }
-                    else { throw std::runtime_error("Crossfeed trajectory cannot classify an owned face tile"); }
+                    if (sample.team != team) { continue; }
+                    switch (sample.face)
+                    {
+                    case PaintSurfaceFace::top: result[0] += sample.scored_area; break;
+                    case PaintSurfaceFace::bottom: result[1] += sample.scored_area; break;
+                    case PaintSurfaceFace::left: result[2] += sample.scored_area; break;
+                    case PaintSurfaceFace::right: result[3] += sample.scored_area; break;
+                    }
                 }
                 return result;
             }

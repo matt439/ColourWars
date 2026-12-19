@@ -169,6 +169,16 @@ namespace
 					"Close, vertical, unreachable or coincident target produced invalid bot aim");
 			}
 		}
+		// Right-facing lobs stay in [-pi, pi] for both paint_angle and throw_angle.
+		const WeaponTuning& sprayer = tuning.weapon(WeaponType::sprayer);
+		const ProjectileTuning& spray = tuning.projectile(sprayer.details.proj_type);
+		const auto paint = match_bot_ballistics::paint_angle(sprayer, spray, {}, { 220.0f, 0.0f });
+		require(paint && *paint >= -labrador::pi && *paint <= labrador::pi,
+			"paint_angle returned an angle outside [-pi, pi] for a right-facing lob");
+		const auto lob = match_bot_ballistics::throw_angle(tuning.sub(SubType::grenade), {},
+			{ 260.0f, 0.0f }, {}, std::nullopt, tuning.bots().sub_throw_miss);
+		require(lob && *lob >= -labrador::pi && *lob <= labrador::pi,
+			"throw_angle returned an angle outside [-pi, pi] for a right-facing lob");
 	}
 }
 

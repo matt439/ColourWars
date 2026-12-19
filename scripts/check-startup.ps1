@@ -160,7 +160,7 @@ namespace ColourWars
                 2, 2000, out result) != IntPtr.Zero;
         }
 
-        public static bool RequestGameClose(IntPtr window, uint timeout)
+        public static bool RequestGameClose(IntPtr window)
         {
             return PostMessage(window, 0x0010, IntPtr.Zero, IntPtr.Zero);
         }
@@ -377,7 +377,7 @@ try {
     # Post WM_CLOSE to the verified game window so DestroyWindow runs on the main
     # message loop rather than re-entrantly inside DXGI Present(), within the same deadline.
     $shutdownTimer = [Diagnostics.Stopwatch]::StartNew()
-    $result.shutdown_close_acknowledged = [ColourWars.StartupWindow]::RequestGameClose($window, 10000)
+    $result.shutdown_close_acknowledged = [ColourWars.StartupWindow]::RequestGameClose($window)
     $result.shutdown_close_send_ms = [int]$shutdownTimer.ElapsedMilliseconds
     $remainingMilliseconds = [int][Math]::Max(0, 10000 - $shutdownTimer.ElapsedMilliseconds)
     if (-not $process.WaitForExit($remainingMilliseconds)) {
@@ -401,9 +401,9 @@ try {
         } else { 'unknown' }
         $detail = " (minimize_ms=$($result.shutdown_minimize_ms), close_send_ms=$($result.shutdown_close_send_ms), elapsed_ms=$($result.shutdown_elapsed_ms), cpu_delta_ms=$cpuDelta, window_present=$($result.shutdown_window_present_on_timeout), threads=$($threadSummary.Count): [$($threadSummary -join '; ')])"
         if (-not $result.shutdown_close_acknowledged) {
-            throw "The game did not acknowledge WM_CLOSE or exit within 10 seconds.$detail"
+            throw "WM_CLOSE could not be posted or the game did not exit within 10 seconds.$detail"
         }
-        throw "The game acknowledged WM_CLOSE but did not exit within 10 seconds.$detail"
+        throw "WM_CLOSE was posted but the game did not exit within 10 seconds.$detail"
     }
     $result.shutdown_elapsed_ms = [int]$shutdownTimer.ElapsedMilliseconds
     $process.WaitForExit()
@@ -429,7 +429,7 @@ finally {
             [ColourWars.StartupWindow]::CloseOwnedWindows($process.Id)
             if (-not $process.WaitForExit(3000)) {
                 # Only the process this invocation created; never another game.
-                $process.Kill()
+                try { $process.Kill() } catch {}
                 $null = $process.WaitForExit(3000)
             }
         }
