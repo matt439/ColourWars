@@ -448,7 +448,7 @@ int main(int argc, char** argv)
             check_stage(world, stage, seed++);
         }
         // This roster captures the fill at the end of a complete twenty-second round.
-        check_stage(world, "turbulence_fill_trial", 17);
+        check_stage(world, "turbulence_fill_trial", 1);
         return 0;
     });
 }

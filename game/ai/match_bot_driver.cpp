@@ -257,15 +257,18 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 						sees(view.center, point);
 				});
 				// A lead built during cooldown can still fire on expiry. Our own
-				// existing lead needs no more trigger paint to activate.
-				if (fill && fill->leader != player.team && fill->last_team != player.team &&
+				// existing lead needs no more trigger paint once tapped after unlock.
+				if (fill && fill->last_team != player.team &&
+					(fill->leader != player.team || fill->needs_trigger_tap) &&
 					std::any_of(fill->target_tiles.begin(), fill->target_tiles.end(),
 						[&](const BotFillTile& tile) { return tile.team != player.team; }))
 				{
 					const float reach_squared = view.engage_distance * view.engage_distance;
 					for (const BotFillTile& tile : fill->trigger_tiles)
 					{
-						if (tile.team != player.team && Vector2F::distance_squared(view.center, tile.point) <= reach_squared)
+						if ((tile.team != player.team ||
+							(fill->leader == player.team && fill->needs_trigger_tap)) &&
+							Vector2F::distance_squared(view.center, tile.point) <= reach_squared)
 						{ view.fill_triggers.push_back(tile.point); }
 					}
 					std::stable_sort(view.fill_triggers.begin(), view.fill_triggers.end(), [&](Vector2F lhs, Vector2F rhs)

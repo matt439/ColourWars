@@ -67,12 +67,6 @@ MatchAudio::MusicVoice& MatchAudio::active_music()
 		this->hurry_up_music_ : this->music_;
 }
 
-const MatchAudio::MusicVoice& MatchAudio::active_music() const
-{
-	return this->hurry_up_active_ && this->hurry_up_music_.valid() ?
-		this->hurry_up_music_ : this->music_;
-}
-
 void MatchAudio::start_music()
 {
 	this->music_started_ = true;

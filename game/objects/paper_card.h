@@ -33,7 +33,7 @@ public:
 	float scale() const;
 	// The window in pixels, from the borrowed resolution manager.
 	labrador::Vector2F resolution() const;
-	// A shadowed, edged card with the menu's accent rule along its top.
+	// A shadowed, edged stepped paper card drawn with the HUD's palette.
 	void draw(labrador::DrawList& draw_list,
 		const labrador::RectangleF& rectangle, float scale) const;
 

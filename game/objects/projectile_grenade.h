@@ -35,6 +35,7 @@ public:
 	labrador::RectangleF bounds() const override;
 	const labrador::Shape* shape() const override;
 
+	bool is_grenade() const noexcept override { return true; }
 	// Once, after it is marked for deletion: burst_count drops spaced evenly
 	// around the circle, the first straight up, each at burst_speed.
 	std::vector<std::unique_ptr<Projectile>> take_burst() override;

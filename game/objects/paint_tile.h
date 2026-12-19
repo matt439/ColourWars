@@ -92,7 +92,7 @@ public:
 		bool along_x = true, bool leading = true);
 	void draw(labrador::DrawList& draw_list) const override;
 	// Structures draw all airborne splashes before their opaque surface pass,
-	// preventing a neighbouring tile's splash from covering another team's tint.
+	// so adjacent splashes stay behind neighboring team tints.
 	void draw_splash(labrador::DrawList& draw_list) const;
 	void draw_surface(labrador::DrawList& draw_list) const;
 	void draw_splash_rigid(labrador::DrawList& draw_list,
@@ -120,6 +120,7 @@ public:
 	// Contact/score bounds remain exact; this includes temporary splash overhang
 	// for the owning structure's Scene culling bounds.
 	labrador::RectangleF visual_bounds() const;
+	bool splash_active() const noexcept { return this->splash_.active(); }
 private:
 	labrador::RectangleF rectangle_ = labrador::RectangleF::zero;
 	PlayerTeam team_ = PlayerTeam::none;

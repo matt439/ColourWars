@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/objects/team_gate_structure_paintable.h"
+#include "game/objects/team_signage.h"
 #include "game/objects/player.h"
 #include "game/contracts/team_gate_contract.h"
 #include "game/objects/primitive_frame.h"
@@ -57,13 +58,8 @@ bool TeamGateStructurePaintable::passable_for(PlayerTeam team) const
 PlayerTeam TeamGateStructurePaintable::paint_leader() const
 {
     const PaintTotal paint = this->paint_total();
-    switch (team_gate_contract::leader(paint.team_a, paint.team_b, paint.total, this->open_share_))
-    {
-    case team_gate_contract::Leader::team_a: return PlayerTeam::a;
-    case team_gate_contract::Leader::team_b: return PlayerTeam::b;
-    case team_gate_contract::Leader::none:
-    default: return PlayerTeam::none;
-    }
+    return team_signage::team_for_leader(
+        team_gate_contract::leader(paint.team_a, paint.team_b, paint.total, this->open_share_));
 }
 
 void TeamGateStructurePaintable::settle(std::span<Player* const> players)
@@ -77,7 +73,7 @@ void TeamGateStructurePaintable::settle(std::span<Player* const> players)
         for (const Player* player : players)
         {
             if (player != nullptr && player->team() == this->open_for_ &&
-                player->state() == PlayerState::alive &&
+                player->can_act() &&
                 team_gate_contract::overlaps(gate, contract_rectangle(player->rectangle())))
             {
                 this->held_open_ = true;
@@ -160,9 +156,7 @@ void TeamGateStructurePaintable::draw_permission(DrawList& draw_list) const
     // team accent is a separate header, leaving all glyphs on plain paper.
     fill(RectangleF(plaque.x + border, plaque.y + border,
         plaque.width - border * 2.0f, border), this->team_colours().team_colour(this->open_for_));
-    constexpr std::array<unsigned int, 5> a{ 2u, 5u, 7u, 5u, 5u };
-    constexpr std::array<unsigned int, 5> b{ 6u, 5u, 6u, 5u, 6u };
-    const auto& glyph = this->open_for_ == PlayerTeam::a ? a : b;
+    const auto& glyph = this->open_for_ == PlayerTeam::a ? team_signage::glyph_a : team_signage::glyph_b;
     for (int row = 0; row < 5; ++row)
     {
         for (int column = 0; column < 3; ++column)

@@ -74,6 +74,10 @@ void CountdownArt::draw(DrawList& list, const RectangleF& bounds,
     const Colour ink = premultiplied(art.ink);
     const Colour fill_colour = premultiplied(go ? art.go : art.number);
     const Colour shade = premultiplied(art.shade);
+    for (const wchar_t letter : text)
+    {
+        if (!glyph(letter)) { return; }
+    }
     // Complete silhouette passes, rather than per-dab outlines that would
     // leave seams across the wide hand-drawn strokes.
     for (int pass = 0; pass < 3; ++pass)
@@ -82,7 +86,6 @@ void CountdownArt::draw(DrawList& list, const RectangleF& bounds,
         for (const wchar_t letter : text)
         {
             const CountdownGlyph* cells = glyph(letter);
-            if (!cells) { return; }
             for (size_t y = 0; y < cells->size(); ++y)
             {
                 const std::string_view row = (*cells)[y];

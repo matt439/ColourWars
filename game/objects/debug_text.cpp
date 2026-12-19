@@ -111,7 +111,7 @@ void DebugText::draw_debug_info(DrawList& draw_list,
     case PlayerState::dead:
         state_string += L"dead";
         break;
-    };
+    }
     lines.push_back(state_string);
 
     Vector2F text_pos = look.position;

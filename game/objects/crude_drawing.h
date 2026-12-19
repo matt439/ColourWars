@@ -32,6 +32,7 @@ public:
         const float step = pen * 2.0f;
         const auto card = [&](const labrador::RectangleF& box, const labrador::Colour& colour)
         {
+            if (box.width <= 0.0f || box.height <= 0.0f) { return; }
             draw(labrador::RectangleF(box.x + step, box.y, box.width - step * 2.0f, box.height), colour);
             draw(labrador::RectangleF(box.x, box.y + step, box.width, box.height - step * 2.0f), colour);
         };

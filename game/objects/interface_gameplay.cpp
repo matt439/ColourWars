@@ -318,7 +318,7 @@ void InterfaceGameplay::draw_closing_clock_panel(DrawList& draw_list,
 {
 	const ClosingClockPresentation& art = this->look_->closing_clock;
 	const SpriteSheet* sheet = this->render_resources()->sprite_sheet(this->sheet_);
-	const float pen = art.keyline_width * scale;
+	const float pen = std::max(1.0f, art.keyline_width * scale);
 	const float shadow = art.shadow_offset * scale;
 	const Vector2F padding(std::max(this->look_->player_identity_padding.x * scale, pen * 3.0f),
 		std::max(this->look_->player_identity_padding.y * scale, pen * 3.0f));

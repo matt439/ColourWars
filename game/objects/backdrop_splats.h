@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 namespace labrador
 {
@@ -18,7 +19,7 @@ namespace labrador
 // Permanent non-scoring team-coloured MS-Paint splatter decals stamped onto
 // the arena backdrop behind structures and players on eliminations and heavy
 // Bucket/Grenade impacts. Purely cosmetic, bounded by a fixed ring buffer so
-// frame cost stays constant and cleared whenever a match resets.
+// frame cost stays constant; a fresh instance is created per Level.
 class BackdropSplats final : public labrador::GameObject, private CrudeDrawing
 {
 public:
@@ -29,8 +30,6 @@ public:
 
 	void stamp(const labrador::Vector2F& world_pos, const labrador::Colour& team_colour,
 		float radius, std::uint32_t seed);
-	void clear() noexcept;
-	std::size_t count() const noexcept { return this->count_; }
 
 	void update(float dt) override;
 	void draw(labrador::DrawList& draw_list) const override;
@@ -38,15 +37,19 @@ public:
 	labrador::RectangleF cull_bounds(float units_per_pixel) const override;
 
 private:
-	struct Splat
+	struct Quad
 	{
-		labrador::Vector2F center = labrador::Vector2F::zero;
+		labrador::RectangleF rect = labrador::RectangleF::zero;
 		labrador::Colour colour = labrador::Colour::white;
-		float radius = 0.0f;
-		std::uint32_t seed = 0;
 	};
 
-	void draw_splat(labrador::DrawList& draw_list, const Splat& splat) const;
+	struct Splat
+	{
+		std::vector<Quad> quads;
+		labrador::RectangleF bounds = labrador::RectangleF::zero;
+	};
+
+	void recompute_active_bounds() noexcept;
 
 	labrador::RectangleF world_bounds_ = labrador::RectangleF::zero;
 	labrador::RectangleF active_bounds_ = labrador::RectangleF::zero;

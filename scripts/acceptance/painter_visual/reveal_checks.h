@@ -137,7 +137,7 @@ void closing_clock_matrix(Application& app, const Canvas& canvas,
                         size_in_pane.y / look.reference_height);
                     const float timer_scale = scale * look.player_identity_reference_width / look.timer_reference_width;
                     const Vector2F measured = app.render_resources()->measure_text(font, text) * timer_scale;
-                    const float pen = look.closing_clock.keyline_width * scale;
+                    const float pen = std::max(1.0f, look.closing_clock.keyline_width * scale);
                     const float reach = look.closing_clock.tick_reach * scale + pen * 3.0f;
                     const float shadow = look.closing_clock.shadow_offset * scale;
                     const Vector2F padding(std::max(look.player_identity_padding.x * scale, pen * 3.0f),

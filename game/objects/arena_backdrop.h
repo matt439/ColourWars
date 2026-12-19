@@ -56,4 +56,9 @@ private:
 	labrador::RectangleF bounds_ = labrador::RectangleF::zero;
 	const ArenaGagsText* gags_ = nullptr;
 	labrador::FontHandle font_;
+	labrador::Vector2F cloud_marquee_size_ = labrador::Vector2F::zero;
+	labrador::Vector2F sun_label_size_ = labrador::Vector2F::zero;
+	labrador::Vector2F ctrl_z_size_ = labrador::Vector2F::zero;
+	labrador::Vector2F drafts_size_ = labrador::Vector2F::zero;
+	labrador::Vector2F untitled_size_ = labrador::Vector2F::zero;
 };

@@ -42,7 +42,7 @@ struct LevelWorld
 	std::unique_ptr<labrador::Scene> scene;
 	std::vector<Player*> players;
 	std::vector<std::unique_ptr<labrador::GameObject>> viewport_dividers;
-	// Borrows two static paintables from scene; destroy before the scene.
+	// Borrows paintables from scene; destroy before the scene.
 	std::unique_ptr<PaintFill> paint_fill;
 	// Optional backdrop splatter decal layer owned by scene; null in minimal fixtures.
 	BackdropSplats* backdrop_splats = nullptr;

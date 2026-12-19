@@ -2,8 +2,6 @@
 #include "game/objects/airbrush_shadow.h"
 #include "game/objects/terrain_material.h"
 
-#include <cmath>
-
 using namespace labrador;
 
 AirbrushShadow::AirbrushShadow(float left, float right, float top,

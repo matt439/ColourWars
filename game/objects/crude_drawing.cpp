@@ -35,18 +35,32 @@ void CrudeDrawing::fill(DrawList& draw_list, const RectangleF& rectangle,
 void CrudeDrawing::frame_rectangle(DrawList& draw_list, const RectangleF& rectangle,
     float width, const Colour& colour) const
 {
+    if (rectangle.width <= 0.0f || rectangle.height <= 0.0f ||
+        !(width > 0.0f) || !std::isfinite(width))
+    {
+        return;
+    }
     this->fill(draw_list, RectangleF(rectangle.x, rectangle.y, rectangle.width, width), colour);
     this->fill(draw_list, RectangleF(rectangle.x, rectangle.bottom() - width,
         rectangle.width, width), colour);
-    this->fill(draw_list, RectangleF(rectangle.x, rectangle.y + width,
-        width, rectangle.height - width * 2.0f), colour);
-    this->fill(draw_list, RectangleF(rectangle.right() - width, rectangle.y + width,
-        width, rectangle.height - width * 2.0f), colour);
+    const float inner_height = rectangle.height - width * 2.0f;
+    if (inner_height > 0.0f)
+    {
+        this->fill(draw_list, RectangleF(rectangle.x, rectangle.y + width,
+            width, inner_height), colour);
+        this->fill(draw_list, RectangleF(rectangle.right() - width, rectangle.y + width,
+            width, inner_height), colour);
+    }
 }
 
 void CrudeDrawing::blob(DrawList& draw_list, const Vector2F& centre,
     const Vector2F& radius, float step, const Colour& colour) const
 {
+    if (!(step > 0.0f && radius.x > 0.0f && radius.y > 0.0f) ||
+        !std::isfinite(step) || !std::isfinite(radius.x) || !std::isfinite(radius.y))
+    {
+        return;
+    }
     this->dome(draw_list, centre, radius, step, colour);
     // The bottom half, mirrored.
     const int bands = std::clamp(static_cast<int>(std::ceil(radius.y / step)), 1, maximum_bands);
@@ -62,6 +76,11 @@ void CrudeDrawing::blob(DrawList& draw_list, const Vector2F& centre,
 void CrudeDrawing::dome(DrawList& draw_list, const Vector2F& base_centre,
     const Vector2F& radius, float step, const Colour& colour) const
 {
+    if (!(step > 0.0f && radius.x > 0.0f && radius.y > 0.0f) ||
+        !std::isfinite(step) || !std::isfinite(radius.x) || !std::isfinite(radius.y))
+    {
+        return;
+    }
     const int bands = std::clamp(static_cast<int>(std::ceil(radius.y / step)), 1, maximum_bands);
     for (int band = 0; band < bands; ++band)
     {
@@ -75,10 +94,14 @@ void CrudeDrawing::dome(DrawList& draw_list, const Vector2F& base_centre,
 void CrudeDrawing::ring(DrawList& draw_list, const Vector2F& centre, float radius,
     float width, const Colour& colour) const
 {
-    const int dabs = std::clamp(static_cast<int>(radius * 6.2832f / (width * 0.8f)), 8, maximum_dabs);
+    if (!(width > 0.0f && radius > 0.0f) || !std::isfinite(width) || !std::isfinite(radius))
+    {
+        return;
+    }
+    const int dabs = std::clamp(static_cast<int>(radius * 2.0f * pi / (width * 0.8f)), 8, maximum_dabs);
     for (int dab = 0; dab < dabs; ++dab)
     {
-        const float angle = 6.2832f * static_cast<float>(dab) / static_cast<float>(dabs);
+        const float angle = 2.0f * pi * static_cast<float>(dab) / static_cast<float>(dabs);
         const Vector2F at = centre + Vector2F(std::cos(angle), std::sin(angle)) * radius;
         this->fill(draw_list, RectangleF(at - Vector2F(width / 2.0f), Vector2F(width)), colour);
     }
@@ -89,7 +112,7 @@ void CrudeDrawing::line(DrawList& draw_list, const Vector2F& from, const Vector2
 {
     const Vector2F delta = to - from;
     const float length = delta.length();
-    if (!std::isfinite(length))
+    if (!std::isfinite(length) || !(width > 0.0f) || !std::isfinite(width))
     {
         return;
     }

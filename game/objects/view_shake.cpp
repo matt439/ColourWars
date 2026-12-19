@@ -10,8 +10,8 @@ ViewShake::ViewShake(const ViewShakePresentation* presentation) :
 
 void ViewShake::update(float dt, bool enabled)
 {
-    if (dt <= 0.0f || !std::isfinite(dt)) { return; }
     if (!enabled) { this->clear(); return; }
+    if (dt <= 0.0f || !std::isfinite(dt)) { return; }
     this->remaining_ = std::max(0.0f, this->remaining_ - dt);
     this->hurt_delay_ = std::max(0.0f, this->hurt_delay_ - dt);
     if (this->remaining_ == 0.0f) { this->amplitude_ = 0.0f; }

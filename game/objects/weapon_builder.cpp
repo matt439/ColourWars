@@ -1,5 +1,8 @@
 #include "game/pch.h"
 #include "game/objects/weapon_builder.h"
+#include "game/objects/weapon_bucket.h"
+#include "game/objects/weapon_roller.h"
+#include "game/objects/weapon_sniper.h"
 #include "game/objects/weapon_umbrella.h"
 
 using namespace labrador;

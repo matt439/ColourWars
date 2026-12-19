@@ -441,7 +441,7 @@ void LevelStructures::hold_closing_lifts(Frame& frame, float dt, const Scene& sc
         const HorizontalBox after = horizontal_box(step.after);
         for (const Player* player : players)
         {
-            if (player->state() != PlayerState::alive || !(player->health() > 0.0f)) { continue; }
+            if (!player->can_act()) { continue; }
             const bool rider = lift.motion_id() != 0 && player->carrier_id() == lift.motion_id();
             if (horizontal_motion_contract::closes_on(before, after,
                 horizontal_box(player->rectangle()), rider, *world, others))

@@ -191,8 +191,9 @@ void CountdownCards::centre_countdown_text(const PaperCard& paper)
 	const RectangleF heading_bounds = RectangleF::union_of(
 		this->countdown_heading_->text_bounds_at(Vector2F::zero, 1.0f),
 		this->countdown_heading_->text_bounds_at(menu.detail_shadow_offset, 1.0f));
-	const float heading_scale = std::min(scale,
-		(card_size.x - padding.x * 2.0f) / heading_bounds.width);
+	const float heading_fit = heading_bounds.width > 0.0f
+		? (card_size.x - padding.x * 2.0f) / heading_bounds.width : scale;
+	const float heading_scale = std::max(0.0f, std::min(scale, heading_fit));
 	this->countdown_heading_->set_scale(heading_scale);
 	this->countdown_heading_->set_shadow_scale(heading_scale);
 	this->countdown_heading_->set_shadow_offset(menu.detail_shadow_offset * heading_scale);
@@ -202,8 +203,9 @@ void CountdownCards::centre_countdown_text(const PaperCard& paper)
 	const RectangleF resume_bounds = RectangleF::union_of(
 		this->resume_heading_->text_bounds_at(Vector2F::zero, 1.0f),
 		this->resume_heading_->text_bounds_at(menu.detail_shadow_offset, 1.0f));
-	const float resume_scale = std::min(heading_scale,
-		(card_size.x - padding.x * 2.0f) / resume_bounds.width);
+	const float resume_fit = resume_bounds.width > 0.0f
+		? (card_size.x - padding.x * 2.0f) / resume_bounds.width : heading_scale;
+	const float resume_scale = std::max(0.0f, std::min(heading_scale, resume_fit));
 	this->resume_heading_->set_scale(resume_scale);
 	this->resume_heading_->set_shadow_scale(resume_scale);
 	this->resume_heading_->set_shadow_offset(menu.detail_shadow_offset * resume_scale);
@@ -250,9 +252,9 @@ void CountdownCards::centre_stage_entry(const PaperCard& paper)
 		this->stage_entry_->text_bounds_at(menu.heading_shadow_offset, 1.0f));
 	// Fit both dimensions, including a font's side bearings and the shadow.
 	// This also handles authored multi-line names without clipping the paper.
-	const float text_scale = std::min({ scale,
+	const float text_scale = std::max(0.0f, std::min({ scale,
 		inside.width / std::max(bounds.width, 1.0f),
-		inside.height / std::max(bounds.height, 1.0f) });
+		inside.height / std::max(bounds.height, 1.0f) }));
 	this->stage_entry_->set_scale(text_scale);
 	this->stage_entry_->set_shadow_scale(text_scale);
 	this->stage_entry_->set_shadow_offset(menu.heading_shadow_offset * text_scale);
@@ -282,6 +284,13 @@ void CountdownCards::centre_controls_text()
 	const Vector2F padding = look.padding * scale;
 	const float gap = look.gap * scale;
 	const float count = static_cast<float>(this->controls_reminders_.size());
+	struct MeasuredReminder
+	{
+		RectangleF heading = RectangleF::zero;
+		RectangleF text = RectangleF::zero;
+	};
+	std::vector<MeasuredReminder> measured;
+	measured.reserve(this->controls_reminders_.size());
 	float content_width = 0.0f;
 	float heading_height = 0.0f;
 	float text_height = 0.0f;
@@ -293,28 +302,27 @@ void CountdownCards::centre_controls_text()
 		const RectangleF text = RectangleF::union_of(
 			reminder.text->text_bounds_at(Vector2F::zero, 1.0f),
 			reminder.text->text_bounds_at(look.text_shadow, 1.0f));
+		measured.push_back({ heading, text });
 		content_width = std::max({ content_width, heading.width, text.width });
 		heading_height = std::max(heading_height, heading.height);
 		text_height = std::max(text_height, text.height);
 	}
 	const float column_width = (resolution.x - margin.x * 2.0f - gap * (count - 1.0f)) / count;
-	const float text_scale = std::min(scale,
-		(column_width - padding.x * 2.0f) / content_width);
+	const float text_fit = content_width > 0.0f
+		? (column_width - padding.x * 2.0f) / content_width : scale;
+	const float text_scale = std::max(0.0f, std::min(scale, text_fit));
 	const Vector2F card_size(content_width * text_scale + padding.x * 2.0f,
 		(heading_height + text_height) * text_scale + padding.y * 3.0f);
 	const float total_width = card_size.x * count + gap * (count - 1.0f);
 	float x = (resolution.x - total_width) / 2.0f;
-	for (ControlsReminder& reminder : this->controls_reminders_)
+	for (size_t i = 0; i < this->controls_reminders_.size(); ++i)
 	{
+		ControlsReminder& reminder = this->controls_reminders_[i];
+		const RectangleF& heading = measured[i].heading;
+		const RectangleF& text = measured[i].text;
 		reminder.card = RectangleF(Vector2F(x,
 			std::min(resolution.y * look.y,
 				resolution.y - margin.y - card_size.y)), card_size);
-		const RectangleF heading = RectangleF::union_of(
-			reminder.heading->text_bounds_at(Vector2F::zero, 1.0f),
-			reminder.heading->text_bounds_at(look.heading_shadow, 1.0f));
-		const RectangleF text = RectangleF::union_of(
-			reminder.text->text_bounds_at(Vector2F::zero, 1.0f),
-			reminder.text->text_bounds_at(look.text_shadow, 1.0f));
 		reminder.heading->set_scale(text_scale);
 		reminder.heading->set_shadow_scale(text_scale);
 		reminder.heading->set_shadow_offset(look.heading_shadow * text_scale);
@@ -396,7 +404,10 @@ void CountdownCards::draw(DrawList& draw_list, const PaperCard& paper, bool gett
 	if (getting_ready)
 	{
 		this->countdown_heading_->draw(draw_list);
-		this->stage_entry_->draw(draw_list);
+		if (!this->stage_entry_name().empty())
+		{
+			this->stage_entry_->draw(draw_list);
+		}
 		for (const ControlsReminder& reminder : this->controls_reminders_)
 		{
 			reminder.heading->draw(draw_list);

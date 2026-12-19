@@ -71,8 +71,11 @@ void IdleDrip::advance(bool settled, const Vector2F& nozzle, float rotation,
     const IdleDripPresentation& look = *this->presentation_;
     if (!look.enabled)
     {
+        if (this->was_settled_ || this->bead_age_ >= 0.0f || this->count_ > 0)
+        {
+            this->interval_ = this->next_interval();
+        }
         this->clear();
-        this->interval_ = this->next_interval();
         return;
     }
 

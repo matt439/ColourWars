@@ -25,7 +25,7 @@ PaintAudio::PaintAudio(const PaintTuning* tuning, const labrador::AudioResources
 
 void PaintAudio::update(float dt)
 {
-    this->emitting_ = dt > 0.0f;
+    this->emitting_ = std::isfinite(dt) && dt > 0.0f;
     if (!this->emitting_) { return; }
     for (Owner& owner : this->owners_)
     {

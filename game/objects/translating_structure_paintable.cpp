@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/objects/translating_structure_paintable.h"
+#include "game/objects/team_signage.h"
 #include "game/objects/projectile.h"
 #include "game/objects/translated_draw_scope.h"
 #include "game/objects/primitive_frame.h"
@@ -156,8 +157,8 @@ void TranslatingStructurePaintable::draw_direction(DrawList& list) const
         fill(RectangleF(origin.x + x * cell, origin.y + y * cell,
             width * cell, height * cell), colour);
     };
-    constexpr std::array<unsigned int, 5> a{ 2u, 5u, 7u, 5u, 5u };
-    constexpr std::array<unsigned int, 5> b{ 6u, 5u, 6u, 5u, 6u };
+    const auto& a = team_signage::glyph_a;
+    const auto& b = team_signage::glyph_b;
     const auto glyph = [&](const std::array<unsigned int, 5>& bits, int x, int y, const Colour& colour)
     {
         for (int row = 0; row < 5; ++row)
@@ -321,6 +322,8 @@ std::vector<PaintRunoffVisual> TranslatingStructurePaintable::runoff_visuals() c
     if (offset.x == 0.0f && offset.y == 0.0f) { return visuals; }
     for (PaintRunoffVisual& visual : visuals)
     {
+        visual.source_y += offset.y;
+        visual.head_y += offset.y;
         visual.owned_band.offset(offset.x, offset.y);
         if (visual.trail.width > 0.0f && visual.trail.height > 0.0f)
         { visual.trail.offset(offset.x, offset.y); }

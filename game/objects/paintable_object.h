@@ -54,9 +54,8 @@ struct PaintTotal
 
 // A value-only view of one actual scoring tile, including neutral tiles.
 // Corners follow local top-left, top-right, bottom-right, bottom-left winding
-// in world space. The current producer is static and axis aligned; this quad
-// contract can also represent a rigidly transformed tile, without claiming
-// that moving/rotated scoring exists yet. Never replace it with a world AABB.
+// in world space. Flat tiles are axis aligned and fixed-slab tiles are rigidly
+// transformed; never replace a sample with a world AABB.
 struct PaintSurfaceSample
 {
     std::array<labrador::Vector2F, 4> corners{};

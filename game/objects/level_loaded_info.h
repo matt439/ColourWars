@@ -1,7 +1,6 @@
 #pragma once
 
 #include "engine/assets/json.h"
-#include "engine/input/gamepads.h"
 #include "engine/math/rectanglef.h"
 #include "engine/math/vector2f.h"
 #include "game/objects/level_station.h"

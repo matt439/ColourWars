@@ -39,8 +39,10 @@ public:
 			labrador::RectangleI source = tiles[static_cast<size_t>((hash >> 16) % variants)];
 			const float left = std::max(x, begin);
 			const float right = std::min(x + width, end);
-			const int skip = static_cast<int>(std::round(left - x));
-			const int keep = static_cast<int>(std::round(right - left));
+			const int width_px = tiles[0].width;
+			const int skip = std::clamp(static_cast<int>(std::round(left - x)), 0, width_px);
+			const int end_px = std::clamp(static_cast<int>(std::round(right - x)), skip, width_px);
+			const int keep = end_px - skip;
 			if (keep <= 0) { continue; }
 			source.x += skip;
 			source.width = keep;

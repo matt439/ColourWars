@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/objects/paint_fill.h"
+#include "game/objects/team_signage.h"
 #include "game/contracts/team_gate_contract.h"
 #include "game/objects/structure_paintable.h"
 #include <algorithm>
@@ -88,7 +89,6 @@ PaintFill::~PaintFill()
 }
 
 labrador::RectangleF PaintFill::trigger_bounds() const { return trigger_.bounds(); }
-labrador::RectangleF PaintFill::target_bounds() const { return targets_.front().surface->bounds(); }
 
 std::vector<PaintSurfaceSample> PaintFill::trigger_tiles() const
 {
@@ -115,40 +115,42 @@ std::vector<PaintSurfaceSample> PaintFill::target_tiles() const
 
 float PaintFill::trigger_area(PlayerTeam team) const
 {
-    if (team == PlayerTeam::a) { return area_a_; }
-    if (team == PlayerTeam::b) { return area_b_; }
-    return total_ - area_a_ - area_b_;
+    if (team == PlayerTeam::a) { return static_cast<float>(area_a_); }
+    if (team == PlayerTeam::b) { return static_cast<float>(area_b_); }
+    return static_cast<float>(total_ - area_a_ - area_b_);
 }
 
 PlayerTeam PaintFill::qualifying_leader() const
 {
-    using namespace team_gate_contract;
-    switch (team_gate_contract::leader(area_a_, area_b_, total_, qualifying_share_))
-    {
-    case Leader::team_a: return PlayerTeam::a;
-    case Leader::team_b: return PlayerTeam::b;
-    default: return PlayerTeam::none;
-    }
+    return team_signage::team_for_leader(team_gate_contract::leader(
+        static_cast<float>(area_a_), static_cast<float>(area_b_),
+        static_cast<float>(total_), qualifying_share_));
 }
 
 void PaintFill::contact(PaintSurfaceFace face, PlayerTeam before, PlayerTeam after, int owner, float area)
 {
     if (std::find(trigger_faces_.begin(), trigger_faces_.end(), face) == trigger_faces_.end()) { return; }
-    if (before == PlayerTeam::a) { area_a_ -= area; }
-    if (before == PlayerTeam::b) { area_b_ -= area; }
-    if (after == PlayerTeam::a) { area_a_ += area; }
-    if (after == PlayerTeam::b) { area_b_ += area; }
+    if (before != after)
+    {
+        const double delta = static_cast<double>(area);
+        if (before == PlayerTeam::a) { area_a_ -= delta; }
+        if (before == PlayerTeam::b) { area_b_ -= delta; }
+        if (after == PlayerTeam::a) { area_a_ += delta; }
+        if (after == PlayerTeam::b) { area_b_ += delta; }
+    }
     const PlayerTeam next = qualifying_leader();
     const bool first_post_unlock = unlocked_ && !active_contact_since_unlock_;
-    if (unlocked_) { active_contact_since_unlock_ = true; }
+    // Only a qualifying contact from the leading team unlocks a pre-painted
+    // trigger after 0:30, so an enemy shot cannot burst the swatch for them.
+    if (first_post_unlock && next != PlayerTeam::none && next == after)
+    {
+        active_contact_since_unlock_ = true;
+        pending_owner_ = owner;
+    }
     if (next != leader_)
     {
         pending_owner_ = next != PlayerTeam::none && next == after ? owner : -1;
         leader_ = next;
-    }
-    else if (first_post_unlock && next != PlayerTeam::none && next == after)
-    {
-        pending_owner_ = owner;
     }
 }
 

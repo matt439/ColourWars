@@ -5,9 +5,7 @@
 #include "game/objects/paintable_object.h"
 #include "game/objects/structure.h"
 #include "game/objects/paint_tile.h"
-#include "engine/audio/audio_resources.h"
 #include "game/objects/team_colour.h"
-#include "engine/audio/sound_bank.h"
 #include "engine/render/colour.h"
 #include "game/config/tuning.h"
 #include "game/contracts/paint_polygon_geometry.h"
@@ -162,5 +160,7 @@ private:
 		std::span<const labrador::RectangleF> paint_obstacles,
 		std::span<const PaintPolygon> paint_polygons);
 
-
+	bool active_splashes_ = false;
+	mutable labrador::RectangleF cached_cull_bounds_ = labrador::RectangleF::zero;
+	mutable bool cull_bounds_dirty_ = true;
 };

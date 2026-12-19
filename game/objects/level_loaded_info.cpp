@@ -7,6 +7,8 @@
 #include "game/objects/level_object_builder.h"
 #include "game/config/drawable_text.h"
 #include "game/contracts/station_contract.h"
+#include "engine/audio/audio_resources.h"
+#include "engine/audio/sound_bank.h"
 #include "engine/core/file_path.h"
 #include <rapidjson/document.h>
 #include <rapidjson/error/en.h>

@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <memory>
 #include "game/objects/structure_paintable.h"
-#include "engine/audio/audio_resources.h"
 #include "engine/render/visual.h"
 #include "engine/render/viewport_manager.h"
 

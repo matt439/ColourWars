@@ -11,7 +11,6 @@ namespace labrador
 	class DrawList;
 	class RenderResources;
 }
-class GameTuning;
 class Presentation;
 class Player;
 class PaperCard;

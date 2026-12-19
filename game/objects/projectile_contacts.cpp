@@ -238,6 +238,44 @@ namespace
             start.height + (finish.height - start.height) * fraction);
     }
 
+    bool cover_wins_tie(double entry, double closest, bool structure,
+        const CollisionObject* obstruction)
+    {
+        return entry < closest || (entry == closest && structure &&
+            obstruction != nullptr && obstruction->layer() != collision_layers::structure);
+    }
+
+    bool is_rejected(const std::vector<const CollisionObject*>& rejected,
+        const CollisionObject* candidate)
+    {
+        return !rejected.empty() &&
+            std::find(rejected.begin(), rejected.end(), candidate) != rejected.end();
+    }
+
+    float face_inset_fraction(const RectangleF& start, const RectangleF& finish,
+        float entry, float exit)
+    {
+        const float edge_travel = std::max({
+            std::abs(finish.left() - start.left()),
+            std::abs(finish.right() - start.right()),
+            std::abs(finish.top() - start.top()),
+            std::abs(finish.bottom() - start.bottom()) });
+        const float inset = edge_travel > 0.0f ? 0.01f / edge_travel : 0.0f;
+        return entry + std::min(inset, (exit - entry) / 2.0f);
+    }
+
+    double face_inset_fraction_d(const RectangleF& start, const RectangleF& finish,
+        double entry, double exit)
+    {
+        const double edge_travel = std::max({
+            std::abs(static_cast<double>(finish.left()) - start.left()),
+            std::abs(static_cast<double>(finish.right()) - start.right()),
+            std::abs(static_cast<double>(finish.top()) - start.top()),
+            std::abs(static_cast<double>(finish.bottom()) - start.bottom()) });
+        const double inset = edge_travel > 0.0 ? 0.01 / edge_travel : 0.0;
+        return entry + std::min(inset, (exit - entry) / 2.0);
+    }
+
     // Relative edges retain an accepted impact independently of rounding its
     // final-world response rectangle. These values are not proxy engine objects.
     struct RelativeRectangle
@@ -356,14 +394,17 @@ bool ProjectileTargetFlags::any_fixed_slab(std::span<CollisionObject* const> obj
 
 void Projectile::resolve_launch_obstruction(const Vector2F& origin,
     std::span<CollisionObject* const> objects,
-    std::optional<ProjectileTargetFlags> known, std::span<Player* const> canopy_holders)
+    std::optional<ProjectileTargetFlags> known, std::span<Player* const> canopy_holders,
+    std::span<Projectile* const> planted_breakables)
 {
     const RectangleF finish = this->shape()->bounding_box();
     RectangleF start = finish;
     start.set_position_at_center(origin);
+    const bool swept = is_swept(this->projectile_type());
     this->resolve_sweep(start, finish, objects, true,
         known ? std::optional<bool>(known->fixed_slabs) : std::nullopt,
-        { {}, is_swept(this->projectile_type()) ? canopy_holders : std::span<Player* const>{} });
+        { swept ? planted_breakables : std::span<Projectile* const>{},
+          swept ? canopy_holders : std::span<Player* const>{} });
 }
 
 void Projectile::resolve_movement_contacts(
@@ -408,93 +449,116 @@ void Projectile::resolve_translating_contacts(const RectangleF& start,
     const RectangleF& finish, std::span<CollisionObject* const> objects, bool moving_ready,
     ProjectileBreakables breakables)
 {
-    CollisionObject* obstruction = nullptr;
-    TranslatingStructurePaintable* moving_obstruction = nullptr;
-    HorizontalPaintImpact closest_impact;
-    double closest_entry = 1.0;
-    for (CollisionObject* object : objects)
+    std::vector<const CollisionObject*> rejected;
+    const std::optional<float> radius = this->sweep_radius();
+    for (;;)
     {
-        if (object->for_deletion() || !layers_collide(this->layer(), this->mask(),
-            object->layer(), object->mask())) { continue; }
-        const bool structure = object->layer() == collision_layers::structure;
-        Structure* surface = Collider::of(*object).structure();
-        TranslatingStructurePaintable* moving = surface != nullptr ? surface->mover() : nullptr;
-        if (moving != nullptr)
+        CollisionObject* obstruction = nullptr;
+        TranslatingStructurePaintable* moving_obstruction = nullptr;
+        const FixedSlabGeometry* winning_slab = nullptr;
+        FixedSlabSweep winning_slab_hit{};
+        HorizontalPaintImpact closest_impact;
+        double closest_entry = 1.0;
+        std::pair<float, float> static_interval{ 1.0f, 1.0f };
+        for (CollisionObject* object : objects)
         {
-            if (!moving_ready) { continue; }
-            const HorizontalMotionStep step = moving->collision_step();
-            const RectangleF anchor = moving->motion_state().spec.anchor;
-            const bool vertical = moving->motion_state().spec.vertical();
-            for (std::uint32_t index = 0; index < step.segment_count; ++index)
+            if (is_rejected(rejected, object) || object->for_deletion() ||
+                !layers_collide(this->layer(), this->mask(),
+                    object->layer(), object->mask())) { continue; }
+            const bool structure = object->layer() == collision_layers::structure;
+            Structure* surface = Collider::of(*object).structure();
+            TranslatingStructurePaintable* moving = surface != nullptr ? surface->mover() : nullptr;
+            if (moving != nullptr)
             {
-                const HorizontalMotionSegment& segment = step.segments[index];
-                const RelativeRectangle before = relative_rectangle_at(start, finish,
-                    segment.begin, segment.from, vertical);
-                const RelativeRectangle after = relative_rectangle_at(start, finish,
-                    segment.end, segment.to, vertical);
-                const auto interval = relative_sweep_interval(before, after, anchor);
-                if (!interval) { continue; }
-                const double entry = segment.begin +
-                    (segment.end - segment.begin) * interval->first;
-                if (entry < closest_entry || (entry == closest_entry && structure &&
-                    obstruction != nullptr && obstruction->layer() != collision_layers::structure))
+                if (!moving_ready) { continue; }
+                const HorizontalMotionStep step = moving->collision_step();
+                const RectangleF anchor = moving->motion_state().spec.anchor;
+                const bool vertical = moving->motion_state().spec.vertical();
+                for (std::uint32_t index = 0; index < step.segment_count; ++index)
+                {
+                    const HorizontalMotionSegment& segment = step.segments[index];
+                    const RelativeRectangle before = relative_rectangle_at(start, finish,
+                        segment.begin, segment.from, vertical);
+                    const RelativeRectangle after = relative_rectangle_at(start, finish,
+                        segment.end, segment.to, vertical);
+                    const auto interval = relative_sweep_interval(before, after, anchor);
+                    if (!interval) { continue; }
+                    const double entry = segment.begin +
+                        (segment.end - segment.begin) * interval->first;
+                    if (cover_wins_tie(entry, closest_entry, structure, obstruction))
+                    {
+                        obstruction = object;
+                        moving_obstruction = moving;
+                        closest_entry = entry;
+                        closest_impact = relative_impact(before, after, anchor, *interval);
+                    }
+                }
+                continue;
+            }
+            if (const FixedSlabGeometry* slab = surface != nullptr ? surface->slab_geometry() : nullptr)
+            {
+                const auto hit = slab->sweep(start, finish);
+                if (hit && hit->positive_overlap &&
+                    cover_wins_tie(hit->entry, closest_entry, structure, obstruction))
                 {
                     obstruction = object;
-                    moving_obstruction = moving;
-                    closest_entry = entry;
-                    closest_impact = relative_impact(before, after, anchor, *interval);
+                    moving_obstruction = nullptr;
+                    winning_slab = slab;
+                    winning_slab_hit = *hit;
+                    closest_entry = hit->entry;
                 }
+                continue;
             }
-            continue;
-        }
-        if (const FixedSlabGeometry* slab = surface != nullptr ? surface->slab_geometry() : nullptr)
-        {
-            const auto hit = slab->sweep(start, finish);
-            if (hit && hit->positive_overlap && (hit->entry < closest_entry ||
-                (hit->entry == closest_entry && obstruction != nullptr &&
-                    obstruction->layer() != collision_layers::structure)))
+            const auto interval = shot_interval(start, finish,
+                object->shape()->bounding_box(), radius);
+            if (interval && cover_wins_tie(interval->first, closest_entry, structure, obstruction))
             {
                 obstruction = object;
                 moving_obstruction = nullptr;
-                closest_entry = hit->entry;
+                winning_slab = nullptr;
+                closest_entry = interval->first;
+                static_interval = *interval;
             }
+        }
+        // Planted subs stand still, so their world-frame entry is a fraction of
+        // this tick like the movers' segment times.
+        if (const auto breakable = first_breakable(*this, start, finish, breakables, radius);
+            breakable && breakable_first(breakable->interval.first, closest_entry, obstruction))
+        {
+            this->strike_breakable(start, finish, *breakable);
+            return;
+        }
+        if (moving_obstruction != nullptr)
+        {
+            moving_obstruction->paint_projectile_at(*this, closest_impact.anchor_rectangle);
+            RectangleF response = closest_impact.anchor_rectangle;
+            response.offset(moving_obstruction->translation());
+            this->set_rectangle(response);
+            this->on_contact(*moving_obstruction, -closest_impact.normal_to_projectile,
+                closest_impact.penetration);
+            return;
+        }
+        if (obstruction == nullptr) { return; }
+        if (winning_slab != nullptr)
+        {
+            if (!this->resolve_slab_hit(start, finish, obstruction,
+                *winning_slab, winning_slab_hit, radius))
+            {
+                rejected.push_back(obstruction);
+                this->set_rectangle(finish);
+                continue;
+            }
+            return;
+        }
+        if (!this->resolve_sweep_hit(start, finish, obstruction, static_interval, radius))
+        {
+            // Rejected circle corner graze: retry across all remaining obstacles
+            // and breakables so nothing behind the corner can be tunnelled.
+            rejected.push_back(obstruction);
+            this->set_rectangle(finish);
             continue;
         }
-        const auto interval = shot_interval(start, finish,
-            object->shape()->bounding_box(), this->sweep_radius());
-        if (interval && (interval->first < closest_entry ||
-            (interval->first == closest_entry && structure && obstruction != nullptr &&
-                obstruction->layer() != collision_layers::structure)))
-        {
-            obstruction = object;
-            moving_obstruction = nullptr;
-            closest_entry = interval->first;
-        }
-    }
-    // Planted subs stand still, so their world-frame entry is a fraction of
-    // this tick like the movers' segment times.
-    if (const auto breakable = first_breakable(*this, start, finish, breakables,
-        this->sweep_radius());
-        breakable && breakable_first(breakable->interval.first, closest_entry, obstruction))
-    {
-        this->strike_breakable(start, finish, *breakable);
         return;
-    }
-    if (moving_obstruction != nullptr)
-    {
-        moving_obstruction->paint_projectile_at(*this, closest_impact.anchor_rectangle);
-        RectangleF response = closest_impact.anchor_rectangle;
-        response.offset(moving_obstruction->translation());
-        this->set_rectangle(response);
-        this->on_contact(*moving_obstruction, -closest_impact.normal_to_projectile,
-            closest_impact.penetration);
-    }
-    else if (obstruction != nullptr)
-    {
-        // Moving selection is complete. Reuse the original float sweep and
-        // response verbatim for this winning static participant.
-        CollisionObject* target = obstruction;
-        this->resolve_sweep(start, finish, std::span<CollisionObject* const>(&target, 1), false);
     }
 }
 
@@ -548,6 +612,37 @@ void Projectile::resolve_rolling_translating_contacts(std::span<CollisionObject*
         }
     }
 }
+bool Projectile::resolve_sweep_hit(const RectangleF& start,
+    const RectangleF& finish, CollisionObject* obstruction,
+    std::pair<float, float> interval, std::optional<float> radius)
+{
+    // Paint from the entered face, not the endpoint buried inside a wall.
+    // A tiny inset gives the ordinary response a real overlap, bounded by
+    // the exit time so even a thin obstacle cannot be stepped through here.
+    const float fraction = face_inset_fraction(start, finish, interval.first, interval.second);
+    this->set_rectangle(rectangle_between(start, finish, fraction));
+    const auto contact = narrow_phase(*obstruction->shape(), *this->shape());
+    if (contact)
+    {
+        obstruction->on_contact(*this, contact->normal, contact->penetration);
+        this->on_contact(*obstruction, -contact->normal, contact->penetration);
+        return true;
+    }
+    if (!radius) { return true; }
+    // A disc that only grazed a corner in float arithmetic has no contact
+    // to answer there. Its deepest point along the travel is asked first;
+    // failing that, return false so the caller retries without this corner.
+    this->set_rectangle(rectangle_between(start, finish,
+        (interval.first + interval.second) / 2.0f));
+    if (const auto deepest = narrow_phase(*obstruction->shape(), *this->shape()))
+    {
+        obstruction->on_contact(*this, deepest->normal, deepest->penetration);
+        this->on_contact(*obstruction, -deepest->normal, deepest->penetration);
+        return true;
+    }
+    return false;
+}
+
 void Projectile::resolve_sweep(const RectangleF& start,
     const RectangleF& finish, std::span<CollisionObject* const> objects,
     bool launch, std::optional<bool> fixed_slabs, ProjectileBreakables breakables)
@@ -560,93 +655,60 @@ void Projectile::resolve_sweep(const RectangleF& start,
     // A round shot built as a circle sweeps its disc (ROAD#44); every other
     // shot, and every round one by default, keeps the box arithmetic as is.
     const std::optional<float> radius = this->sweep_radius();
-    CollisionObject* obstruction = nullptr;
-    std::pair<float, float> closest{ 1.0f, 1.0f };
-    for (CollisionObject* object : objects)
+    std::vector<const CollisionObject*> rejected;
+    for (;;)
     {
-        // Flying paint can hit an enemy between its owner and muzzle just
-        // as it can hit cover there. A roller keeps its one-step volume:
-        // enemy contacts belong to its ordinary multi-contact sweep, not an
-        // extra launch hit. Masks retain ramp pass-through, friendly-fire
-        // exclusion and dead players' empty collision mask.
-        const bool structure = object->layer() == collision_layers::structure;
-        if ((launch && !this->launch_hits_players() && !structure) ||
-            object->for_deletion() ||
-            !layers_collide(this->layer(), this->mask(),
-                object->layer(), object->mask()))
-        {
-            continue;
-        }
-        const RectangleF obstacle = object->shape()->bounding_box();
-        if (launch && structure &&
-            launch_leaves_overlap(start, finish, obstacle))
-        {
-            continue;
-        }
-        const auto interval = shot_interval(start, finish, obstacle, radius);
-        // Cover wins a tied entry time, including a launch already touching
-        // both participants, independently of their order in the scene.
-        if (interval && (interval->first < closest.first ||
-            (interval->first == closest.first && structure &&
-                obstruction != nullptr &&
-                obstruction->layer() != collision_layers::structure)))
-        {
-            obstruction = object;
-            closest = *interval;
-        }
-    }
-    if (const auto breakable = first_breakable(*this, start, finish, breakables,
-        this->sweep_radius(), launch);
-        breakable && breakable_first(breakable->interval.first, closest.first, obstruction))
-    {
-        this->strike_breakable(start, finish, *breakable);
-        return;
-    }
-    if (obstruction == nullptr)
-    {
-        return;
-    }
-
-    // Paint from the entered face, not the endpoint buried inside a wall.
-    // A tiny inset gives the ordinary response a real overlap, bounded by
-    // the exit time so even a thin obstacle cannot be stepped through here.
-    const float edge_travel = std::max({
-        std::abs(finish.left() - start.left()),
-        std::abs(finish.right() - start.right()),
-        std::abs(finish.top() - start.top()),
-        std::abs(finish.bottom() - start.bottom()) });
-    const float inset = edge_travel > 0.0f ? 0.01f / edge_travel : 0.0f;
-    const float fraction = closest.first +
-        std::min(inset, (closest.second - closest.first) / 2.0f);
-    this->set_rectangle(rectangle_between(start, finish, fraction));
-    const auto contact = narrow_phase(*obstruction->shape(), *this->shape());
-    if (contact)
-    {
-        obstruction->on_contact(*this, contact->normal, contact->penetration);
-        this->on_contact(*obstruction, -contact->normal, contact->penetration);
-    }
-    else if (radius)
-    {
-        // A disc that only grazed a corner in float arithmetic has no contact
-        // to answer there. Its deepest point along the travel is asked first;
-        // failing that, the graze is no contact, and the rest of the travel
-        // is swept without it, so cover behind the corner still stops it.
-        this->set_rectangle(rectangle_between(start, finish,
-            (closest.first + closest.second) / 2.0f));
-        if (const auto deepest = narrow_phase(*obstruction->shape(), *this->shape()))
-        {
-            obstruction->on_contact(*this, deepest->normal, deepest->penetration);
-            this->on_contact(*obstruction, -deepest->normal, deepest->penetration);
-            return;
-        }
-        this->set_rectangle(finish);
-        std::vector<CollisionObject*> rest;
-        rest.reserve(objects.size());
+        CollisionObject* obstruction = nullptr;
+        std::pair<float, float> closest{ 1.0f, 1.0f };
         for (CollisionObject* object : objects)
         {
-            if (object != obstruction) { rest.push_back(object); }
+            // Flying paint can hit an enemy between its owner and muzzle just
+            // as it can hit cover there. A roller keeps its one-step volume:
+            // enemy contacts belong to its ordinary multi-contact sweep, not an
+            // extra launch hit. Masks retain ramp pass-through, friendly-fire
+            // exclusion and dead players' empty collision mask.
+            const bool structure = object->layer() == collision_layers::structure;
+            if (is_rejected(rejected, object) ||
+                (launch && !this->launch_hits_players() && !structure) ||
+                object->for_deletion() ||
+                !layers_collide(this->layer(), this->mask(),
+                    object->layer(), object->mask()))
+            {
+                continue;
+            }
+            const RectangleF obstacle = object->shape()->bounding_box();
+            if (launch && structure &&
+                launch_leaves_overlap(start, finish, obstacle))
+            {
+                continue;
+            }
+            const auto interval = shot_interval(start, finish, obstacle, radius);
+            // Cover wins a tied entry time, including a launch already touching
+            // both participants, independently of their order in the scene.
+            if (interval && cover_wins_tie(interval->first, closest.first, structure, obstruction))
+            {
+                obstruction = object;
+                closest = *interval;
+            }
         }
-        this->resolve_sweep(start, finish, rest, launch, false, breakables);
+        if (const auto breakable = first_breakable(*this, start, finish, breakables,
+            radius, launch);
+            breakable && breakable_first(breakable->interval.first, closest.first, obstruction))
+        {
+            this->strike_breakable(start, finish, *breakable);
+            return;
+        }
+        if (obstruction == nullptr)
+        {
+            return;
+        }
+        if (!this->resolve_sweep_hit(start, finish, obstruction, closest, radius))
+        {
+            this->set_rectangle(finish);
+            rejected.push_back(obstruction);
+            continue;
+        }
+        return;
     }
 }
 
@@ -657,62 +719,88 @@ void Projectile::resolve_fixed_slab_sweep(const RectangleF& start,
     // Only scenes containing the new geometry enter this selection path.
     // The legacy rectangle participants still compute their original float
     // intervals; slab intervals retain double precision through ordering.
-    CollisionObject* obstruction = nullptr;
-    CollisionObject* winning_slab = nullptr;
-    const FixedSlabGeometry* winning_geometry = nullptr;
-    FixedSlabSweep winning_hit;
-    double closest = 1.0;
-    for (CollisionObject* object : objects)
+    const std::optional<float> radius = this->sweep_radius();
+    std::vector<const CollisionObject*> rejected;
+    for (;;)
     {
-        const bool structure = object->layer() == collision_layers::structure;
-        if ((launch && !this->launch_hits_players() && !structure) ||
-            object->for_deletion() || !layers_collide(this->layer(), this->mask(), object->layer(), object->mask()))
-        { continue; }
-        const Structure* surface = Collider::of(*object).structure();
-        const FixedSlabGeometry* slab = surface != nullptr ? surface->slab_geometry() : nullptr;
-        std::optional<double> entry;
-        std::optional<FixedSlabSweep> hit;
-        if (slab != nullptr)
+        CollisionObject* obstruction = nullptr;
+        CollisionObject* winning_slab = nullptr;
+        const FixedSlabGeometry* winning_geometry = nullptr;
+        FixedSlabSweep winning_hit;
+        std::pair<float, float> static_interval{ 1.0f, 1.0f };
+        double closest = 1.0;
+        for (CollisionObject* object : objects)
         {
-            if (launch && launch_leaves_slab(start, finish, *slab)) { continue; }
-            hit = slab->sweep(start, finish);
-            if (hit && hit->positive_overlap) { entry = hit->entry; }
+            const bool structure = object->layer() == collision_layers::structure;
+            if (is_rejected(rejected, object) ||
+                (launch && !this->launch_hits_players() && !structure) ||
+                object->for_deletion() || !layers_collide(this->layer(), this->mask(), object->layer(), object->mask()))
+            { continue; }
+            const Structure* surface = Collider::of(*object).structure();
+            const FixedSlabGeometry* slab = surface != nullptr ? surface->slab_geometry() : nullptr;
+            std::optional<double> entry;
+            std::optional<FixedSlabSweep> hit;
+            std::pair<float, float> interval_value{ 1.0f, 1.0f };
+            if (slab != nullptr)
+            {
+                if (launch && launch_leaves_slab(start, finish, *slab)) { continue; }
+                hit = slab->sweep(start, finish);
+                if (hit && hit->positive_overlap) { entry = hit->entry; }
+            }
+            else
+            {
+                const RectangleF obstacle = object->shape()->bounding_box();
+                if (launch && structure && launch_leaves_overlap(start, finish, obstacle)) { continue; }
+                if (const auto interval = shot_interval(start, finish, obstacle, radius))
+                {
+                    entry = interval->first;
+                    interval_value = *interval;
+                }
+            }
+            if (entry && cover_wins_tie(*entry, closest, structure, obstruction))
+            {
+                closest = *entry;
+                obstruction = object;
+                winning_slab = slab != nullptr ? object : nullptr;
+                winning_geometry = slab;
+                if (hit) { winning_hit = *hit; }
+                else { static_interval = interval_value; }
+            }
         }
-        else
+        if (const auto breakable = first_breakable(*this, start, finish, breakables,
+            radius, launch);
+            breakable && breakable_first(breakable->interval.first, closest, obstruction))
         {
-            const RectangleF obstacle = object->shape()->bounding_box();
-            if (launch && structure && launch_leaves_overlap(start, finish, obstacle)) { continue; }
-            if (const auto interval = shot_interval(start, finish, obstacle, this->sweep_radius())) { entry = interval->first; }
+            this->strike_breakable(start, finish, *breakable);
+            return;
         }
-        if (entry && (*entry < closest || (*entry == closest && structure && obstruction != nullptr &&
-            obstruction->layer() != collision_layers::structure)))
+        if (obstruction == nullptr) { return; }
+        if (winning_slab == nullptr)
         {
-            closest = *entry;
-            obstruction = object;
-            winning_slab = slab != nullptr ? object : nullptr;
-            winning_geometry = slab;
-            if (hit) { winning_hit = *hit; }
+            if (!this->resolve_sweep_hit(start, finish, obstruction, static_interval, radius))
+            {
+                this->set_rectangle(finish);
+                rejected.push_back(obstruction);
+                continue;
+            }
+            return;
         }
-    }
-    if (const auto breakable = first_breakable(*this, start, finish, breakables,
-        this->sweep_radius(), launch);
-        breakable && breakable_first(breakable->interval.first, closest, obstruction))
-    {
-        this->strike_breakable(start, finish, *breakable);
+        if (!this->resolve_slab_hit(start, finish, winning_slab,
+            *winning_geometry, winning_hit, radius))
+        {
+            this->set_rectangle(finish);
+            rejected.push_back(winning_slab);
+            continue;
+        }
         return;
     }
-    if (obstruction == nullptr) { return; }
-    if (winning_slab == nullptr)
-    {
-        CollisionObject* target = obstruction;
-        this->resolve_sweep(start, finish, std::span<CollisionObject* const>(&target, 1), launch);
-        return;
-    }
-    const double edge_travel = std::max({ std::abs(static_cast<double>(finish.left()) - start.left()),
-        std::abs(static_cast<double>(finish.right()) - start.right()),
-        std::abs(static_cast<double>(finish.top()) - start.top()),
-        std::abs(static_cast<double>(finish.bottom()) - start.bottom()) });
-    const double inset = edge_travel > 0.0 ? 0.01 / edge_travel : 0.0;
+}
+
+bool Projectile::resolve_slab_hit(const RectangleF& start,
+    const RectangleF& finish, CollisionObject* slab,
+    const FixedSlabGeometry& geometry, const FixedSlabSweep& hit,
+    std::optional<float> radius)
+{
     const auto at = [&](double fraction)
     {
         const auto between = [fraction](float a, float b)
@@ -720,17 +808,27 @@ void Projectile::resolve_fixed_slab_sweep(const RectangleF& start,
         return RectangleF(between(start.x, finish.x), between(start.y, finish.y),
             between(start.width, finish.width), between(start.height, finish.height));
     };
-    RectangleF response = at(winning_hit.entry + std::min(inset, (winning_hit.exit - winning_hit.entry) / 2.0));
-    if (!winning_geometry->overlaps(response))
-    { response = at((winning_hit.entry + winning_hit.exit) / 2.0); }
-    if (!winning_geometry->overlaps(response))
+    const double fraction = face_inset_fraction_d(start, finish, hit.entry, hit.exit);
+    RectangleF response = at(fraction);
+    if (!geometry.overlaps(response))
+    { response = at((hit.entry + hit.exit) / 2.0); }
+    if (!geometry.overlaps(response))
     { throw std::runtime_error("Fixed slab impact has no representable overlapping response rectangle"); }
     this->set_rectangle(response);
-    const auto contact = narrow_phase(*winning_slab->shape(), *this->shape());
-    const Vector2F normal = contact ? contact->normal : winning_hit.normal_to_rectangle;
+    auto contact = narrow_phase(*slab->shape(), *this->shape());
+    if (!contact && radius)
+    {
+        // A circle inscribed in the swept square may miss a slab corner.
+        // Try the midpoint before treating this corner graze as a miss.
+        this->set_rectangle(at((hit.entry + hit.exit) / 2.0));
+        contact = narrow_phase(*slab->shape(), *this->shape());
+        if (!contact) { return false; }
+    }
+    const Vector2F normal = contact ? contact->normal : hit.normal_to_rectangle;
     const float penetration = contact ? contact->penetration : 0.0f;
-    winning_slab->on_contact(*this, normal, penetration);
-    this->on_contact(*winning_slab, -normal, penetration);
+    slab->on_contact(*this, normal, penetration);
+    this->on_contact(*slab, -normal, penetration);
+    return true;
 }
 
 void Projectile::strike_breakable(const RectangleF& start,
@@ -739,14 +837,7 @@ void Projectile::strike_breakable(const RectangleF& start,
     const auto& interval = hit.interval;
     // The same face inset resolve_sweep gives cover, so a grenade struck
     // here bursts at the face it reached, not past it.
-    const float edge_travel = std::max({
-        std::abs(finish.left() - start.left()),
-        std::abs(finish.right() - start.right()),
-        std::abs(finish.top() - start.top()),
-        std::abs(finish.bottom() - start.bottom()) });
-    const float inset = edge_travel > 0.0f ? 0.01f / edge_travel : 0.0f;
-    const float fraction = interval.first +
-        std::min(inset, (interval.second - interval.first) / 2.0f);
+    const float fraction = face_inset_fraction(start, finish, interval.first, interval.second);
     this->set_rectangle(rectangle_between(start, finish, fraction));
     // Spent on it, with no paint, damage or blocked-shot cue, as when Level
     // struck it after the tick's contacts.

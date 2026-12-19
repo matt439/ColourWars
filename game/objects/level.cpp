@@ -447,7 +447,7 @@ float Level::zoom_out_camera_ratio() const
 void Level::update_level_logic(const std::vector<PlayerInputData>& commands,
 	float dt, SeatInputFilter* seats, const HorizontalFrame* horizontal)
 {
-	std::vector<bool> was_dead(this->players_.size());
+	std::array<bool, max_players> was_dead{};
 	for (size_t participant = 0; participant < this->players_.size(); ++participant)
 	{
 		was_dead[participant] = this->players_[participant]->state() == PlayerState::dead;
@@ -485,6 +485,7 @@ void Level::update_level_logic(const std::vector<PlayerInputData>& commands,
 	this->strike_breakables();
 	this->burst_projectiles();
 	this->dispatch_combat_events();
+	this->breakables_.clear();
 
 	// Loss of ground support is known only after all contacts have been dispatched.
 	for (Player* player : this->players_)
@@ -527,8 +528,7 @@ void Level::update_level_logic(const std::vector<PlayerInputData>& commands,
 	// tick, is left alone: it stays where it fell until respawn() places it.
 	for (Player* player : this->players_)
 	{
-		if (!this->scene_->in_bounds(*player) &&
-			player->state() == PlayerState::alive && player->health() > 0.0f)
+		if (!this->scene_->in_bounds(*player) && player->can_act())
 		{
 			player->kill();
 		}
@@ -539,7 +539,8 @@ void Level::apply_player_inputs(
 	const std::vector<PlayerInputData>& commands, SeatInputFilter* seats)
 {
 	// One input per participant; a participant past the commands gets neutral input.
-	std::vector<PlayerInputData> by_participant(this->players_.size());
+	this->input_buffer_.assign(this->players_.size(), PlayerInputData{});
+	std::vector<PlayerInputData>& by_participant = this->input_buffer_;
 	const size_t given = std::min(commands.size(), by_participant.size());
 	std::copy(commands.begin(), commands.begin() + static_cast<std::ptrdiff_t>(given),
 		by_participant.begin());
@@ -572,13 +573,38 @@ void Level::update_idle_drips(float dt)
 		{
 			const Player& player = *this->players_[index];
 			const Weapon& weapon = player.primary_weapon();
-			const bool settled = player.state() == PlayerState::alive && player.health() > 0.0f &&
+			const bool settled = player.can_act() &&
 				player.grounded() && player.velocity().x == 0.0f && player.velocity().y == 0.0f &&
 				player.input().x_movement == 0.0f && !player.input().primary_shoot &&
 				!player.input().jump_held && !player.input().jump_pressed &&
 				player.animation_state() == PlayerAnimationState::idle;
 			drip->advance(settled, weapon.nozzle_pos(), weapon.rotation(), dt,
 				this->structures_.projectile_targets());
+		}
+	}
+}
+
+void Level::handle_launch_burst(const LaunchBurstEvent& event)
+{
+	if (event.is_grenade && event.has_burst)
+	{
+		if (const auto& sound = this->tuning_->sub(SubType::grenade).burst_sound)
+		{
+			this->grenade_burst_audio_.play(event.owner, sound->volume);
+		}
+	}
+	if (this->backdrop_splats_ != nullptr && event.team != PlayerTeam::none)
+	{
+		const Colour colour = this->team_colours_.team_colour(event.team);
+		if (event.is_grenade && event.has_burst)
+		{
+			this->backdrop_splats_->stamp(event.center, colour,
+				62.0f, ++this->backdrop_splat_seq_);
+		}
+		else if (!event.is_grenade && event.type == ProjectileType::ball && event.width >= 70.0f)
+		{
+			this->backdrop_splats_->stamp(event.center, colour,
+				46.0f, ++this->backdrop_splat_seq_);
 		}
 	}
 }
@@ -591,11 +617,15 @@ void Level::update_players(float dt)
 		for (std::unique_ptr<Projectile>& projectile :
 			player->update_weapon_and_get_projectiles(
 				dt, this->structures_.projectile_targets(),
-				this->structures_.target_flags(), this->canopy_holders_))
+				this->structures_.target_flags(), this->canopy_holders_, this->breakables_))
 		{
 			// Scene owns the shot; the typed pointer add() returns is what the
 			// tick's projectile walks use. Pending until end_tick() admits it.
 			this->pending_projectiles_.push_back(this->scene_->add(std::move(projectile)));
+		}
+		for (const LaunchBurstEvent& event : player->take_launch_burst_events())
+		{
+			this->handle_launch_burst(event);
 		}
 	}
 }
@@ -628,7 +658,9 @@ void Level::burst_projectiles()
 	{
 		if (projectile == nullptr) { continue; }
 		std::vector<std::unique_ptr<Projectile>> burst = projectile->take_burst();
-		if (dynamic_cast<const ProjectileGrenade*>(projectile) != nullptr && !burst.empty())
+		const ProjectileType kind = projectile->projectile_type();
+		const bool grenade_burst = projectile->is_grenade() && !burst.empty();
+		if (grenade_burst)
 		{
 			if (const auto& sound = this->tuning_->sub(SubType::grenade).burst_sound)
 			{
@@ -641,15 +673,14 @@ void Level::burst_projectiles()
 			if (team != PlayerTeam::none)
 			{
 				const Colour colour = this->team_colours_.team_colour(team);
-				if (burst.size() >= 8)
+				if (grenade_burst)
 				{
 					// Heavy Grenade explosion stamps a bold non-scoring splatter on the backdrop.
 					this->backdrop_splats_->stamp(projectile->bounds().center(), colour,
 						62.0f, ++this->backdrop_splat_seq_);
 				}
-				else if (projectile->for_deletion() &&
-					projectile->projectile_type() == ProjectileType::ball &&
-					projectile->bounds().width >= 70.0f)
+				else if (projectile->for_deletion() && !projectile->is_grenade() &&
+					kind == ProjectileType::ball && projectile->bounds().width >= 70.0f)
 				{
 					// Heavy Bucket splash stamps a chunky backdrop splatter where it lands.
 					this->backdrop_splats_->stamp(projectile->bounds().center(), colour,
@@ -667,7 +698,8 @@ void Level::burst_projectiles()
 		// A drop starts inside whatever stopped the grenade only by overlap:
 		// it has not travelled, so its launch is its own position.
 		drop->resolve_launch_obstruction(drop->bounds().center(),
-			this->structures_.projectile_targets(), this->structures_.target_flags(), this->canopy_holders_);
+			this->structures_.projectile_targets(), this->structures_.target_flags(),
+			this->canopy_holders_, this->breakables_);
 		drop->flush_paint_audio(*this->paint_audio_);
 		if (const auto contact = drop->take_blocked_contact())
 		{
@@ -707,8 +739,14 @@ void Level::dispatch_combat_events()
 		{
 			continue;
 		}
+		const SubTuning& grenade_sub = this->tuning_->sub(SubType::grenade);
+		this->elimination_burst_tuning_ = grenade_sub.burst;
+		this->elimination_burst_tuning_.details.player_damage = 0.0f;
+		this->elimination_burst_tuning_.details.delete_timer = 0.45f;
+		this->elimination_burst_tuning_.details.size = { 42.0f, 42.0f };
+		this->elimination_burst_tuning_.details.col_rect_size = { 42.0f, 42.0f };
 		constexpr int burst_count = 12;
-		const float base_speed = this->tuning_->sub(SubType::grenade).burst_speed;
+		const float base_speed = grenade_sub.burst_speed;
 		const std::uint32_t seq = ++this->elimination_burst_seq_;
 		if (this->backdrop_splats_ != nullptr)
 		{
@@ -734,7 +772,7 @@ void Level::dispatch_combat_events()
 				&this->elimination_burst_tuning_);
 			drop->resolve_launch_obstruction(drop->bounds().center(),
 				this->structures_.projectile_targets(), this->structures_.target_flags(),
-				this->canopy_holders_);
+				this->canopy_holders_, this->breakables_);
 			drop->flush_paint_audio(*this->paint_audio_);
 			if (!drop->for_deletion())
 			{
@@ -769,8 +807,9 @@ void Level::resolve_projectile_movement()
 		projectile->resolve_movement_contacts(this->structures_.projectile_targets(), flags,
 			this->breakables_, this->canopy_holders_);
 	}
-	// Emptied (its capacity kept) so it never holds a shot the scene frees.
-	this->breakables_.clear();
+	// breakables_ stays populated through update_players, burst_projectiles and
+	// dispatch_combat_events so launch obstructions stop on planted subs, then
+	// clears before end_scene_tick() can free any shot.
 }
 
 void Level::end_scene_tick()
@@ -884,8 +923,7 @@ void Level::refresh_player_cameras()
 		if (view < 0) { continue; }
 		// Fatal contacts can leave state alive until the next Player update.
 		// Dead players retain velocity while camera_focus holds then visits spawn.
-		const float velocity = player->state() == PlayerState::alive && player->health() > 0.0f
-			? player->velocity().x : 0.0f;
+		const float velocity = player->can_act() ? player->velocity().x : 0.0f;
 		const Camera camera = this->player_camera_.follow(
 			player->camera_focus(),
 			this->viewport_manager_->player_viewport(
