@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "game/states/main_menu.h"
-#include "game/states/menu_cycle.h"
+#include "game/match/series_stage_rule.h"
 #include "game/objects/crude_drawing.h"
 #include "game/carried/ui_text_drop_shadow.h"
 #include "game/states/player_label.h"
@@ -108,7 +108,9 @@ void MainMenuWeaponSelect::update_page(float /*dt*/)
 	{
 		this->set_level_settings();
 		this->go_to(MainMenuRoute::re_pick(MainMenuScreen::stage_select, this->between_rounds(),
-			PlayerTeam::none, this->round_replay()));
+			this->between_rounds() ? series_stage_picker(*this->level_settings(), *this->between_rounds()) :
+				PlayerTeam::none,
+			this->round_replay()));
 		return;
 	}
 	this->update_weapon_select_visuals();

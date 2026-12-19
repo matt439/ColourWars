@@ -16,12 +16,13 @@ void PadButtonsMenu::init()
 	{
 		for (int slot = 0; slot < input_slots::pad_count; ++slot)
 		{
-			if (this->data()->gamepads()->connected(slot)) { this->slot_ = slot; break; }
+			const int device = this->opening_slot() >= 0 ? this->level_settings()->device_slot(slot) : slot;
+			if (this->data()->gamepads()->connected(device)) { this->slot_ = slot; break; }
 		}
 	}
 	const ControlsSettingsPresentation& look = this->panel_look();
 	const MenuStyle style = this->panel_style();
-	this->focus_.set_style({ look.art.focus_ink, look.art.ink, style.disabled });
+	this->focus_.set_style({ look.art.focus_ink, look.art.ink, look.art.disabled_ink });
 	this->set_prompts(MenuPrompt::sticks);
 	this->build_panel(style);
 	const auto& copy = this->text().pad_buttons;
@@ -172,9 +173,13 @@ void PadButtonsMenu::update_page(float /*dt*/)
 			const OptionRow* option = dynamic_cast<const OptionRow*>(this->focus_.focused(0));
 			if (option != nullptr && this->focus_.enabled(option))
 			{
+				const std::wstring before(option->value());
 				option->adjust(input.direction);
-				this->press_focus();
-				this->play_wave(this->direction_sound_);
+				if (option->value() != before)
+				{
+					this->press_focus();
+					this->play_wave(this->direction_sound_);
+				}
 			}
 		}
 		else if (this->focus_.move(0, input.direction)) { this->play_wave(this->direction_sound_); }

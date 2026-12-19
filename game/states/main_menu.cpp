@@ -19,11 +19,11 @@ namespace
 	public:
 		MenuPaintBackdrop(const RectangleF& paper_rect, float footer_y,
 			const MenuStyle* style, const MenuPaperArtPresentation* art,
-			const PlaySettings* settings, RenderResources* resources, bool is_title) :
+			const PlaySettings* settings, RenderResources* resources) :
 			UiTexture("menu_paint_backdrop", style->sprite_sheet, style->fill_frame,
 				menu_geometry::design_area(), resources),
 			paper_rect_(paper_rect), footer_y_(footer_y), art_(art), settings_(settings),
-			resources_(resources), is_title_(is_title)
+			resources_(resources)
 		{
 			try
 			{
@@ -33,7 +33,7 @@ namespace
 				this->run_paint_strip_ = ps->resolve_animation_strip("run_paint");
 				this->has_painter_ = true;
 			}
-			catch (...) { this->has_painter_ = false; }
+			catch (const std::exception&) { this->has_painter_ = false; }
 			try
 			{
 				this->weapon_sheet_ = resources->resolve_sprite_sheet("weapon_paint");
@@ -44,8 +44,8 @@ namespace
 				this->bucket_paint_frame_ = ws->resolve_sprite_frame("bucket_paint");
 				this->has_weapons_ = true;
 			}
-			catch (...) { this->has_weapons_ = false; }
-			this->build_static_quads();
+			catch (const std::exception&) { this->has_weapons_ = false; }
+			this->ensure_static_quads();
 		}
 
 		void set_time(float seconds) noexcept { this->time_ = seconds; }
@@ -53,6 +53,7 @@ namespace
 		void draw(DrawList& list) const override
 		{
 			if (this->hidden()) { return; }
+			this->ensure_static_quads();
 			const SpriteSheet* sheet = this->sprite_sheet();
 			const SpriteSheet::frame_handle px = this->frame();
 			for (const CachedQuad& q : this->static_quads_)
@@ -61,8 +62,8 @@ namespace
 			}
 
 			const Colour ink = CrudeDrawing::premultiplied(this->art_->ink);
-			const Colour blue = CrudeDrawing::premultiplied(Colour(0.024f, 0.204f, 0.800f, 1.0f));
-			const Colour orange = CrudeDrawing::premultiplied(Colour(1.000f, 0.498f, 0.000f, 1.0f));
+			const Colour blue = CrudeDrawing::premultiplied(menu_accent_blue);
+			const Colour orange = CrudeDrawing::premultiplied(menu_accent_orange);
 			const Colour gold = CrudeDrawing::premultiplied(Colour(1.000f, 0.761f, 0.039f, 1.0f));
 			const Colour azure = CrudeDrawing::premultiplied(Colour(0.118f, 0.565f, 1.000f, 1.0f));
 			const auto draw_dot = [&](float cx, float cy, float r, const Colour& premul)
@@ -99,21 +100,26 @@ namespace
 				const SpriteSheet* ps = this->resources_->sprite_sheet(this->painter_sheet_);
 				const AnimationStrip& body_strip = ps->animation_strip(this->run_strip_);
 				const AnimationStrip& paint_strip = ps->animation_strip(this->run_paint_strip_);
-				const int frame_l = reduced ? 0 : static_cast<int>(t * 10.0f) % std::max(1, body_strip.frame_count());
-				const int frame_r = reduced ? 1 % std::max(1, body_strip.frame_count()) :
-					(static_cast<int>(t * 10.0f) + 2) % std::max(1, body_strip.frame_count());
+				if (body_strip.frame_count() > 0 && paint_strip.frame_count() > 0)
+				{
+					const int frame_l = reduced ? 0 : static_cast<int>(t * 10.0f) % body_strip.frame_count();
+					const int frame_r = reduced ? 1 % body_strip.frame_count() :
+						(static_cast<int>(t * 10.0f) + 2) % body_strip.frame_count();
+					const int paint_l = frame_l % paint_strip.frame_count();
+					const int paint_r = frame_r % paint_strip.frame_count();
 
-				const RectangleF left_rect(96.0f, 594.0f - bob_l, 92.0f, 162.0f);
-				ps->draw(list, body_strip.frame_rect(frame_l), left_rect, Colour::white,
-					0.0f, Vector2F::zero, SpriteFlip::none, 0.0f);
-				ps->draw(list, paint_strip.frame_rect(frame_l), left_rect, blue,
-					0.0f, Vector2F::zero, SpriteFlip::none, 0.0f);
+					const RectangleF left_rect(96.0f, 594.0f - bob_l, 92.0f, 162.0f);
+					ps->draw(list, body_strip.frame_rect(frame_l), left_rect, Colour::white,
+						0.0f, Vector2F::zero, SpriteFlip::none, 0.0f);
+					ps->draw(list, paint_strip.frame_rect(paint_l), left_rect, blue,
+						0.0f, Vector2F::zero, SpriteFlip::none, 0.0f);
 
-				const RectangleF right_rect(1732.0f, 594.0f - bob_r, 92.0f, 162.0f);
-				ps->draw(list, body_strip.frame_rect(frame_r), right_rect, Colour::white,
-					0.0f, Vector2F::zero, SpriteFlip::horizontal, 0.0f);
-				ps->draw(list, paint_strip.frame_rect(frame_r), right_rect, orange,
-					0.0f, Vector2F::zero, SpriteFlip::horizontal, 0.0f);
+					const RectangleF right_rect(1732.0f, 594.0f - bob_r, 92.0f, 162.0f);
+					ps->draw(list, body_strip.frame_rect(frame_r), right_rect, Colour::white,
+						0.0f, Vector2F::zero, SpriteFlip::horizontal, 0.0f);
+					ps->draw(list, paint_strip.frame_rect(paint_r), right_rect, orange,
+						0.0f, Vector2F::zero, SpriteFlip::horizontal, 0.0f);
+				}
 
 				if (this->has_weapons_)
 				{
@@ -131,7 +137,6 @@ namespace
 						Vector2F::zero, SpriteFlip::horizontal, 0.0f);
 				}
 			}
-			(void)this->is_title_;
 		}
 
 	private:
@@ -141,7 +146,23 @@ namespace
 			Colour colour;
 		};
 
-		void build_static_quads()
+		void ensure_static_quads() const
+		{
+			if (!this->static_quads_.empty() &&
+				this->cached_ink_ == this->art_->ink &&
+				this->cached_paper_ == this->art_->paper &&
+				this->cached_shade_ == this->art_->shade)
+			{
+				return;
+			}
+			this->cached_ink_ = this->art_->ink;
+			this->cached_paper_ = this->art_->paper;
+			this->cached_shade_ = this->art_->shade;
+			this->static_quads_.clear();
+			this->build_static_quads();
+		}
+
+		void build_static_quads() const
 		{
 			this->static_quads_.reserve(640);
 			const auto fill = [&](const RectangleF& rect, const Colour& colour)
@@ -203,8 +224,8 @@ namespace
 
 			const RectangleF area = menu_geometry::design_area();
 			const Colour ink = this->art_->ink;
-			const Colour blue(0.024f, 0.204f, 0.800f, 1.0f);
-			const Colour orange(1.000f, 0.498f, 0.000f, 1.0f);
+			const Colour blue = menu_accent_blue;
+			const Colour orange = menu_accent_orange;
 			const Colour gold(1.000f, 0.761f, 0.039f, 1.0f);
 			const Colour pink(1.000f, 0.000f, 0.498f, 1.0f);
 			const Colour purple(0.482f, 0.122f, 0.635f, 1.0f);
@@ -325,9 +346,11 @@ namespace
 		const MenuPaperArtPresentation* art_ = nullptr;
 		const PlaySettings* settings_ = nullptr;
 		RenderResources* resources_ = nullptr;
-		bool is_title_ = false;
 		float time_ = 0.0f;
-		std::vector<CachedQuad> static_quads_;
+		mutable Colour cached_ink_;
+		mutable Colour cached_paper_;
+		mutable Colour cached_shade_;
+		mutable std::vector<CachedQuad> static_quads_;
 
 		bool has_painter_ = false;
 		RenderResources::SpriteSheetHandle painter_sheet_;
@@ -348,9 +371,9 @@ namespace
 	{
 	public:
 		MenuPaperPaintTrim(const RectangleF& paper_rect, const MenuStyle* style,
-			const MenuPaperArtPresentation* art, RenderResources* resources, bool is_title) :
+			const MenuPaperArtPresentation* art, RenderResources* resources) :
 			UiTexture("menu_paper_trim", style->sprite_sheet, style->fill_frame, paper_rect, resources),
-			paper_rect_(paper_rect), art_(art), is_title_(is_title)
+			paper_rect_(paper_rect), art_(art)
 		{
 		}
 
@@ -367,8 +390,8 @@ namespace
 			const float pen = this->art_->keyline_width;
 			const float shadow = this->art_->shadow_offset;
 			const Colour ink = this->art_->ink;
-			const Colour blue(0.024f, 0.204f, 0.800f, 1.0f);
-			const Colour orange(1.000f, 0.498f, 0.000f, 1.0f);
+			const Colour blue = menu_accent_blue;
+			const Colour orange = menu_accent_orange;
 
 			const RectangleF face(this->paper_rect_.x, this->paper_rect_.y,
 				this->paper_rect_.width - shadow, this->paper_rect_.height - shadow);
@@ -395,14 +418,7 @@ namespace
 			{
 				const float cx = d.right ? (bx + bw - d.offset) : (bx + d.offset);
 				const Colour col = d.right ? orange : blue;
-				const float top = by + bh;
-				const float stem_w = std::max(5.0f, d.w - 3.0f);
-				fill(RectangleF(cx - stem_w * 0.5f - 2.0f, top, stem_w + 4.0f, d.len - d.w + 4.0f), ink);
-				fill(RectangleF(cx - d.w * 0.5f - 2.0f, top + d.len - d.w + 2.0f, d.w + 4.0f, d.w - 2.0f), ink);
-				fill(RectangleF(cx - d.w * 0.5f, top + d.len - d.w, d.w, d.w + 2.0f), ink);
-				fill(RectangleF(cx - stem_w * 0.5f, top - 3.0f, stem_w, d.len - d.w + 5.0f), col);
-				fill(RectangleF(cx - d.w * 0.5f, top + d.len - d.w + 2.0f, d.w, d.w - 2.0f), col);
-				fill(RectangleF(cx - d.w * 0.5f + 2.0f, top + d.len - d.w, std::max(2.0f, d.w - 4.0f), d.w), col);
+				draw_menu_paint_drip(fill, cx, by + bh, d.w, d.len, 3.0f, ink, col);
 			}
 
 			// Classic MS-Paint white square resize handles on the 4 corners of the paper card.
@@ -415,13 +431,11 @@ namespace
 				fill(RectangleF(corner.x - hs * 0.5f + 2.0f, corner.y - hs * 0.5f + 2.0f,
 					hs - 4.0f, hs - 4.0f), Colour::white);
 			}
-			(void)this->is_title_;
 		}
 
 	private:
 		RectangleF paper_rect_;
 		const MenuPaperArtPresentation* art_ = nullptr;
-		bool is_title_ = false;
 	};
 }
 
@@ -642,7 +656,7 @@ void MainMenuTitle::init()
 
 	this->background_ = std::make_unique<UiTexture>("background",
 		style.sprite_sheet, style.fill_frame, menu_geometry::design_area(),
-		this->render_resources(), look.title_background_colour);
+		this->render_resources(), CrudeDrawing::premultiplied(look.title_background_colour));
 	this->title_ = std::make_unique<UiText>("title", this->text().title.wordmark,
 		look.title_font, Vector2F(0.0f, look.title_y), this->render_resources(), look.art.ink);
 	this->subtitle_ = std::make_unique<UiText>("subtitle", this->text().title.subtitle,
@@ -665,13 +679,13 @@ void MainMenuTitle::init()
 	const RectangleF paper_rect = menu_geometry::footer_paper(look.title_box_size, style.footer_y);
 	this->backdrop_art_ = std::make_unique<MenuPaintBackdrop>(paper_rect, style.footer_y,
 		&style, &look.art, &this->settings_session()->play_settings(),
-		this->render_resources(), true);
+		this->render_resources());
 	this->paper_ = std::make_unique<MenuPaperArtwork>(
 		paper_rect,
 		this->render_resources(), &style, &look.art, &this->focus_, this->start_.get(),
 		&this->focus_motion_, &this->settings_session()->play_settings());
 	this->paper_drips_ = std::make_unique<MenuPaperPaintTrim>(paper_rect, &style, &look.art,
-		this->render_resources(), true);
+		this->render_resources());
 
 	this->texture_container_ = std::make_unique<UiContainer>("texture_container");
 	this->texture_container_->add_child(this->background_.get());
@@ -761,13 +775,13 @@ void MainMenuHome::init()
 	const RectangleF paper_rect = menu_geometry::footer_paper(look.home_box_size, style.footer_y);
 	this->backdrop_art_ = std::make_unique<MenuPaintBackdrop>(paper_rect, style.footer_y,
 		&style, &look.art, &this->settings_session()->play_settings(),
-		this->render_resources(), false);
+		this->render_resources());
 	this->paper_ = std::make_unique<MenuPaperArtwork>(
 		paper_rect,
 		this->render_resources(), &style, &look.art, &this->focus_, nullptr,
 		&this->focus_motion_, &this->settings_session()->play_settings());
 	this->paper_drips_ = std::make_unique<MenuPaperPaintTrim>(paper_rect, &style, &look.art,
-		this->render_resources(), false);
+		this->render_resources());
 
 	this->texture_container_ = std::make_unique<UiContainer>("texture_container");
 	this->texture_container_->add_child(this->background_.get());

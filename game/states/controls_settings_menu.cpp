@@ -236,24 +236,28 @@ void ControlsSettingsMenu::update_page(float /*dt*/)
 			const OptionRow* row = dynamic_cast<const OptionRow*>(this->focus_.focused(0));
 			if (row != nullptr && this->focus_.enabled(row))
 			{
+				const std::wstring before(row->value());
 				const int previous_sfx = this->selection_.sfx_volume;
 				row->adjust(input.direction);
-				this->press_focus();
-				if (row == this->sfx_.get())
+				if (row->value() != before)
 				{
-					if (this->selection_.sfx_volume != previous_sfx)
+					this->press_focus();
+					if (row == this->sfx_.get())
 					{
-						// Audition the pending value even when the saved setting is mute.
-						// The preview wave is in no sound group, because the SFX group
-						// still carries the applied value.
-						colourwars::SoundBankObject::play_wave(this->volume_preview_sound_,
-							this->presentation().controls_settings().volume_preview_sound.volume *
-							this->selection_.sfx_gain());
+						if (this->selection_.sfx_volume != previous_sfx)
+						{
+							// Audition the pending value even when the saved setting is mute.
+							// The preview wave is in no sound group, because the SFX group
+							// still carries the applied value.
+							colourwars::SoundBankObject::play_wave(this->volume_preview_sound_,
+								this->presentation().controls_settings().volume_preview_sound.volume *
+								this->selection_.sfx_gain());
+						}
 					}
-				}
-				else
-				{
-					this->play_wave(this->direction_sound_);
+					else
+					{
+						this->play_wave(this->direction_sound_);
+					}
 				}
 			}
 		}

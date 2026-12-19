@@ -109,6 +109,7 @@ void MatchAudio::play_end_sting()
 
 void MatchAudio::stop_arena()
 {
+	this->music_ending_ = true;
 	if (this->music_.valid()) { this->music_.stop(); }
 	if (this->hurry_up_music_.valid()) { this->hurry_up_music_.stop(); }
 	if (this->end_sting_.valid()) { this->end_sting_.stop(); }
@@ -170,6 +171,8 @@ void MatchAudio::resume()
 
 void MatchAudio::stop()
 {
+	this->music_ending_ = true;
+	this->room_tone_playing_ = false;
 	this->voices_.stop();
 }
 

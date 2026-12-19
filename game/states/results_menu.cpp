@@ -94,17 +94,8 @@ namespace
 			{
 				const Colour col = winner == PlayerTeam::a ? col_a :
 					winner == PlayerTeam::b ? col_b : (d.right_half ? col_b : col_a);
-				const float cx = stripe_x + stripe_w * d.frac;
-				const float top = stripe_y + stripe_h;
-				const float stem_w = std::max(5.0f, d.w - 2.0f);
-				const float bulb_h = d.w;
-				const float bulb_top = top + d.len - bulb_h;
-				fill(RectangleF(cx - stem_w * 0.5f - 2.0f, top, stem_w + 4.0f, d.len - bulb_h + 4.0f), ink);
-				fill(RectangleF(cx - d.w * 0.5f - 2.0f, bulb_top + 2.0f, d.w + 4.0f, bulb_h - 2.0f), ink);
-				fill(RectangleF(cx - d.w * 0.5f, bulb_top, d.w, bulb_h + 2.0f), ink);
-				fill(RectangleF(cx - stem_w * 0.5f, top - 3.0f, stem_w, d.len - bulb_h + 5.0f), col);
-				fill(RectangleF(cx - d.w * 0.5f, bulb_top + 2.0f, d.w, bulb_h - 2.0f), col);
-				fill(RectangleF(cx - d.w * 0.5f + 2.0f, bulb_top, std::max(2.0f, d.w - 4.0f), bulb_h), col);
+				draw_menu_paint_drip(fill, stripe_x + stripe_w * d.frac, stripe_y + stripe_h,
+					d.w, d.len, 2.0f, ink, col);
 			}
 
 			// 2. Bold keylined colour swatch chips framing the A and B labels
@@ -145,8 +136,13 @@ namespace
 			{
 				RectangleF pill = this->winner_bounds_;
 				pill.inflate(Vector2F(36.0f, 12.0f));
-				const Colour banner_col = winner == PlayerTeam::a ? col_a :
-					winner == PlayerTeam::b ? col_b : this->art_->focus_fill;
+				const Colour solo_col = this->end_info_.team_a_played ? col_a : col_b;
+				const Colour left_tab = winner == PlayerTeam::a ? col_a :
+					winner == PlayerTeam::b ? col_b :
+					(this->end_info_.one_team_only() ? solo_col : col_a);
+				const Colour right_tab = winner == PlayerTeam::a ? col_a :
+					winner == PlayerTeam::b ? col_b :
+					(this->end_info_.one_team_only() ? solo_col : col_b);
 				fill(RectangleF(pill.x + 5.0f, pill.y + 5.0f, pill.width, pill.height), this->art_->shade);
 				fill(pill, ink);
 				RectangleF inside = pill;
@@ -154,10 +150,9 @@ namespace
 				fill(inside, paper);
 				// Coloured swatch tabs on both sides of the winner headline pill.
 				const float tab_w = 14.0f;
-				fill(RectangleF(inside.x, inside.y, tab_w, inside.height), banner_col);
+				fill(RectangleF(inside.x, inside.y, tab_w, inside.height), left_tab);
 				fill(RectangleF(inside.x + tab_w, inside.y, 3.0f, inside.height), ink);
-				fill(RectangleF(inside.right() - tab_w, inside.y, tab_w, inside.height),
-					winner == PlayerTeam::none ? col_b : banner_col);
+				fill(RectangleF(inside.right() - tab_w, inside.y, tab_w, inside.height), right_tab);
 				fill(RectangleF(inside.right() - tab_w - 3.0f, inside.y, 3.0f, inside.height), ink);
 			}
 		}
@@ -259,31 +254,7 @@ void ResultsMenuInitial::update_page(float dt)
 					this->level_end_info().winning_team() == PlayerTeam::none
 						? look.draw_sound.volume : look.winner_sound.volume);
 			}
-			// Reveal percentages only for teams that participated.
-			if (this->level_end_info().team_a_played)
-			{
-				this->team_a_percentage_panel_->set_hidden(false);
-				this->team_a_percentage_->set_hidden(false);
-			}
-			if (this->level_end_info().team_b_played)
-			{
-				this->team_b_percentage_panel_->set_hidden(false);
-				this->team_b_percentage_->set_hidden(false);
-			}
-			// Keep the winner headline visible with colour accents even after the reveal.
-			this->winner_->set_hidden(false);
-			if (auto* accents = dynamic_cast<ResultsAccentArtwork*>(this->accent_art_.get()))
-			{
-				accents->set_details_shown(true);
-			}
-			for (const std::unique_ptr<colourwars::UiTextDropShadow>& detail : this->details_)
-			{
-				detail->set_hidden(false);
-			}
-			for (const auto& badge : this->player_badges_)
-			{
-				badge->set_hidden(false);
-			}
+			this->reveal_details();
 			
 			if (this->show_results_timer_ >= look.show_results_delay)
 			{
@@ -610,9 +581,39 @@ void ResultsMenuInitial::init()
 		this->delay_timer_ = look.team_fill_delay;
 		this->fill_timer_ = look.team_fill_time;
 		this->update_fill_box();
+		this->reveal_details();
 		return;
 	}
 	this->play_effect(this->fill_sound_, true, look.fill_sound.volume);
+}
+
+void ResultsMenuInitial::reveal_details()
+{
+	// Reveal percentages only for teams that participated.
+	if (this->level_end_info().team_a_played)
+	{
+		this->team_a_percentage_panel_->set_hidden(false);
+		this->team_a_percentage_->set_hidden(false);
+	}
+	if (this->level_end_info().team_b_played)
+	{
+		this->team_b_percentage_panel_->set_hidden(false);
+		this->team_b_percentage_->set_hidden(false);
+	}
+	// Keep the winner headline visible with colour accents even after the reveal.
+	this->winner_->set_hidden(false);
+	if (auto* accents = dynamic_cast<ResultsAccentArtwork*>(this->accent_art_.get()))
+	{
+		accents->set_details_shown(true);
+	}
+	for (const std::unique_ptr<colourwars::UiTextDropShadow>& detail : this->details_)
+	{
+		detail->set_hidden(false);
+	}
+	for (const auto& badge : this->player_badges_)
+	{
+		badge->set_hidden(false);
+	}
 }
 
 

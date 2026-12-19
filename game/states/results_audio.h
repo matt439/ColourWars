@@ -2,8 +2,8 @@
 
 #include "game/states/screen_music.h"
 
-// The accepted results coda is a one-shot. GameLevel owns it across both
-// results pages so moving to the rematch menu preserves its natural tail.
+// Looping results music voice. GameLevel owns it across both results pages so
+// moving to the rematch menu preserves playback without restarting it.
 class ResultsAudio : public ScreenMusic
 {
 public:

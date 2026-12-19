@@ -26,7 +26,7 @@ bool pad_seat_missing(const MatchSetup& settings, int slot,
 int disconnected_player_slot(const MatchSetup& settings,
 	const labrador::Gamepads& gamepads, const DebugDirector& debug);
 
-// ROAD#4. XInput cannot tell a controller that came back in another slot from
+// ROAD#4. The pad backend cannot tell a controller that came back in another slot from
 // a spare one, so the press is the claim: while the match waits, Start on a
 // pad that no seat reads takes the first missing seat in roster order
 // (missing_seats has a bit per roster index). Returns that seat's input slot,

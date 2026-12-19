@@ -99,26 +99,28 @@ void MainMenuTeamSelect::update_page(float /*dt*/)
 		{
 			if (inputs[i].direction == labrador::Direction::left)
 			{
-				this->play_wave(this->direction_sound_);
 				if (team == PlayerTeam::none)
 				{
 					this->team_focus_.set_focused(i, this->team_widget(i, PlayerTeam::a));
+					this->play_wave(this->direction_sound_);
 				}
 				else if (team == PlayerTeam::b)
 				{
 					this->team_focus_.set_focused(i, this->team_widget(i, PlayerTeam::none));
+					this->play_wave(this->direction_sound_);
 				}
 			}
 			else if (inputs[i].direction == labrador::Direction::right)
 			{
-				this->play_wave(this->direction_sound_);
 				if (team == PlayerTeam::none)
 				{
 					this->team_focus_.set_focused(i, this->team_widget(i, PlayerTeam::b));
+					this->play_wave(this->direction_sound_);
 				}
 				else if (team == PlayerTeam::a)
 				{
 					this->team_focus_.set_focused(i, this->team_widget(i, PlayerTeam::none));
+					this->play_wave(this->direction_sound_);
 				}
 			}
 		}

@@ -149,11 +149,6 @@ namespace
 	// frame and clears it on the next, so repeated reads of one frame produce the
 	// same action; `disarm` clears every action instead. A release is accepted
 	// only when exactly one action was down last frame, so releasing conflicting
-	// actions together does not choose between them.
-	// Arms each action on an observed press, keeps it armed through the release
-	// frame and clears it on the next, so repeated reads of one frame produce the
-	// same action; `disarm` clears every action instead. A release is accepted
-	// only when exactly one action was down last frame, so releasing conflicting
 	// actions together does not choose between them. `sample_of(action)` returns
 	// that action's ActionSample for this frame.
 	template <typename Sample>

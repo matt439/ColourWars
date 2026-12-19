@@ -148,18 +148,22 @@ void draw_results_accents_reference(DrawList& list, RenderResources* resources,
     {
         RectangleF pill = winner_bounds;
         pill.inflate(Vector2F(36.0f, 12.0f));
-        const Colour banner_col = winner == PlayerTeam::a ? col_a :
-            winner == PlayerTeam::b ? col_b : art.focus_fill;
+        const Colour solo_col = end_info.team_a_played ? col_a : col_b;
+        const Colour left_tab = winner == PlayerTeam::a ? col_a :
+            winner == PlayerTeam::b ? col_b :
+            (end_info.one_team_only() ? solo_col : col_a);
+        const Colour right_tab = winner == PlayerTeam::a ? col_a :
+            winner == PlayerTeam::b ? col_b :
+            (end_info.one_team_only() ? solo_col : col_b);
         fill(RectangleF(pill.x + 5.0f, pill.y + 5.0f, pill.width, pill.height), art.shade);
         fill(pill, ink);
         RectangleF inside = pill;
         inside.inflate(-pen);
         fill(inside, paper);
         const float tab_w = 14.0f;
-        fill(RectangleF(inside.x, inside.y, tab_w, inside.height), banner_col);
+        fill(RectangleF(inside.x, inside.y, tab_w, inside.height), left_tab);
         fill(RectangleF(inside.x + tab_w, inside.y, 3.0f, inside.height), ink);
-        fill(RectangleF(inside.right() - tab_w, inside.y, tab_w, inside.height),
-            winner == PlayerTeam::none ? col_b : banner_col);
+        fill(RectangleF(inside.right() - tab_w, inside.y, tab_w, inside.height), right_tab);
         fill(RectangleF(inside.right() - tab_w - 3.0f, inside.y, 3.0f, inside.height), ink);
     }
 }

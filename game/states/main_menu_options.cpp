@@ -118,10 +118,14 @@ void MainMenuOptions::move_or_adjust(Direction direction)
 		return;
 	}
 
-	this->play_wave(this->direction_sound_);
+	const std::wstring before(row->value());
 	row->adjust(direction);
-	this->press_focus();
-	this->set_status(this->text().status.options_pending, this->look().art.focus_ink);
+	if (row->value() != before)
+	{
+		this->play_wave(this->direction_sound_);
+		this->press_focus();
+		this->set_status(this->text().status.options_pending, this->look().art.focus_ink);
+	}
 }
 
 void MainMenuOptions::open_save_folder()

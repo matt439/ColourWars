@@ -65,6 +65,10 @@ OptionRow::OptionRow(const std::string& name,
 
 void OptionRow::set_value(const std::wstring& value)
 {
+	if (this->value_text_->text() == value)
+	{
+		return;
+	}
 	this->value_text_->set_text(value);
 	if (this->value_limit_ != Vector2F::zero)
 	{
@@ -72,6 +76,11 @@ void OptionRow::set_value(const std::wstring& value)
 		this->value_text_->set_scale(1.0f);
 		this->value_text_->set_scale(menu_geometry::fit_scale(this->value_->bounds().size(), this->value_limit_));
 	}
+}
+
+std::wstring_view OptionRow::value() const
+{
+	return this->value_text_->text();
 }
 
 void OptionRow::adjust(Direction direction) const

@@ -278,6 +278,11 @@ void PauseMenuInitial::refresh_connections()
 	this->focus_.set_enabled(this->restart_.get(), !this->waiting_for_players_);
 	if (this->tool_) { this->focus_.set_enabled(this->tool_.get(), !this->waiting_for_players_); }
 	if (this->sub_) { this->focus_.set_enabled(this->sub_.get(), !this->waiting_for_players_); }
+	if (const UiWidget* focused = this->focus_.focused(0);
+		focused != nullptr && !this->focus_.enabled(focused))
+	{
+		this->focus_.set_focused(0, this->options_.get());
+	}
 	if (was_waiting != this->waiting_for_players_)
 	{
 		// Reconnection never consumes a held button or resumes automatically.
@@ -405,11 +410,13 @@ void PauseMenuInitial::init()
 			{
 				this->play_wave(this->confirm_sound_);
 				this->level_settings()->set_player_weapon(0, this->tool_choice_);
+				this->level_settings()->set_player_sub(0, this->sub_choice_);
 				this->finish(PauseMenuAction::change_loadout);
 			});
 		this->focus_.add(this->sub_.get(), [this]
 			{
 				this->play_wave(this->confirm_sound_);
+				this->level_settings()->set_player_weapon(0, this->tool_choice_);
 				this->level_settings()->set_player_sub(0, this->sub_choice_);
 				this->finish(PauseMenuAction::change_loadout);
 			});

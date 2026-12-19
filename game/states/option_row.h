@@ -7,6 +7,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 
 // One focusable settings row, owning its label, value, and adjustment action.
 class OptionRow final : public labrador::UiContainer
@@ -29,6 +30,7 @@ public:
 		const labrador::Vector2F& value_limit = labrador::Vector2F::zero);
 
 	void set_value(const std::wstring& value);
+	std::wstring_view value() const;
 	void adjust(labrador::Direction direction) const;
 
 	// Focus colours only the label; the value retains its own colour.
