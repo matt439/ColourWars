@@ -40,7 +40,6 @@ public:
 	bool running() const { return !this->frames_.empty(); }
 	// Inside tick(), running a statement: `wait` and a nested `exec` are legal.
 	bool executing() const { return this->executing_; }
-	std::size_t depth() const { return this->frames_.size(); }
 
 	// Pushes a frame: nested from inside a running statement, or onto an
 	// empty stack, or (`force`, for launch and autoexec) always. Refused with

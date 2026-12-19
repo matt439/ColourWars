@@ -174,8 +174,8 @@ namespace colourwars_editor
         else if (is_marker(item.entry))
         {
             screen = screen_rect(Rect{rectangle.x, rectangle.y,
-                blockout_tuning_ ? blockout_tuning_->player_width : 0.0,
-                blockout_tuning_ ? blockout_tuning_->player_height : 0.0});
+                blockout_tuning_ ? blockout_tuning_->player_width : rectangle.width,
+                blockout_tuning_ ? blockout_tuning_->player_height : rectangle.height});
             const bool station = item.entry.kind == EntryKind::station;
             const COLORREF colour = station ? RGB(140, 214, 120) :
                 (item.entry.kind == EntryKind::spawn_a ? RGB(70, 163, 250) : RGB(255, 158, 75));
@@ -479,8 +479,8 @@ namespace colourwars_editor
                 if (is_marker(item->entry))
                 {
                     rectangle = screen_rect(Rect{item->rectangle.x, item->rectangle.y,
-                        blockout_tuning_ ? blockout_tuning_->player_width : 0.0,
-                        blockout_tuning_ ? blockout_tuning_->player_height : 0.0});
+                        blockout_tuning_ ? blockout_tuning_->player_width : item->rectangle.width,
+                        blockout_tuning_ ? blockout_tuning_->player_height : item->rectangle.height});
                     rectangle.right = std::max(rectangle.right, rectangle.left + pixels(18));
                     rectangle.bottom = std::max(rectangle.bottom, rectangle.top + pixels(24));
                 }
@@ -650,7 +650,7 @@ namespace colourwars_editor
             return 0;
         case WM_MBUTTONUP: if (panning_) cancel_drag(); return 0;
         case WM_CANCELMODE: cancel_drag(); return 0;
-        case WM_CAPTURECHANGED: dragging_ = false; panning_ = false; InvalidateRect(canvas_, nullptr, FALSE); return 0;
+        case WM_CAPTURECHANGED: dragging_ = false; panning_ = false; resizing_ = false; InvalidateRect(canvas_, nullptr, FALSE); return 0;
         case WM_MOUSEWHEEL:
         {
             if (dragging_ || panning_) return 0;

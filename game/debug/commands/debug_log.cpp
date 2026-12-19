@@ -76,18 +76,20 @@ void DebugLog::clear()
 
 bool DebugLog::set_transcript(const std::string& path)
 {
-	this->transcript_.close();
-	this->transcript_path_.clear();
 	if (path.empty())
 	{
+		this->transcript_.close();
+		this->transcript_path_.clear();
 		return true;
 	}
-	this->transcript_.open(std::filesystem::path(labrador::widen(path)),
+	std::ofstream next(std::filesystem::path(labrador::widen(path)),
 		std::ios::out | std::ios::trunc | std::ios::binary);
-	if (!this->transcript_.is_open())
+	if (!next.is_open())
 	{
 		return false;
 	}
+	this->transcript_.close();
+	this->transcript_ = std::move(next);
 	this->transcript_path_ = path;
 	// What was logged before the file existed (the intro, autoexec.cfg, the
 	// launch statements before +logfile) heads it, so a transcript is whole.

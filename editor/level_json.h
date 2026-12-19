@@ -8,7 +8,6 @@
 
 #include <rapidjson/document.h>
 
-#include <array>
 #include <string>
 #include <string_view>
 

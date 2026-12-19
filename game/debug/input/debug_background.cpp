@@ -58,6 +58,7 @@ public:
 		}
 		else if (message == WM_SHOWWINDOW)
 		{
+			self.facts.visible = (wparam != FALSE);
 			changed = true;
 		}
 		else if (message == WM_POWERBROADCAST)
@@ -89,6 +90,7 @@ bool DebugBackgroundWindow::attach(void* window, std::function<void()> changed)
 	if (handle == nullptr || !IsWindow(handle)) { return false; }
 	this->impl_->window = handle;
 	this->impl_->facts.minimized = IsIconic(handle) != FALSE;
+	this->impl_->facts.visible = IsWindowVisible(handle) != FALSE;
 	this->impl_->changed = std::move(changed);
 	if (!SetWindowSubclass(handle, &Impl::observe, reinterpret_cast<UINT_PTR>(this->impl_.get()),
 		reinterpret_cast<DWORD_PTR>(this->impl_.get())))
@@ -103,8 +105,6 @@ bool DebugBackgroundWindow::attach(void* window, std::function<void()> changed)
 DebugBackgroundState DebugBackgroundWindow::state() const
 {
 	if (this->impl_->window == nullptr) { return {}; }
-	DebugBackgroundState result = this->impl_->facts;
-	result.visible = IsWindowVisible(this->impl_->window) != FALSE;
-	return result;
+	return this->impl_->facts;
 }
 #endif

@@ -52,11 +52,6 @@ void BotDriver::assign(int seat, const std::string& behaviour)
 	this->bots_[seat] = Bot::make(behaviour, this->seed_, seat);
 }
 
-bool BotDriver::drives(int seat) const
-{
-	return this->behaviours_.find(seat) != this->behaviours_.end();
-}
-
 BotSeatView BotDriver::view_of(const Level& level, int seat, const GameTuning& tuning,
 	bool observe_tool)
 {

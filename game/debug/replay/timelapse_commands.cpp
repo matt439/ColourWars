@@ -40,7 +40,7 @@ bool DebugDirectorImpl::timelapse_active() const
 void DebugDirectorImpl::drop_timelapse(const std::string& reason)
 {
 	if (!this->timelapse_) { return; }
-	if (!this->timelapse_->started)
+	if (!this->timelapse_->started && !reason.empty())
 	{
 		this->log_.warning("replay.timelapse: disarmed (" + reason + ")");
 	}
@@ -118,6 +118,10 @@ void DebugDirectorImpl::register_timelapse_commands()
 		{
 			if (args.has(0) && args.text(0) == "off")
 			{
+				if (args.has(1))
+				{
+					return DebugStatus::failure("usage: replay.timelapse off");
+				}
 				if (!this->timelapse_)
 				{
 					return DebugStatus::failure("replay.timelapse off: none is armed");
@@ -127,7 +131,7 @@ void DebugDirectorImpl::register_timelapse_commands()
 					return DebugStatus::failure("replay.timelapse off: it is playing; confirm, back "
 						"or pause ends it");
 				}
-				this->drop_timelapse("replay.timelapse off");
+				this->drop_timelapse({});
 				return DebugStatus::success("replay.timelapse: disarmed");
 			}
 			if (this->match_ == nullptr)

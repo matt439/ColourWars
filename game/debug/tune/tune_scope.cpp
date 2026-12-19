@@ -181,11 +181,30 @@ namespace
 		{ "tuning.projectiles.mist.spread_step", TuneScope::new_objects },
 		// A projectile keeps a pointer to its ProjectileTuning record.
 		{ "tuning.projectiles.**", TuneScope::live },
+		// Bot and handicap parameters are read through live tuning pointers.
+		{ "tuning.bots.**", TuneScope::live },
+		{ "tuning.handicaps.**", TuneScope::live },
+		// Sub body/burst sizes and burst counts/speeds apply when a sub is thrown.
+		{ "tuning.subs.*.body.size.*", TuneScope::new_objects },
+		{ "tuning.subs.*.body.collision_size.*", TuneScope::new_objects },
+		{ "tuning.subs.*.burst.size.*", TuneScope::new_objects },
+		{ "tuning.subs.*.burst.collision_size.*", TuneScope::new_objects },
+		{ "tuning.subs.*.burst_count", TuneScope::new_objects },
+		{ "tuning.subs.*.burst_speed", TuneScope::new_objects },
+		{ "tuning.subs.**", TuneScope::live },
 		// MovementFeedback, RespawnRedraw, DebugText and InterfaceGameplay keep pointers;
 		// refresh_player_cameras reads the camera block every update.
 		{ "presentation.movement_feedback.**", TuneScope::live },
 		// WeaponFeedback borrows its numeric presentation record.
 		{ "presentation.weapon_feedback.**", TuneScope::live },
+		{ "presentation.combat_feedback.**", TuneScope::live },
+		{ "presentation.blocked_shot.**", TuneScope::live },
+		{ "presentation.idle_drip.**", TuneScope::live },
+		{ "presentation.player_identity.**", TuneScope::live },
+		{ "presentation.tool_motion.**", TuneScope::live },
+		{ "presentation.gate_permission.**", TuneScope::live },
+		{ "presentation.ferry_direction.**", TuneScope::live },
+		{ "presentation.paint_fill.**", TuneScope::live },
 		// PlayerBuilder chooses the match's person (FigurePerson) when it builds;
 		// Player takes the band with its baked face frames, so a tuned band only
 		// fits faces rebaked to it.

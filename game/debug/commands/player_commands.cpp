@@ -332,6 +332,10 @@ void DebugDirectorImpl::register_bot_commands()
 			std::string behaviour = args.has(1) ? args.text(1) : std::string();
 			if (target == "off")
 			{
+				if (args.has(1))
+				{
+					return DebugStatus::failure("usage: bot off");
+				}
 				this->seat_bots_.clear();
 				this->dummy_bot_.clear();
 			}

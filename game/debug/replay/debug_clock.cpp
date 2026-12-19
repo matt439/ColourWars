@@ -70,6 +70,7 @@ std::vector<SlotInput> DebugClock::latch(
 		for (std::size_t i = 0; i < inputs.size(); ++i)
 		{
 			this->held_edges_[i].jump_pressed |= inputs[i].jump_pressed;
+			this->held_edges_[i].sub_pressed |= inputs[i].sub_pressed;
 			this->held_edges_[i].toggle_debug |= inputs[i].toggle_debug;
 			this->held_edges_[i].skip_intro |= inputs[i].skip_intro;
 		}
@@ -80,6 +81,7 @@ std::vector<SlotInput> DebugClock::latch(
 	for (std::size_t i = 0; i < result.size(); ++i)
 	{
 		result[i].jump_pressed |= this->held_edges_[i].jump_pressed;
+		result[i].sub_pressed |= this->held_edges_[i].sub_pressed;
 		result[i].toggle_debug |= this->held_edges_[i].toggle_debug;
 		result[i].skip_intro |= this->held_edges_[i].skip_intro;
 		this->held_edges_[i] = SlotInput();
@@ -92,6 +94,7 @@ std::vector<SlotInput> DebugClock::without_edges(std::vector<SlotInput> inputs)
 	for (SlotInput& input : inputs)
 	{
 		input.jump_pressed = false;
+		input.sub_pressed = false;
 		input.toggle_debug = false;
 		input.skip_intro = false;
 	}

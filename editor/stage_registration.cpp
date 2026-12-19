@@ -609,7 +609,7 @@ namespace colourwars_editor
             if (!list.IsArray()) fail("locales/locales.json locales must be an array");
             expected.push_back("locales/locales.json");
             for (const Json& entry : list.GetArray())
-                expected.push_back("locales/" + text(field(entry, "tag"), "tag") + ".json");
+                expected.push_back("locales/" + text(field(entry, "tag"), "locales/locales.json tag") + ".json");
         }
         const auto tokens = cmake_tokens(result.runtime_assets.original);
         const AssetList runtime = literal_list(tokens, "COLOURWARS_RUNTIME_ASSETS");

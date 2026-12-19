@@ -1,7 +1,6 @@
 #include "game/pch.h"
 #include "game/debug/dev_tools.h"
 #include "game/debug/commands/debug_tokenizer.h"
-#include "engine/render/text_encoding.h"
 
 namespace
 {
@@ -20,6 +19,7 @@ bool has_launch_statements(const std::vector<std::wstring>& arguments)
 }
 
 #if COLOURWARS_DEV_TOOLS
+#include "engine/render/text_encoding.h"
 
 DebugTokens tokenize(std::string_view statement)
 {

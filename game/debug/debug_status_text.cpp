@@ -10,6 +10,7 @@
 #include "game/debug/tune/tune_document.h"
 #include "game/input/input_slots.h"
 #include "game/config/presentation/presentation.h"
+#include "game/objects/round_shot_shape.h"
 #include <algorithm>
 #include <cstdio>
 #include <string>
@@ -102,6 +103,10 @@ std::vector<std::string> DebugDirectorImpl::status_lines() const
 			" step(s) pending)" : ", running"));
 	lines.push_back(std::string("script.background ") + (this->background_scripts_ ? "on" : "off") +
 		(this->background_scripts_ && !this->background_updates_allowed() ? " (window gate closed)" : ""));
+	if (round_shot_shape() == RoundShotShape::circle)
+	{
+		lines.push_back("shots.round circle");
+	}
 	lines.push_back(std::string("feedback ") +
 		(this->presentation_->movement_feedback().enabled ? "on" : "off"));
 	std::string overlays;
@@ -173,6 +178,7 @@ std::string DebugDirectorImpl::status_strip() const
 		add("PAUSED");
 	}
 	if (this->background_scripts_) { add("BACKGROUND"); }
+	if (round_shot_shape() == RoundShotShape::circle) { add("ROUND CIRCLE"); }
 	if (!this->presentation_->movement_feedback().enabled)
 	{
 		add("feedback off");

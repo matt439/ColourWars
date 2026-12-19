@@ -344,8 +344,9 @@ namespace
 	}
 
     void validate_canopies(const MatchFingerprint& final, const MatchSetup& roster,
-        const std::filesystem::path& path)
+        int updates, const std::filesystem::path& path)
     {
+        if (updates == 0 && final.seats.empty()) { return; }
         const auto& players = roster.player_settings();
         const std::size_t count = std::max(players.size(), final.seats.size());
         for (std::size_t i = 0; i < count; ++i)
@@ -370,7 +371,7 @@ namespace
 	{
 		const MatchSetup& roster = file.tape.settings();
 		validate_roster(roster, path);
-        validate_canopies(file.final_print, roster, path);
+        validate_canopies(file.final_print, roster, file.updates, path);
         if (file.final_print.horizontal_motion)
         { validate_motion(*file.final_print.horizontal_motion, roster.player_settings().size(),
             file.final_print.seats.size(), path); }
@@ -814,7 +815,7 @@ namespace
             }
 			print.seats.push_back(seat);
 		}
-        validate_canopies(print, file.tape.settings(), path);
+        validate_canopies(print, file.tape.settings(), file.updates, path);
         if (last.has("horizontal_motion"))
         { print.horizontal_motion = read_motion(last.object("horizontal_motion"),
             seats.size(), print.seats.size(), path); }

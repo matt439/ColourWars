@@ -182,9 +182,6 @@ public:
 
 	const std::string& name() const { return this->name_; }
 	const ReplayFile& file() const { return this->file_; }
-	// The next tape step filter_seats will supply.
-	int step() const { return this->player_.step(); }
-
 	// Comparison state, kept by the director.
 	std::size_t next_checkpoint = 0;
 	bool finished = false;

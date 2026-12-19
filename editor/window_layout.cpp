@@ -65,8 +65,8 @@ namespace colourwars_editor
 
         // On a work-area-clamped high-DPI window, the toolbar wraps and the side
         // panes narrow before the canvas or the property actions are sacrificed.
-        const int left = std::min(pixels(255), std::max(pixels(140), width * 22 / 100));
-        const int right = std::min(pixels(335), std::max(pixels(240), width * 29 / 100));
+        const int left = std::min(std::max(0, width / 3), std::min(pixels(255), std::max(pixels(140), width * 22 / 100)));
+        const int right = std::min(std::max(0, width - left), std::min(pixels(335), std::max(pixels(240), width * 29 / 100)));
         const bool compact_top = height - (y + button_height) < pixels(300);
         const int canvas_top = y + button_height + pixels(compact_top ? 6 : 11);
         const int heading_gap = pixels(compact_top ? 4 : 8);
@@ -88,9 +88,9 @@ namespace colourwars_editor
         const int field_height = label_gap + label_height + edit_gap + edit_height + action_gap + action_height;
         const int minimum_list = pixels(120), hint_gap = pixels(12), minimum_hint = pixels(45);
         result.show_hint = panel_height >= field_height + minimum_list + hint_gap + minimum_hint;
-        const int list_height = result.show_hint ?
+        const int list_height = std::max(0, result.show_hint ?
             std::max(minimum_list, panel_height - field_height - hint_gap - pixels(190)) :
-            panel_height - field_height;
+            panel_height - field_height);
         result.property_list = box(panel_x, content_top, panel_width, list_height);
         const int label_y = content_top + list_height + label_gap;
         result.property_label = box(panel_x, label_y, panel_width, label_height);

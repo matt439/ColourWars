@@ -83,7 +83,11 @@ namespace colourwars_editor
 
         UserStageTarget target{ folder / chosen.filename(), name, false };
         std::error_code error;
-        if (!fs::is_directory(folder, error)) return target;
+        const fs::file_status folder_status = fs::status(folder, error);
+        if (folder_status.type() == fs::file_type::not_found) return target;
+        if (error)
+            throw std::runtime_error("Cannot inspect " + path_text(folder) + ": " + error.message());
+        if (folder_status.type() != fs::file_type::directory) return target;
         for (fs::directory_iterator entries(folder, error); !error && entries != fs::directory_iterator();
             entries.increment(error))
         {

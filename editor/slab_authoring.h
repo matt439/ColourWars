@@ -17,7 +17,6 @@ namespace colourwars_editor
         // continue to use the represented OBB corners above.
         PaintPolygon paint_corners{};
         PaintPoint to_world(float x, float y) const;
-        PaintPoint to_local(const PaintPoint& point) const;
         Rect bounds() const;
     };
 

@@ -246,6 +246,12 @@ std::vector<DebugMenuRow> DebugMenuModel::tuning_rows()
 	if (this->tune_node_.empty())
 	{
 		// The two files, then tune.diff, tune.reset and tune.save.
+		if (children.empty())
+		{
+			rows.push_back({ Kind::note, "(tuning.json and presentation.json could not be read)",
+				"", "", false });
+			return rows;
+		}
 		for (const std::string& child : children)
 		{
 			DebugMenuRow row{ Kind::category, child.substr(0, child.size() - 1), ">", child, true };
@@ -254,11 +260,6 @@ std::vector<DebugMenuRow> DebugMenuModel::tuning_rows()
 		for (const DebugEntry* listed : this->director_.registry().entries("tuning"))
 		{
 			rows.push_back({ Kind::run, listed->name(), "", "", true });
-		}
-		if (rows.empty())
-		{
-			rows.push_back({ Kind::note, "(tuning.json and presentation.json could not be read)",
-				"", "", false });
 		}
 		return rows;
 	}

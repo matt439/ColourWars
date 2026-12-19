@@ -49,8 +49,6 @@ public:
 	void draw(labrador::Renderer& renderer, const GameData& data,
 		const DebugDirectorImpl& director) const;
 
-	bool live() const { return this->live_; }
-
 	// Where a panel of `size` (its text) goes in a bottom corner of a
 	// `screen` window: the padded backing rectangle, lifted above every
 	// rectangle in `avoid` it would overlap (up to four times), and never above
