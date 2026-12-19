@@ -12,7 +12,7 @@ enum class MatchVariant
 	endless_paint
 };
 
-constexpr std::array<MatchVariant, 2> match_variants{
+inline constexpr std::array<MatchVariant, 2> match_variants{
 	MatchVariant::standard, MatchVariant::endless_paint };
 
 constexpr bool valid_match_variant(MatchVariant variant)

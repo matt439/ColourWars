@@ -4,11 +4,14 @@
 #include "game/contracts/level_format.h"
 #include "game/contracts/paint_fill_region.h"
 #include <rapidjson/document.h>
+#include <algorithm>
+#include <cmath>
 #include <limits>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 // The game and standalone editor parse the same authored snapshot. Resolve
 // names and face references once against its static scoring geometry.
@@ -100,7 +103,8 @@ namespace paint_fill_json
         const Json& target = binding_member(declaration, "target");
         const Json& objects = member(root, key::collision_objects);
         if (!objects.IsArray()) { fail("collision_objects must be an array"); }
-        level_format::limit::check_object_count(objects.Size());
+        try { level_format::limit::check_object_count(objects.Size()); }
+        catch (const std::invalid_argument& error) { fail(error.what()); }
         PaintFillRegion region{ resolve(objects, trigger), {}, resolve(objects, target), PaintSurfaceFace::top };
         std::vector<PaintFaceRectangle> flat;
         std::vector<PaintPolygon> slabs;
@@ -131,7 +135,7 @@ namespace paint_fill_json
             const bool along_x = name == "top" || name == "bottom";
             const bool leading = name == "top" || name == "left";
             if (!along_x && name != "left" && name != "right") { fail("unknown face '" + std::string(name) + "'"); }
-            const Json& enabled = member(member(object, key::paintable_faces), field.GetString());
+            const Json& enabled = member(member(object, key::paintable_faces), std::string(name).c_str());
             if (!enabled.IsBool() || !enabled.GetBool()) { fail("disabled face '" + std::string(name) + "'"); }
             const PaintFaceRectangle rect = rectangle(object);
             const float edge = along_x ? (leading ? rect.top : rect.bottom) : (leading ? rect.left : rect.right);

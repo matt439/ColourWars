@@ -50,6 +50,11 @@ void GameTuning::validate_resources(const RenderResources& render,
 		const SpriteSheet* sheet = render.sprite_sheet(clip.sheet);
 		const AnimationStrip& body = sheet->animation_strip(sheet->resolve_animation_strip(clip.strip));
 		const AnimationStrip& paint = sheet->animation_strip(sheet->resolve_animation_strip(clip.paint_strip));
+		if (body.frame_count() <= 0 || paint.frame_count() <= 0)
+		{
+			throw std::runtime_error(this->source_path_ + ": " + prefix +
+				" strips must contain at least one frame.");
+		}
 		const auto& body_size = body.frame_rect(0);
 		const auto& paint_size = paint.frame_rect(0);
 		if (body.frame_count() != paint.frame_count() || body.frame_time() != paint.frame_time() ||

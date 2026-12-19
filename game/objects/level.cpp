@@ -1,7 +1,7 @@
 #include "game/pch.h"
 #include "game/objects/level.h"
 #include "game/objects/backdrop_splats.h"
-#include "game/carried/pitch_variation.h"
+#include "game/objects/pitch_variation.h"
 #include "game/carried/removed_members.h"
 #include "game/config/presentation/presentation.h"
 #include "game/input/input_slots.h"

@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/carried/pitch_variation.h"
+#include "game/objects/pitch_variation.h"
 #include "game/objects/paint_audio.h"
 
 PaintAudio::PaintAudio(const PaintTuning* tuning, const labrador::AudioResources* audio) :

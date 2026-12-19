@@ -16,7 +16,7 @@ namespace station_contract
 {
     struct Point
     {
-        float x, y;
+        float x = 0.0f, y = 0.0f;
     };
 
     using Rectangle = rectangle_contract::Rectangle;
@@ -89,6 +89,10 @@ namespace station_contract
     // A lesson's title and text need something to read.
     inline void validate_lesson_words(const std::string& words)
     {
+        if (words.find('\r') != std::string::npos)
+        {
+            throw std::invalid_argument("uses CR line breaks; a lesson needs LF line breaks.");
+        }
         if (words.find_first_not_of(" \n") == std::string::npos)
         {
             throw std::invalid_argument("is empty; a lesson needs a title and a line to read.");

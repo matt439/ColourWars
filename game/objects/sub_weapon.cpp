@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/carried/pitch_variation.h"
+#include "game/objects/pitch_variation.h"
 #include "game/objects/sub_weapon.h"
 #include "game/objects/projectile_grenade.h"
 #include "game/objects/projectile_sprinkler.h"

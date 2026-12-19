@@ -31,6 +31,10 @@ void text_wrap::check_fits(const labrador::RenderResources& render,
 	float scale, const std::string& where)
 {
 	require_width(max_width);
+	if (!std::isfinite(scale) || scale <= 0.0f)
+	{
+		throw std::invalid_argument("text_wrap::check_fits: scale must be finite and positive");
+	}
 	size_t index = 0;
 	while (index < text.size())
 	{

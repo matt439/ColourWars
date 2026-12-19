@@ -24,7 +24,6 @@
 #include "game/config/sound_groups.h"
 #include "game/config/stage_catalog.h"
 #include "game/config/stage_loading.h"
-#include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <string>

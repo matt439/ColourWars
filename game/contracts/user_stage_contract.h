@@ -5,9 +5,7 @@
 // editor's Save to My Stages, so the editor refuses exactly the names the
 // game would. Standard library only.
 #include <algorithm>
-#include <cctype>
 #include <cstddef>
-#include <cwctype>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -29,7 +27,11 @@ namespace user_stage_contract
 	{
 		std::wstring extension = path.extension().wstring();
 		std::transform(extension.begin(), extension.end(), extension.begin(),
-			[](wchar_t character) { return static_cast<wchar_t>(std::towlower(character)); });
+			[](wchar_t character)
+			{
+				return character >= L'A' && character <= L'Z'
+					? static_cast<wchar_t>(character - L'A' + L'a') : character;
+			});
 		return extension == L".json";
 	}
 
@@ -61,8 +63,10 @@ namespace user_stage_contract
 		}
 		if (!std::all_of(name.begin(), name.end(), [](char character)
 		{
-			const unsigned char value = static_cast<unsigned char>(character);
-			return value < 0x80 && (std::isalnum(value) || character == '_' || character == '-');
+			return (character >= 'a' && character <= 'z') ||
+				(character >= 'A' && character <= 'Z') ||
+				(character >= '0' && character <= '9') ||
+				character == '_' || character == '-';
 		}))
 		{
 			return false;

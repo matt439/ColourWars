@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game/input/input_slots.h"
+#include "game/match/match_rules.h"
 
 #include <cstddef>
 
@@ -10,6 +11,7 @@
 namespace paint_owners
 {
 	constexpr int dummy_count = 4;
+	static_assert(dummy_count == max_players, "One dummy paint owner slot per match seat");
 	constexpr int count = input_slots::count + dummy_count;
 
 	constexpr int index(int device_slot, int view)

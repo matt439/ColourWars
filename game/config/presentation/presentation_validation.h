@@ -85,6 +85,7 @@ struct Presentation::Validation
 	const ControlsGeometry& control_geometry);
 	void validate_results_text(const StageGeometry& stage_geometry);
 	void validate_hud_identity() const;
+	void validate_learn_text() const;
 
 	// The phases' page steps, one file per page; only the phase functions above
 	// call them, and only in presentation_validation.cpp, which owns the order.

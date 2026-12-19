@@ -28,7 +28,7 @@ struct RumblePulse
 {
     RumbleMotors motors;
     // Zero disables this event. Individual pulses cannot outlive this bound;
-    // the four actual cue values belong to authored tuning, not this policy.
+    // the actual cue values belong to authored tuning, not this policy.
     float duration_seconds = 0.0f;
 };
 

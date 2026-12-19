@@ -65,6 +65,28 @@ void validate_mode_durations(RenderResources* render,
 	for (const float seconds : tuning.match().duration_choices) { check(seconds, false); }
 }
 
+void validate_quick_match_body(RenderResources* render, const GameTuning& tuning,
+	const Presentation& presentation)
+{
+	const MenuStyle& style = presentation.menu();
+	const MainMenuPresentation& main = presentation.main_menu();
+	const MenuText& text = presentation.menu_text();
+	const std::wstring expanded = text.quick_body_text(tuning.match().duration);
+	drawable_text::check_font_can_draw(render, style.detail_font, expanded,
+		"presentation.json: menu_text.quick_match.body");
+	const RectangleF paper = menu_geometry::footer_paper(main.credits_box_size, style.footer_y);
+	const Vector2F available(
+		menu_geometry::paper_text_right(paper, main.art) - main.quick_body_position.x,
+		main.quick_start_position.y - main.art.focus_padding.y - main.quick_body_position.y);
+	const Vector2F raw = render->measure_text(render->resolve_sprite_font(style.detail_font), expanded);
+	const float scale = menu_geometry::fit_scale(raw, available);
+	if (!std::isfinite(scale) || scale < 0.85f)
+	{
+		throw std::runtime_error("presentation.json: main_menu.quick_match.body_position: "
+			"expanded duration/body must fit at least 85% of the detail font");
+	}
+}
+
 void validate_shell_content(const GameTuning& tuning, const Presentation& presentation,
 	RenderResources* render, const AudioResources* audio,
 	const Registry<LevelLoadedInfo>& level_infos, const StageList& stages,
@@ -74,6 +96,7 @@ void validate_shell_content(const GameTuning& tuning, const Presentation& presen
 	// Keep these after all established diagnostics, and retain the exact Mode
 	// row/shadow/card/shade/arrow geometry without fitting the value.
 	validate_mode_durations(render, tuning, presentation);
+	validate_quick_match_body(render, tuning, presentation);
 	validate_mode_stage_rules(render, presentation);
 	validate_mode_variants(render, presentation);
 }

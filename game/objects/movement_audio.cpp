@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/carried/pitch_variation.h"
+#include "game/objects/pitch_variation.h"
 #include "game/objects/movement_audio.h"
 
 using namespace labrador;

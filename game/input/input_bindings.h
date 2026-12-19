@@ -52,7 +52,7 @@ struct PadActionChoice
 	bool operator==(const PadActionChoice&) const = default;
 };
 
-// One physical XInput slot's choices. The defaults are the controls the game
+// One physical gamepad slot's choices. The defaults are the controls the game
 // has always had: A / LT jump, RT shoots, Start pauses, and RB throws the sub.
 // They are stated only here; default_action_bindings converts them. The
 // controls_help acceptance case requires the README and HOW-TO-PLAY tables to
@@ -94,7 +94,7 @@ struct DesktopControl
 };
 
 // Gameplay preferences: the shared keyboard keys and one pad profile per
-// physical XInput slot. Menu/intro aliases stay fixed. A default-constructed
+// physical gamepad slot. Menu/intro aliases stay fixed. A default-constructed
 // one is the game's default controls, which default_action_bindings reads.
 struct InputBindings
 {

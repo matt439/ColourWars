@@ -127,7 +127,7 @@ void Presentation::Validation::validate_home_actions() const
 	}
 }
 
-// Phase 1: Credits' Back and its fitted body.
+// Phase 1: How to play, Quick match and Credits.
 void Presentation::Validation::validate_credits_text() const
 {
 	const MainMenuPresentation& main = this->presentation.main_menu_;
@@ -198,6 +198,34 @@ void Presentation::Validation::validate_credits_text() const
 				" must have a finite positive fitting area inside the Credits paper above Back's focus padding.");
 		}
 	}
+}
+
+// After all established diagnostics so existing precedence stays unchanged.
+void Presentation::Validation::validate_learn_text() const
+{
+    const MainMenuPresentation& main = this->presentation.main_menu_;
+    const auto paper = menu_geometry::footer_paper(main.credits_box_size, this->presentation.menu_.footer_y);
+    const auto& words = this->presentation.menu_text_;
+    const auto& style = this->presentation.menu_;
+    const Vector2F learn_available(
+        menu_geometry::paper_text_right(paper, main.art) - main.credits_position.x,
+        main.credits_back_position.y - main.art.focus_padding.y - main.credits_position.y);
+    for (const auto& [key, block] : {
+        std::pair{ "menu_text.learn.start", &words.learn_start },
+        std::pair{ "menu_text.learn.controls", &words.learn_controls },
+        std::pair{ "menu_text.learn.finish", &words.learn_finish } })
+    {
+        const Vector2F raw = fixed_menu_size(key, *block, style.detail_font);
+        const float scale = menu_geometry::fit_scale(raw, learn_available);
+        if (learn_available.x <= 0.0f || learn_available.y <= 0.0f ||
+            !std::isfinite(scale) || scale <= 0.0f)
+        {
+            throw std::runtime_error(this->presentation.source_path_ + ": " + key +
+                " must fit within the How to play paper in " + style.detail_font + ".");
+        }
+        check_fixed_paper(key, RectangleF(main.credits_position, raw * scale),
+            main.credits_box_size, Vector2F::zero);
+    }
 }
 
 // Phase 3: the Title page's centred lines in order, then Home's subtitle
@@ -291,7 +319,7 @@ void Presentation::Validation::check_status(const StatusMessage& message, const 
 {
 	const std::string_view message_key(message.key);
 	const std::string key = std::string(message_key.starts_with("keyboard_jump.") || message_key.starts_with("pad_buttons.") ||
-		message_key.starts_with("profiles.") ?
+		message_key.starts_with("profiles.") || message_key.starts_with("graphics.") ?
 		"menu_text." : "menu_text.status.") + message.key;
 	const Vector2F raw = fixed_menu_size(key, message.text, font);
 	const float available = menu_geometry::paper_text_right(

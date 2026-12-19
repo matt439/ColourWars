@@ -531,7 +531,7 @@
     },
 
     "subs": {
-        "_comment": "ROAD#11 sub weapons. Costs and cooldowns are the slice 6 balance pass (docs/feature-roadmap.md): every sub costs half the tank, and the cooldowns even out Endless paint, where the grenade led. A sub spends 'cost' of the tool's tank and needs all of it; Endless paint ignores the cost, so 'cooldown' paces it there. The grenade bursts on first contact, or in the air when the body's delete_timer runs out, into burst_count drops; the sprinkler's own _comment says how it plants. Each body draws its own paint_fx strip (sub_grenade, sub_sprinkler, sub_wall) and plays its own throw cue; the bursts and drops are paint balls.",
+        "_comment": "ROAD#11 sub weapons. Costs and cooldowns are the slice 6 balance pass (docs/feature-roadmap.md): every sub costs 30% of the tank, and the cooldowns even out Endless paint, where the grenade led. A sub spends 'cost' of the tool's tank and needs all of it; Endless paint ignores the cost, so 'cooldown' paces it there. The grenade bursts on first contact, or in the air when the body's delete_timer runs out, into burst_count drops; the sprinkler's own _comment says how it plants. Each body draws its own paint_fx strip (sub_grenade, sub_sprinkler, sub_wall) and plays its own throw cue; the bursts and drops are paint balls.",
         "grenade": {
             "cost": 0.30,
             "cooldown": 2.0,

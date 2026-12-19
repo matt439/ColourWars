@@ -64,9 +64,18 @@ void Presentation::Validation::validate_controls_actions() const
     // Graphics is a distinct, sparse page using the same panel geometry.
     check_controls_item(MenuItem::crt_monitor, 0, true);
     check_controls_item(MenuItem::apply, 4, true);
-    check_controls_item(MenuItem::back, 5, true);
+    check_controls_item(MenuItem::back, 5, false);
     const auto& controls = this->presentation.controls_settings_;
     const auto& graphics = this->presentation.menu_text_.graphics;
+    const auto& values = this->presentation.menu_text_.values;
+    const Vector2F graphics_value_limit(
+        menu_geometry::settings_action_width(controls, controls.layout.position.x + controls.layout.spacing.x),
+        controls.layout.spacing.y - controls.art.focus_padding.y * 2.0f);
+    const Vector2F crt_value_pos = controls.layout.position + Vector2F(controls.layout.spacing.x, 0.0f);
+    check_value("on", values.on, controls.item_font, crt_value_pos, graphics_value_limit,
+        controls.box_size, controls.art, controls.layout.spacing.y, true);
+    check_value("off", values.off, controls.item_font, crt_value_pos, graphics_value_limit,
+        controls.box_size, controls.art, controls.layout.spacing.y, true);
     const Vector2F heading = fixed_menu_size("menu_text.graphics.heading", graphics.heading,
         this->presentation.menu_.heading_font);
     check_fixed_paper("menu_text.graphics.heading", RectangleF(controls.heading_position, heading),
@@ -74,14 +83,37 @@ void Presentation::Validation::validate_controls_actions() const
     const RectangleF help_area(controls.controls_position, controls.controls_size);
     const RectangleF help = check_help_fit("menu_text.graphics.help", graphics.help,
         controls.controls_position, controls.controls_size, help_area);
+    const Vector2F launch_pos = controls.layout.position + Vector2F(0.0f, controls.layout.spacing.y * 2.0f);
+    const float launch_width = menu_geometry::settings_action_width(controls, launch_pos.x);
+    const float row0_bottom = controls.layout.position.y +
+        fixed_menu_size("menu_text.items.crt_monitor",
+            this->presentation.menu_text_.item(MenuItem::crt_monitor), controls.item_font).y +
+        controls.art.focus_padding.y;
+    const float row4_top = controls.layout.position.y + controls.layout.spacing.y * 4.0f -
+        controls.art.focus_padding.y;
+    for (const auto& [launch_key, words] : {
+        std::pair{ "menu_text.graphics.launch_on", &graphics.launch_on },
+        std::pair{ "menu_text.graphics.launch_off", &graphics.launch_off },
+        std::pair{ "menu_text.graphics.override_on", &graphics.override_on },
+        std::pair{ "menu_text.graphics.override_off", &graphics.override_off } })
+    {
+        const Vector2F raw = fixed_menu_size(launch_key, *words, controls.help_font);
+        const float scale = std::min(1.0f, launch_width / raw.x);
+        const Vector2F fitted = raw * scale;
+        const RectangleF note(launch_pos, fitted);
+        check_fixed_paper(launch_key, note, controls.box_size, Vector2F::zero);
+        if (note.y < row0_bottom || note.bottom() > row4_top)
+        {
+            throw std::runtime_error(this->presentation.source_path_ + ": " + launch_key +
+                " overlaps Graphics row 0 or row 4.");
+        }
+    }
     const RectangleF back = padded_back(controls.layout.position +
         Vector2F(0.0f, controls.layout.spacing.y * 5.0f), controls.item_font, controls.art);
     for (const StatusMessage& message : { StatusMessage{"graphics.pending", graphics.pending},
         StatusMessage{"graphics.saved", graphics.saved}, StatusMessage{"graphics.saved_override", graphics.saved_override},
         StatusMessage{"graphics.save_failed", graphics.save_failed} })
     { check_status(message, controls.help_font, controls.status_position, controls.box_size, controls.art, {back, help}); }
-    for (const auto& words : {graphics.launch_on, graphics.launch_off, graphics.override_on, graphics.override_off})
-    { std::ignore = fixed_menu_size("menu_text.graphics.launch", words, controls.help_font); }
 }
 
 // Phase 1: Sticks' option rows, Apply and Back.
@@ -108,9 +140,11 @@ Vector2F Presentation::Validation::validate_settings_toggles() const
 	const Vector2F controls_value_limit(
 		menu_geometry::settings_action_width(controls, controls.layout.position.x + controls.layout.spacing.x),
 		controls.layout.spacing.y - controls.art.focus_padding.y * 2.0f);
-	// Sticks' Rumble and Toggle fire rows and the three Controls toggles.
-	for (const int row : { settings_rows::sticks_rumble, settings_rows::sticks_toggle_fire, settings_rows::controls_view_shake,
-		settings_rows::controls_aim_marker, settings_rows::controls_reduce_effects })
+	// Sticks' Rumble and Toggle fire rows, the three Sticks shared comfort rows,
+	// and the three Controls toggles.
+	for (const int row : { settings_rows::sticks_rumble, settings_rows::sticks_toggle_fire,
+		settings_rows::controls_view_shake, settings_rows::controls_aim_marker,
+		settings_rows::controls_reduce_effects })
 	{
 		const Vector2F position = controls.layout.position +
 			Vector2F(controls.layout.spacing.x, controls.layout.spacing.y * static_cast<float>(row));
@@ -118,6 +152,16 @@ Vector2F Presentation::Validation::validate_settings_toggles() const
 			controls.box_size, controls.art, controls.layout.spacing.y, true);
 		check_value("off", values.off, controls.item_font, position, controls_value_limit,
 			controls.box_size, controls.art, controls.layout.spacing.y, true);
+	}
+	for (const int row : { settings_rows::sticks_view_shake, settings_rows::sticks_aim_marker,
+		settings_rows::sticks_reduce_effects })
+	{
+		const Vector2F position = controls.layout.position +
+			Vector2F(controls.layout.spacing.x, controls.layout.spacing.y * static_cast<float>(row));
+		check_value("shared", this->presentation.menu_text_.setting_shared(true), controls.item_font,
+			position, controls_value_limit, controls.box_size, controls.art, controls.layout.spacing.y, true);
+		check_value("shared", this->presentation.menu_text_.setting_shared(false), controls.item_font,
+			position, controls_value_limit, controls.box_size, controls.art, controls.layout.spacing.y, true);
 	}
 
 	return controls_value_limit;
@@ -191,9 +235,7 @@ RectangleF Presentation::Validation::validate_controls_help(const RectangleF& he
 	for (size_t index = 0; index < pad_action_count; ++index)
 	{
 		const PadAction action = static_cast<PadAction>(index);
-		for (const PadControl primary : { PadControl::a, PadControl::b, PadControl::x, PadControl::y,
-			PadControl::left_shoulder, PadControl::right_shoulder, PadControl::left_trigger,
-			PadControl::right_trigger, PadControl::left_stick, PadControl::right_stick, PadControl::start })
+		for (const PadControl primary : pad_controls())
 		{
 			for (const PadControl alternate : { PadControl::none, PadControl::start, PadControl::right_shoulder })
 			{
@@ -631,17 +673,14 @@ void Presentation::Validation::validate_sticks_shared_template() const
 	const MenuValueText& values = this->presentation.menu_text_.values;
 	// The Sticks seat switch's template and its literal glyphs; Sticks fills
 	// it with on or off, checked with the toggles.
-	for (const auto& field : { std::pair("shared", &values.shared) })
+	const std::string where = this->presentation.source_path_ + ": menu_text.values.shared";
+	try
 	{
-		const std::string where = this->presentation.source_path_ + ": menu_text.values." + field.first;
-		try
-		{
-			const std::wstring literal = format_label_template(*field.second, { { L"{value}", L"" } });
-			drawable_text::check_font_can_draw(&render, this->presentation.menu_.item_font, literal, where);
-		}
-		catch (const std::invalid_argument& error)
-		{
-			throw std::runtime_error(where + ": " + error.what());
-		}
+		const std::wstring literal = format_label_template(values.shared, { { L"{value}", L"" } });
+		drawable_text::check_font_can_draw(&render, this->presentation.controls_settings_.item_font, literal, where);
+	}
+	catch (const std::invalid_argument& error)
+	{
+		throw std::runtime_error(where + ": " + error.what());
 	}
 }

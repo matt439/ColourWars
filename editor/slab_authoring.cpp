@@ -44,7 +44,7 @@ namespace colourwars_editor
         const float dy = rise == "right" ? -slab_rise : slab_rise;
         const float end_x = x + slab_span, end_y = y + dy;
         for (float value : { x, y, end_x, end_y })
-            if (!std::isfinite(value) || std::abs(value) > 65536.0f)
+            if (!std::isfinite(value) || std::abs(value) > slab_coordinate_limit)
                 fail("Fixed slab endpoints must be finite and within 65536 world units.");
         if (end_x - x != slab_span || end_y - y != dy)
             fail("Fixed slab endpoint precision cannot represent its fixed footprint.");

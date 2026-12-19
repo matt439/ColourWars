@@ -3,7 +3,6 @@
 #include "game/objects/player_input_data.h"
 #include "game/objects/seat_input_filter.h"
 #include "game/match/match_setup.h"
-#include <cstddef>
 #include <vector>
 
 class Level;

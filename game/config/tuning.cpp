@@ -196,7 +196,7 @@ namespace
 		bots.progress_window_steps = steps(json, "progress_window_steps");
 		bots.progress_distance = read_positive(json, "progress_distance");
 		bots.finish_dwell_steps = steps(json, "finish_dwell_steps");
-		bots.deliberate_shot_interval = read_positive(json, "deliberate_shot_interval");
+		bots.deliberate_shot_interval = read_non_negative(json, "deliberate_shot_interval");
 		bots.refill_retreat_margin = read_positive(json, "refill_retreat_margin");
 		bots.mover_hold_steps = steps(json, "mover_hold_steps");
 		bots.refill_off_enemy_paint = json.boolean("refill_off_enemy_paint");
@@ -765,7 +765,7 @@ namespace
 		WeaponTuning weapon;
 		WeaponDetails& details = weapon.details;
 		details.offset = read_xy(json, "offset");
-		details.size = read_xy(json, "size");
+		details.size = read_positive_xy(json, "size");
 		details.nozzle_offset = read_xy(json, "nozzle_offset");
 		// Zero fires every update; the sprayer and roller are authored so.
 		details.shoot_interval = read_non_negative(json, "shoot_interval");
@@ -824,6 +824,11 @@ namespace
 				read_add_player_velocity(json, "add_player_velocity");
 			weapon.relative.player_vel_amount =
 				read_finite(json, "player_velocity_amount");
+		}
+		else if (json.has("player_velocity_amount"))
+		{
+			throw std::runtime_error(json.where() +
+				": 'player_velocity_amount' requires 'add_player_velocity'.");
 		}
 
 		weapon.loop_sounds = read_loop_sounds(json);
@@ -1017,7 +1022,6 @@ GameTuning::GameTuning(const JsonDocument& document)
 	{
 		const size_t index = static_cast<size_t>(type);
 		this->weapons_[index] = read_weapon(weapons, key, type);
-		this->weapon_tuned_[index] = true;
 	};
 
 	for_each_tuned_weapon(add_weapon);
@@ -1035,7 +1039,6 @@ GameTuning::GameTuning(const JsonDocument& document)
 		const size_t index = static_cast<size_t>(type);
 		this->projectiles_[index] = read_projectile(projectiles, key, type, wind_stop_factor);
 		this->projectiles_[index].max_velocity = max_velocity;
-		this->projectile_tuned_[index] = true;
 	};
 
 	for_each_projectile(add_projectile);
@@ -1118,7 +1121,7 @@ const LowPaintTuning& GameTuning::low_paint() const
 const WeaponTuning& GameTuning::weapon(WeaponType type) const
 {
 	const size_t index = static_cast<size_t>(type);
-	if (index >= weapon_count_ || !this->weapon_tuned_[index])
+	if (index >= weapon_count_)
 	{
 		throw std::out_of_range("weapon " + std::to_string(index) +
 			" has no tuning: " + this->source_path_ + " describes the " +
@@ -1131,7 +1134,7 @@ const WeaponTuning& GameTuning::weapon(WeaponType type) const
 const ProjectileTuning& GameTuning::projectile(ProjectileType type) const
 {
 	const size_t index = static_cast<size_t>(type);
-	if (index >= projectile_count_ || !this->projectile_tuned_[index])
+	if (index >= projectile_count_)
 	{
 		throw std::out_of_range("projectile " + std::to_string(index) +
 			" has no tuning in " + this->source_path_ + ".");

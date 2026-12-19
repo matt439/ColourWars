@@ -34,6 +34,16 @@ namespace
 		}
 		return std::filesystem::path(buffer.get());
 	}
+	std::string under_app_data_or_save(const char* folder_name)
+	{
+		const std::filesystem::path root = local_app_data();
+		if (root.empty())
+		{
+			return labrador::resolved_under(labrador::executable_directory(),
+				std::string("./save/") + folder_name);
+		}
+		return labrador::path_to_utf8(root / game_folder_name / folder_name);
+	}
 }
 
 namespace directory_consts
@@ -54,46 +64,22 @@ namespace directory_consts
 
 	std::string screenshot_directory()
 	{
-		const std::filesystem::path root = local_app_data();
-		if (root.empty())
-		{
-			return labrador::resolved_under(labrador::executable_directory(),
-				std::string("./save/") + screenshot_folder_name);
-		}
-		return labrador::path_to_utf8(root / game_folder_name / screenshot_folder_name);
+		return under_app_data_or_save(screenshot_folder_name);
 	}
 
 	std::string replay_directory()
 	{
-		const std::filesystem::path root = local_app_data();
-		if (root.empty())
-		{
-			return labrador::resolved_under(labrador::executable_directory(),
-				std::string("./save/") + replay_folder_name);
-		}
-		return labrador::path_to_utf8(root / game_folder_name / replay_folder_name);
+		return under_app_data_or_save(replay_folder_name);
 	}
 
 	std::string debug_directory()
 	{
-		const std::filesystem::path root = local_app_data();
-		if (root.empty())
-		{
-			return labrador::resolved_under(labrador::executable_directory(),
-				std::string("./save/") + debug_folder_name);
-		}
-		return labrador::path_to_utf8(root / game_folder_name / debug_folder_name);
+		return under_app_data_or_save(debug_folder_name);
 	}
 
 	std::string user_stage_directory()
 	{
-		const std::filesystem::path root = local_app_data();
-		if (root.empty())
-		{
-			return labrador::resolved_under(labrador::executable_directory(),
-				std::string("./save/") + user_stage_contract::stage_folder_name);
-		}
-		return labrador::path_to_utf8(user_stage_contract::folder_under(root));
+		return under_app_data_or_save(user_stage_contract::stage_folder_name);
 	}
 
 	std::string legacy_save_file_path()

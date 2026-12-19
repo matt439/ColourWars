@@ -321,9 +321,9 @@ void team_setup_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
         const Frame original_page = frame();
         Presentation replacement = original;
         auto& replacement_look = const_cast<MainMenuPresentation&>(replacement.main_menu());
-        replacement_look.team_select_sheet = "menu_paint";
-        replacement_look.team_select_frames.fill("backdrop");
-        replacement_look.team_select_selected_frames.fill("backdrop");
+        replacement_look.team_select_sheet = "terrain";
+        replacement_look.team_select_frames.fill("sun");
+        replacement_look.team_select_selected_frames.fill("sun");
         replacement.validate_resources(*app.render_resources(), *app.audio_resources());
         presentation = replacement;
         tick(); tick();

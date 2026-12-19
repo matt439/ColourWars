@@ -20,13 +20,45 @@ namespace
 	HMODULE main_image = nullptr;
 	HMODULE ntdll_image = nullptr;
 	LPTOP_LEVEL_EXCEPTION_FILTER previous_filter = nullptr;
-	std::wstring record_path;
-	std::wstring temporary_path;
-	std::wstring record_folder;
-	std::wstring executable_path;
-	std::wstring windows_directory;
+	wchar_t record_path[MAX_PATH * 4]{};
+	wchar_t temporary_path[MAX_PATH * 4]{};
+	wchar_t record_folder[MAX_PATH * 4]{};
+	wchar_t executable_path[MAX_PATH * 4]{};
+	wchar_t windows_directory[MAX_PATH * 4]{};
 	wchar_t module_path[MAX_PATH * 4]{};
 	char record[4096]{};
+
+	bool copy_wide_path(wchar_t (&destination)[MAX_PATH * 4], const wchar_t* source, std::size_t length) noexcept
+	{
+		if (length >= std::size(destination)) { destination[0] = L'\0'; return false; }
+		std::wmemcpy(destination, source, length);
+		destination[length] = L'\0';
+		return true;
+	}
+
+	bool copy_wide_path(wchar_t (&destination)[MAX_PATH * 4], const std::wstring& source) noexcept
+	{
+		return copy_wide_path(destination, source.c_str(), source.size());
+	}
+
+	void ensure_directory_tree(const wchar_t* folder) noexcept
+	{
+		wchar_t current[MAX_PATH * 4]{};
+		const std::size_t length = std::wcslen(folder);
+		if (length == 0 || length >= std::size(current)) { return; }
+		std::wmemcpy(current, folder, length + 1);
+		for (std::size_t index = 0; index < length; ++index)
+		{
+			if ((current[index] == L'\\' || current[index] == L'/') && index > 0 && current[index - 1] != L':')
+			{
+				const wchar_t saved = current[index];
+				current[index] = L'\0';
+				CreateDirectoryW(current, nullptr);
+				current[index] = saved;
+			}
+		}
+		CreateDirectoryW(current, nullptr);
+	}
 
 	bool same_text(const wchar_t* left, std::size_t left_length,
 		const wchar_t* right, std::size_t right_length) noexcept
@@ -87,7 +119,7 @@ namespace
 		{
 			const DWORD length = GetModuleFileNameW(image, module_path, static_cast<DWORD>(std::size(module_path)));
 			if (length == 0 || length >= std::size(module_path)) { return; }
-			details.module = classify_crash_module(module_path, executable_path.c_str(), windows_directory.c_str());
+			details.module = classify_crash_module(module_path, executable_path, windows_directory);
 			if (details.module == CrashModule::other) { return; }
 			const std::size_t name = directory_length(module_path, length);
 			std::size_t out = 0;
@@ -109,19 +141,19 @@ namespace
 	// path's atomic replacement does; a failure leaves the previous record.
 	void write_crash_record(const char* text, int length) noexcept
 	{
-		if (record_path.empty() || length <= 0) { return; }
-		CreateDirectoryW(record_folder.c_str(), nullptr);
-		const HANDLE file = CreateFileW(temporary_path.c_str(), GENERIC_WRITE, 0, nullptr,
+		if (record_path[0] == L'\0' || length <= 0) { return; }
+		ensure_directory_tree(record_folder);
+		const HANDLE file = CreateFileW(temporary_path, GENERIC_WRITE, 0, nullptr,
 			CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 		if (file == INVALID_HANDLE_VALUE) { return; }
 		DWORD written = 0;
 		bool complete = WriteFile(file, text, static_cast<DWORD>(length), &written, nullptr) != FALSE &&
 			written == static_cast<DWORD>(length) && FlushFileBuffers(file) != FALSE;
 		complete = CloseHandle(file) != FALSE && complete;
-		if (!complete || MoveFileExW(temporary_path.c_str(), record_path.c_str(),
+		if (!complete || MoveFileExW(temporary_path, record_path,
 			MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) == FALSE)
 		{
-			DeleteFileW(temporary_path.c_str());
+			DeleteFileW(temporary_path);
 		}
 	}
 
@@ -291,23 +323,33 @@ void install_crash_handlers() noexcept
 	{
 		wchar_t buffer[MAX_PATH * 4]{};
 		const DWORD length = GetModuleFileNameW(nullptr, buffer, static_cast<DWORD>(std::size(buffer)));
-		if (length > 0 && length < std::size(buffer)) { executable_path.assign(buffer, length); }
+		if (length > 0 && length < std::size(buffer)) { copy_wide_path(executable_path, buffer, length); }
 		const UINT windows = GetSystemWindowsDirectoryW(buffer, static_cast<UINT>(std::size(buffer)));
-		if (windows > 0 && windows < std::size(buffer)) { windows_directory.assign(buffer, windows); }
+		if (windows > 0 && windows < std::size(buffer)) { copy_wide_path(windows_directory, buffer, windows); }
 		// No LOCALAPPDATA, no record: as the caught path, never beside the game.
 		const std::string path = directory_consts::fatal_report_path();
 		if (!path.empty())
 		{
 			const std::filesystem::path log = labrador::path_from_utf8(path);
-			record_folder = log.parent_path().wstring();
-			temporary_path = log.wstring() + L".crash.tmp";
-			record_path = log.wstring();
+			const std::wstring folder_w = log.parent_path().wstring();
+			const std::wstring record_w = log.wstring();
+			const std::wstring temp_w = record_w + L".crash.tmp";
+			if (!copy_wide_path(record_folder, folder_w) ||
+				!copy_wide_path(temporary_path, temp_w) ||
+				!copy_wide_path(record_path, record_w))
+			{
+				record_path[0] = L'\0';
+				temporary_path[0] = L'\0';
+				record_folder[0] = L'\0';
+			}
 		}
 	}
 	catch (...)
 	{
 		// Without its paths the handlers still run; they write nothing.
-		record_path.clear();
+		record_path[0] = L'\0';
+		temporary_path[0] = L'\0';
+		record_folder[0] = L'\0';
 	}
 	// A stack overflow on the main thread keeps this much stack for the filter.
 	ULONG guarantee = 32 * 1024;

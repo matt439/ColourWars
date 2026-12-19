@@ -198,7 +198,7 @@ std::wstring controls_text::controls_help(const ControlsCopy& copy, std::wstring
 std::wstring controls_text::controls_help(const ControlsCopy& copy, std::wstring_view authored,
     const InputBindings& bindings)
 {
-    bindings.validate_keyboard();
+    bindings.validate();
     return replace_tokens(authored,
         with_pad_tokens(keyboard_tokens(copy.labels, bindings, false), copy, bindings), true);
 }

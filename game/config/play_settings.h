@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 
-// Percentages for one XInput slot, independent of the roster/view number.
+// Percentages for one gamepad slot, independent of the roster/view number.
 // -1 keeps the existing authored movement or shared aiming preference.
 struct StickSettings
 {

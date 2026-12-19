@@ -58,9 +58,8 @@ private:
 	StageRecord& entry(const std::string& stage);
 };
 
-// "records": [ { "stage": "...", ... } ] at the save's root. An array of
-// objects rather than an object keyed by stage, because the engine's JSON
-// reader has no member iteration. Malformed entries are skipped one by one.
+// "records": [ { "stage": "...", ... } ] at the save's root. Malformed
+// entries are skipped one by one.
 class MatchRecordsSection final : public SaveSection
 {
 public:

@@ -321,17 +321,6 @@ void LastMatchSetupSection::read(const JsonValue& root, SaveData& data) const
 	}
 	try
 	{
-		const std::string key = entry.identifier("layout");
-		for (size_t index = 0; index < layout_keys.size(); ++index)
-		{
-			if (key == layout_keys[index]) { setup.layout = layout_for_humans(static_cast<int>(index) + 1); break; }
-		}
-	}
-	catch (const std::runtime_error&)
-	{
-	}
-	try
-	{
 		setup.best_of = entry.integer("best_of");
 	}
 	catch (const std::runtime_error&)

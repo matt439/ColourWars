@@ -112,7 +112,7 @@ float3 crt_monitor(MaterialInput input, float4 picture, float mode, float lines)
 	// Radius values are output pixels at 1080p. Beam widths are fractions
 	// of a virtual scanline. Each tube has its own focus, mask and glass.
 	CrtMonitor tube = { 0.65, 0.30, 0.23, 0.9, 0.025 }; // VGA dot mask
-	if (mode >= 9.5)
+	if (mode > 9.5)
 	{
 		const CrtMonitor arcade = { 1.55, 0.23, 0.40, 2.8, 0.12 };
 		tube = arcade;

@@ -94,10 +94,7 @@ void MainMenuQuickMatch::init()
         menu_geometry::design_area(),this->render_resources(),CrudeDrawing::premultiplied(look.home_background_colour));
     this->heading_=std::make_unique<UiText>("heading",text.quick_title,style.heading_font,
         look.quick_heading_position,this->render_resources(),look.art.ink);
-    std::wstring body = text.quick_body;
-    const auto token = body.find(L"{duration}");
-    if(token != std::wstring::npos) body.replace(token, 10,
-        text.setting_duration(this->data()->tuning()->match().duration, false));
+    const std::wstring body = text.quick_body_text(this->data()->tuning()->match().duration);
     this->body_=std::make_unique<UiText>("body",body,style.detail_font,
         look.quick_body_position,this->render_resources(),look.art.ink);
     this->start_=std::make_unique<UiText>("start",text.quick_start,style.item_font,look.quick_start_position,this->render_resources(),look.art.ink);

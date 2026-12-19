@@ -311,6 +311,7 @@ struct StageScanMenuText
 	std::wstring counter = L"Issue {file} of {files}   Page {page} of {pages}";
 	std::wstring no_refusals = L"No user-stage issues were found.";
 	std::wstring unicode_hint = L"Other characters use \\uXXXX; invalid UTF-8 uses \\xXX.";
+	// Defaults remain because menu_text.stage_scan is optional (menu_presentation.cpp:444).
 	std::wstring summary(size_t count) const;
 	std::wstring progress(size_t file, size_t files, size_t page, size_t pages) const;
 };
@@ -407,6 +408,7 @@ struct MenuText
 	// Positive finite seconds retain the Mode row's float division and default
 	// stream precision, including scientific notation and minutes underflowing to 0.
 	std::wstring setting_duration(float seconds, bool use_default) const;
+	std::wstring quick_body_text(float duration_seconds) const;
 	// Window presets and live fullscreen sizes share the positive int domain.
 	std::wstring setting_resolution(int width, int height) const;
 	const std::wstring& series_stage_value(SeriesStageRule rule) const;

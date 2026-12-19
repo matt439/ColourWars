@@ -51,6 +51,7 @@ std::wstring Session::score_string(const MenuResultsText& text) const
 	return text.score_line(this->team_a_wins_, this->team_b_wins_, this->best_of_ / 2 + 1);
 }
 
+// Expects a finished round; an unfinished single match returns draw_no_win or series_continues.
 std::wstring Session::result_string(const MenuResultsText& text) const
 {
 	if (this->complete())

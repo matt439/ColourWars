@@ -22,7 +22,7 @@ enum class BotDifficulty
 
 // Every difficulty, easiest first, which is also the index of its entry in
 // BotTuning::difficulties.
-constexpr std::array<BotDifficulty, 3> bot_difficulties{
+inline constexpr std::array<BotDifficulty, 3> bot_difficulties{
 	BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard };
 
 constexpr bool valid_bot_difficulty(BotDifficulty difficulty)

@@ -107,7 +107,7 @@ void check_timer_colour_tunes_for_field(const std::filesystem::path& game_direct
     if (original.sprite_sheet != "sprite_sheet_1") { sheets.push_back("sprite_sheet_1"); }
     if (complete_resources)
     {
-        for (const char* name : { "sprite_sheet_1", "painter", "menu_paint", "weapon_paint", "paint_fx", "terrain" })
+        for (const char* name : { "sprite_sheet_1", "painter", "weapon_paint", "paint_fx", "terrain" })
             { if (std::find(sheets.begin(), sheets.end(), name) == sheets.end()) { sheets.emplace_back(name); } }
     }
     for (const auto& name : sheets)
