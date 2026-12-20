@@ -1451,7 +1451,7 @@ void Player::do_jump(float dt)
     // A context reset blocks new takeoffs, but pausing an existing jump must
     // preserve its held-button extension when simulation resumes.
     const bool jump_held = this->input_.jump_held;
-   
+
     if ((this->grounded() || this->ledge_grace_remaining_ > 0.0f) &&
         jump_requested)
     {

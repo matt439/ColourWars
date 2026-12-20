@@ -13,7 +13,7 @@ DebugText::DebugText(RenderResources* render_resources,
     look_(look),
     font_(render_resources->resolve_sprite_font(look->font))
 {
-	
+
 }
 
 
@@ -33,7 +33,7 @@ void DebugText::draw_debug_info(DrawList& draw_list,
     const DebugOverlayPresentation& look = *this->look_;
 
     const PlayerInputData& input = player->input();
-    
+
     RectangleF rect = player->rectangle();
     Vector2F center = player->center();
     Vector2F vel = player->velocity();

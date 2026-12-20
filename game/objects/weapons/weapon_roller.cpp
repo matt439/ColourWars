@@ -60,7 +60,7 @@ void WeaponRoller::update_movement_and_rotation(PlayerInputData /*input*/,
     const Vector2F& player_center,
     bool player_facing_right)
 {
-    if (player_facing_right)  
+    if (player_facing_right)
     {
         this->set_rotation(this->weapon_tuning_->aim_tilt);
     }

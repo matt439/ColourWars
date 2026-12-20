@@ -80,14 +80,14 @@ void ResultsMenuInitial::update_page(float dt)
 	const ResultsMenuPresentation& look = this->look();
 
 	std::vector<ProcessedMenuInput> menu_inputs = this->menu_inputs();
-	
+
 
 	if (this->delay_timer_ < look.team_fill_delay)
 	{
 		this->delay_timer_ += dt;
 	}
 	else
-	{		
+	{
 		this->update_fill_box();
 		if (this->fill_timer_ >= look.team_fill_time)
 		{
@@ -100,7 +100,7 @@ void ResultsMenuInitial::update_page(float dt)
 						? look.draw_sound.volume : look.winner_sound.volume);
 			}
 			this->reveal_details();
-			
+
 			if (this->show_results_timer_ >= look.show_results_delay)
 			{
 				this->update_actions(menu_inputs);

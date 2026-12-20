@@ -24,7 +24,7 @@ ProjectileBall::ProjectileBall(const RectangleF& rectangle,
 	shape_mode_(shape)
 {
 	Vector2F size = this->details().col_rect_size;
-	
+
 	this->rectangle_.offset(-size.x / 2.0f, -size.y / 2.0f);
 	this->sync_circle();
 }
@@ -32,7 +32,7 @@ ProjectileBall::ProjectileBall(const RectangleF& rectangle,
 void ProjectileBall::update(float dt)
 {
 	const ProjectileDetails& details = this->details();
-	
+
 	const Vector2F displacement = Projectile::update_movement(
 		details.gravity, details.wind_resistance, dt);
 

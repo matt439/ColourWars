@@ -22,7 +22,7 @@ ProjectileJet::ProjectileJet(const RectangleF& rectangle,
 	rectangle_(rectangle)
 {
 	Vector2F col_size = this->details().col_rect_size;
-	
+
 	this->rectangle_.offset(-col_size.x / 2.0f, -col_size.y / 2.0f);
 
 	// The pressure streak follows its travel, independently of the square

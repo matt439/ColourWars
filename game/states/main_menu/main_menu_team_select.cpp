@@ -361,7 +361,7 @@ void MainMenuTeamSelect::init()
 
 	this->texture_container_ = std::make_unique<UiContainer>(
 		"texture_container");
-	
+
 	this->text_container_ = std::make_unique<UiContainer>(
 		"text_container");
 
