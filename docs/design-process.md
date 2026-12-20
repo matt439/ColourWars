@@ -17,7 +17,7 @@ personas or stories:
 - Fresh-player observation is already a gate: the finish review (`POL#24`)
   and the Movement Course practice workshop (`POL#19`).
 - Comfort and accessibility: per-seat toggles (`ROAD#7`), handicaps
-  (`ROAD#5`) and reduced effects ([polish-reduced-effects.md](polish-reduced-effects.md)).
+  (`ROAD#5`) and reduced effects ([polish-reduced-effects.md](polish/polish-reduced-effects.md)).
 - Stage authors: the editor and My Stages ([level-editor.md](level-editor.md),
   `ROAD#16`).
 - Deliberate Splatoon borrowings, which a story must not report as gaps
@@ -74,24 +74,24 @@ by** cell below, the table is current.
 | Id | Source | What it establishes |
 |---|---|---|
 | E1 | [README](../README.md), AGENTS.md "What this is" | Local split screen for up to four players, two teams; the score is painted surface; Windows only. |
-| E2 | [Input devices and seats](feature-roadmap.md#input-devices-and-seats) | SDL3 gamepads (`SDL_Gamepad`), supporting Xbox, PlayStation, Switch and other standard pads; one keyboard seat, which aims with the mouse; a second keyboard player is a design question nobody has asked for. |
-| E3 | [Explicit joining and reconnect pause](feature-roadmap.md#first-increment-explicit-joining-and-reconnect-pause) | The device that leaves Player Count is P1 and confirms the roster; others claim seats; a disconnect pauses the match; a pad in another slot reclaims with Start (`ROAD#4`). |
+| E2 | [Input devices and seats](records/feature-roadmap-record.md#input-devices-and-seats) | SDL3 gamepads (`SDL_Gamepad`), supporting Xbox, PlayStation, Switch and other standard pads; one keyboard seat, which aims with the mouse; a second keyboard player is a design question nobody has asked for. |
+| E3 | [Explicit joining and reconnect pause](records/feature-roadmap-record.md#first-increment-explicit-joining-and-reconnect-pause) | The device that leaves Player Count is P1 and confirms the roster; others claim seats; a disconnect pauses the match; a pad in another slot reclaims with Start (`ROAD#4`). |
 | E4 | [Balanced random teams](feature-roadmap.md#balanced-random-teams), gap audit 1.5 | X or R shuffles teams; a one-sided confirmation is refused. |
 | E5 | [AI bot players](feature-roadmap.md#ai-bot-players-road10) | The author asked on 2026-10-27 for bot teammates and opponents at Easy/Normal/Hard; bot-free solo practice must stay; usefulness is unattended (`ROAD#10`). |
 | E6 | [Match scope decisions](feature-roadmap.md#match-scope-decisions-2026-10-15) | Timed painting is the only ruleset; Single Match, Best of 3 and Best of 5; solo is practice with coverage results. |
 | E7 | [Gap audit](review/gap-audit.md) 1.3 | "Solo is the most likely first session, and the only way to learn the controls before friends arrive" (a frozen record). |
 | E8 | Gap audit 1.1 and 2.1 | The withheld score and the random authored palette pair are deliberate Splatoon borrowings; what survived was per-player attribution and an accessibility route around the roll. |
-| E9 | [Remembered match setup](feature-roadmap.md#remembered-match-setup-gap61) | The last normally started setup is restored at launch; Random intent is not remembered. |
-| E10 | [Sessions and paint contribution](feature-roadmap.md#fifth-increment-sessions-and-paint-contribution), [results awards](feature-roadmap.md#results-awards-road12) | Series, draws replayed, per-player contribution and at most one call-out per player; sessions are not saved. |
+| E9 | [Remembered match setup](records/feature-roadmap-record.md#remembered-match-setup-gap61) | The last normally started setup is restored at launch; Random intent is not remembered. |
+| E10 | [Sessions and paint contribution](records/feature-roadmap-record.md#fifth-increment-sessions-and-paint-contribution), [results awards](feature-roadmap.md#results-awards-road12) | Series, draws replayed, per-player contribution and at most one call-out per player; sessions are not saved. |
 | E11 | [Comparable-game gaps](feature-roadmap.md#comparable-game-gaps-2026-10-27) | Value was rated by "how much a couch group would notice the feature"; re-picks between rounds, profiles, instant replay, aim assist (`ROAD#24`) and what is deliberately not tracked. |
-| E12 | [Polish plan §7](polish-plan.md#7-acceptance-and-delivery) | The finish review requires fresh-player observations of responsiveness, readability, tool identity and what feels unfinished (`POL#24`). |
-| E13 | [Practice workshop](polish-movement-course.md#practice-workshop), [the proposal](polish-plan.md#let-players-learn-by-making-a-mess) | Keep it only if a fresh player can join a match knowing how to move, recover paint and choose a tool without being told (`POL#19`). |
-| E14 | [Per-seat accessibility toggles](feature-roadmap.md#per-seat-accessibility-toggles-road7), [reduced effects](polish-reduced-effects.md) | A motion-sensitive player could not opt out alone on a shared screen; each pad now overrides View shake, Aim marker and Reduce effects, and reduced effects keep every state signal. |
-| E15 | [Palette accessibility](feature-roadmap.md#second-increment-palette-accessibility), gap audit 2.1 | Pink/green is a red-green confusion pair; Options offers fixed pairs; the HUD spells out the team. |
+| E12 | [Polish plan §7](records/polish-plan-record.md#7-acceptance-and-delivery) | The finish review requires fresh-player observations of responsiveness, readability, tool identity and what feels unfinished (`POL#24`). |
+| E13 | [Practice workshop](arenas/movement-course.md#practice-workshop), [the proposal](polish-plan.md#let-players-learn-by-making-a-mess) | Keep it only if a fresh player can join a match knowing how to move, recover paint and choose a tool without being told (`POL#19`). |
+| E14 | [Per-seat accessibility toggles](records/feature-roadmap-record.md#per-seat-accessibility-toggles-road7), [reduced effects](polish/polish-reduced-effects.md) | A motion-sensitive player could not opt out alone on a shared screen; each pad now overrides View shake, Aim marker and Reduce effects, and reduced effects keep every state signal. |
+| E15 | [Palette accessibility](records/feature-roadmap-record.md#second-increment-palette-accessibility), gap audit 2.1 | Pink/green is a red-green confusion pair; Options offers fixed pairs; the HUD spells out the team. |
 | E16 | [Handicaps](feature-roadmap.md#handicaps) | Per-seat Boost (Off/+1/+2), chosen by the author 2026-10-27; values unattended (`ROAD#5`). |
-| E17 | [Pause controls/settings](feature-roadmap.md#fourth-increment-pause-controlssettings), [action bindings](feature-roadmap.md#action-bindings-gap42), [player profiles](feature-roadmap.md#player-profiles-road21) | A controls reference, per-pad deadzones, music/SFX volume, rebinding, and named profiles that carry a person's settings between pads. |
+| E17 | [Pause controls/settings](records/feature-roadmap-record.md#fourth-increment-pause-controlssettings), [action bindings](records/feature-roadmap-record.md#action-bindings-gap42), [player profiles](feature-roadmap.md#player-profiles-road21) | A controls reference, per-pad deadzones, music/SFX volume, rebinding, and named profiles that carry a person's settings between pads. |
 | E18 | [Make couch play comfortable](polish-plan.md#make-couch-play-comfortable-between-actions-and-rounds) | The resume count-in, so a resume or focus return does not surprise anyone (`POL#18`). |
-| E19 | [Backstory: Building it](backstory.md#building-it), [countdown](polish-countdown.md) | The opening, skippable with A, B or Start (the reveal plays in full); solo practice skips both; the countdown shows one controls card per kind of device present (keyboard and mouse, pad). |
+| E19 | [Backstory: Building it](backstory.md#building-it), [countdown](polish/polish-countdown.md) | The opening, skippable with A, B or Start (the reveal plays in full); solo practice skips both; the countdown shows one controls card per kind of device present (keyboard and mouse, pad). |
 | E20 | [Level editor](level-editor.md#play-the-level), [User stages](feature-roadmap.md#user-stages-road16) | A player who saves a stage should play it without a rebuild; a broken file costs one stage; a user stage joins Random only when its file asks (`ROAD#16`, decided 2026-11-05). |
 | E21 | [OOP guide](oop-guide.md), AGENTS.md "What this game is for" | A second audience: Labrador developers reading the game as the engine's full-OOP client. |
 | E22 | [Polish plan: the indie standard](polish-plan.md#what-the-indie-game-standard-means-in-practice) | Moving and painting in an empty room should be enjoyable; the finish must hold through pause, death, respawn and rematch. |
@@ -697,9 +697,9 @@ add-a-weapon and add-a-projectile steps (the match presentation's per-weapon
 tables, which are now sized from `TUNED_WEAPON_COUNT`, and `PROJECTILE_NAMES`).
 The open-points decisions that send B8 and the P1/P2 hypotheses to attended
 sessions are now in those sessions' checklists: `ROAD#2`'s list in
-[feature-roadmap.md](feature-roadmap.md#review-follow-up-ammunition-coverage-and-release-checks),
+[feature-roadmap.md](records/feature-roadmap-record.md#review-follow-up-ammunition-coverage-and-release-checks),
 `ROAD#24`'s reopen trigger, and the finish review's step 5 in
-[polish-plan.md](polish-plan.md#7-acceptance-and-delivery).
+[polish-plan.md](records/polish-plan-record.md#7-acceptance-and-delivery).
 
 **Left for the author.** A1's "Title says when nothing is connected" still
 cannot happen, because the keyboard always reads as connected (`DES#3` item 3).

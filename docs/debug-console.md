@@ -20,7 +20,7 @@ console, menu, registry, commands, binds, scripts, bots, recorder and tuner (see
 
 This page is the reference: what the console does now. How each `DBG` row
 got there, and the deferred and unscoped rows, are in
-[the work record](debug-console-record.md).
+[the work record](records/debug-console-record.md).
 
 ## Start a review from the command line
 
@@ -149,7 +149,7 @@ running.
 | `stage <name\|next\|prev\|random>` | start that stage (from a menu) or rebuild the match on it |
 | `players <1-4> [bot]` | seats: connected pads in slot order, then keyboard/mouse, then idle dummies. With no pad, seat 1 is keyboard/mouse. A second word is `bot all <bot>` as well (`players 4 paint`). In a menu it is stored for `stage`; a match started from the menus instead drops it (logged), as does a match ending with it still queued |
 | `weapon <seat\|all> <sprayer\|sniper\|roller\|mister\|bucket\|umbrella\|random>` | a seat's weapon (seats are 1-4) |
-| `seat <1-4> team <a\|b>`, `seat <2-4> bot <easy\|normal\|hard>`, `seat <2-4> human`, `seat <1-4> boost <0\|1\|2>`, `seat <1-4> sub <grenade\|sprinkler\|wall\|random>` | what the shipping setup chooses per seat: the team, a [shipping bot](debug-console-record.md#roster-statements-for-bots-teams-and-boost-dbg17) at a difficulty (the seat's controller, with no device or pane), a bot handed back to a human, Boost, and the sub weapon (`ROAD#11`; Random draws when the plan applies). Queued like `weapon`, applied after `players` in typed order; seat 1 stays human. Console only, not in the debug menu |
+| `seat <1-4> team <a\|b>`, `seat <2-4> bot <easy\|normal\|hard>`, `seat <2-4> human`, `seat <1-4> boost <0\|1\|2>`, `seat <1-4> sub <grenade\|sprinkler\|wall\|random>` | what the shipping setup chooses per seat: the team, a [shipping bot](records/debug-console-record.md#roster-statements-for-bots-teams-and-boost-dbg17) at a difficulty (the seat's controller, with no device or pane), a bot handed back to a human, Boost, and the sub weapon (`ROAD#11`; Random draws when the plan applies). Queued like `weapon`, applied after `players` in typed order; seat 1 stays human. Console only, not in the debug menu |
 | `intro <auto\|full\|quick\|off>` | how the next match begins: `auto` is the game's choice (the whole intro on a match's first build, the quick one from the colour preview on a rematch), `off` starts at the split-screen countdown. `record` and `play`, and any one-player match, always build without one (variable) |
 | `feedback <on\|off\|toggle>` | movement feedback (variable; `1`/`0` too). Immediate |
 | `overlay [player\|collision\|camera\|paint\|stations\|perf\|all\|none]` | toggle one [overlay](#overlays), or all on/off (`all` leaves `perf` alone, `none` clears it); alone, list them |
@@ -313,7 +313,7 @@ The Movement Course names eleven, each with its feet 5 units above its surface:
 left spawn), `refill` (on the right runway) and `sub` (at the right
 runway's far end).
 Each also carries the lesson untimed solo practice shows there
-([polish-movement-course.md](polish-movement-course.md#practice-workshop));
+([polish-movement-course.md](arenas/movement-course.md#practice-workshop));
 `goto` lands inside it. A developer start (`+stage movement_course`) is the
 timed course, so the lessons appear only from the menus' solo practice.
 
@@ -422,7 +422,7 @@ do not restrict the other names accepted by the normal presentation reader.
 Colour readouts and diffs
 show the quoted JSON token.
 The latest validation is recorded under
-[remaining live-tuning work](debug-console-record.md#remaining-live-tuning-work-dbg1).
+[remaining live-tuning work](records/debug-console-record.md#remaining-live-tuning-work-dbg1).
 
 | Colour path | Scope | Consumer |
 |---|---|---|
@@ -537,7 +537,7 @@ opaque defaults retain their pixels. Setting both colours to zero alpha removes
 their ticks/outlines while retaining the stored team-colour beads under the
 same fade. Sheet/frame capture, cue admission and geometry are unchanged.
 The pair's validation is recorded under
-[remaining live-tuning work](debug-console-record.md#remaining-live-tuning-work-dbg1).
+[remaining live-tuning work](records/debug-console-record.md#remaining-live-tuning-work-dbg1).
 
 Idle-drip keyline is borrowed on every attached-bead and falling-drop draw.
 The common colour propagates into all six fixed tool records while only
@@ -877,7 +877,7 @@ controller/stage/pause legend updates keep that pair until the page is reopened.
 Legend text includes its displayed button names and spacing; editing it does
 not change input bindings. The real font measurement, shadow and design-space
 right margin determine whether a line fits; spaces are preserved and there is
-no character-count limit. See [shared menu text](menu-presentation.md#shared-headings-and-complete-control-legends)
+no character-count limit. See [shared menu text](records/menu-presentation-record.md#shared-headings-and-complete-control-legends)
 for the required keys and validation.
 `menu_text.items` labels use the actual item font. Plain actions must fit their
 paper/focus area; the first three Options labels keep their existing fitted
@@ -902,7 +902,7 @@ End paper and positive row spacing, with Exit checked at its ongoing-series and
 completed-match positions. They retain their measured size and captured item font
 until reopening. Label edits leave action availability, continuation, navigation
 and music unchanged; session-dependent headings and continuation text remain in
-code. See [End Menu actions](menu-presentation.md#end-menu-actions).
+code. See [End Menu actions](records/menu-presentation-record.md#end-menu-actions).
 
 Mist `spread_step` constructs the velocity fan when a shot is created. Roller
 `aim_tilt` and the shared projectile `wind_stop_factor` are read during updates,
@@ -1125,7 +1125,7 @@ change between rounds ends it there, as saved (`DBG#2`). The file is `%LOCALAPPD
 (default name `replay-YYYYMMDD-HHMMSS`): the stage, roster (device slots, teams,
 weapons), best-of, the round seed the level was built from, the cheats, hashes of both content files
 and the live tune edits, a semantic hash of the loaded stage definition
-(`stage_hash`; [how it is computed](debug-console-record.md#loaded-stage-replay-fingerprint-dbg8)), the step size, one run-length list of inputs per seat
+(`stage_hash`; [how it is computed](records/debug-console-record.md#loaded-stage-replay-fingerprint-dbg8)), the step size, one run-length list of inputs per seat
 (floats as bit patterns), where the match was suspended and resumed, a state
 hash every 60 updates and the final state. In memory a recording is the same
 `RoundTape` the shipping instant replay keeps (`game/match/round_tape.h`); the file
@@ -1370,7 +1370,7 @@ A script is a file of console lines: `exec <name>` runs `<name>.cfg`.
   because the engine reads no pad while the window is inactive. Hidden,
   minimised and power-suspended windows still stop the script. Turning it off while inactive restores the
   normal hold. How it was qualified is in
-  [the work record](debug-console-record.md#background-script-work-dbg6).
+  [the work record](records/debug-console-record.md#background-script-work-dbg6).
 - **Typed or bound.** A typed or bound `exec` closes the console and starts on
   the next frame; a second one while a script runs is refused (`exec.stop`
   first). A line typed while a script runs executes at once, beside it.
@@ -1396,17 +1396,17 @@ A script is a file of console lines: `exec <name>` runs `<name>.cfg`.
 | `station_tour` | one player on the Movement Course, god and the collision overlay on, a screenshot at each of the eleven stations and both spawns, into `screens\station-tour-<time>\` |
 | `bots_4p` | four paint bots on Close Quarters, seed 7, 20 match seconds at x4, then a paused screenshot with the paint overlay and the checksum, into `screens\bots-4p-<time>\` |
 | `feedback_ab_pass`, `feedback_ab_shot` | helpers of `review_feedback_ab` |
-| `review_finish_details` | the [finish-review detail A/B](polish-plan.md#finish-review-detail-ab-script-pol43): seed 7, four seats on Crossfeed (seat 4 idle with a sprayer), frames `t07s`, `t17s` and `t54s` with every presentation detail on, then once per `enabled` flag off (`tune ... off restart`), each with its checksum, into `screens\review-finish-details-<time>\`; ends with `tune.reset presentation`. `scripts/check-finish-details.ps1` runs it and requires equal checksums across the eleven variants |
+| `review_finish_details` | the [finish-review detail A/B](records/polish-plan-record.md#finish-review-detail-ab-script-pol43): seed 7, four seats on Crossfeed (seat 4 idle with a sprayer), frames `t07s`, `t17s` and `t54s` with every presentation detail on, then once per `enabled` flag off (`tune ... off restart`), each with its checksum, into `screens\review-finish-details-<time>\`; ends with `tune.reset presentation`. `scripts/check-finish-details.ps1` runs it and requires equal checksums across the eleven variants |
 | `finish_details_flag`, `finish_details_pass` | helpers of `review_finish_details` |
 | `jump_baseline` | live-tunes the 2026-10-08 historical jump on the Movement Course (held 207 high, 1.02 s airborne, tap 95) |
 | `jump_low`, `jump_mid`, `jump_snappy` | live-tune the three `POL#3` jump candidates on the Movement Course; each header gives its height, airtime and tap |
 | `crossfeed_baseline` | Crossfeed comparison P0: the 2026-10-08 movement and original tool supply and lifetime |
 | `crossfeed_movement`, `crossfeed_lower` | Crossfeed P1 and P2: an experimental lower jump with the original (P1) or coupled (P2) tool supply and lifetime; neither clears existing 200-unit climbs |
 | `crossfeed_coupled` | Crossfeed P3: the provisional global compatibility movement and coupled tools |
-| `review_arena <stage>` | the [arena review pack](debug-console-record.md#arena-review-screenshot-pack-dbg18): seed 7, paint bots on every seat, a clean frame at GO and a heavy one after 20 match seconds at 4, 3, 2 and 1 players, each with its checksum, into `screens\review-<stage>-<time>\` |
+| `review_arena <stage>` | the [arena review pack](records/debug-console-record.md#arena-review-screenshot-pack-dbg18): seed 7, paint bots on every seat, a clean frame at GO and a heavy one after 20 match seconds at 4, 3, 2 and 1 players, each with its checksum, into `screens\review-<stage>-<time>\` |
 | `review_press_tower`, `review_close_quarters`, `review_crossfeed`, `review_turbulence_blockout`, `review_turbulence_mover_trial`, `review_turbulence_slab_trial`, `review_turbulence_ferry_trial`, `review_turbulence_gate_trial`, `review_turbulence_lift_trial`, `review_turbulence_paint_lift_trial` | `review_arena` for that stage, then every station photographed on the one-player heavy frame with the station labels on |
 | `review_king_of_the_hill`, `review_turbulence` | `review_arena` for that stage |
-| `review_sluice_works` | clean and painted two- and four-player views, followed by close views of the gate and bridge on [Sluice Works](sluice-works.md) |
+| `review_sluice_works` | clean and painted two- and four-player views, followed by close views of the gate and bridge on [Sluice Works](arenas/sluice-works.md) |
 | `review_umbrella` | the Umbrella's first pellet volley, the damaged canopies in crossfire and a four-player match on Sluice Works. [Gameplay captures](feature-roadmap.md#umbrella-tool-proposal-road13) |
 | `review_turbulence_fill_trial` | the centre baffle before, during and after a fill in two- and four-player views. Run with Reduce effects on for the stationary stroke. |
 | `review_arena_frames`, `review_arena_pass`, `review_arena_end` | helpers of `review_arena` and the wrappers |
@@ -1483,8 +1483,8 @@ The match's key table: a key (with `ctrl+` and/or `shift+`) to a console line.
   warns that both actions will run. This covers Move left/right, Jump, Drop,
   Shoot or Sub assigned to a key, and the extra Pause. The Keyboard Keys page
   warns about an existing bare bind on any of its pending keys. See the
-  [keyboard Jump slice](feature-roadmap.md#action-bindings-gap42)
-  and the [keyboard actions slice](feature-roadmap.md#keyboard-actions-slice-gap42).
+  [keyboard Jump slice](records/feature-roadmap-record.md#action-bindings-gap42)
+  and the [keyboard actions slice](records/feature-roadmap-record.md#keyboard-actions-slice-gap42).
 - Modifiers match exactly: Shift+F5 does not run F5's bind. (Before phase 4,
   Shift+F5 restarted like F5.)
 - Binds run only in a match, and not while the live console is open. The echo
@@ -1539,7 +1539,7 @@ match: a shorter panel (the top 30%, opaque enough to read over the HUD cards;
 
 Blanking the seat is this client's input policy. Raw reads are never consumed,
 and the engine declined input capture as game policy
-([report 9](review/engine-reports.md#9-no-application-level-per-frame-hook-or-input-capture--document-only-f1e5244), closed).
+([report 9](records/engine-reports-closed.md#9-no-application-level-per-frame-hook-or-input-capture--document-only-f1e5244), closed).
 
 ## Perf
 
@@ -1570,7 +1570,7 @@ lines, headed once a match has been built by `build 6.7 ms  movement_course  4P`
 the last level build's wall time, from the end of the director's
 `before_level_build` to the top of `after_level_build` (the layout and
 `LevelBuilder::build_level`, the stall the last menu frame sits through;
-[measured](polish-plan.md#level-build-pause-measured-2026-10-17) for `GAP#5.1`).
+[measured](records/polish-plan-record.md#level-build-pause-measured-2026-10-17) for `GAP#5.1`).
 `perf.reset` starts the frame numbers again (the build line stays). They are
 measured whenever a match runs, overlay or not, and only while the match is on
 top: a build, the menus, a page over the match (pause, results) or a
@@ -1610,7 +1610,7 @@ schema 2, with `application_frame`, `begin_frame_ms`, `submit_ms` and
 population columns. Completion requires every engine frame to be paired;
 unavailable phases are blank, never invented zeroes. The analyzer accepts
 historical schema 1 captures without adding engine-phase measurements. The
-[frame-pacing workflow](polish-frame-pacing.md) adds isolated workloads,
+[frame-pacing workflow](polish/polish-frame-pacing.md) adds isolated workloads,
 machine/load metadata, percentile summaries and the POL#25 acceptance, which the
 author waived on 2026-11-05 (not performed).
 
@@ -1672,7 +1672,7 @@ as the game. In Release:
   history or autoexec file is read or written.
   F10 does nothing either; like a lone Alt, it no longer enters the system
   menu loop, because the engine treats both as plain keys
-  ([engine report 11](review/engine-reports.md#11-f10-and-a-lone-alt-belong-to-the-system-menu-with-no-opt-out--accepted-narrowed-0f3b283)).
+  ([engine report 11](records/engine-reports-closed.md#11-f10-and-a-lone-alt-belong-to-the-system-menu-with-no-opt-out--accepted-narrowed-0f3b283)).
 - The per-player F1/Back text is a developer tool and does not appear
   (`REV#13`, taken by the author on 2026-11-13 and landed the same day;
   [record](review/2026-11-10-project-review.md#developer-text-panel-ships-in-release-rev13)).
@@ -1894,7 +1894,7 @@ none.
   would be this client's own and is not built.
 - **Further colour fields, arbitrary strings, fonts and absent keys in `tune`**,
   and inserting keys in `tune.save`: the fifty-eight listed colour fields above are
-  implemented; see [the remaining scope](debug-console-record.md#remaining-live-tuning-work-dbg1) (`DBG#1`).
+  implemented; see [the remaining scope](records/debug-console-record.md#remaining-live-tuning-work-dbg1) (`DBG#1`).
 - **Replays across builds or machines**, and across step sizes (`DBG#2`).
 - **A driven check of the pad chord and of a bot on an unplugged pad seat**:
   this machine has no pad; both are covered on the CPU side only (`DBG#7`).
@@ -1976,4 +1976,4 @@ qualified in the [capability record](feature-roadmap.md#horizontal-movement-capa
 The 240-update case above remains a manual fixture; ordinary `play` cannot
 reconstruct that unregistered fixture. The separate public Turbulence route
 proofs use decoded stage/setup/seed factories, with their exact countdown and
-playback limits recorded in the [arena owner](polish-turbulence.md).
+playback limits recorded in the [arena owner](arenas/turbulence.md).

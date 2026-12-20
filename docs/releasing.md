@@ -140,7 +140,7 @@ checks the refusals in a scratch repository without a build, in CI's Release
 leg.
 
 Then run the candidate's ZIP in Windows Sandbox, a clean Windows with no
-Visual Studio or Visual C++ runtime (`REL#2`, [`ROAD#37`](feature-roadmap.md#windows-sandbox-run-of-the-release-zip-road37)):
+Visual Studio or Visual C++ runtime (`REL#2`, [`ROAD#37`](records/feature-roadmap-record.md#windows-sandbox-run-of-the-release-zip-road37)):
 
 ```powershell
 pwsh -NoProfile -File scripts/sandbox-release.ps1 -Zip out/validation/release-candidate/<run>/ColourWars-<version>-windows-x64.zip -Run
@@ -283,7 +283,7 @@ The archive the first tag publishes still comes from that tag's own CI run.
 
 **Done 2026-11-12.** `scripts/sandbox-release.ps1 -Run` ran the `REL#1` ZIP
 in Windows Sandbox and passed. The details are in `ROAD#37`'s
-[record](feature-roadmap.md#windows-sandbox-run-of-the-release-zip-road37),
+[record](records/feature-roadmap-record.md#windows-sandbox-run-of-the-release-zip-road37),
 and [Build a clean candidate](#build-a-clean-candidate) now names the step.
 Labrador's `PI-14` can be pointed at that record: it is the `v0.3.0`-era run it
 was waiting for (the engine pin is `v0.3.0` plus nine commits).

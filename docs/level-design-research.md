@@ -7,7 +7,7 @@ draft does not replace it. Existing maps and the preserved CQ experiment remain
 available for comparison.
 
 The numeric baseline below records the state before tuning. The resulting
-[Crossfeed comparison](polish-crossfeed.md#coupled-movement-and-five-tool-comparison-2026-10-20)
+[Crossfeed comparison](arenas/crossfeed.md#coupled-movement-and-five-tool-comparison-2026-10-20)
 owns the selected values and their measured limits; the author accepted them
 on 2026-11-05 (`POL#3`, `POL#27`).
 
@@ -35,7 +35,7 @@ that does not establish reach at another height or from rest. Full-speed release
 already needs about 121 units to stop. One-way platforms admit upward movement
 and can be dropped through; ramps support players while paint passes through.
 The 0.12-second jump buffer and 0.10-second ledge grace are separate from jump
-height and airtime. See [the course measurements](polish-movement-course.md).
+height and airtime. See [the course measurements](arenas/movement-course.md).
 
 Baseline data, before this experiment's tuning:
 

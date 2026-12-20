@@ -592,7 +592,7 @@ affect normal gameplay.
 A station may carry a `lesson` object with `title`, `text` and `area` (a
 rectangle); other keys inside it are ignored. Untimed solo practice shows the
 lesson card while the player's centre is in its area
-([practice workshop](polish-movement-course.md#practice-workshop)); only the
+([practice workshop](arenas/movement-course.md#practice-workshop)); only the
 Movement Course authors lessons today. The runtime refuses an area with
 non-finite coordinates or a non-positive size, one that leaves
 `camera_bounds`, and one that does not contain its own station point, so
@@ -605,7 +605,7 @@ and exposes no station or lesson controls.
 The editor applies the same station and lesson-geometry rules
 ([station_contract.h](../game/contracts/station_contract.h)), so a bounds resize or a
 loaded file the game would refuse is refused in the editor too
-([`ED#23`](level-editor-record.md#station-validation-in-the-editor-ed23)). Only the
+([`ED#23`](records/level-editor-record.md#station-validation-in-the-editor-ed23)). Only the
 lesson fonts stay a game-side check.
 
 The schema covers required keys, scalar/array types, positive rectangle sizes,

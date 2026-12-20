@@ -47,7 +47,7 @@ and `format`; a rejected load or failed save preserves the open document,
 its path and undo/redo history. Unknown fields survive the legacy upgrade.
 See [the level format reference](level-format.md) for the file contract.
 
-The [editor record](level-editor-record.md) documents the implementation and
+The [editor record](records/level-editor-record.md) documents the implementation and
 acceptance checks for the authoring tools.
 
 ## Editing
@@ -89,7 +89,7 @@ platforms, [horizontal moving paintables](#moving-structure-authoring-gapd5),
 left/right ramps, [fixed scored slabs](#fixed-scored-slab-authoring-gapd5)
 and decorative visuals. Team spawns and the four
 bounds rectangles are also selectable and editable, and so are the level's
-[stations](level-editor-record.md#station-editing-ed26) (goto targets), which the palette also adds. The level entry exposes
+[stations](records/level-editor-record.md#station-editing-ed26) (goto targets), which the palette also adds. The level entry exposes
 the stage name, menu icon and sound settings. New levels use the replacement
 `paint_exe` bank, `music.close_quarters` and its matching ending sting. Omit both
 music name and volume for a music-free arena; `end_sting_name` and
@@ -152,8 +152,8 @@ them.
 | Grid spacing | Choose 1, 10, 25, 50 or 100 |
 | Temporarily bypass grid snapping | Hold Shift while dragging |
 | Duplicate selection | Ctrl+D |
-| Mirror copy across the arena centre ([rules](level-editor-record.md#mirror-copy-across-the-arena-centre-ed24)) | Ctrl+Shift+D |
-| Copy / paste one object, including into another level ([rules](level-editor-record.md#copy-and-paste-between-documents-ed27)) | Ctrl+C / Ctrl+V |
+| Mirror copy across the arena centre ([rules](records/level-editor-record.md#mirror-copy-across-the-arena-centre-ed24)) | Ctrl+Shift+D |
+| Copy / paste one object, including into another level ([rules](records/level-editor-record.md#copy-and-paste-between-documents-ed27)) | Ctrl+C / Ctrl+V |
 | Delete selection | Delete |
 | Undo / redo | Ctrl+Z / Ctrl+Y |
 | New / open / save | Ctrl+N / Ctrl+O / Ctrl+S |
@@ -194,13 +194,13 @@ level or the player's save. A missing or invalid aid file displays a diagnostic.
   During a drag, measurements and scoring edges wait for the committed drop.
 - **Symmetry** gives the scoring area either side of the arena centre and lists
   spawns and objects without an `ED#24` mirror partner. See
-  [Symmetry report](level-editor-record.md#symmetry-report-in-the-blockout-aids-ed25).
+  [Symmetry report](records/level-editor-record.md#symmetry-report-in-the-blockout-aids-ed25).
 - **Purple/gold boxes** show the recorded tap/held jump envelope in both
   directions from the top centre of the selected geometry, or the feet of a
   selected spawn. They bound maximum rise and same-height horizontal travel;
   the top corners are not a trajectory. The data and matching movement-tuning
   snapshot live in `editor/movement-baseline.json`, from the actual Player/Scene
-  [measurements](polish-movement-course.md#measured-baseline-and-current-evidence).
+  [measurements](arenas/movement-course.md#measured-baseline-and-current-evidence).
   These assume full running speed and a fixed timestep, exclude collisions and
   acceleration from rest, and do not guarantee a gap or landing. A changed
   movement snapshot hides the boxes and asks for new measurements; spawn sizes
@@ -690,7 +690,7 @@ GUI integration can follow actual use of the command-line helper.
 The explicit-only [Turbulence slab trial](../game/content/levels/turbulence_slab_trial.json)
 was saved/reopened by `LevelDocument` and registered through this API on
 2026-10-26. It preserves the qualified 24-object geometry and all eight earlier
-level files. The [arena record](polish-turbulence.md) owns its public-loader,
+level files. The [arena record](arenas/turbulence.md) owns its public-loader,
 route and composition evidence; this automated use does not close `ED#5`.
 
 The document acceptance case also checks exact LF/CRLF and BOM-preserving
@@ -722,7 +722,7 @@ play review was `ED#5`, accepted without that session on 2026-11-05.
 Since 2026-10-29 CI runs `-SkipBuild` in both jobs, after building
 `ColourWarsRegisterStage`, and uploads the receipts and logs. Timing and focus
 evidence are in
-[code-hygiene.md](code-hygiene.md#registration-and-failure-reporting-checks-in-ci-ci3).
+[code-hygiene.md](records/code-hygiene-record.md#registration-and-failure-reporting-checks-in-ci-ci3).
 
 ## Movement Course icon (`ED#6`, retired)
 

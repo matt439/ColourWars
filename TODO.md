@@ -29,8 +29,8 @@ questions in the polish sub-docs are superseded, not open.
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `POL#16` | DECISION | MED | S | Review Crossfeed's December 13 drafting canvas (`#F2F2EC` + style-board gags) and the November 14 backdrops for Close Quarters, Press Tower and Slab Yard on a real GPU and in play. Decide whether Close Quarters' centre cover stays a paint tin. [Backdrops](docs/polish-terrain.md#per-arena-backdrops-pol16-2026-11-14). |
-| `POL#35` | DEFERRED | LOW | S | Signage and captioned Paint-artefact jokes need the author's wording; with `POL#16`. [Terrain](docs/polish-terrain.md#stage-approval-and-remaining-environment-work-2026-10-20). |
+| `POL#16` | DECISION | MED | S | Review Crossfeed's December 13 drafting canvas (`#F2F2EC` + style-board gags) and the November 14 backdrops for Close Quarters, Press Tower and Slab Yard on a real GPU and in play. Decide whether Close Quarters' centre cover stays a paint tin. [Backdrops](docs/polish/polish-terrain.md#per-arena-backdrops-pol16-2026-11-14). |
+| `POL#35` | DEFERRED | LOW | S | Signage and captioned Paint-artefact jokes need the author's wording; with `POL#16`. [Terrain](docs/polish/polish-terrain.md#stage-approval-and-remaining-environment-work-2026-10-20). |
 
 ## Comparable-game gaps
 
@@ -67,7 +67,7 @@ engine master before filing. The ledger records which workarounds each pin bump 
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `ENG#PARKED` | DECISION | LOW | S | Labrador `#122`–`#125` were closed `answered` on 2026-12-13, so the mouse-button naming draft awaits the author's call on filing a new issue or dropping it. The ledger lists the other parked requests and what would justify filing them. [Parked requests](docs/review/engine-reports.md#what-is-deliberately-not-here). |
+| `ENG#PARKED` | DECISION | LOW | S | Labrador `#122`–`#125` were closed `answered` on 2026-12-13, so the mouse-button naming draft awaits the author's call on filing a new issue or dropping it. The ledger lists the other parked requests and what would justify filing them. [Parked requests](docs/records/engine-reports-closed.md#what-is-deliberately-not-here). |
 | `ENG#27` | DEFERRED | LOW | S | The throwing rumble transport still needs a link fixture. Replace it when Labrador supports exception injection. [Ledger](docs/review/engine-reports.md#live). |
 | `ENG#39` | DECISION | LOW | S | `FLT_MAX` written to JSON reads back one double step above it, so `gameplay_tuning` tests one float below. Drafted 2026-11-13, not filed. Author: issue route or engine fix. [Report](docs/review/engine-reports.md#39-a-float-written-as-flt_max-does-not-read-back---draft-not-filed) |
 
@@ -78,8 +78,8 @@ flow and a console over the menus are deliberately not done and get no rows.
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `DBG#1` | DEFERRED | LOW | M | Resume only when a concrete field/caller is selected; fifty-eight colour paths are qualified. String/font edits and missing-key insertion need separate scopes. [Scope](docs/debug-console-record.md#remaining-live-tuning-work-dbg1). |
-| `DBG#2` | DEFERRED | LOW | L | Replays hold only on the same build, machine and step; across rounds is done ([record](docs/debug-console-record.md#replays-across-rounds-dbg2)). |
+| `DBG#1` | DEFERRED | LOW | M | Resume only when a concrete field/caller is selected; fifty-eight colour paths are qualified. String/font edits and missing-key insertion need separate scopes. [Scope](docs/records/debug-console-record.md#remaining-live-tuning-work-dbg1). |
+| `DBG#2` | DEFERRED | LOW | L | Replays hold only on the same build, machine and step; across rounds is done ([record](docs/records/debug-console-record.md#replays-across-rounds-dbg2)). |
 | `DBG#4` | DEFERRED | LOW | S | Typing in the live console blanks the whole keyboard seat; typed keys are play keys and the engine declined input capture (report 9), so any per-key gate is client policy. [Not done](docs/debug-console.md#not-done). |
 
 ## Project review (2026-11-10)
@@ -98,7 +98,6 @@ was proposed and given no row. Here `UNSCOPED` means examined by the review but 
 |---|---|---|---|---|
 | `REV#10` | DEFERRED | MED | S | PR `#105` wired `player.step_enemy` audio on enemy paint; a visual tank-state cue stays deferred. Reopens if play/listening shows players still miss why they slowed, as a choice between a visual cue and milder `POL#30` amounts. [Item](docs/polish-plan.md#decide-which-splatoon-mechanics-to-borrow-pol30). |
 | `REV#16` | DEFERRED | LOW | S | Actions are pinned by major tag with no Dependabot, and the nightly's legs each rebuild. Each Dependabot pull request would need the owner to merge it and run the full gate; per-leg builds are a recorded choice. [Record](docs/review/2026-11-10-project-review.md#ci-action-pins-and-nightly-rebuilds-rev16). |
-| `REV#18` | UNSCOPED | LOW | L | Moving closed rows out of feature-roadmap.md and code-hygiene.md is the remaining manual/record split. [Record](docs/review/2026-11-10-project-review.md#large-docs-mix-manual-and-records-rev18). |
 
 **Bots, stages and records**
 
@@ -112,7 +111,7 @@ was proposed and given no row. Here `UNSCOPED` means examined by the review but 
 | id | status | sev | size | item |
 |---|---|---|---|---|
 | `REV#28` | DEFERRED | MED | L | No bot takeover of a missing seat for now (2026-11-13). Trigger: a series lost to a pad that cannot return; then only the between-rounds version, which relaxes the `ROAD#20` roster lock. [Calls](docs/feature-roadmap.md#project-review-calls-2026-11-13), [record](docs/review/2026-11-10-project-review.md#bot-takeover-for-a-missing-seat-rev28). |
-| `REV#29` | DEFERRED | MED | M | No split-pane HUD text floor (2026-11-13). Trigger: a player finds the text unreadable, or `POL#16` rebaselines the HUD fixtures; then an opt-in Options Normal/Large row, not a floor. [HUD](docs/polish-hud.md#split-pane-text-size-rev29-2026-11-12). |
+| `REV#29` | DEFERRED | MED | M | No split-pane HUD text floor (2026-11-13). Trigger: a player finds the text unreadable, or `POL#16` rebaselines the HUD fixtures; then an opt-in Options Normal/Large row, not a floor. [HUD](docs/polish/polish-hud.md#split-pane-text-size-rev29-2026-11-12). |
 | `REV#30` | DEFERRED | MED | M | Direct entry from Home to solo Movement Course. How to play explains the route, and Play a bot launches 2-click 2v2 Quick Play. [Guide](docs/review/2026-11-15-first-match-guide.md), [proposal](docs/review/2026-11-10-project-review.md#direct-entry-to-the-practice-course-rev30). |
 | `REV#32` | UNSCOPED | LOW | M | Home has no play-again shortcut. GAP#6.1 already pre-fills every setup page and Join cannot be skipped, so it saves about four confirm presses for a conditional Home row and a second route into Join and Stage. [Record](docs/review/2026-11-10-project-review.md#play-again-with-last-setup-rev32). |
 | `REV#36` | DEFERRED | LOW | M | Revisit the `POL#17` respawn-grace fallback if play shows spawn pressure, including from sprinklers. Choosing a team spawn remains undesigned. [Record](docs/review/2026-11-10-project-review.md#respawn-grace-and-spawn-choice-rev36). |
@@ -121,8 +120,8 @@ was proposed and given no row. Here `UNSCOPED` means examined by the review but 
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `REV#37` | DECISION | LOW | M | PR `#105` wired shooter-side `player.hit_confirm` audio (ascending combo pitch) and `hit_confirm`/`kill_confirm` rumble pulses. Awaits attended listening and physical-pad rumble sign-off. [Record](docs/polish-combat-feedback.md#shooter-side-confirmation-tally-rev37-2026-11-12) |
-| `REV#38` | DEFERRED | MED | M | Reveal paint strips stay as drawn (2026-11-13). Trigger: `POL#16` changes how paint is drawn, or a viewer at couch distance cannot see where the paint is. [Capture](docs/polish-match-accents.md#paint-strip-weight-in-the-reveal-rev38), [record](docs/review/2026-11-10-project-review.md#paint-strips-are-hairline-thin-in-the-reveal-rev38). |
+| `REV#37` | DECISION | LOW | M | PR `#105` wired shooter-side `player.hit_confirm` audio (ascending combo pitch) and `hit_confirm`/`kill_confirm` rumble pulses. Awaits attended listening and physical-pad rumble sign-off. [Record](docs/polish/polish-combat-feedback.md#shooter-side-confirmation-tally-rev37-2026-11-12) |
+| `REV#38` | DEFERRED | MED | M | Reveal paint strips stay as drawn (2026-11-13). Trigger: `POL#16` changes how paint is drawn, or a viewer at couch distance cannot see where the paint is. [Capture](docs/polish/polish-match-accents.md#paint-strip-weight-in-the-reveal-rev38), [record](docs/review/2026-11-10-project-review.md#paint-strips-are-hairline-thin-in-the-reveal-rev38). |
 | `REV#40` | DEFERRED | LOW | M | Persistent damage on the figure as accumulating enemy-colour smears; health shows only on the HUD meter. Needs authored smear art, so deferred with `POL#16`; may not read in quarter panes and erodes team-colour identity. [Record](docs/review/2026-11-10-project-review.md#show-damage-on-the-figure-as-enemy-paint-rev40). |
 | `REV#42` | DECISION | LOW | M | PR `#105` added and wired Crossfeed's dedicated `music.crossfeed` loop (end sting still shares `music.end_sting.close_quarters`). Awaits attended listening sign-off alongside `music.hurry_up` and `music.results`. [Audio](docs/audio-inventory.md#63-decisions-and-what-is-still-open). |
 | `REV#44` | UNSCOPED | LOW | M | Series end is the normal Results page plus a winner line and the win ledger. A round-by-round strip, a match-point announcement and series-wide awards were never designed. [Record](docs/review/2026-11-10-project-review.md#series-conclusion-is-the-ordinary-results-page-rev44). |
@@ -153,9 +152,9 @@ A new row for one of these gets its section back.
 
 | area | owner | a row returns with |
 |---|---|---|
-| Tooling, CI and docs (`CI`) | [code-hygiene.md](docs/code-hygiene.md#promote-stable-nightly-checks-ci7) | a new CI workflow or tooling maintenance item; `CI#7` promoted hosted-software paint effects to PR CI on 2026-12-16 |
-| Match setup, practice and stage records | [Menu presentation](docs/menu-presentation.md), [Movement Course](docs/polish-movement-course.md), [Stage records](docs/feature-roadmap.md#stage-records-and-the-sectioned-save-gap62) | a new setup, workshop or stage-record issue |
-| Levels and the editor (`ED`) | [level-editor-record.md](docs/level-editor-record.md) | a new stage-authoring or editor workflow issue |
+| Tooling, CI and docs (`CI`) | [code-hygiene.md](docs/records/code-hygiene-record.md#promote-stable-nightly-checks-ci7) | a new CI workflow or tooling maintenance item; `CI#7` promoted hosted-software paint effects to PR CI on 2026-12-16 |
+| Match setup, practice and stage records | [Menu presentation](docs/menu-presentation.md), [Movement Course](docs/arenas/movement-course.md), [Stage records](docs/feature-roadmap.md#stage-records-and-the-sectioned-save-gap62) | a new setup, workshop or stage-record issue |
+| Levels and the editor (`ED`) | [level-editor-record.md](docs/records/level-editor-record.md) | a new stage-authoring or editor workflow issue |
 | Release preparation (`REL`) | [releasing.md](docs/releasing.md) | a new packaging or release qualification item |
 | First-run review (`FTR`) | [2026-11-10-first-run-review.md](docs/review/2026-11-10-first-run-review.md) (frozen) | a new first-run finding |
 | Code hygiene (`HYG`) | [code-hygiene.md](docs/code-hygiene.md#todo-audit-follow-ups-2026-11-12) | a new maintenance finding |
@@ -166,12 +165,12 @@ A new row for one of these gets its section back.
 | Closed engine reports | [engine-reports.md, Closed](docs/review/engine-reports.md#closed) | a pin bump that answers a live report and leaves a workaround to delete |
 | Feature-roadmap increments 1–5 | [feature-roadmap.md](docs/feature-roadmap.md) | a sixth increment, or a regression from the `ROAD#2` session |
 | 2026-09-26 review fixes | `docs/review/2026-09-26-*.md` (frozen) | a new review round |
-| Splatoon borrowings (no live score, random pairs) | gap audit 1.1, 2.1; [`ROAD#8`](docs/feature-roadmap.md#more-team-palette-pairs-road8) | only the author reversing the decision; `REV#14` (2026-11-13) took the two exempt pairs out of the roll and kept the random-pair model |
+| Splatoon borrowings (no live score, random pairs) | gap audit 1.1, 2.1; [`ROAD#8`](docs/records/feature-roadmap-record.md#more-team-palette-pairs-road8) | only the author reversing the decision; `REV#14` (2026-11-13) took the two exempt pairs out of the roll and kept the random-pair model |
 | Startup content validation | gap audit 8.1, `game/config/content_validation.cpp` | a content kind added without validation |
 | Content pipeline | [Text scope](docs/menu-presentation.md#remaining-text-slices-gap84), [art/content policy](game/art/README.md#runtime-content-separation-gap86) | a new authored text role or accepted runtime-content requirement; the scoped `GAP#8.4` extraction is complete |
 | Code TODO/FIXME markers | `game/`, `editor/`, `scripts/`, `cmake/` | a new marker, which should be a row here instead |
 | OOP showcase (`OOP#1`) | [oop-guide.md](docs/oop-guide.md) | a new hierarchy, extension point or registration the guide no longer describes; never a request to flatten one. Sub weapons and [Add a sub weapon](docs/oop-guide.md#add-a-sub-weapon) were added 2026-11-12 |
-| Feel and feedback (`POL`) | [polish-plan.md §8](docs/polish-plan.md#8-further-improvements-to-prototype); [Movement Course](docs/polish-movement-course.md) | a new feel or feedback defect; `POL#3`, `POL#18`, `POL#19`, `POL#38`, `POL#39` and `POL#45` were accepted or waived 2026-11-05, and `POL#49` (Reduce effects from Windows on a fresh save) was built 2026-11-13 |
+| Feel and feedback (`POL`) | [polish-plan.md §8](docs/polish-plan.md#8-further-improvements-to-prototype); [Movement Course](docs/arenas/movement-course.md) | a new feel or feedback defect; `POL#3`, `POL#18`, `POL#19`, `POL#38`, `POL#39` and `POL#45` were accepted or waived 2026-11-05, and `POL#49` (Reduce effects from Windows on a fresh save) was built 2026-11-13 |
 | Movement Course icon (`ED#6`, retired) | [level-editor.md](docs/level-editor.md#movement-course-icon-ed6-retired) | an accepted screen actually displays stage icons; current Stage Select uses a live preview |
 
 ---

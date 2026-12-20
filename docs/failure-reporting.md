@@ -123,7 +123,7 @@ private fixture values in the report. Evidence is retained under
 `out/validation/failure-reporting/<preset>/<run>/`. CI runs the probe in both
 jobs and uploads its receipts, dialog text and stderr. It takes about a second
 and needs no focus or input; see
-[code-hygiene.md](code-hygiene.md#registration-and-failure-reporting-checks-in-ci-ci3).
+[code-hygiene.md](records/code-hygiene-record.md#registration-and-failure-reporting-checks-in-ci-ci3).
 An existing isolated save containing a private marker must remain byte-for-byte
 unchanged in both cases.
 

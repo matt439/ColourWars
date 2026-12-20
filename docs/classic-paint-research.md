@@ -215,7 +215,7 @@ The accepted §1 rules ([polish-plan.md](polish-plan.md), [game/art/README.md](.
 - **No dithering** by default: true colour wouldn't produce it. If it comes back, it
   comes back as a deliberate texture when the background kit (`POL#9`) is built.
   The kit's first increment (2026-10-18) needed none: its shadows are airbrush
-  speckle in two palette colours ([terrain kit](polish-terrain.md)).
+  speckle in two palette colours ([terrain kit](polish/polish-terrain.md)).
 
 - **Everything counts within the 28:** the level, the characters, the team paint
   colours and the HUD. Every colour on screen comes from that level's one colour box.

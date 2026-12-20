@@ -164,7 +164,7 @@ Frequencies are not known. Study A exists to find them.
   - **the invented program** (palette row, close button, cursor), which a program would draw perfectly;
   - **the room** (bezel, notes, silhouette).
 
-  The monitor and cursor are drawn in Paint style today ([polish-monitor.md](polish-monitor.md)). If the program chrome looks drawn by a machine, the picture reads as drawn by a hand [I].
+  The monitor and cursor are drawn in Paint style today ([polish-monitor.md](polish/polish-monitor.md)). If the program chrome looks drawn by a machine, the picture reads as drawn by a hand [I].
 - Write the guardrails below into the art rules.
 
 **Stage 1.** This doubles as V1 for Study B. The plan was to ship it only after Study B passed. The author has since shipped it first (section 9, decision 7).
@@ -174,7 +174,7 @@ Frequencies are not known. Study A exists to find them.
      - from `brush_pot`, the `bg_far` detail lines `12,6…`, `32,5…` and `51,14…`, the inner ellipse `bg_far 13,43,38,10` and the poly `bg_far 17,54…`;
      - from `tape_roll`, the `bg_far` ellipse `4,3,48,28` and the poly `42,23…`.
    - Keep only backdrop roles and no near-black lines, so the props stay lower-contrast than collision stationery and do not read as platforms you can stand on.
-   - Leave the stationery shade roles and the eraser shine alone ([polish-terrain.md](polish-terrain.md)).
+   - Leave the stationery shade roles and the eraser shine alone ([polish-terrain.md](polish/polish-terrain.md)).
 2. **One authored mistake per backdrop prop:** a lopsided cloud bump, a 1-cell hill kink or an uneven sun ray. These are fill-vertex edits within the existing `cells`, so all 41 frames, coordinates and palette checks stay as they are.
 3. **Brick stamp drift.**
    - Hashed whole-brick offsets, or joint shifts, on a minority of interior joints.
@@ -239,7 +239,7 @@ performed (decision 9).
   hand; collision, scored area and every other material are unchanged, which
   the `terrain` acceptance case checks on every shipped stage. Study B
   captures at a fixed `+seed`, which fixes the hand too.
-- **Simpler tools** ([polish-tools.md](polish-tools.md#drawing-and-attachments)):
+- **Simpler tools** ([polish-tools.md](polish/polish-tools.md#drawing-and-attachments)):
   highlight strips, shade marks, glints and the roller's drum shine are gone;
   every moving mechanism stays.
 

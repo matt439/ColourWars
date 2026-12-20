@@ -39,9 +39,9 @@ records and reviews. The open-work index is [TODO.md](../TODO.md).
 | [Shipped v0.1.0 package check](review/2026-11-15-shipped-package-qualification.md) | the 2026-11-15 published ZIP inspection and isolated startup evidence, with its acceptance limits |
 | [debug-console.md](debug-console.md) | the Debug-only console, debug menu, launch arguments, live tuning, bots, record and play, scripts: the reference |
 | [shader-playground.md](shader-playground.md) | compare CRT monitor presets and other full-screen looks in Debug, adjust their parameters and edit the game-authored HLSL shader |
-| [debug-console-record.md](debug-console-record.md) | how each `DBG` row was done or why it waits, and `CI#1` |
+| [debug-console-record.md](records/debug-console-record.md) | how each `DBG` row was done or why it waits, and `CI#1` |
 | [level-editor.md](level-editor.md) | `ColourWarsEditor.exe`, the desktop level editor |
-| [level-editor-record.md](level-editor-record.md) | how each `ED` slice was built and checked: the 2026-10-28 shortlist and the `ED#7`-`ED#27` backlogs |
+| [level-editor-record.md](records/level-editor-record.md) | how each `ED` slice was built and checked: the 2026-10-28 shortlist and the `ED#7`-`ED#27` backlogs |
 | [level-format.md](level-format.md), [level.schema.json](../game/contracts/level.schema.json) | the level file format and its schema |
 | [gameplay-tuning.md](gameplay-tuning.md) | `tuning.json`: its key rules, tool angles and accepted ranges, the headless balance runner (`TOOL#1`-`TOOL#3`) and the two-bot team measurement (`REV#22`) |
 | [menu-presentation.md](menu-presentation.md) | `presentation.json`'s menu geometry, artwork and text |
@@ -64,12 +64,12 @@ records and reviews. The open-work index is [TODO.md](../TODO.md).
 
 | Doc | What |
 |---|---|
-| [polish-crossfeed.md](polish-crossfeed.md) | Crossfeed, the accepted reference arena |
-| [polish-press-tower.md](polish-press-tower.md) | Press Tower, the accepted King of the Hill arena |
-| [polish-turbulence.md](polish-turbulence.md) | Turbulence, its accepted slab trial and the mover, gate, ferry and lift comparisons |
-| [sluice-works.md](sluice-works.md) | Sluice Works, the Random paint-gate arena, its two routes and play-review evidence |
-| [polish-close-quarters.md](polish-close-quarters.md) | Close Quarters, the first playable blockout |
-| [polish-movement-course.md](polish-movement-course.md) | the Movement Course and its stations |
+| [crossfeed.md](arenas/crossfeed.md) | Crossfeed, the accepted reference arena |
+| [press-tower.md](arenas/press-tower.md) | Press Tower, the accepted King of the Hill arena |
+| [turbulence.md](arenas/turbulence.md) | Turbulence, its accepted slab trial and the mover, gate, ferry and lift comparisons |
+| [sluice-works.md](arenas/sluice-works.md) | Sluice Works, the Random paint-gate arena, its two routes and play-review evidence |
+| [close-quarters.md](arenas/close-quarters.md) | Close Quarters, the first playable blockout |
+| [movement-course.md](arenas/movement-course.md) | the Movement Course and its stations |
 
 ## Polish increments
 
@@ -78,11 +78,26 @@ how it was checked and what is still open.
 
 | Area | Docs |
 |---|---|
-| Camera, movement and frame pacing | [foundation](polish-foundation.md), [movement feedback](polish-feedback.md), [movement contact](polish-movement-contact.md), [view shake](polish-view-shake.md), [frame pacing](polish-frame-pacing.md), [reduced effects](polish-reduced-effects.md) |
-| Figures, tools and paint | [painter](polish-painter.md), [tools](polish-tools.md), [paint effects](polish-paint-effects.md), [weapon feedback](polish-weapon-feedback.md), [combat feedback](polish-combat-feedback.md), [blocked shots](polish-blocked-shots.md), [aim marker](polish-aim-marker.md), [terrain](polish-terrain.md) |
-| Match presentation | [HUD](polish-hud.md), [countdown](polish-countdown.md), [monitor scenes](polish-monitor.md), [closing and reveal accents](polish-match-accents.md) |
-| Menus | [main menu](polish-main-menu.md), [pause menu](polish-pause-menu.md), [results](polish-results-menu.md) |
-| Retired workshop studies | [style candidate](polish-style-reference.md), [native-pixel kit](polish-style-kit.md), [playable comparison](polish-playable-kit.md), [refinement](polish-refine.md) |
+| Camera, movement and frame pacing | [foundation](polish/polish-foundation.md), [movement feedback](polish/polish-feedback.md), [movement contact](polish/polish-movement-contact.md), [view shake](polish/polish-view-shake.md), [frame pacing](polish/polish-frame-pacing.md), [reduced effects](polish/polish-reduced-effects.md) |
+| Figures, tools and paint | [painter](polish/polish-painter.md), [tools](polish/polish-tools.md), [paint effects](polish/polish-paint-effects.md), [weapon feedback](polish/polish-weapon-feedback.md), [combat feedback](polish/polish-combat-feedback.md), [blocked shots](polish/polish-blocked-shots.md), [aim marker](polish/polish-aim-marker.md), [terrain](polish/polish-terrain.md) |
+| Match presentation | [HUD](polish/polish-hud.md), [countdown](polish/polish-countdown.md), [monitor scenes](polish/polish-monitor.md), [closing and reveal accents](polish/polish-match-accents.md) |
+| Menus | [main menu](polish/polish-main-menu.md), [pause menu](polish/polish-pause-menu.md), [results](polish/polish-results-menu.md) |
+| Retired workshop studies | [style candidate](polish/polish-style-reference.md), [native-pixel kit](polish/polish-style-kit.md), [playable comparison](polish/polish-playable-kit.md), [refinement](polish/polish-refine.md) |
+
+## Closed records
+
+[records/](records/) holds closed historical records split out of the live
+manuals (`REV#18`):
+
+| Record | Split from |
+|---|---|
+| [code-hygiene-record.md](records/code-hygiene-record.md) | [code-hygiene.md](code-hygiene.md) |
+| [debug-console-record.md](records/debug-console-record.md) | [debug-console.md](debug-console.md) |
+| [engine-reports-closed.md](records/engine-reports-closed.md) | [review/engine-reports.md](review/engine-reports.md) |
+| [feature-roadmap-record.md](records/feature-roadmap-record.md) | [feature-roadmap.md](feature-roadmap.md) |
+| [level-editor-record.md](records/level-editor-record.md) | [level-editor.md](level-editor.md) |
+| [menu-presentation-record.md](records/menu-presentation-record.md) | [menu-presentation.md](menu-presentation.md) |
+| [polish-plan-record.md](records/polish-plan-record.md) | [polish-plan.md](polish-plan.md) |
 
 ## Reviews
 
