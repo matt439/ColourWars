@@ -1,6 +1,6 @@
 #pragma once
 
-#include "game/objects/slot_input.h"
+#include "game/objects/level/slot_input.h"
 #include <vector>
 
 // Decides how many fixed-dt Level updates each engine step runs: the match is

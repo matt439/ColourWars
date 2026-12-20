@@ -21,10 +21,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
-. (Join-Path $PSScriptRoot 'check-diagnostics.ps1')
-. (Join-Path $PSScriptRoot 'probe-build.ps1')
-. (Join-Path $PSScriptRoot 'quiet-game.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-diagnostics.ps1')
+. (Join-Path $PSScriptRoot 'lib/probe-build.ps1')
+. (Join-Path $PSScriptRoot 'lib/quiet-game.ps1')
 
 if ($HostedSoftwareFunctional -and $AllowSoftwareAdapter) {
     throw 'Choose only one adapter evidence policy.'
@@ -110,7 +110,7 @@ try {
     $gameDirectory = $probeBuild.GameDirectory
     $installed = $probeBuild.Installed
     $libraries = $probeBuild.Libraries
-    $source = Join-Path $PSScriptRoot 'acceptance/movement_feedback_visual.cpp'
+    $source = Join-Path $PSScriptRoot 'probes/movement_feedback_visual.cpp'
     $executable = Join-Path $run 'movement_feedback_visual.exe'
     $responseFile = Join-Path $run 'compile.rsp'
     $arguments = @($probeBuild.CompileArguments)

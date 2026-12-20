@@ -201,6 +201,22 @@ private:
 
 	float random_unit();
 	void decide(const MatchBotObservation& view, const MatchBotObservation::Enemy* canopy_threat);
+	void reset_for_death(const PlayerInputData& neutral);
+	void update_reserve_state(const MatchBotObservation& view, const BotTuning& policy);
+	void update_progress_and_stuck(const MatchBotObservation& view, const BotTuning& policy);
+	void update_ride_state(const MatchBotObservation& view, const BotTuning& policy);
+	void aim_deliberate_or_fill(const MatchBotObservation& view, PlayerInputData& input) const;
+	const MatchBotObservation::Enemy* select_enemy(const MatchBotObservation& view,
+		float& nearest_sq) const;
+	float combat_movement(const MatchBotObservation& view,
+		const MatchBotObservation::Enemy& enemy, bool wounded, bool enemy_wounded);
+	bool choose_combat_jump(const MatchBotObservation& view, bool engaging,
+		bool retreating, bool wounded_disengaging);
+	bool update_top_up(const MatchBotObservation& view, bool engaging, bool has_enemy,
+		bool has_sprinkler, bool finishing, bool seek_fill);
+	void apply_sub_decision(const MatchBotObservation& view,
+		const MatchBotObservation::Enemy* enemy, bool engaging,
+		const MatchBotObservation::Enemy* canopy_threat, bool recovering);
 	void choose_territory(const MatchBotObservation& view);
 	bool standing_goal(const MatchBotObservation& view, labrador::Vector2F aim,
 		labrador::Vector2F& standing) const;

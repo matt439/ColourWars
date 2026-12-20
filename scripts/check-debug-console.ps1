@@ -62,7 +62,7 @@ if (([int]($CompileOnly.IsPresent) + [int]($Phase3Only.IsPresent) + [int]($Phase
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
 
 # Windows PowerShell 5.1 does not set PSScriptRoot during parameter defaults.
 if (-not $OutputDirectory) {

@@ -2,13 +2,13 @@
 #include "game/config/content_validation.h"
 #include "game/config/drawable_text.h"
 #include "game/input/controls_text.h"
-#include "game/objects/figure_person.h"
-#include "game/objects/level_object_builder.h"
+#include "game/objects/player/figure_person.h"
+#include "game/objects/level/level_object_builder.h"
 #include "game/config/resource_validation.h"
 #include "game/config/text_wrap.h"
 #include "game/config/tunnelling_limits.h"
 #include "game/contracts/team_gate_contract.h"
-#include "game/objects/team_gate_structure_paintable.h"
+#include "game/objects/terrain/team_gate_structure_paintable.h"
 
 #include <algorithm>
 #include <array>

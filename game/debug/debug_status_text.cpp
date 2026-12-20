@@ -10,7 +10,7 @@
 #include "game/debug/tune/tune_document.h"
 #include "game/input/input_slots.h"
 #include "game/config/presentation/presentation.h"
-#include "game/objects/round_shot_shape.h"
+#include "game/objects/weapons/round_shot_shape.h"
 #include <algorithm>
 #include <cstdio>
 #include <string>

@@ -167,7 +167,7 @@ checks. A manual workflow run always runs the full checks.
 For paired GPU captures of the takeoff/landing prototype, run
 `./scripts/check-movement-feedback.ps1 -Preset x64-debug -SkipBuild`.
 It uses a hidden D3D11 hardware window, scripted jumps and isolated profile;
-see [feedback evidence and limitations](polish-feedback.md).
+see [feedback evidence and limitations](polish/polish-feedback.md).
 CI runs the same correctness matrix in both presets with
 `-HostedSoftwareFunctional` on explicitly configured WARP. The
 probe requires the engine to classify the adapter as software. It records the
@@ -329,7 +329,7 @@ accents, with original menu artwork and a compact split-screen HUD. Health
 and paint meters are labelled; menus mark the focused choice with both a
 colour and a panel. The arenas are built from drawn stationery (pencils,
 rulers, erasers, a paint tin, set squares) on tiled ground against a crude drawn
-backdrop, in a muted palette with no team hue in it ([terrain kit](polish-terrain.md)).
+backdrop, in a muted palette with no team hue in it ([terrain kit](polish/polish-terrain.md)).
 Colours and spacing are authored in `game/content/presentation.json`; arena
 decoration lives in the level JSONs. The shared menu layout, fill atlas and
 team-selection pictures are described in [menu presentation](menu-presentation.md).

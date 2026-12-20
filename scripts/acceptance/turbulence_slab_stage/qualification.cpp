@@ -1,7 +1,7 @@
 #include "game/pch.h"
 #include "scripts/acceptance/turbulence_slab_stage/fixtures.h"
-#include "game/objects/level_builder.h"
-#include "game/objects/stage.h"
+#include "game/objects/level/level_builder.h"
+#include "game/objects/level/stage.h"
 #include <array>
 #include <iomanip>
 #include <iostream>

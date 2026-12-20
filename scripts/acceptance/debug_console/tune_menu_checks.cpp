@@ -8,7 +8,7 @@
 #include "game/debug/tune/json_spans.h"
 #include "game/debug/tune/tune_document.h"
 #include "game/debug/tune/tune_scope.h"
-#include "game/objects/crude_drawing.h"
+#include "game/objects/terrain/crude_drawing.h"
 #include "engine/assets/sprite_sheet_loader.h"
 #include "engine/audio/audio_resources.h"
 #include "engine/render/sprite_font_file.h"

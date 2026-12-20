@@ -30,7 +30,7 @@ class HostedVisualPolicy(unittest.TestCase):
 
     def test_each_native_policy_rejects_wrong_and_unknown_devices(self):
         for name in ['painter_visual', 'paint_fx_visual']:
-            source = (ROOT / f'scripts/acceptance/{name}.cpp').read_text(encoding="utf-8")
+            source = (ROOT / f'scripts/probes/{name}.cpp').read_text(encoding="utf-8")
             self.assertIn('device.backend == "d3d11" && admits_adapter(device.kind, hosted_software)', source)
             for kind, hosted, accepted in [('hardware', False, True), ('software', False, False),
                                           ('hardware', True, False), ('software', True, True),

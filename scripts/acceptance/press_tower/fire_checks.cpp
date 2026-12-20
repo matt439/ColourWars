@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/objects/collision_object_type.h"
+#include "game/objects/terrain/collision_object_type.h"
 #include "game/carried/removed_members.h"
 #include "scripts/acceptance/press_tower/fixtures.h"
 #include <algorithm>

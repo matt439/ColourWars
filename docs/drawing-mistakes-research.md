@@ -40,13 +40,13 @@ The fiction already covers this choice. "Every person in every match draws the s
 | # | Tell | Where | Visible at 4P 720p | How strongly it contradicts the story |
 |---|---|---|---|---|
 | 1 | Volume rendering on backdrop props: `bg_far` highlight lines and an inner rim ellipse inside `bg_mid` bodies | `brush_pot`, `tape_roll` in [terrain.json](../game/art/terrain/terrain.json) | Medium: large (the pot fills about 1/5 of a pane behind the centre plinth) but low-contrast | High: more skilled than the box-heads standing in front of it |
-| 2 | Bricks: exact half bond, equal courses, every joint one exact spacing apart | [terrain_material_drawings.cpp](../game/objects/terrain_material_drawings.cpp) `GroundMaterial` | High as an area, but a 1-cell change is only 2 px of a 64 px brick | Medium-high: rectangle bricks are believable; perfect placement is less so |
+| 2 | Bricks: exact half bond, equal courses, every joint one exact spacing apart | [terrain_material_drawings.cpp](../game/objects/terrain/terrain_material_drawings.cpp) `GroundMaterial` | High as an area, but a 1-cell change is only 2 px of a 64 px brick | Medium-high: rectangle bricks are believable; perfect placement is less so |
 | 3 | Anti-aliased type, and alpha tints, in the HUD and menus | HUD cards, wordmark, Results, menu labels; `CrudeDrawing` translucent tints (`crude_drawing.h:14-16`) | High in menus | Medium. The HUD is already inside the 28-colour budget (`classic-paint-research.md:220`), and an anti-aliased ramp adds colours that are not in it. Whether Paint 98 text was anti-aliased is recorded as unknown (`:159`, `:286`) |
 | 4 | Rendered tool detail (sprayer scope, sniper dial, roller highlight) | [weapons lineup](../game/art/weapons/lineup.png) | Low at 4P, visible at 1P | Medium. The bucket is already wonky and already right. |
 | 5 | Clean hill curves, a round `tree_round`, a symmetric house | `terrain.json` backdrop | Medium, low contrast | Low-medium |
 | 6 | Identical figures across frames, seats and teams | `painter.json`: 22 shared torso rows, one mask tinted per team | High as a subject | Low. Same figure for everyone is canon (`backstory.md`, "Why everyone draws the same box-heads"), and so is the same figure on both teams (one person previews both halves, `:13-19`) |
 | 7 | Mirrored stage | `docs/images/polish-crossfeed/overview-clean-720p.png` | Medium | Low. The geometry must stay mirrored for fairness. |
-| 8 | Four airbrush shadow tiles repeating | [airbrush_shadow.cpp](../game/objects/airbrush_shadow.cpp) | Low | Low |
+| 8 | Four airbrush shadow tiles repeating | [airbrush_shadow.cpp](../game/objects/terrain/airbrush_shadow.cpp) | Low | Low |
 | 9 | Square droplets and flat puddles in impact frames | [paint-fx](../game/art/paint-fx/) | Low | Low |
 
 **Already hand-made, so keep them:**
@@ -164,7 +164,7 @@ Frequencies are not known. Study A exists to find them.
   - **the invented program** (palette row, close button, cursor), which a program would draw perfectly;
   - **the room** (bezel, notes, silhouette).
 
-  The monitor and cursor are drawn in Paint style today ([polish-monitor.md](polish-monitor.md)). If the program chrome looks drawn by a machine, the picture reads as drawn by a hand [I].
+  The monitor and cursor are drawn in Paint style today ([polish-monitor.md](polish/polish-monitor.md)). If the program chrome looks drawn by a machine, the picture reads as drawn by a hand [I].
 - Write the guardrails below into the art rules.
 
 **Stage 1.** This doubles as V1 for Study B. The plan was to ship it only after Study B passed. The author has since shipped it first (section 9, decision 7).
@@ -174,7 +174,7 @@ Frequencies are not known. Study A exists to find them.
      - from `brush_pot`, the `bg_far` detail lines `12,6…`, `32,5…` and `51,14…`, the inner ellipse `bg_far 13,43,38,10` and the poly `bg_far 17,54…`;
      - from `tape_roll`, the `bg_far` ellipse `4,3,48,28` and the poly `42,23…`.
    - Keep only backdrop roles and no near-black lines, so the props stay lower-contrast than collision stationery and do not read as platforms you can stand on.
-   - Leave the stationery shade roles and the eraser shine alone ([polish-terrain.md](polish-terrain.md)).
+   - Leave the stationery shade roles and the eraser shine alone ([polish-terrain.md](polish/polish-terrain.md)).
 2. **One authored mistake per backdrop prop:** a lopsided cloud bump, a 1-cell hill kink or an uneven sun ray. These are fill-vertex edits within the existing `cells`, so all 41 frames, coordinates and palette checks stay as they are.
 3. **Brick stamp drift.**
    - Hashed whole-brick offsets, or joint shifts, on a minority of interior joints.
@@ -202,7 +202,7 @@ performed (decision 9).
   bump dragged wide; one sun ray off level and one short. `birds` already looked
   drawn by hand and is unchanged.
 - **Brick slips.** `brick_slip` in
-  [terrain_material_drawings.cpp](../game/objects/terrain_material_drawings.cpp)
+  [terrain_material_drawings.cpp](../game/objects/terrain/terrain_material_drawings.cpp)
   moves about one joint in ten (one in five until decision 10) by one cell, left or right, keyed on the joint's
   world position with splitmix64 and the match's hand (below). A slip that would break the
   3-cell clearance keeps the joint in place. The 2-cell variant for Study B is
@@ -227,7 +227,7 @@ performed (decision 9).
   keyline weight" exclusion in section 4 still holds for outlines.
 - **Per person** (added 2026-11-02, decision 3). Each kind of slip keeps its
   own constant seed, mixed with the match's hand: `MatchRandom::hand()`
-  ([match_random.h](../game/objects/match_random.h)), a sibling of the persona
+  ([match_random.h](../game/objects/level/match_random.h)), a sibling of the persona
   stream made from the same round seed, so taking it never moves the bezel's
   or silhouette's draws. `LevelBuilder` passes it through
   `LevelObjectBuilder::build_collision_objects` to `GroundMaterial`. Hand 0 is
@@ -239,7 +239,7 @@ performed (decision 9).
   hand; collision, scored area and every other material are unchanged, which
   the `terrain` acceptance case checks on every shipped stage. Study B
   captures at a fixed `+seed`, which fixes the hand too.
-- **Simpler tools** ([polish-tools.md](polish-tools.md#drawing-and-attachments)):
+- **Simpler tools** ([polish-tools.md](polish/polish-tools.md#drawing-and-attachments)):
   highlight strips, shade marks, glints and the roller's drum shine are gone;
   every moving mechanism stays.
 
@@ -252,7 +252,7 @@ performed (decision 9).
 
 **Stage 2 as built (2026-11-02, branch `figure-slip-pool`).**
 
-- **Who draws what.** `FigurePerson` ([figure_person.h](../game/objects/figure_person.h))
+- **Who draws what.** `FigurePerson` ([figure_person.h](../game/objects/player/figure_person.h))
   picks the match's person from `MatchRandom::hand()`, with its own salt, so the
   bricks' draws do not move. A person slips at all with
   `slip_chance` (0.6) and otherwise draws the house figure; a slipping person
@@ -409,7 +409,7 @@ This is a screen for gross failures, not a measurement.
 3. **Each person has their own mistakes.** The figure design stays shared, as
    [backstory.md](backstory.md#why-everyone-draws-the-same-box-heads) says;
    what varies is the slips. They are chosen per match from
-   `MatchRandom::persona()` ([match_random.h](../game/objects/match_random.h)), so
+   `MatchRandom::persona()` ([match_random.h](../game/objects/level/match_random.h)), so
    they agree with that match's bezel and silhouette. (Built 2026-11-02 as
    `MatchRandom::hand()`, the persona's sibling stream from the same round
    seed, so the slips never move the bezel's draws; see stage 1, "Per person".) One person drew both teams,
@@ -488,4 +488,4 @@ on 2026-11-05 (decision 9), closing `POL#46`.
 
 ---
 
-Key files: [painter.json](../game/art/painter/painter.json), [build-painter-art.ps1](../scripts/build-painter-art.ps1), [presentation.json](../game/content/presentation.json), [terrain.json](../game/art/terrain/terrain.json), [terrain_material_drawings.cpp](../game/objects/terrain_material_drawings.cpp), [airbrush_shadow.cpp](../game/objects/airbrush_shadow.cpp), [crude_drawing.h](../game/objects/crude_drawing.h), [match_random.h](../game/objects/match_random.h), [review_arena.cfg](../scripts/debug/review_arena.cfg).
+Key files: [painter.json](../game/art/painter/painter.json), [build-painter-art.ps1](../scripts/build-painter-art.ps1), [presentation.json](../game/content/presentation.json), [terrain.json](../game/art/terrain/terrain.json), [terrain_material_drawings.cpp](../game/objects/terrain/terrain_material_drawings.cpp), [airbrush_shadow.cpp](../game/objects/terrain/airbrush_shadow.cpp), [crude_drawing.h](../game/objects/terrain/crude_drawing.h), [match_random.h](../game/objects/level/match_random.h), [review_arena.cfg](../scripts/debug/review_arena.cfg).

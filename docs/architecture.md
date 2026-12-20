@@ -30,9 +30,11 @@ game/                  the game executable and the colourwars_game library
                        remembered setup
   input/               bindings, input slots, the controls text, and rumble
                        with its engine-Gamepads adapter (`rumble_gamepads.cpp`)
-  states/              the engine states: GameMenu, GameLevel and the menu pages
-  objects/             one match: Level, Player, weapons, projectiles,
-                       structures, terrain, HUD and the builders
+  states/              the engine states: shared menu shell/widgets at root;
+                       main_menu/, settings/ and match/ subfolders
+  objects/             one match: shared value/interface headers at root;
+                       level/, player/, weapons/, projectiles/, terrain/,
+                       opening/ and hud/ subfolders
   ai/                  the shipping match bots (MatchBotDriver and its helpers),
                        and the RNG and ballistics the Debug bots share with them
   carried/             engine types and members v0.3.0 removed, copied here (colourwars::)
@@ -257,7 +259,7 @@ and from there each object is constructed with only what it uses.
 
 ## The state stack
 
-[game/states/game_states.h](../game/states/game_states.h) defines two states
+[game/states/match/game_states.h](../game/states/match/game_states.h) defines two states
 over the engine's state stack. `GameMenu` sits at the bottom for the whole
 session and owns what the menu pages share: the `MenuInput`, the `MatchSetup`
 being assembled, the `MenuContext` and the menu music. `GameLevel` is one match
@@ -272,7 +274,7 @@ player's stage folder.
 A page replaces another in its frame with `transition_to` and covers it with
 `push`. Inside the main menu's frame every replacement is a `MainMenuRoute`
 followed by `MainMenuPage::go_to` and built by `make_main_menu_page`;
-[main_menu_route.cpp](../game/states/main_menu_route.cpp) draws the setup flow
+[main_menu_route.cpp](../game/states/main_menu/main_menu_route.cpp) draws the setup flow
 as one graph. The shapes that occur:
 
 ```text
@@ -314,13 +316,13 @@ creates two scopes the destructor ends: one restores the screen layout the
 match replaced, the other attaches the match to the developer tools. Every
 reason a match is suspended (a state over it, its pause menu, a resume
 count-in, lost focus, and Debug background running) is one
-[MatchSuspension](../game/states/match_suspension.h), which answers whether
+[MatchSuspension](../game/states/match/match_suspension.h), which answers whether
 audio may play and whether to count in; each callback reads the window's focus
 and the director's clock and background policy into one `SuspensionGate`.
 
 ## Level and Scene
 
-[game/objects/level.h](../game/objects/level.h): `Level` is one paint match:
+[game/objects/level/level.h](../game/objects/level/level.h): `Level` is one paint match:
 the countdown, the clock, the HUDs, the cameras, the music, the bots. The
 generic parts (object lists, the tick, the collision sweep, out-of-bounds
 retirement, per-view render fan-out) are `labrador::Scene` in the engine, which
@@ -330,7 +332,7 @@ retirement, per-view render fan-out) are `labrador::Scene` in the engine, which
 `participant_for_view` and `view_for_participant` map between panes and seats.
 `Level::update` takes one command per participant: `GameLevel` reads a
 `SlotInput` per device slot, keeps the pause signals, and its
-[SeatCommandBuilder](../game/objects/seat_commands.h) maps slots to seats and
+[SeatCommandBuilder](../game/objects/level/seat_commands.h) maps slots to seats and
 resolves mouse aim, so the level never reads a device or the mouse.
 
 `Level` is built from owned parts, each of which keeps one concern's state
@@ -352,7 +354,7 @@ tuning and hand finished objects to the scene. `LevelBuilder` owns a
 `PlayerBuilder` (which owns a `WeaponBuilder`) and a `LevelObjectBuilder`; each
 `Weapon` owns the `ProjectileBuilder` it fires through. `LevelBuilder` hands
 `Level` four records from
-[level_inputs.h](../game/objects/level_inputs.h): the world it owns (scene,
+[level_inputs.h](../game/objects/level/level_inputs.h): the world it owns (scene,
 players, dividers and an optional paint fill), the services and live records it borrows, what the stage
 says, and this round's decisions.
 

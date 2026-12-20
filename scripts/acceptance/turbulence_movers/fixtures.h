@@ -2,7 +2,7 @@
 
 #include "scripts/acceptance/moving_structure/fixtures.h"
 #include "scripts/acceptance/support/scratch.h"
-#include "game/objects/level_builder.h"
+#include "game/objects/level/level_builder.h"
 #include "editor/level_document.h"
 #include "engine/math/shape.h"
 #include <string>

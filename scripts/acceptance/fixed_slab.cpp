@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/objects/fixed_slab_geometry.h"
+#include "game/objects/terrain/fixed_slab_geometry.h"
 #include "engine/collision/narrow_phase.h"
 #include "scripts/acceptance/support/probe.h"
 #include <algorithm>

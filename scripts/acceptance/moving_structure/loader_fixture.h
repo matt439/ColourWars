@@ -1,7 +1,7 @@
 #pragma once
 
 #include "scripts/acceptance/moving_structure/fixtures.h"
-#include "game/objects/level_builder.h"
+#include "game/objects/level/level_builder.h"
 
 namespace moving_structure_acceptance
 {

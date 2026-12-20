@@ -4,9 +4,9 @@
 #if COLOURWARS_DEV_TOOLS
 #include "game/debug/replay/bot_driver.h"
 #include "game/ai/match_bot_ballistics.h"
-#include "game/objects/level.h"
+#include "game/objects/level/level.h"
 #include "game/config/tuning.h"
-#include "game/objects/weapon.h"
+#include "game/objects/weapons/weapon.h"
 
 namespace
 {

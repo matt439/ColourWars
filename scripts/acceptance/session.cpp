@@ -1,7 +1,7 @@
 #include "game/pch.h"
 #include "game/match/session.h"
 #include "game/config/presentation/presentation.h"
-#include "game/objects/level_end_info.h"
+#include "game/objects/level/level_end_info.h"
 #include "engine/core/file_path.h"
 #include "scripts/acceptance/support/probe.h"
 

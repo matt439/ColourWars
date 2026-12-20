@@ -16,21 +16,21 @@ direction, the services and the state stack these classes sit in.
 | Concept | Read | What to notice |
 |---|---|---|
 | Encapsulation and invariants | [Session](../game/match/session.h), [implementation](../game/match/session.cpp) | The win ledger is private. `finish_round` and `next_round` express allowed operations; repeating `finish_round` cannot award another win. |
-| Abstraction | [PaintableObject](../game/objects/paintable_object.h), [Projectile](../game/objects/projectile.h) | A consumer asks for paint totals or projectile behavior without knowing the concrete representation. Pure virtual functions make required behavior explicit. |
-| Single and multilevel inheritance | [WeaponBucket](../game/objects/weapon_bucket.h), [Weapon](../game/objects/weapon.h), [ProjectileMist](../game/objects/projectile_mist.h) | Bucket specializes `RelativeVelocityWeapon`, which specializes `Weapon`; mist specializes `DiffusingProjectile`, which specializes `Projectile`. Each intermediate class shares meaningful behavior. |
-| Multiple inheritance | [StructurePaintable](../game/objects/structure_paintable.h), [FixedSlabPaintable](../game/objects/fixed_slab_paintable.h), [Player](../game/objects/player.h) | A painted structure has both structure behavior and the scoring interface. `FixedSlabPaintable` takes the same two bases directly rather than deriving from `StructurePaintable`: its sloping face keeps paint in its own rigid frame, so it implements `paint_total` and `append_paint_surfaces` over its own tiles instead of inheriting the axis-aligned ones. A player combines movement, collision, animation and texture roles; its two drawing bases share an engine base, [explained below](#players-two-drawing-bases). |
-| Specializing a concrete class | [TeamGateStructurePaintable](../game/objects/team_gate_structure_paintable.h), [TranslatingStructurePaintable](../game/objects/translating_structure_paintable.h) | `StructurePaintable` is concrete and built directly for ordinary painted walls; these two are `final` subclasses. The gate adds a team permission settled from its own held paint and overrides `mask`; the translating structure adds horizontal motion and overrides its geometry, contact and paint-surface functions. Both keep the base's tiles and scoring. |
-| Implementation inheritance | [CrudeDrawing](../game/objects/crude_drawing.h), [PlayerBadge](../game/objects/player_badge.h), [Monitor](../game/objects/monitor.h) | A base over the engine's `TextureObject` whose constructor and drawing helpers (`fill`, `blob`, `ring`, `line`, `paper_card`, `keyed_block`, ...) are protected. Eleven leaves reuse those helpers: `BlockedShotFeedback`, `CountdownArt`, `FigureActing`, `FigureAttachments`, `Monitor`, `PlayerBadge`, `RevealArt`, `ScreenCursor`, `Silhouette`, `TeammateMarker` and `WeaponFeedback`, all `final` but the last. The HUD and menu paper panels, which are not `CrudeDrawing`s, share its card through the static `paper_card`. They share how to draw, not an interface: owners hold and call each leaf by its own type. |
-| Runtime polymorphism | [Player::update_weapon_and_get_projectiles](../game/objects/player.cpp), [WeaponBuilder](../game/objects/weapon_builder.cpp) | Player owns a `unique_ptr<Weapon>`; the factory chooses its concrete type and virtual calls select the behavior. Player does not switch on weapon classes. |
-| Double dispatch and role queries | [Collider](../game/objects/collider.h), [Structure](../game/objects/structure.h), [Player::on_structure_contact](../game/objects/player.cpp) | The engine names the other party of a contact only as a `CollisionObject`. `Collider::on_contact` asks that party to `touch` this one, and its `touch` calls the handler for its own class: `on_structure_contact`, `on_player_contact` or `on_projectile_contact`. A structure then answers queries (`jump_through`, `ramp`, `slab_geometry`, `top_paint_team`, `cover_point`, `passable_for`) instead of being cast to its leaf. `Collider::of` is the one conversion from the engine's type, and no class reads another's tag to decide how to respond. |
-| Factory over a closed family | [LevelObjectBuilder](../game/objects/level_object_builder.cpp), [TerrainMaterial](../game/objects/terrain_material.h), [implementation](../game/objects/terrain_material.cpp) | The level object builder reads a record's `type`, `gate` and `motion` fields and returns a `StructurePaintable`, `TeamGateStructurePaintable`, `TranslatingStructurePaintable` or `FixedSlabPaintable` as an owning collision object. `TerrainMaterial::make` maps a level's `material` name and collision type to `GroundMaterial`, `PencilMaterial` and their siblings, refusing a mismatch. Each leaf works out its drawing in its constructor ([terrain_material_drawings.cpp](../game/objects/terrain_material_drawings.cpp)); `OrientedTerrainMaterial` shares the long-axis layout between pencil, ruler, eraser and tin. A `Structure` owns its material and never asks which one it has. |
-| Overriding and shared algorithms | [WeaponRoller](../game/objects/weapon_roller.cpp), [WeaponBucket](../game/objects/weapon_bucket.cpp), [ProjectileRolling](../game/objects/projectile_rolling.h) | Roller changes aim, tint, its sleeve's motion and pose, and answers `has_aim_marker` with false; bucket changes firing sound. The rolling projectile overrides its contact handlers, `resolve_travel`, `launch_hits_players` and `duds_on_bare_cover`. Shared ammunition, firing and sweep work remains in the base workflow, which never asks which tool or kind it is running. |
-| Template method over a second family | [SubWeapon](../game/objects/sub_weapon.h), [implementation](../game/objects/sub_weapon.cpp), [ProjectilePlanted](../game/objects/projectile_planted.h) | `SubWeapon::update` is the whole use: the press, the cooldown, paying from the tool's tank and the throw and empty cues. Its three `final` leaves, `SubGrenade`, `SubSprinkler` and `SubWall`, supply only the pure virtual `release`. `ProjectilePlanted` is an abstract `Projectile` that plants on its first cover and then overrides `takes_hits`, `take_hit` and `take_burst`, leaving its leaves, `ProjectileSprinkler` and `ProjectileWall`, one pure virtual hook, `spray`; the wall also overrides `launch_origin`. Level spends enemy shots on, and admits drops from, any projectile through those virtuals, never by its class. |
-| Composition | [PaintTile](../game/objects/paint_tile.h), [OptionRow](../game/states/option_row.h) | A tile owns its splash animation. A settings row owns its label and value, and accepts an adjustment callback. |
-| Ownership and borrowing | [Level](../game/objects/level.h), [LevelBuilder](../game/objects/level_builder.cpp) | Scene owns its objects; Level owns Scene and the parts it is composed of ([MatchOpening](../game/objects/match_opening.h), [MatchAudio](../game/objects/match_audio.h), [CountdownCards](../game/objects/countdown_cards.h) and the rest) and borrows Player pointers. Moving a `unique_ptr` transfers ownership. |
-| Dependency injection | [Player constructor](../game/objects/player.h), [GameData](../game/game_data.h), [main](../game/main.cpp) | Constructors receive their services and tuning. The application entry point owns and connects their lifetimes. |
-| Polymorphic states | [MenuPage](../game/states/menu_page.h), [MainMenuPage and RosterSetupPage](../game/states/main_menu.h), [SettingsPanelPage](../game/states/settings_panel_page.h), [PauseMenuPage](../game/states/pause_menu.h), [GameMenu and GameLevel](../game/states/game_states.h) | The state stack calls common `init`, `update` and `draw` operations; individual pages supply their behavior. Each intermediate page base is named for its role and carries only what that role shares: a main-menu frame page, the roster setup pages under it, the settings panels that can only pop, and the pause pages that `finish` with a `PauseMenuAction`. The two states also implement [MenuOwner](../game/states/menu_owner.h), through which the pages above them reach their music and stage folder. |
-| Resource lifetime | [Level destructor](../game/objects/level_audio.cpp), [GameLevel destructor](../game/states/game_states.cpp) | Destruction stops match audio and restores the previous screen layout as well as releasing owned objects. |
+| Abstraction | [PaintableObject](../game/objects/paintable_object.h), [Projectile](../game/objects/projectiles/projectile.h) | A consumer asks for paint totals or projectile behavior without knowing the concrete representation. Pure virtual functions make required behavior explicit. |
+| Single and multilevel inheritance | [WeaponBucket](../game/objects/weapons/weapon_bucket.h), [Weapon](../game/objects/weapons/weapon.h), [ProjectileMist](../game/objects/projectiles/projectile_mist.h) | Bucket specializes `RelativeVelocityWeapon`, which specializes `Weapon`; mist specializes `DiffusingProjectile`, which specializes `Projectile`. Each intermediate class shares meaningful behavior. |
+| Multiple inheritance | [StructurePaintable](../game/objects/terrain/structure_paintable.h), [FixedSlabPaintable](../game/objects/terrain/fixed_slab_paintable.h), [Player](../game/objects/player/player.h) | A painted structure has both structure behavior and the scoring interface. `FixedSlabPaintable` takes the same two bases directly rather than deriving from `StructurePaintable`: its sloping face keeps paint in its own rigid frame, so it implements `paint_total` and `append_paint_surfaces` over its own tiles instead of inheriting the axis-aligned ones. A player combines movement, collision, animation and texture roles; its two drawing bases share an engine base, [explained below](#players-two-drawing-bases). |
+| Specializing a concrete class | [TeamGateStructurePaintable](../game/objects/terrain/team_gate_structure_paintable.h), [TranslatingStructurePaintable](../game/objects/terrain/translating_structure_paintable.h) | `StructurePaintable` is concrete and built directly for ordinary painted walls; these two are `final` subclasses. The gate adds a team permission settled from its own held paint and overrides `mask`; the translating structure adds horizontal motion and overrides its geometry, contact and paint-surface functions. Both keep the base's tiles and scoring. |
+| Implementation inheritance | [CrudeDrawing](../game/objects/terrain/crude_drawing.h), [PlayerBadge](../game/objects/player/player_badge.h), [Monitor](../game/objects/opening/monitor.h) | A base over the engine's `TextureObject` whose constructor and drawing helpers (`fill`, `blob`, `ring`, `line`, `paper_card`, `keyed_block`, ...) are protected. Eleven leaves reuse those helpers: `BlockedShotFeedback`, `CountdownArt`, `FigureActing`, `FigureAttachments`, `Monitor`, `PlayerBadge`, `RevealArt`, `ScreenCursor`, `Silhouette`, `TeammateMarker` and `WeaponFeedback`, all `final` but the last. The HUD and menu paper panels, which are not `CrudeDrawing`s, share its card through the static `paper_card`. They share how to draw, not an interface: owners hold and call each leaf by its own type. |
+| Runtime polymorphism | [Player::update_weapon_and_get_projectiles](../game/objects/player/player.cpp), [WeaponBuilder](../game/objects/weapons/weapon_builder.cpp) | Player owns a `unique_ptr<Weapon>`; the factory chooses its concrete type and virtual calls select the behavior. Player does not switch on weapon classes. |
+| Double dispatch and role queries | [Collider](../game/objects/terrain/collider.h), [Structure](../game/objects/terrain/structure.h), [Player::on_structure_contact](../game/objects/player/player.cpp) | The engine names the other party of a contact only as a `CollisionObject`. `Collider::on_contact` asks that party to `touch` this one, and its `touch` calls the handler for its own class: `on_structure_contact`, `on_player_contact` or `on_projectile_contact`. A structure then answers queries (`jump_through`, `ramp`, `slab_geometry`, `top_paint_team`, `cover_point`, `passable_for`) instead of being cast to its leaf. `Collider::of` is the one conversion from the engine's type, and no class reads another's tag to decide how to respond. |
+| Factory over a closed family | [LevelObjectBuilder](../game/objects/level/level_object_builder.cpp), [TerrainMaterial](../game/objects/terrain/terrain_material.h), [implementation](../game/objects/terrain/terrain_material.cpp) | The level object builder reads a record's `type`, `gate` and `motion` fields and returns a `StructurePaintable`, `TeamGateStructurePaintable`, `TranslatingStructurePaintable` or `FixedSlabPaintable` as an owning collision object. `TerrainMaterial::make` maps a level's `material` name and collision type to `GroundMaterial`, `PencilMaterial` and their siblings, refusing a mismatch. Each leaf works out its drawing in its constructor ([terrain_material_drawings.cpp](../game/objects/terrain/terrain_material_drawings.cpp)); `OrientedTerrainMaterial` shares the long-axis layout between pencil, ruler, eraser and tin. A `Structure` owns its material and never asks which one it has. |
+| Overriding and shared algorithms | [WeaponRoller](../game/objects/weapons/weapon_roller.cpp), [WeaponBucket](../game/objects/weapons/weapon_bucket.cpp), [ProjectileRolling](../game/objects/projectiles/projectile_rolling.h) | Roller changes aim, tint, its sleeve's motion and pose, and answers `has_aim_marker` with false; bucket changes firing sound. The rolling projectile overrides its contact handlers, `resolve_travel`, `launch_hits_players` and `duds_on_bare_cover`. Shared ammunition, firing and sweep work remains in the base workflow, which never asks which tool or kind it is running. |
+| Template method over a second family | [SubWeapon](../game/objects/weapons/sub_weapon.h), [implementation](../game/objects/weapons/sub_weapon.cpp), [ProjectilePlanted](../game/objects/projectiles/projectile_planted.h) | `SubWeapon::update` is the whole use: the press, the cooldown, paying from the tool's tank and the throw and empty cues. Its three `final` leaves, `SubGrenade`, `SubSprinkler` and `SubWall`, supply only the pure virtual `release`. `ProjectilePlanted` is an abstract `Projectile` that plants on its first cover and then overrides `takes_hits`, `take_hit` and `take_burst`, leaving its leaves, `ProjectileSprinkler` and `ProjectileWall`, one pure virtual hook, `spray`; the wall also overrides `launch_origin`. Level spends enemy shots on, and admits drops from, any projectile through those virtuals, never by its class. |
+| Composition | [PaintTile](../game/objects/terrain/paint_tile.h), [OptionRow](../game/states/option_row.h) | A tile owns its splash animation. A settings row owns its label and value, and accepts an adjustment callback. |
+| Ownership and borrowing | [Level](../game/objects/level/level.h), [LevelBuilder](../game/objects/level/level_builder.cpp) | Scene owns its objects; Level owns Scene and the parts it is composed of ([MatchOpening](../game/objects/opening/match_opening.h), [MatchAudio](../game/objects/level/match_audio.h), [CountdownCards](../game/objects/opening/countdown_cards.h) and the rest) and borrows Player pointers. Moving a `unique_ptr` transfers ownership. |
+| Dependency injection | [Player constructor](../game/objects/player/player.h), [GameData](../game/game_data.h), [main](../game/main.cpp) | Constructors receive their services and tuning. The application entry point owns and connects their lifetimes. |
+| Polymorphic states | [MenuPage](../game/states/menu_page.h), [MainMenuPage and RosterSetupPage](../game/states/main_menu/main_menu.h), [SettingsPanelPage](../game/states/settings/settings_panel_page.h), [PauseMenuPage](../game/states/match/pause_menu.h), [GameMenu and GameLevel](../game/states/match/game_states.h) | The state stack calls common `init`, `update` and `draw` operations; individual pages supply their behavior. Each intermediate page base is named for its role and carries only what that role shares: a main-menu frame page, the roster setup pages under it, the settings panels that can only pop, and the pause pages that `finish` with a `PauseMenuAction`. The two states also implement [MenuOwner](../game/states/menu_owner.h), through which the pages above them reach their music and stage folder. |
+| Resource lifetime | [Level destructor](../game/objects/level/level_audio.cpp), [GameLevel destructor](../game/states/match/game_states.cpp) | Destruction stops match audio and restores the previous screen layout as well as releasing owned objects. |
 
 `Weapon` and `RelativeVelocityWeapon` are concrete classes. Sprayer and mister
 are constructed directly as `RelativeVelocityWeapon` with different tuning.
@@ -86,19 +86,19 @@ Application owns the state stack
 ```
 
 Level also borrows pointers to the Scene's players. Its
-[LevelStructures](../game/objects/level_structures.h) part, a value member,
+[LevelStructures](../game/objects/level/level_structures.h) part, a value member,
 borrows the stage's translating structures, team gates and projectile targets,
 collected once when the match's objects are admitted. Its
-[LevelBotWorld](../game/objects/level_bot_world.h) borrows the scene, the
+[LevelBotWorld](../game/objects/level/level_bot_world.h) borrows the scene, the
 player vector, that part and the admitted shot list by reference, and answers the shipping bots'
 [BotWorld](../game/ai/bot_world.h) queries with values, so the bots never see
-a `Level` or a `Player`. Its [PaperCard](../game/objects/paper_card.h),
-[PracticeLessons](../game/objects/practice_lessons.h) and
-[CursorMarkerOverlay](../game/objects/cursor_marker_overlay.h) parts are value
+a `Level` or a `Player`. Its [PaperCard](../game/objects/terrain/paper_card.h),
+[PracticeLessons](../game/objects/level/practice_lessons.h) and
+[CursorMarkerOverlay](../game/objects/hud/cursor_marker_overlay.h) parts are value
 members too: the first borrows the presentation, the window and the render
 resources to draw the window-space cards, the second is empty unless the match
 is practice, and the third holds the mouse pointer and draws its marquee
-through the first. Its [MatchOpening](../game/objects/match_opening.h)
+through the first. Its [MatchOpening](../game/objects/opening/match_opening.h)
 exists only when the match has an intro; it borrows MatchAudio for the story
 voices, Level hands it the state and the timers as an `OpeningClock` on each
 call, and Level applies each transition it returns. Players respawn rather
@@ -119,9 +119,9 @@ ScreenMusic alike - and
 resolves its handles once, at construction. Level plays nothing through its
 base any more; it keeps it because resolving the stage's bank there is the
 first check a Level makes, before its roster checks. A sound that keeps playing and has to stop is a
-[MatchVoice](../game/objects/match_voices.h) member of its owner: the stage
+[MatchVoice](../game/objects/level/match_voices.h) member of its owner: the stage
 music, the match and room cues, a tool's firing loop, the redraw pen. Level's
-[MatchAudio](../game/objects/match_audio.h) registers the level's own voices
+[MatchAudio](../game/objects/level/match_audio.h) registers the level's own voices
 and Level's constructor then registers each player's, which adds its
 tool's loop and its pen, in one `MatchVoices` list; pause, resume and teardown
 walk that list and nothing else. A voice with its own rule overrides it: the
@@ -174,8 +174,8 @@ layer depth. The two are used for different parts of one figure:
 
 Because the two bases are separate, an unqualified call to a `DrawObject`
 member such as `colour()` or `render_resources()` would be ambiguous, and the
-compiler refuses it. [player_figure.cpp](../game/objects/player_figure.cpp)
-and [player.cpp](../game/objects/player.cpp) name the base every time:
+compiler refuses it. [player_figure.cpp](../game/objects/player/player_figure.cpp)
+and [player.cpp](../game/objects/player/player.cpp) name the base every time:
 `colourwars::AnimationObject::colour()` for the body and
 `TextureObject::colour()` for the uniform, `TextureObject::set_frame` when the
 animation state changes. A `Player*` also cannot convert to a single
@@ -186,65 +186,65 @@ colour and one frame, so it is not used here.
 
 ## Follow one shot from input to score
 
-1. [PlayerInput::player_inputs](../game/objects/player_input.cpp) converts engine
+1. [PlayerInput::player_inputs](../game/objects/player/player_input.cpp) converts engine
    device snapshots into a `SlotInput` per input slot: a seat's command
    (`PlayerInputData`) plus the pause and intro-skip signals only the shell reads.
-   [GameLevel::update](../game/states/game_states.cpp) checks match-level input
+   [GameLevel::update](../game/states/match/game_states.cpp) checks match-level input
    such as pause, then
-   [SeatCommandBuilder](../game/objects/seat_commands.cpp) maps each slot to the
+   [SeatCommandBuilder](../game/objects/level/seat_commands.cpp) maps each slot to the
    participant playing from it and adds the camera-dependent aim direction for the
    keyboard/mouse player.
-2. [Level::apply_player_inputs](../game/objects/level.cpp) hands each player its
+2. [Level::apply_player_inputs](../game/objects/level/level.cpp) hands each player its
    command, after the bots and any seat filter have had theirs. Player owns the
    resulting input for its update.
-3. [Player::update_weapon_and_get_projectiles](../game/objects/player.cpp)
+3. [Player::update_weapon_and_get_projectiles](../game/objects/player/player.cpp)
    suppresses firing while dead and calls the owned Weapon. The weapon's shared
    firing workflow updates aim, timers, ammunition and sound, then creates
    projectiles through its firing hooks. The player's
-   [SubWeapon](../game/objects/sub_weapon.h) then takes the Sub request,
+   [SubWeapon](../game/objects/weapons/sub_weapon.h) then takes the Sub request,
    spends from the same Weapon's tank and adds its own projectile (a
    `ProjectileGrenade`, or a sprinkler or wall, both
-   [ProjectilePlanted](../game/objects/projectile_planted.h)s). A sub's
+   [ProjectilePlanted](../game/objects/projectiles/projectile_planted.h)s). A sub's
    projectile may name its own launch origin (`Projectile::launch_origin`):
    the wall is set down beside the player rather than thrown from their
    centre.
-4. [ProjectileBuilder](../game/objects/projectile_builder.cpp) selects the
+4. [ProjectileBuilder](../game/objects/projectiles/projectile_builder.cpp) selects the
    concrete projectile class and returns owned `Projectile` objects. Player
    checks their launch paths for obstructions. Level transfers the surviving
    objects into Scene through the engine's `CollisionObject` interface.
-5. [Level::update_level_logic](../game/objects/level.cpp) coordinates Scene's
+5. [Level::update_level_logic](../game/objects/level/level.cpp) coordinates Scene's
    update/contact phases and the game's swept projectile movement.
-   [Projectile::resolve_movement_contacts](../game/objects/projectile_contacts.cpp)
+   [Projectile::resolve_movement_contacts](../game/objects/projectiles/projectile_contacts.cpp)
    prevents a fast flying shot from passing through intervening cover. Level
    also passes the planted sprinklers and walls standing at the start of the
    sweep and the players holding open Umbrella canopies. Once a breakable
    takes its final hit, later shots in the same step pass it. The engine calls
    each party's `on_contact`, and
-   [Collider](../game/objects/collider.h) dispatches it a second time on the
+   [Collider](../game/objects/terrain/collider.h) dispatches it a second time on the
    other party's class; the engine does not know what painting means.
    After the tick's contacts, `Level::strike_breakables` spends each enemy
    roller whose unswept volume reached a planted sub on it, and `Level::burst_projectiles`
    asks each projectile for the drops it releases this tick
    (`Projectile::take_burst`: a retiring grenade's ring, a planted
-   [ProjectileSprinkler](../game/objects/projectile_sprinkler.h)'s spray, a
-   [ProjectileWall](../game/objects/projectile_wall.h)'s drips) and
+   [ProjectileSprinkler](../game/objects/projectiles/projectile_sprinkler.h)'s spray, a
+   [ProjectileWall](../game/objects/projectiles/projectile_wall.h)'s drips) and
    admits them like a fresh launch.
-6. [StructurePaintable::on_projectile_contact](../game/objects/structure_paintable.cpp)
+6. [StructurePaintable::on_projectile_contact](../game/objects/terrain/structure_paintable.cpp)
    identifies the reached tiles and calls
-   [PaintTile::paint](../game/objects/paint_tile.cpp). A capture changes team and
+   [PaintTile::paint](../game/objects/terrain/paint_tile.cpp). A capture changes team and
    player ownership; friendly repaint retains the original player's credit.
    The splash is a tile-owned animation, not a separate Scene object.
    The projectile accumulates cosmetic contact results, which the surface
    reports through `Projectile::note_paint_contact`. Level-owned
-   [PaintAudio](../game/objects/paint_audio.h) plays the completed batch with
+   [PaintAudio](../game/objects/weapons/paint_audio.h) plays the completed batch with
    limits per paint owner across every surface. Player flushes launch hits
    before discarding blocked shots, and Level flushes Scene contacts before
    retirement. This feedback does not alter paint credit or collision response.
-7. [Level::level_end_info](../game/objects/level.cpp) requests `PaintTotal` from
-   scored objects and builds [LevelEndInfo](../game/objects/level_end_info.h).
-   [GameLevel::open_results_menu](../game/states/game_states.cpp) takes it and
+7. [Level::level_end_info](../game/objects/level/level.cpp) requests `PaintTotal` from
+   scored objects and builds [LevelEndInfo](../game/objects/level/level_end_info.h).
+   [GameLevel::open_results_menu](../game/states/match/game_states.cpp) takes it and
    passes it to [Session::finish_round](../game/match/session.cpp), which records
-   a decisive round's win, and [ResultsMenuPage](../game/states/results_menu.h)
+   a decisive round's win, and [ResultsMenuPage](../game/states/match/results_menu.h)
    displays it.
 
 The score is surface still held, not accumulated shots or paint events. A
@@ -305,13 +305,13 @@ show subclasses with different behavior. Reuse an existing concrete class when
 it already expresses the new weapon; introduce a subclass when it has a new
 rule to implement.
 
-[WeaponUmbrella](../game/objects/weapon_umbrella.cpp) inherits the Bucket's
+[WeaponUmbrella](../game/objects/weapons/weapon_umbrella.cpp) inherits the Bucket's
 relative-velocity base and overrides `shoot` to build a fan from one paid
 shot. The weapon owns canopy durability and recovery. Level prepares canopy
 poses before resolving projectiles, so an incoming shot sees this step's
 aim and Shoot input. Later shots in the same step see a canopy that an
 earlier shot has broken; see
-[projectile contacts](../game/objects/projectile_contacts.cpp).
+[projectile contacts](../game/objects/projectiles/projectile_contacts.cpp).
 
 For a new selectable primary weapon, keep these registrations together:
 
@@ -342,7 +342,7 @@ For a new selectable primary weapon, keep these registrations together:
    `stop`, `ready`, `lift` and `settle` are optional mechanism cues, and any
    weapon may add `low`, played once as a shot leaves it low on paint. Their
    volumes are SFX multipliers in [0, 1], and startup checks their wave names.
-3. Add a case to [WeaponBuilder](../game/objects/weapon_builder.cpp) that returns
+3. Add a case to [WeaponBuilder](../game/objects/weapons/weapon_builder.cpp) that returns
    an owning `unique_ptr<Weapon>` of the appropriate type. For a new subclass,
    declare changed hooks with `override`; add its `.cpp` to
    [game/CMakeLists.txt](../game/CMakeLists.txt). Return Projectile objects from
@@ -353,7 +353,7 @@ For a new selectable primary weapon, keep these registrations together:
    `main_menu.weapon_descriptions`, both keyed by that name.
    [presentation_read_menu.cpp](../game/config/presentation/presentation_read_menu.cpp)
    reads both for every `weapon_names` entry and refuses a missing one, and
-   [MainMenuWeaponSelect::update_weapon_select_visuals](../game/states/main_menu_weapon_select.cpp)
+   [MainMenuWeaponSelect::update_weapon_select_visuals](../game/states/main_menu/main_menu_weapon_select.cpp)
    only draws what they hold. The choice and description arrays in
    [presentation_menu.h](../game/config/presentation/presentation_menu.h) are
    `selectable_weapon_count` long, which includes `random_primary`; keep that
@@ -384,7 +384,7 @@ For a new selectable primary weapon, keep these registrations together:
    repository deliberately has no `ctest` suite; engine tests cover the engine.
 
 If the weapon introduces a new projectile kind, add its enumerator to
-[projectile_type.h](../game/objects/projectile_type.h) (`ProjectileType`, with
+[projectile_type.h](../game/objects/projectiles/projectile_type.h) (`ProjectileType`, with
 snake_case scoped enumerators) before the `ProjectileType::count` sentinel.
 Every per-kind table is sized from that sentinel (`GameTuning`'s
 `projectile_count_`, PaintTuning's `splash_animations` and `impact_sounds`,
@@ -397,18 +397,18 @@ key in tuning.json, and every reader and validator in
 `projectile_from_name` or `for_each_projectile`, so there is no per-name list to
 extend. Add its records under that name to tuning.json's projectiles,
 `paint.splash.animations` and `paint.impact_sounds`. Add its concrete class and
-a case in [ProjectileBuilder](../game/objects/projectile_builder.cpp). Decide
+a case in [ProjectileBuilder](../game/objects/projectiles/projectile_builder.cpp). Decide
 whether it is swept: list it in `is_swept` beside the enum, or
 [tunnelling_limits.cpp](../game/config/tunnelling_limits.cpp) refuses to compile
 until the unswept kind has a tunnelling bound.
 Follow the existing team-tag mappings in
-[collision_object_type.h](../game/objects/collision_object_type.h) and
-[collision_object_type.cpp](../game/objects/collision_object_type.cpp), which
+[collision_object_type.h](../game/objects/terrain/collision_object_type.h) and
+[collision_object_type.cpp](../game/objects/terrain/collision_object_type.cpp), which
 choose its layer and mask. Its contact rules belong to its class: the base
-[Projectile](../game/objects/projectile.h) dies on its first contact and sweeps
+[Projectile](../game/objects/projectiles/projectile.h) dies on its first contact and sweeps
 its travel, and a kind that behaves otherwise overrides `on_structure_contact`,
 `on_player_contact`, `resolve_travel`, `launch_hits_players` or
-`duds_on_bare_cover`, as [ProjectileRolling](../game/objects/projectile_rolling.h)
+`duds_on_bare_cover`, as [ProjectileRolling](../game/objects/projectiles/projectile_rolling.h)
 does. Players and structures receive it as a `Projectile` through
 `on_projectile_contact` and need no change. A new shape or trajectory must still
 satisfy the launch/sweep assumptions; changing the enum alone does not
@@ -437,7 +437,7 @@ below are what the sprinkler and the wall needed after the grenade.
    `menu_text.subs.choices` in presentation.json, in the Debug match plan, and
    in the save's `last_match` and the Debug replay seats, which both write it
    only when it is not the grenade. `sub_count`, Weapon Select's sub row
-   ([LoadoutChoice](../game/states/loadout_choice.h), Random included) and
+   ([LoadoutChoice](../game/states/main_menu/loadout_choice.h), Random included) and
    Random's draw follow from `count`, so no list is edited by hand.
 2. Add its record under `subs` in [tuning.json](../game/content/tuning.json).
    `read_sub` in [tuning.cpp](../game/config/tuning.cpp) is called through
@@ -451,7 +451,7 @@ below are what the sprinkler and the wall needed after the grenade.
    plants is added to that test. `validate_resources` and `sound_references`
    in [tuning_validation.cpp](../game/config/tuning_validation.cpp) walk
    `for_each_sub` too, and check its two strips and its two waves at startup.
-3. Write the leaf in [sub_weapon.h](../game/objects/sub_weapon.h): a `final`
+3. Write the leaf in [sub_weapon.h](../game/objects/weapons/sub_weapon.h): a `final`
    `SubWeapon` whose constructor passes its `SubType` to the base and resolves
    its strips once, and whose one override is `release(origin, direction,
    velocity)`, returning owned `Projectile`s. Leave the use rules to the base:
@@ -460,13 +460,13 @@ below are what the sprinkler and the wall needed after the grenade.
    cues, and a velocity of the aim times `throw_speed` plus the player's run,
    never their fall. `release` spends nothing and plays nothing. Add a case to
    `build_sub_weapon`; a type it does not name throws `std::invalid_argument`
-   when [PlayerBuilder](../game/objects/player_builder.cpp) builds the seat.
+   when [PlayerBuilder](../game/objects/player/player_builder.cpp) builds the seat.
    `Player` owns the result, calls `update` after its tool so both draw on one
    tank, and resets it on respawn.
 4. Choose what it releases. A thrown burst is a
-   [ProjectileGrenade](../game/objects/projectile_grenade.h). Something that
+   [ProjectileGrenade](../game/objects/projectiles/projectile_grenade.h). Something that
    sticks and sprays derives from
-   [ProjectilePlanted](../game/objects/projectile_planted.h) and overrides
+   [ProjectilePlanted](../game/objects/projectiles/projectile_planted.h) and overrides
    `spray(release)`, making each drop with `drop`; planting, the emptied mask,
    zero damage, the interval, the lifetime and the `hits` count are the
    base's. Level hands every projectile whose `takes_hits` is true to the
@@ -475,7 +475,7 @@ below are what the sprinkler and the wall needed after the grenade.
    `Level::burst_projectiles` admits whatever
    `take_burst` returns like a fresh launch, so neither gains a case. Override
    `launch_origin` only for a sub set down beside the player rather than
-   thrown from their centre, as [ProjectileWall](../game/objects/projectile_wall.h)
+   thrown from their centre, as [ProjectileWall](../game/objects/projectiles/projectile_wall.h)
    does. Add the new `.cpp` to [game/CMakeLists.txt](../game/CMakeLists.txt).
 5. Give it copy: a `name` and a `description` under its key in
    `menu_text.subs.choices` in
@@ -507,25 +507,25 @@ below are what the sprinkler and the wall needed after the grenade.
 ## Add a scored paint object
 
 Scoring is a role, not a registration. Level keeps no list of scored objects:
-[Level::level_end_info](../game/objects/level.cpp) and
-[LevelBotWorld::paint_surfaces](../game/objects/level_bot_world.cpp) (behind
+[Level::level_end_info](../game/objects/level/level.cpp) and
+[LevelBotWorld::paint_surfaces](../game/objects/level/level_bot_world.cpp) (behind
 `Level::paint_surfaces`) walk Scene's collision objects and ask each for its `paintable()` role
-([Collider](../game/objects/collider.h)). Whatever answers is scored, whatever
+([Collider](../game/objects/terrain/collider.h)). Whatever answers is scored, whatever
 its collision tag. The only check runs the
 other way: an object tagged `structure_paintable` that is not a
 `PaintableObject` throws. The steps below are what the team gate and the fixed
 scored slab needed.
 
 1. Choose the base. If the paint lies in axis-aligned bands on a rectangle,
-   derive from [StructurePaintable](../game/objects/structure_paintable.h) and
+   derive from [StructurePaintable](../game/objects/terrain/structure_paintable.h) and
    override only what changes, as
-   [TeamGateStructurePaintable](../game/objects/team_gate_structure_paintable.h)
+   [TeamGateStructurePaintable](../game/objects/terrain/team_gate_structure_paintable.h)
    (permission, `mask`, drawing) and
-   [TranslatingStructurePaintable](../game/objects/translating_structure_paintable.h)
+   [TranslatingStructurePaintable](../game/objects/terrain/translating_structure_paintable.h)
    (pose, contact, paint surfaces) do. Both are `final` and keep the base's
    tiles, `paint_total` and capture credit. If the paint lives in a different
    frame, take `Structure` and `PaintableObject` directly, as
-   [FixedSlabPaintable](../game/objects/fixed_slab_paintable.h) does, and own
+   [FixedSlabPaintable](../game/objects/terrain/fixed_slab_paintable.h) does, and own
    the scoring state: its own `PaintTile`s, `PaintCredit` and
    `PaintSplashClips`, and answer `paintable()` with itself. Tiles borrow the
    splash clips, so copying is deleted in both bases.
@@ -535,16 +535,16 @@ scored slab needed.
    `append_paint_surfaces` appends the same tiles in the same order under the
    given `source_index`, and changes nothing else.
 3. Pick a collision tag in
-   [collision_object_type.h](../game/objects/collision_object_type.h). Reuse
+   [collision_object_type.h](../game/objects/terrain/collision_object_type.h). Reuse
    `structure_paintable` or `structure_jump_through` when the object collides
    like one of them; the gate passes `structure_paintable` to the base
    constructor. A new tag, as `structure_fixed_slab` was, is appended after
    `none` so existing replay and debug tag values keep their numbers, and is
    added to `is_structure` in that header and to `collision_layer` and
    `collision_mask` in
-   [collision_object_type.cpp](../game/objects/collision_object_type.cpp).
+   [collision_object_type.cpp](../game/objects/terrain/collision_object_type.cpp).
 4. Build it in `LevelObjectBuilder::build_collision_object`
-   ([level_object_builder.cpp](../game/objects/level_object_builder.cpp)),
+   ([level_object_builder.cpp](../game/objects/level/level_object_builder.cpp)),
    returning an owning `unique_ptr<CollisionObject>`. The record's `type`
    selects the slab; a `gate` or `motion` field on a `StructurePaintable`
    record selects the gate or the translating structure. If its shape changes
@@ -553,9 +553,9 @@ scored slab needed.
    result from there.
 5. Give per-step behaviour a typed borrow through a role. Level's
    `LevelStructures` part collects its movers and then its gates in `admit`
-   ([level_structures.cpp](../game/objects/level_structures.cpp)), which
+   ([level_structures.cpp](../game/objects/level/level_structures.cpp)), which
    `build_opening_frame` calls, by asking each
-   [Structure](../game/objects/structure.h) for its `mover()` or `gate()`,
+   [Structure](../game/objects/terrain/structure.h) for its `mover()` or `gate()`,
    which those two leaves answer with themselves, and Level calls them each
    step through it (`settle_gates`). The slab is static and needed none of this.
 6. Teach contacts only what the shape needs, as answers to `Structure`'s
@@ -565,8 +565,8 @@ scored slab needed.
    into its rest frame before handing it to the base's `paint_from_projectile`.
    The slab answers `slab_geometry`, `top_paint_team`, `top_paint_colour` and
    `cover_point` for its sloped face, which `Player::on_fixed_slab_contact` in
-   [player.cpp](../game/objects/player.cpp) and the projectile resolution in
-   [projectile_contacts.cpp](../game/objects/projectile_contacts.cpp) read;
+   [player.cpp](../game/objects/player/player.cpp) and the projectile resolution in
+   [projectile_contacts.cpp](../game/objects/projectiles/projectile_contacts.cpp) read;
    the translating structure's relative sweep lives there too.
 7. Make it authorable and refused in the same words by game and editor: the
    format's vocabulary and tables in the engine-free

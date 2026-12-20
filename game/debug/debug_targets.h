@@ -1,8 +1,8 @@
 #pragma once
 
 #include "engine/math/rectanglef.h"
-#include "game/objects/level_overlays.h"
-#include "game/objects/level_station.h"
+#include "game/objects/level/level_overlays.h"
+#include "game/objects/level/level_station.h"
 #include "game/match/match_setup.h"
 #include "game/match/round_tape.h"
 #include <string>

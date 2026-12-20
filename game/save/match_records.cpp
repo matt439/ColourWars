@@ -1,7 +1,7 @@
 #include "game/pch.h"
 #include "game/save/match_records.h"
 #include "game/save/save.h"
-#include "game/objects/level_end_info.h"
+#include "game/objects/level/level_end_info.h"
 #include "engine/assets/json.h"
 #include <cmath>
 #include <limits>

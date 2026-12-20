@@ -1,6 +1,6 @@
 #pragma once
 
-#include "game/objects/level_end_info.h"
+#include "game/objects/level/level_end_info.h"
 
 struct MenuEndText;
 struct MenuResultsText;

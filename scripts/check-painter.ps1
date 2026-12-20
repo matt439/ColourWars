@@ -1,7 +1,7 @@
 # Painter visual probe runner. Helpers live beside it in check-painter/ and are
 # dot-sourced into this script's scope. A focused leaf registers its param,
 # native argument below, check-painter/evidence-record.ps1 entry, guarded
-# check-painter/verify-<leaf>.ps1 dot-source (if it has post-run evidence),
+# check-painter/verify/verify-<leaf>.ps1 dot-source (if it has post-run evidence),
 # check-painter/diagnostics.ps1 entry and contact-sheet selector for any new
 # capture family. The one-leaf guard discovers bound *Only switches automatically;
 # CompileOnly is the one *Only switch that is not a focused matrix (CI#2).
@@ -130,8 +130,8 @@ Set-StrictMode -Version Latest
 # A caller may pass another PowerShell edition's modules through PSModulePath.
 # Load this host's standard file-hashing command from its own installation.
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
-. (Join-Path $PSScriptRoot 'check-path.ps1')
-. (Join-Path $PSScriptRoot 'probe-build.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/probe-build.ps1')
 $trialResolved = $null
 $trialHashBefore = $null
 $trialHashAfterAttempted = $false
@@ -221,8 +221,8 @@ if (-not $env:INCLUDE -or -not $env:LIB -or
 
 # Loaded after the tool preflight: the selection checker's fault copy stops there
 # and mirrors only the helpers needed to reach it.
-. (Join-Path $PSScriptRoot 'quiet-game.ps1')
-. (Join-Path $PSScriptRoot 'check-diagnostics.ps1')
+. (Join-Path $PSScriptRoot 'lib/quiet-game.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-diagnostics.ps1')
 Push-Location -LiteralPath $repo
 $previousPath = $env:PATH
 $previousLocalAppData = $env:LOCALAPPDATA
@@ -265,7 +265,7 @@ try {
     $gameDirectory = $probeBuild.GameDirectory
     $installed = $probeBuild.Installed
     $libraries = $probeBuild.Libraries
-    $source = Join-Path $PSScriptRoot 'acceptance/painter_visual.cpp'
+    $source = Join-Path $PSScriptRoot 'probes/painter_visual.cpp'
     $compiledVariants = @()
     foreach ($scriptedPads in $painterCompileVariants) {
         # CompileOnly keeps each reader's outputs apart; a probe run keeps its names.
@@ -356,7 +356,7 @@ try {
     if ($policyLines.Count -ne 1 -or $policyLines[0] -cne "ADAPTER_POLICY $($result.adapter_policy)") {
         throw 'The probe did not report the requested adapter policy.'
     }
-    if ($PracticeReplayOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-practice-replay.ps1') }
+    if ($PracticeReplayOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-practice-replay.ps1') }
     if ($RememberedSetupOnly) {
         # A new OS process reloads the writer's nested private save. The outer
         # aim_marker=false runner fixture remains immutable in both launches.
@@ -479,64 +479,64 @@ try {
         (Get-FileHash -LiteralPath $saveFixture).Hash -ne $saveFixtureHash) {
         throw 'The visual probe changed its isolated aim_marker=false save fixture.'
     }
-    if ($RumbleOnly -and $debug) { . (Join-Path $PSScriptRoot 'check-painter/verify-rumble.ps1') }
+    if ($RumbleOnly -and $debug) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-rumble.ps1') }
     if ($trialMode) {
         $trialHashAfterAttempted = $true
         $result.trial_source.sha256_after = (Get-FileHash -LiteralPath $trialResolved -Algorithm SHA256).Hash
         $result.trial_source.unchanged = $result.trial_source.sha256_after -ceq $trialHashBefore
         if (-not $result.trial_source.unchanged) { throw 'The native probe changed its explicitly supplied private trial.' }
     }
-    if ($CqBlockoutOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-cq-blockout.ps1') }
-    if ($CrossfeedOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-crossfeed.ps1') }
-    if ($PressTowerOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-press-tower.ps1') }
-    if ($TurbulenceBlockoutOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-turbulence-blockout.ps1') }
-    if ($TurbulenceMoverOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-turbulence-mover.ps1') }
-    if ($TurbulenceShoulderOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-turbulence-shoulder.ps1') }
-    if ($TurbulenceSlabOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-turbulence-slab.ps1') }
-    if ($GatePermissionOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-gate-permission.ps1') }
-    if ($FerryDirectionOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-ferry-direction.ps1') }
-    if ($StageScanOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-stage-scan.ps1') }
-    if ($SurfaceFinishOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-surface-finish.ps1') }
-    if ($RouteWarningOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-route-warning.ps1') }
-    if ($ResultPercentageOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-result-percentage.ps1') }
-    if ($ContributionTeamOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-contribution-team.ps1') }
-    if ($CompetitiveWinnerOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-competitive-winner.ps1') }
-    if ($RoundHeadingOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-round-heading.ps1') }
-    if ($SeriesScoreOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-series-score.ps1') }
-    if ($SessionResultOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-session-result.ps1') }
-    if ($ResultsTextOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-results-text.ps1') }
-    if ($EndContinuationOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-end-continuation.ps1') }
-    if ($ResolutionTextOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-resolution-text.ps1') }
-    if ($DurationTextOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-duration-text.ps1') }
-    if ($ExposedColourAlphaOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-exposed-colour-alpha.ps1') }
-    if ($FeedbackTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-feedback-tune-colours.ps1') }
-    if ($CombatTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-combat-tune-colours.ps1') }
-    if ($BlockedShotTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-blocked-shot-tune-colours.ps1') }
-    if ($IdleDripTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-idle-drip-tune-colours.ps1') }
-    if ($RespawnPenTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-respawn-pen-tune-colours.ps1') }
-    if ($CursorTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-cursor-tune-colours.ps1') }
-    if ($SilhouetteTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-silhouette-tune-colours.ps1') }
-    if ($RevealTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-reveal-tune-colours.ps1') }
-    if ($CursorMaterialTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-cursor-material-tune-colours.ps1') }
-    if ($DesktopTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-desktop-tune-colour.ps1') }
-    if ($PowerLightTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-power-light-tune-colour.ps1') }
-    if ($ProgramTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-program-tune-colour.ps1') }
-    if ($ProgramLevelVisibilityOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-program-level-visibility.ps1') }
-    if ($ActingTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-acting-tune-colours.ps1') }
-    if ($GlassTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-glass-tune-colour.ps1') }
-    if ($SilhouetteBodyTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-silhouette-body-tune-colour.ps1') }
-    if ($ScribbleTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-scribble-tune-colour.ps1') }
-    if ($HudHealthTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-hud-health-tune-colour.ps1') }
-    if ($HudTrackTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-hud-track-tune-colour.ps1') }
-    if ($HudTimerTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-hud-timer-tune-colour.ps1') }
-    if ($HudClosingMaterialsOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-hud-closing-materials.ps1') }
-    if ($HudClosingShadeOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-hud-closing-shade.ps1') }
-    if ($HudPaperTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-hud-paper-tune-colours.ps1') }
-    if ($HudLabelTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-hud-label-tune-colours.ps1') }
-    if ($StagePreviewBackgroundTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-stage-preview-background-tune-colour.ps1') }
-    if ($CrackTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-crack-tune-colour.ps1') }
-    if ($LimbTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-limb-tune-colours.ps1') }
-    if ($PercentageTextOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify-percentage-text.ps1') }
+    if ($CqBlockoutOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-cq-blockout.ps1') }
+    if ($CrossfeedOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-crossfeed.ps1') }
+    if ($PressTowerOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-press-tower.ps1') }
+    if ($TurbulenceBlockoutOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-turbulence-blockout.ps1') }
+    if ($TurbulenceMoverOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-turbulence-mover.ps1') }
+    if ($TurbulenceShoulderOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-turbulence-shoulder.ps1') }
+    if ($TurbulenceSlabOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-turbulence-slab.ps1') }
+    if ($GatePermissionOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-gate-permission.ps1') }
+    if ($FerryDirectionOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-ferry-direction.ps1') }
+    if ($StageScanOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-stage-scan.ps1') }
+    if ($SurfaceFinishOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-surface-finish.ps1') }
+    if ($RouteWarningOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-route-warning.ps1') }
+    if ($ResultPercentageOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-result-percentage.ps1') }
+    if ($ContributionTeamOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-contribution-team.ps1') }
+    if ($CompetitiveWinnerOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-competitive-winner.ps1') }
+    if ($RoundHeadingOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-round-heading.ps1') }
+    if ($SeriesScoreOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-series-score.ps1') }
+    if ($SessionResultOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-session-result.ps1') }
+    if ($ResultsTextOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-results-text.ps1') }
+    if ($EndContinuationOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-end-continuation.ps1') }
+    if ($ResolutionTextOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-resolution-text.ps1') }
+    if ($DurationTextOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-duration-text.ps1') }
+    if ($ExposedColourAlphaOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-exposed-colour-alpha.ps1') }
+    if ($FeedbackTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-feedback-tune-colours.ps1') }
+    if ($CombatTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-combat-tune-colours.ps1') }
+    if ($BlockedShotTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-blocked-shot-tune-colours.ps1') }
+    if ($IdleDripTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-idle-drip-tune-colours.ps1') }
+    if ($RespawnPenTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-respawn-pen-tune-colours.ps1') }
+    if ($CursorTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-cursor-tune-colours.ps1') }
+    if ($SilhouetteTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-silhouette-tune-colours.ps1') }
+    if ($RevealTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-reveal-tune-colours.ps1') }
+    if ($CursorMaterialTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-cursor-material-tune-colours.ps1') }
+    if ($DesktopTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-desktop-tune-colour.ps1') }
+    if ($PowerLightTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-power-light-tune-colour.ps1') }
+    if ($ProgramTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-program-tune-colour.ps1') }
+    if ($ProgramLevelVisibilityOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-program-level-visibility.ps1') }
+    if ($ActingTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-acting-tune-colours.ps1') }
+    if ($GlassTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-glass-tune-colour.ps1') }
+    if ($SilhouetteBodyTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-silhouette-body-tune-colour.ps1') }
+    if ($ScribbleTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-scribble-tune-colour.ps1') }
+    if ($HudHealthTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-hud-health-tune-colour.ps1') }
+    if ($HudTrackTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-hud-track-tune-colour.ps1') }
+    if ($HudTimerTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-hud-timer-tune-colour.ps1') }
+    if ($HudClosingMaterialsOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-hud-closing-materials.ps1') }
+    if ($HudClosingShadeOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-hud-closing-shade.ps1') }
+    if ($HudPaperTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-hud-paper-tune-colours.ps1') }
+    if ($HudLabelTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-hud-label-tune-colours.ps1') }
+    if ($StagePreviewBackgroundTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-stage-preview-background-tune-colour.ps1') }
+    if ($CrackTuneColourOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-crack-tune-colour.ps1') }
+    if ($LimbTuneColoursOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-limb-tune-colours.ps1') }
+    if ($PercentageTextOnly) { . (Join-Path $PSScriptRoot 'check-painter/verify/verify-percentage-text.ps1') }
     if (-not $PracticeReplayOnly) { Write-ContactSheet -CaptureDirectory $captures }
     if ($HudTimerTuneColourOnly) { Complete-HudTimerColourEvidence -Directory $captures }
     if ($HudClosingMaterialsOnly) { Complete-HudClosingMaterialsEvidence -Directory $captures }

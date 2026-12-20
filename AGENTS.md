@@ -164,7 +164,7 @@ and graceful shutdown.
 Check runs are silent. The game holds every sound at zero while
 `COLOURWARS_MUTE` is set to anything but `0` (`game/config/sound_groups.h`), and
 so do the opt-in probes that open a real audio device. Every script that starts
-one of those dot-sources `scripts/quiet-game.ps1`, sets the variable for its
+one of those dot-sources `scripts/lib/quiet-game.ps1`, sets the variable for its
 children and restores the caller's value afterwards. Set `COLOURWARS_MUTE=0`
 first to hear a run. The same variable also mutes a game you launch by hand.
 The one exception is the Debug painter background fixture, which plays at 1-4%
@@ -405,7 +405,7 @@ they describe. The rules that follow from that structure:
   the match types have their role folders (docs/architecture.md).
 - **A match is pushed above `GameMenu`, never in place of it.** When a page or
   state is added, add its stack shape to docs/architecture.md and to the
-  comment at the top of `game/states/game_states.h`.
+  comment at the top of `game/states/match/game_states.h`.
 - **`Level::players_` is indexed by roster participant**, not by device slot
   (`player_num()`) or human pane; use `participant_for_view` and
   `view_for_participant` to cross between them.

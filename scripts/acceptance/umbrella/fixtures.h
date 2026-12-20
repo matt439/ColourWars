@@ -1,8 +1,8 @@
 #pragma once
 
 #include "scripts/acceptance/bot_navigation/fixtures.h"
-#include "game/objects/projectile_ball.h"
-#include "game/objects/projectile_wall.h"
+#include "game/objects/projectiles/projectile_ball.h"
+#include "game/objects/projectiles/projectile_wall.h"
 
 namespace umbrella_acceptance
 {

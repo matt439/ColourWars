@@ -1,7 +1,7 @@
 #include "game/pch.h"
 #include "game/config/presentation/presentation.h"
 #include "game/states/menu_panel.h"
-#include "game/states/loadout_choice.h"
+#include "game/states/main_menu/loadout_choice.h"
 #include "scripts/acceptance/support/sprite_sheet.h"
 #include "engine/audio/audio_resources.h"
 #include "engine/math/vector2i.h"

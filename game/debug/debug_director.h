@@ -2,9 +2,9 @@
 
 #include "game/debug/dev_tools.h"
 #include "game/debug/debug_targets.h"
-#include "game/objects/opening_mode.h"
-#include "game/objects/slot_input.h"
-#include "game/objects/seat_input_filter.h"
+#include "game/objects/opening/opening_mode.h"
+#include "game/objects/level/slot_input.h"
+#include "game/objects/level/seat_input_filter.h"
 #include "engine/input/keyboard.h"
 #include <memory>
 #include <string>

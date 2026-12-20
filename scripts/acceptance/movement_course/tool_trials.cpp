@@ -2,14 +2,14 @@
 #include "game/config/play_settings.h"
 #include "game/config/tuning.h"
 #include "game/objects/paintable_object.h"
-#include "game/objects/structure.h"
-#include "game/objects/paint_tile.h"
+#include "game/objects/terrain/structure.h"
+#include "game/objects/terrain/paint_tile.h"
 #include "game/objects/team_colour.h"
 #include "engine/audio/audio_resources.h"
 #include "engine/audio/sound_bank.h"
 #include "engine/render/colour.h"
 
-#include "game/objects/structure_paintable.h"
+#include "game/objects/terrain/structure_paintable.h"
 #include "scripts/acceptance/support/paint_samples.h"
 
 #include "scripts/acceptance/movement_course/fixtures.h"

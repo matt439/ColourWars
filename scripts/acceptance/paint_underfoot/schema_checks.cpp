@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/paint_underfoot/fixtures.h"
-#include "game/objects/level_object_builder.h"
+#include "game/objects/level/level_object_builder.h"
 #include "game/config/tunnelling_limits.h"
 #include <iostream>
 

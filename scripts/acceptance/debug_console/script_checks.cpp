@@ -7,7 +7,7 @@
 #include "game/debug/commands/debug_tokenizer.h"
 #include "game/debug/script/debug_wait.h"
 #include "game/debug/tune/tune_document.h"
-#include "game/objects/level_loaded_info.h"
+#include "game/objects/level/level_loaded_info.h"
 #include "game/source_paths.h"
 #include "engine/render/text_encoding.h"
 #include <functional>

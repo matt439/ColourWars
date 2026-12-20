@@ -1,7 +1,7 @@
 #include "game/pch.h"
 #include "game/match/series_stage_rule.h"
-#include "game/objects/level_loaded_info.h"
-#include "game/objects/stage.h"
+#include "game/objects/level/level_loaded_info.h"
+#include "game/objects/level/stage.h"
 #include "scripts/acceptance/support/probe.h"
 #include "scripts/acceptance/support/stage_catalog.h"
 

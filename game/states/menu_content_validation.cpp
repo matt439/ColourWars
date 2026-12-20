@@ -3,7 +3,7 @@
 #include "game/config/content_validation.h"
 #include "game/config/drawable_text.h"
 #include "game/match/series_stage_rule.h"
-#include "game/states/main_menu.h"
+#include "game/states/main_menu/main_menu.h"
 
 using namespace labrador;
 

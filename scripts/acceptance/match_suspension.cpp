@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/states/match_suspension.h"
+#include "game/states/match/match_suspension.h"
 #include "scripts/acceptance/support/probe.h"
 #include <cstdlib>
 #include <iostream>

@@ -5,7 +5,7 @@
     "grid. . = transparent, K = black keyline, W = white face, B = team-A blue cap,",
     "O = team-B orange paint; the two are the blue_orange pair in presentation.json.",
     "Each image is a grid drawn at its own size or a whole-number nearest-neighbour",
-    "enlargement of one, so no size is filtered. Rebuild with python3 scripts/build_icon.py."
+    "enlargement of one, so no size is filtered. Rebuild with python3 scripts/build-icon.py."
   ],
   "team_pair": "blue_orange",
   "palette": {

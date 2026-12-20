@@ -1,8 +1,8 @@
 #include "game/pch.h"
 #include "game/config/presentation/presentation_validation.h"
 #include "game/config/drawable_text.h"
-#include "game/objects/primitive_frame.h"
-#include "game/objects/interface_gameplay.h"
+#include "game/objects/terrain/primitive_frame.h"
+#include "game/objects/level/interface_gameplay.h"
 #include "game/input/input_slots.h"
 #include "game/save/player_profiles.h"
 

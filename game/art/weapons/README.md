@@ -44,7 +44,7 @@ with no authored origin. Using the identical destination, grip origin, rotation
 and flip for all layers avoids independent camera-space edge rounding. These
 are manually selected quantity levels, not a timed animation. The recipe
 rejects any pose whose visible supply mask differs from idle, so shared liquid
-cannot cover moving hardware. The [runtime record](../../../docs/polish-tools.md#reservoir-paint-supply)
+cannot cover moving hardware. The [runtime record](../../../docs/polish/polish-tools.md#reservoir-paint-supply)
 describes selection and validation.
 
 | Tool | Source canvas | World canvas | Grip points, relative to left-centre pivot | Authored secondary motion |

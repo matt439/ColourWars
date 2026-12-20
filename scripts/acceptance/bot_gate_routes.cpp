@@ -2,7 +2,7 @@
 #include "scripts/acceptance/bot_navigation/fixtures.h"
 #include "game/ai/match_bot.h"
 #include "game/ai/match_bot_driver.h"
-#include "game/objects/team_gate_structure_paintable.h"
+#include "game/objects/terrain/team_gate_structure_paintable.h"
 #include "scripts/acceptance/support/probe.h"
 #include <algorithm>
 #include <fstream>

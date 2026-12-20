@@ -2,7 +2,7 @@
 #include "game/ai/match_bot_ballistics.h"
 #include "game/contracts/simulation.h"
 #include "scripts/acceptance/paint_surfaces/fixtures.h"
-#include "game/objects/weapon_builder.h"
+#include "game/objects/weapons/weapon_builder.h"
 #include "scripts/acceptance/support/probe.h"
 #include <cmath>
 #include <filesystem>

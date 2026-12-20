@@ -152,8 +152,8 @@ Slices, in order:
    their own driver and [ROAD#10 qualification](feature-roadmap.md#ai-bot-players-road10).
 3. **First report (complete 2026-10-26).** All 25 ordered tool pairs on
    `crossfeed` and `press_tower`, five fixed seeds each: 250 matches, with the
-   findings in [Crossfeed](polish-crossfeed.md#first-headless-five-tool-report-2026-10-26)
-   and [Press Tower](polish-press-tower.md#first-headless-five-tool-report-2026-10-26)
+   findings in [Crossfeed](arenas/crossfeed.md#first-headless-five-tool-report-2026-10-26)
+   and [Press Tower](arenas/press-tower.md#first-headless-five-tool-report-2026-10-26)
    as descriptive evidence for `POL#27` and `POL#31`.
 
 Bot results are evidence, not acceptance. They find outliers for an attended
@@ -485,8 +485,8 @@ There was no duplicated first job or failed native match. All 25 jobs exited 0,
 with no builds and no task-owned native processes left in the completion receipt.
 
 The arena owners contain the descriptive findings and questions:
-[Crossfeed](polish-crossfeed.md#first-headless-five-tool-report-2026-10-26) and
-[Press Tower](polish-press-tower.md#first-headless-five-tool-report-2026-10-26).
+[Crossfeed](arenas/crossfeed.md#first-headless-five-tool-report-2026-10-26) and
+[Press Tower](arenas/press-tower.md#first-headless-five-tool-report-2026-10-26).
 They show all five equal-tool controls with raw five values, medians and literal
 ranges, plus mixed-tool and region/face examples. The complete 50 ordered stage/
 pair cells remain available, not just those examples. Five chosen deterministic
@@ -610,8 +610,8 @@ not dropped.
 Acceptance: `balance_regions` and `balance_runner` pass in Debug; the existing
 three partitions are unchanged; the matrix completes with receipts under
 `out/validation/`, and its summaries are filed as descriptive evidence in
-[Crossfeed](polish-crossfeed.md), [Press Tower](polish-press-tower.md) and
-[Turbulence](polish-turbulence.md), each stating that the bands are final held
+[Crossfeed](arenas/crossfeed.md), [Press Tower](arenas/press-tower.md) and
+[Turbulence](arenas/turbulence.md), each stating that the bands are final held
 area, not route use, and naming the policy's limits.
 
 **Bands.** `stage_partition` resolves the four trials to the blockout's five
@@ -676,9 +676,9 @@ held-paint/elimination trade is acceptable is the existing `POL#27` question,
 and nothing here says a bot plays a tool the way a person does.
 
 Per-band final held paint is filed in the arena owners:
-[Crossfeed](polish-crossfeed.md#hard-five-tool-matrix-tool3-2026-10-30),
-[Press Tower](polish-press-tower.md#hard-five-tool-matrix-tool3-2026-10-30) and
-[Turbulence](polish-turbulence.md#hard-five-tool-matrix-tool3-2026-10-30).
+[Crossfeed](arenas/crossfeed.md#hard-five-tool-matrix-tool3-2026-10-30),
+[Press Tower](arenas/press-tower.md#hard-five-tool-matrix-tool3-2026-10-30) and
+[Turbulence](arenas/turbulence.md#hard-five-tool-matrix-tool3-2026-10-30).
 
 **Limits.** Bands are final held area at time-up: not route use, visits, time
 held, spawn pressure or hill control. A moving scored tile (mover, ferry, slab)
@@ -735,7 +735,7 @@ Measures, all from held paint at time-up:
   one bot; 2v2 doubles it too.
 - **Lesser teammate's share**: the smaller of the two teammates' held areas over
   their sum. A friendly repaint keeps the first painter's credit
-  (`game/objects/paint_tile.cpp`), so a bot that trails its teammate over the same ground
+  (`game/objects/terrain/paint_tile.cpp`), so a bot that trails its teammate over the same ground
   holds almost nothing: near 0 is shadowing, 0.5 an even split.
 - **Equal bot-seconds**: painted area in 2v2 after T seconds over painted area
   in 1v1 after 2T, same stage and seed. Both spend the same bot time on both

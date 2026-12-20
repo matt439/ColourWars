@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/states/keyboard_key_capture.h"
+#include "game/states/settings/keyboard_key_capture.h"
 #include "game/states/menu_input.h"
 #include "game/input/input_bindings.h"
 #include "game/input/input_slots.h"

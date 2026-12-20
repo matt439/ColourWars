@@ -67,7 +67,7 @@ records each source's SHA-256.
 | Item | Source | Cells | F canvas |
 |---|---|---|---|
 | `figure` | [painter.json](../../game/art/painter/painter.json): torso, idle legs, rest arms drawn on top | 17 x 30 | 136 x 240 (8 px a cell) |
-| `bricks` | the halved bond in [terrain_material_drawings.cpp](../../game/objects/terrain_material_drawings.cpp), 6 bricks by 3 courses | 49 x 13 | 392 x 104 (8 px a cell) |
+| `bricks` | the halved bond in [terrain_material_drawings.cpp](../../game/objects/terrain/terrain_material_drawings.cpp), 6 bricks by 3 courses | 49 x 13 | 392 x 104 (8 px a cell) |
 | `brushpot` | the `brush_pot` frame cropped from `game/art/sources/textures/terrain.png` at its position in `game/content/textures/terrain.json` | 64 x 80 | 256 x 320 (4 px a cell) |
 
 Choices made so the task is drawable, and recorded here:
@@ -212,7 +212,7 @@ worktrees and their submodule clones, which git keeps under
 |---|---|
 | `V0` | `-BaseRevision`: the last `master` commit before stage 1, pinned in the script because stage 1 is now in `master` and no merge base finds it. |
 | `V1` | `-Revision` (default `HEAD`): stage 1, with one-cell brick slips. |
-| `V1b` | `-Revision` with `BRICK_SLIP_CELLS = 2.0f` in `game/objects/terrain_material_drawings.cpp`. |
+| `V1b` | `-Revision` with `BRICK_SLIP_CELLS = 2.0f` in `game/objects/terrain/terrain_material_drawings.cpp`. |
 
 Each variant is a detached git worktree under
 `<OutputDirectory>/worktrees/<variant>`, built with the `x64-debug` preset.

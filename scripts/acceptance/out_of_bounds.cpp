@@ -6,7 +6,7 @@
 #include "game/pch.h"
 #include "game/input/input_slots.h"
 #include "game/contracts/simulation.h"
-#include "game/objects/level_builder.h"
+#include "game/objects/level/level_builder.h"
 #include "game/config/presentation/presentation.h"
 #include "scripts/acceptance/support/content_world.h"
 #include "scripts/acceptance/support/probe.h"

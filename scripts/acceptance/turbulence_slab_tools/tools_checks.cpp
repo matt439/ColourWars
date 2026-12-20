@@ -2,7 +2,7 @@
 #include "scripts/acceptance/turbulence_slab_tools/fixtures.h"
 #include "scripts/acceptance/support/scratch.h"
 #include "editor/level_document.h"
-#include "game/objects/level_builder.h"
+#include "game/objects/level/level_builder.h"
 #include <array>
 #include <iomanip>
 #include <optional>

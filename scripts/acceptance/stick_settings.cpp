@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/objects/stick_response.h"
+#include "game/objects/player/stick_response.h"
 #include "scripts/acceptance/support/probe.h"
 
 #include <cmath>

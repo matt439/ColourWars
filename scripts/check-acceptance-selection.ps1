@@ -3,8 +3,8 @@ param([string] $OutputDirectory)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
-. (Join-Path $PSScriptRoot 'process-births.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/process-births.ps1')
 
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $runner = Join-Path $PSScriptRoot 'run-acceptance.ps1'
@@ -228,7 +228,7 @@ try {
     Require (-not (Helper-Loaded)) 'Run selection qualification in a fresh -NoProfile host without the native helper loaded.'
     $caseFile = Join-Path $PSScriptRoot 'acceptance/cases.psd1'
     $sourcePaths = @($PSCommandPath, $runner, $caseFile)
-    $pathHelper = Join-Path $PSScriptRoot 'check-path.ps1'
+    $pathHelper = Join-Path $PSScriptRoot 'lib/check-path.ps1'
     if (Test-Path -LiteralPath $pathHelper -PathType Leaf) { $sourcePaths += $pathHelper }
     $result.source_hashes = @(foreach ($path in $sourcePaths) {
         [ordered]@{ path = $path; sha256 = File-SHA256 $path }

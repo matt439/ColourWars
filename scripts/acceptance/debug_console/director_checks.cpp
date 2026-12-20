@@ -6,9 +6,9 @@
 #include "game/debug/input/debug_chord.h"
 #include "game/debug/capture/debug_screenshot.h"
 #include "game/debug/debug_overlay_draw.h"
-#include "game/objects/fixed_slab_geometry.h"
-#include "game/objects/level_loaded_info.h"
-#include "game/objects/round_shot_shape.h"
+#include "game/objects/terrain/fixed_slab_geometry.h"
+#include "game/objects/level/level_loaded_info.h"
+#include "game/objects/weapons/round_shot_shape.h"
 #include <chrono>
 #include <fstream>
 #include <iterator>

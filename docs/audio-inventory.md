@@ -194,10 +194,10 @@ above:
 | Site | What it does with audio | What the replacement must keep in mind |
 |---|---|---|
 | `game/debug/console/debug_menu_page.cpp:103, 246, 251, 256, 264` | The Debug-only debug menu (`DebugMenuPage : MenuPage`, `debug_menu_page.h:22`) plays `menu_style` direction, confirm and cancel | `ui.move`, `ui.confirm` and `ui.cancel` are heard here too; nothing to change unless the debug menu wants its own cues |
-| `game/states/stage_preview.cpp` and `level_object_builder.cpp` | Stage previews build real `StructurePaintable`s. Since 2026-10-15 surfaces report contact results; Level owns paint audio, so previews resolve no paint voices and play none | Every paint cue is checked at startup; match construction resolves the same choices in `PaintAudio` |
+| `game/states/main_menu/stage_preview.cpp` and `level_object_builder.cpp` | Stage previews build real `StructurePaintable`s. Since 2026-10-15 surfaces report contact results; Level owns paint audio, so previews resolve no paint voices and play none | Every paint cue is checked at startup; match construction resolves the same choices in `PaintAudio` |
 | `game/debug/tune/tune_scope.cpp:26`; `tune_target.cpp:31, 56, 90` | `tuning.match.sounds.*.volume` is live-tunable; a tuned candidate is re-validated against the loaded banks | New `match.sounds.*` slots inherit live tuning. `debug_console/tune_document_checks.cpp` (`check_tune_scope`) pins the list |
 | `game/config/play_settings.h`; `save.cpp`; `controls_settings_menu.cpp` (`apply_settings`); `game/config/sound_groups.{h,cpp}`; `GameTuning::sound_references`, `match_sound_references`, `Presentation::sound_references` | The player's 0-100 music and SFX volumes are the `music` and `sfx` engine sound-group volumes. Every listed wave and effect is assigned one group at load, emitters play authored levels only, and Apply calls `sound_groups::apply`. The Controls volume preview is the one ungrouped sound. A process started with `COLOURWARS_MUTE` set (every check script sets it) holds both groups at zero and puts the preview in a third `muted` group | A new cue slot goes in a reference list with its group, or it plays at full volume whatever the setting. Room tone and stings need a deliberate choice of which. `story_audio`'s `check_sound_groups` plays every listed sound under each muted group; `scripts/acceptance/settings.cpp` pins the stored values |
-| `game/states/game_states.cpp:159-160, 186-203, 270-284, 305, 422-440`; `game/states/game_level_dev_tools.cpp` (`debug_sync_audio`); `game/debug/debug_director_hooks.cpp:291, 432, 600-601`; `game_commands.cpp:292`; `replay_commands.cpp:242, 335` | The match's audio lifecycle: the old level is destroyed before the new one is built because its destructor stops music in the shared bank; suspend on cover or focus loss, resume on return; the debug clock's `debug_sync_audio` | Any new looping or stoppable cue (`player.redraw`, `room.tone`, weapon `start`/`stop`) must join `Level::suspend`/`resume`/`pause_audio` (`level.h:72-86`, `level_audio.cpp`). Since `HYG#50` (2026-10-30) that means making it a `MatchVoice` and registering it with the match's `MatchVoices` ([match_voices.h](../game/objects/match_voices.h)), which the Level's `MatchAudio` owns ([match_audio.h](../game/objects/match_audio.h)). `scripts/acceptance/debug_console/director_checks.cpp:97-106` counts the syncs |
+| `game/states/match/game_states.cpp:159-160, 186-203, 270-284, 305, 422-440`; `game/states/match/game_level_dev_tools.cpp` (`debug_sync_audio`); `game/debug/debug_director_hooks.cpp:291, 432, 600-601`; `game_commands.cpp:292`; `replay_commands.cpp:242, 335` | The match's audio lifecycle: the old level is destroyed before the new one is built because its destructor stops music in the shared bank; suspend on cover or focus loss, resume on return; the debug clock's `debug_sync_audio` | Any new looping or stoppable cue (`player.redraw`, `room.tone`, weapon `start`/`stop`) must join `Level::suspend`/`resume`/`pause_audio` (`level.h:72-86`, `level_audio.cpp`). Since `HYG#50` (2026-10-30) that means making it a `MatchVoice` and registering it with the match's `MatchVoices` ([match_voices.h](../game/objects/level/match_voices.h)), which the Level's `MatchAudio` owns ([match_audio.h](../game/objects/level/match_audio.h)). `scripts/acceptance/debug_console/director_checks.cpp:97-106` counts the syncs |
 | `game/main.cpp:107`; `content_validation.cpp:9-34`; `resource_validation.h:37-47` | Startup validation of every name above against the loaded banks | Unchanged in shape; extend it for every new slot (section 4) |
 
 Validation can be fooled in a fresh clone. A silent bank accepts any name
@@ -423,26 +423,26 @@ waived. At that date `player.hit_confirm` was unhooked (declined under
 | `weapon.empty` (all tools) | `objects/weapon.cpp:390` | The dry white cross over the figure (`objects/weapon_feedback.cpp:133`), and the aim marker's cross while the tool cannot afford a shot (`weapon_feedback.cpp:223`) |
 | `weapon.empty` (sub) | `objects/sub_weapon.cpp:48` | The sub mark after PAINT is paper, not ink, whenever a press would not release the sub (`objects/interface_gameplay.cpp:201`); the cost tick on the meter shows how far off it is |
 | `weapon.recovered` | `objects/weapon.cpp:402` | The team-colour bead over the figure (`weapon_feedback.cpp:144`; its rays drop under Reduce effects, the bead stays), and the aim marker leaving its cross |
-| `sniper.ready` | `objects/weapon.cpp:431` | The aim marker's chevron replacing its two bars (`weapon_feedback.cpp:206`; [aim marker](polish-aim-marker.md)). With **Aim marker** Off for that seat, none: see below |
+| `sniper.ready` | `objects/weapon.cpp:431` | The aim marker's chevron replacing its two bars (`weapon_feedback.cpp:206`; [aim marker](polish/polish-aim-marker.md)). With **Aim marker** Off for that seat, none: see below |
 | `tool.drip` (low paint) | `objects/weapon.cpp:417` | The PAINT label's ink tag (`interface_gameplay.cpp:163`) and the tank over the figure (`weapon_feedback.cpp:116`), both blinking, steady under Reduce effects (`POL#38`) |
 | `match.count_beat`, `match.go` | `objects/level.cpp:231, 249` | The 3-2-1 and GO cards (`objects/countdown_cards.cpp:371`) |
 | `ui.count_in` | the resume count-in (`states/resume_audio.h`) | The resume cards (`objects/level_opening.cpp:106`) |
 | `match.last_ten` | `objects/level.cpp:280` | The closing-clock card from ten seconds, with a tick pair on each second (`interface_gameplay.cpp:293, 315`); Reduce effects keeps the card and drops the ticks |
 | `match.time_up`, `match.glass_out` | `objects/level.cpp:306-309` | The camera's pull back through the glass and the closing clock running out; no time-up text. `REV#41` ([record](review/2026-11-10-project-review.md#no-on-screen-time-up-signal-rev41)) asked for one; the author declined a time-up banner on 2026-11-13 |
 | `ui.pad_lost`, `ui.pad_back` | `states/connection_audio.cpp`, from a match (`states/game_states.cpp:428`) or a menu page (`states/menu_page.cpp:69`) | In a match the loss opens Pause headed **Controller lost** over the missing seats, and **All players connected.** when they return (`states/pause_menu.cpp:236-240`). The Players page marks a reserved, absent pad with **- Reconnect** (`states/main_menu_players.cpp:293`). Other menu pages show nothing: see below |
-| `player.hurt` | `objects/player.cpp:1027` | The victim's hurt pose and keylined ticks, drawn in every view, and its pane's shake ([combat feedback](polish-combat-feedback.md)). The shooter's side is `REV#37`, not filed again |
+| `player.hurt` | `objects/player.cpp:1027` | The victim's hurt pose and keylined ticks, drawn in every view, and its pane's shake ([combat feedback](polish/polish-combat-feedback.md)). The shooter's side is `REV#37`, not filed again |
 | `player.pop` | `objects/player.cpp:1081` | The elimination burst (`objects/combat_feedback.cpp:73`) and the figure leaving play |
 | `ui.error` | `states/main_menu_team_select.cpp:73` | **Both teams need a player** shown on the same frame (`main_menu_team_select.cpp:74`) |
-| `paint.dud` | the paint limiter (§9) | The white stop tick and beads at bare cover ([blocked shots](polish-blocked-shots.md)) |
+| `paint.dud` | the paint limiter (§9) | The white stop tick and beads at bare cover ([blocked shots](polish/polish-blocked-shots.md)) |
 | `paint.capture` | the paint limiter (§9) | The tiles taking the shooter's colour |
 
 **Action and mood cues**, which accompany something already on screen:
 `player.jump`, `player.land`, `player.step`, `player.step_painted` and
 `player.skid` (the figure's own motion and the contact puffs and flecks of
-[movement contact](polish-movement-contact.md)); `player.redraw` and
+[movement contact](polish/polish-movement-contact.md)); `player.redraw` and
 `player.respawn` (the pen redrawing the figure); the tool starts, loops and
 stops, `sniper.shot`, `bucket.throw` and the sub throws (the muzzle phrase of
-[weapon feedback](polish-weapon-feedback.md) and the projectile itself);
+[weapon feedback](polish/polish-weapon-feedback.md) and the projectile itself);
 `roller.lift` and `roller.settle` (the roller's contact swash); `paint.splash`
 and `paint.impact.*` (the paint landing); every opening and reveal cue
 (`room.*`, `match.reveal_hover`, `match.reveal_click`, `match.reveal_close`,
@@ -980,7 +980,7 @@ under a paused developer clock start suspended; ordinary End choices can leave
 that silent coda immediately, including after a replay holds its final frame.
 Native window close and teardown stop the owned voice immediately. These are audio transitions;
 visual screen cuts remain `GAP#5.1` (the level build was
-[measured](polish-plan.md#level-build-pause-measured-2026-10-17) too short to need a loading card).
+[measured](records/polish-plan-record.md#level-build-pause-measured-2026-10-17) too short to need a loading card).
 
 **POL#23 decided 2026-11-05: the mix and the current cue set stand.** The
 required cue migration is implemented, and the author accepted it with its
@@ -1228,9 +1228,9 @@ After that bump, both music owners treat an outside stop as a finished voice.
 (`game/states/screen_music.cpp:27`), `resume` revives only a paused one
 (42-45), and `finished` counts any stopped voice as done (57). `Level::update_music`
 and `Level::resume_music` have the same playing/paused guards
-(`game/objects/level_audio.cpp:112-123`, 133-139, now `MatchAudio`'s in
-`game/objects/match_audio.cpp`); the arena loop is started
-only once, at the countdown (`game/objects/level.cpp:263`). A recovered device
+(`game/objects/level/level_audio.cpp:112-123`, 133-139, now `MatchAudio`'s in
+`game/objects/level/match_audio.cpp`); the arena loop is started
+only once, at the countdown (`game/objects/level/level.cpp:263`). A recovered device
 would leave menu or arena music silent for the rest of that screen or match.
 
 Scope: the two looping music owners only. When the effect is stopped while
@@ -1266,7 +1266,7 @@ these voices, so nothing changes in play until that bump.
   only a paused voice, and `finished` is unchanged. The results coda
   (`loop` false), an exit (`leaving_`) and a silent bank keep their stopped voice.
 - `Level::update_music` does the same for the arena loop (it forwards to
-  `MatchAudio::restart_lost_music`, `game/objects/match_audio.cpp`), but only
+  `MatchAudio::restart_lost_music`, `game/objects/level/match_audio.cpp`), but only
   after the countdown has started it,
   before `music_ending_` and on an audible bank. The duck envelope keeps its own
   target, so a loop stopped under a pause page comes back ducked. Time up, the

@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/moving_structure/fixtures.h"
-#include "game/objects/level_object_builder.h"
+#include "game/objects/level/level_object_builder.h"
 #include "scripts/acceptance/moving_structure/loader_fixture.h"
 #include "scripts/acceptance/support/scratch.h"
 #include <iostream>

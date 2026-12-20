@@ -209,11 +209,8 @@ namespace
 
 namespace presentation_read
 {
-	HudPresentation read_hud(const JsonValue& root)
+	void read_hud_paper_and_clock(const JsonValue& json, HudPresentation& hud)
 	{
-		const JsonValue json = root.object("hud");
-
-		HudPresentation hud;
 		const JsonValue paper = json.object("paper");
 		hud.paper.ink = read_colour(paper, "ink");
 		hud.paper.paper = read_colour(paper, "paper");
@@ -230,29 +227,6 @@ namespace presentation_read
 				": keyline_width <= 4, shadow_offset from 0 to 12, distinct opaque ink/paper "
 				"and visible shade required.");
 		}
-		hud.meter_label_font = json.string("meter_label_font");
-		hud.meter_track_colour = read_colour(json, "meter_track_colour");
-		hud.meter_label_gap = read_positive(json, "meter_label_gap");
-		hud.reference_height = read_positive(json, "reference_height");
-		// Margins and the meter box are fractions of the player's view.
-		hud.right_margin = read_unit(json, "right_margin");
-		hud.ammo_top_margin = read_unit(json, "ammo_top_margin");
-		hud.health_top_margin = read_unit(json, "health_top_margin");
-		hud.box_size = read_positive_vector(json, "box_size");
-		hud.box_fill_border = read_non_negative(json, "box_fill_border");
-		hud.health_colour = read_colour(json, "health_colour");
-
-		hud.sprite_sheet = json.string("sprite_sheet");
-		hud.fill_frame = json.string("fill_frame");
-
-		const JsonValue timer = json.object("timer");
-		hud.timer_font = timer.string("font");
-		hud.timer_offset = read_vector_unchecked(timer, "offset");
-		hud.timer_shadow_offset = read_vector_unchecked(timer, "shadow_offset");
-		hud.timer_colour = read_colour(timer, "colour");
-		hud.timer_shadow_colour = read_colour(timer, "shadow_colour");
-		hud.timer_reference_width = read_positive(timer, "reference_width");
-
 		const JsonValue closing = json.object("closing_clock");
 		ClosingClockPresentation& clock = hud.closing_clock;
 		clock.ink = read_colour(closing, "ink");
@@ -274,7 +248,10 @@ namespace presentation_read
 				": keyline_width <= 8, shadow_offset from 0 to 16, tick_reach <= 24, "
 				"beat_duration <= 0.5, opaque ink/paper/text/accent and visible shade required.");
 		}
+	}
 
+	void read_hud_markers(const JsonValue& json, HudPresentation& hud)
+	{
 		const JsonValue low_paint = json.object("low_paint");
 		hud.low_paint.tag = read_colour(low_paint, "tag");
 		hud.low_paint.text = read_colour(low_paint, "text");
@@ -344,6 +321,38 @@ namespace presentation_read
 				"chip for the badge, pointer_length <= 48, pointer_width wider than the keyline and at most "
 				"half the chip, margin <= 64, fade_in <= 1 and an opaque ink required.");
 		}
+	}
+
+	HudPresentation read_hud(const JsonValue& root)
+	{
+		const JsonValue json = root.object("hud");
+
+		HudPresentation hud;
+		read_hud_paper_and_clock(json, hud);
+		hud.meter_label_font = json.string("meter_label_font");
+		hud.meter_track_colour = read_colour(json, "meter_track_colour");
+		hud.meter_label_gap = read_positive(json, "meter_label_gap");
+		hud.reference_height = read_positive(json, "reference_height");
+		// Margins and the meter box are fractions of the player's view.
+		hud.right_margin = read_unit(json, "right_margin");
+		hud.ammo_top_margin = read_unit(json, "ammo_top_margin");
+		hud.health_top_margin = read_unit(json, "health_top_margin");
+		hud.box_size = read_positive_vector(json, "box_size");
+		hud.box_fill_border = read_non_negative(json, "box_fill_border");
+		hud.health_colour = read_colour(json, "health_colour");
+
+		hud.sprite_sheet = json.string("sprite_sheet");
+		hud.fill_frame = json.string("fill_frame");
+
+		const JsonValue timer = json.object("timer");
+		hud.timer_font = timer.string("font");
+		hud.timer_offset = read_vector_unchecked(timer, "offset");
+		hud.timer_shadow_offset = read_vector_unchecked(timer, "shadow_offset");
+		hud.timer_colour = read_colour(timer, "colour");
+		hud.timer_shadow_colour = read_colour(timer, "shadow_colour");
+		hud.timer_reference_width = read_positive(timer, "reference_width");
+
+		read_hud_markers(json, hud);
 
 		const JsonValue identity = json.object("player_identity");
 		hud.player_identity_font = identity.string("font");
@@ -353,7 +362,6 @@ namespace presentation_read
 		hud.player_identity_shadow_colour = read_colour(identity, "shadow_colour");
 		hud.player_identity_padding = read_vector_unchecked(identity, "padding");
 		hud.player_identity_reference_width = read_positive(identity, "reference_width");
-
 
 		return hud;
 	}
@@ -713,32 +721,19 @@ namespace presentation_read
 		return redraw;
 	}
 
-	OpeningPresentation read_opening(const JsonValue& root)
+	void read_opening_monitor_and_glass(const JsonValue& json, OpeningPresentation& opening)
 	{
-		const JsonValue json = root.object("opening");
-		require_known_keys(json, { "sprite_sheet", "fill_frame", "bezel_shades", "bezel_shadow",
-			"crt_trial", "monitor_art", "glass", "glass_colour", "program_colour", "desktop_colour",
-			"palette_height", "palette_sheet", "palette_frames", "slot_outline", "sticky_notes",
-			"stickers", "scribble", "coffee", "crack", "silhouette", "silhouette_art", "cursor_art",
-			"adult_height", "child_height", "cursor_size", "preview_strength", "figure_grey",
-			"percent_font", "percent_height", "reveal_art", "acting" });
-
-		OpeningPresentation opening;
-		opening.sprite_sheet = json.identifier("sprite_sheet");
-		opening.fill_frame = json.identifier("fill_frame");
-		opening.bezel_shades = read_colours(json, "bezel_shades");
-		opening.bezel_shadow = read_colour(json, "bezel_shadow");
-        if (json.has("crt_trial"))
-        {
-            const JsonValue crt = json.object("crt_trial");
-            require_known_keys(crt, { "scanline_count", "scanline_strength",
-                "mask_strength", "vignette", "brightness" });
-            opening.crt_trial.scanline_count = read_positive(crt, "scanline_count");
-            opening.crt_trial.scanline_strength = read_unit(crt, "scanline_strength");
-            opening.crt_trial.mask_strength = read_unit(crt, "mask_strength");
-            opening.crt_trial.vignette = read_unit(crt, "vignette");
-            opening.crt_trial.brightness = read_non_negative(crt, "brightness");
-        }
+		if (json.has("crt_trial"))
+		{
+			const JsonValue crt = json.object("crt_trial");
+			require_known_keys(crt, { "scanline_count", "scanline_strength",
+				"mask_strength", "vignette", "brightness" });
+			opening.crt_trial.scanline_count = read_positive(crt, "scanline_count");
+			opening.crt_trial.scanline_strength = read_unit(crt, "scanline_strength");
+			opening.crt_trial.mask_strength = read_unit(crt, "mask_strength");
+			opening.crt_trial.vignette = read_unit(crt, "vignette");
+			opening.crt_trial.brightness = read_non_negative(crt, "brightness");
+		}
 		const JsonValue art = json.object("monitor_art");
 		require_known_keys(art, { "ink", "highlight", "power_light", "pen_width", "corner_step",
 			"shadow_width", "vent_count", "vent_area", "power_button", "power_indicator" });
@@ -791,6 +786,10 @@ namespace presentation_read
 				throw std::runtime_error(art.where() + ": monitor hardware must stay outside the glass.");
 			}
 		}
+	}
+
+	void read_opening_palette(const JsonValue& json, OpeningPresentation& opening)
+	{
 		opening.glass_colour = read_colour(json, "glass_colour");
 		opening.program_colour = read_colour(json, "program_colour");
 		opening.desktop_colour = read_colour(json, "desktop_colour");
@@ -818,6 +817,10 @@ namespace presentation_read
 		opening.scribble = read_colour(json, "scribble");
 		opening.coffee = read_colour(json, "coffee");
 		opening.crack = read_colour(json, "crack");
+	}
+
+	void read_opening_figures_and_reveal(const JsonValue& json, OpeningPresentation& opening)
+	{
 		opening.silhouette = read_colour(json, "silhouette");
 		const JsonValue person_art = json.object("silhouette_art");
 		require_known_keys(person_art, { "ink", "rim", "shade", "pen_width", "shade_width" });
@@ -890,6 +893,26 @@ namespace presentation_read
 			throw std::runtime_error(json.where() + ": 'adult_height', 'child_height', "
 				"'cursor_size', 'palette_height' and 'percent_height' must be more than zero.");
 		}
+	}
+
+	OpeningPresentation read_opening(const JsonValue& root)
+	{
+		const JsonValue json = root.object("opening");
+		require_known_keys(json, { "sprite_sheet", "fill_frame", "bezel_shades", "bezel_shadow",
+			"crt_trial", "monitor_art", "glass", "glass_colour", "program_colour", "desktop_colour",
+			"palette_height", "palette_sheet", "palette_frames", "slot_outline", "sticky_notes",
+			"stickers", "scribble", "coffee", "crack", "silhouette", "silhouette_art", "cursor_art",
+			"adult_height", "child_height", "cursor_size", "preview_strength", "figure_grey",
+			"percent_font", "percent_height", "reveal_art", "acting" });
+
+		OpeningPresentation opening;
+		opening.sprite_sheet = json.identifier("sprite_sheet");
+		opening.fill_frame = json.identifier("fill_frame");
+		opening.bezel_shades = read_colours(json, "bezel_shades");
+		opening.bezel_shadow = read_colour(json, "bezel_shadow");
+		read_opening_monitor_and_glass(json, opening);
+		read_opening_palette(json, opening);
+		read_opening_figures_and_reveal(json, opening);
 		return opening;
 	}
 

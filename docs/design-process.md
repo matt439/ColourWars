@@ -17,7 +17,7 @@ personas or stories:
 - Fresh-player observation is already a gate: the finish review (`POL#24`)
   and the Movement Course practice workshop (`POL#19`).
 - Comfort and accessibility: per-seat toggles (`ROAD#7`), handicaps
-  (`ROAD#5`) and reduced effects ([polish-reduced-effects.md](polish-reduced-effects.md)).
+  (`ROAD#5`) and reduced effects ([polish-reduced-effects.md](polish/polish-reduced-effects.md)).
 - Stage authors: the editor and My Stages ([level-editor.md](level-editor.md),
   `ROAD#16`).
 - Deliberate Splatoon borrowings, which a story must not report as gaps
@@ -74,28 +74,28 @@ by** cell below, the table is current.
 | Id | Source | What it establishes |
 |---|---|---|
 | E1 | [README](../README.md), AGENTS.md "What this is" | Local split screen for up to four players, two teams; the score is painted surface; Windows only. |
-| E2 | [Input devices and seats](feature-roadmap.md#input-devices-and-seats) | SDL3 gamepads (`SDL_Gamepad`), supporting Xbox, PlayStation, Switch and other standard pads; one keyboard seat, which aims with the mouse; a second keyboard player is a design question nobody has asked for. |
-| E3 | [Explicit joining and reconnect pause](feature-roadmap.md#first-increment-explicit-joining-and-reconnect-pause) | The device that leaves Player Count is P1 and confirms the roster; others claim seats; a disconnect pauses the match; a pad in another slot reclaims with Start (`ROAD#4`). |
+| E2 | [Input devices and seats](records/feature-roadmap-record.md#input-devices-and-seats) | SDL3 gamepads (`SDL_Gamepad`), supporting Xbox, PlayStation, Switch and other standard pads; one keyboard seat, which aims with the mouse; a second keyboard player is a design question nobody has asked for. |
+| E3 | [Explicit joining and reconnect pause](records/feature-roadmap-record.md#first-increment-explicit-joining-and-reconnect-pause) | The device that leaves Player Count is P1 and confirms the roster; others claim seats; a disconnect pauses the match; a pad in another slot reclaims with Start (`ROAD#4`). |
 | E4 | [Balanced random teams](feature-roadmap.md#balanced-random-teams), gap audit 1.5 | X or R shuffles teams; a one-sided confirmation is refused. |
 | E5 | [AI bot players](feature-roadmap.md#ai-bot-players-road10) | The author asked on 2026-10-27 for bot teammates and opponents at Easy/Normal/Hard; bot-free solo practice must stay; usefulness is unattended (`ROAD#10`). |
 | E6 | [Match scope decisions](feature-roadmap.md#match-scope-decisions-2026-10-15) | Timed painting is the only ruleset; Single Match, Best of 3 and Best of 5; solo is practice with coverage results. |
 | E7 | [Gap audit](review/gap-audit.md) 1.3 | "Solo is the most likely first session, and the only way to learn the controls before friends arrive" (a frozen record). |
 | E8 | Gap audit 1.1 and 2.1 | The withheld score and the random authored palette pair are deliberate Splatoon borrowings; what survived was per-player attribution and an accessibility route around the roll. |
-| E9 | [Remembered match setup](feature-roadmap.md#remembered-match-setup-gap61) | The last normally started setup is restored at launch; Random intent is not remembered. |
-| E10 | [Sessions and paint contribution](feature-roadmap.md#fifth-increment-sessions-and-paint-contribution), [results awards](feature-roadmap.md#results-awards-road12) | Series, draws replayed, per-player contribution and at most one call-out per player; sessions are not saved. |
+| E9 | [Remembered match setup](records/feature-roadmap-record.md#remembered-match-setup-gap61) | The last normally started setup is restored at launch; Random intent is not remembered. |
+| E10 | [Sessions and paint contribution](records/feature-roadmap-record.md#fifth-increment-sessions-and-paint-contribution), [results awards](feature-roadmap.md#results-awards-road12) | Series, draws replayed, per-player contribution and at most one call-out per player; sessions are not saved. |
 | E11 | [Comparable-game gaps](feature-roadmap.md#comparable-game-gaps-2026-10-27) | Value was rated by "how much a couch group would notice the feature"; re-picks between rounds, profiles, instant replay, aim assist (`ROAD#24`) and what is deliberately not tracked. |
-| E12 | [Polish plan §7](polish-plan.md#7-acceptance-and-delivery) | The finish review requires fresh-player observations of responsiveness, readability, tool identity and what feels unfinished (`POL#24`). |
-| E13 | [Practice workshop](polish-movement-course.md#practice-workshop), [the proposal](polish-plan.md#let-players-learn-by-making-a-mess) | Keep it only if a fresh player can join a match knowing how to move, recover paint and choose a tool without being told (`POL#19`). |
-| E14 | [Per-seat accessibility toggles](feature-roadmap.md#per-seat-accessibility-toggles-road7), [reduced effects](polish-reduced-effects.md) | A motion-sensitive player could not opt out alone on a shared screen; each pad now overrides View shake, Aim marker and Reduce effects, and reduced effects keep every state signal. |
-| E15 | [Palette accessibility](feature-roadmap.md#second-increment-palette-accessibility), gap audit 2.1 | Pink/green is a red-green confusion pair; Options offers fixed pairs; the HUD spells out the team. |
+| E12 | [Polish plan §7](records/polish-plan-record.md#7-acceptance-and-delivery) | The finish review requires fresh-player observations of responsiveness, readability, tool identity and what feels unfinished (`POL#24`). |
+| E13 | [Practice workshop](arenas/movement-course.md#practice-workshop), [the proposal](polish-plan.md#let-players-learn-by-making-a-mess) | Keep it only if a fresh player can join a match knowing how to move, recover paint and choose a tool without being told (`POL#19`). |
+| E14 | [Per-seat accessibility toggles](records/feature-roadmap-record.md#per-seat-accessibility-toggles-road7), [reduced effects](polish/polish-reduced-effects.md) | A motion-sensitive player could not opt out alone on a shared screen; each pad now overrides View shake, Aim marker and Reduce effects, and reduced effects keep every state signal. |
+| E15 | [Palette accessibility](records/feature-roadmap-record.md#second-increment-palette-accessibility), gap audit 2.1 | Pink/green is a red-green confusion pair; Options offers fixed pairs; the HUD spells out the team. |
 | E16 | [Handicaps](feature-roadmap.md#handicaps) | Per-seat Boost (Off/+1/+2), chosen by the author 2026-10-27; values unattended (`ROAD#5`). |
-| E17 | [Pause controls/settings](feature-roadmap.md#fourth-increment-pause-controlssettings), [action bindings](feature-roadmap.md#action-bindings-gap42), [player profiles](feature-roadmap.md#player-profiles-road21) | A controls reference, per-pad deadzones, music/SFX volume, rebinding, and named profiles that carry a person's settings between pads. |
+| E17 | [Pause controls/settings](records/feature-roadmap-record.md#fourth-increment-pause-controlssettings), [action bindings](records/feature-roadmap-record.md#action-bindings-gap42), [player profiles](feature-roadmap.md#player-profiles-road21) | A controls reference, per-pad deadzones, music/SFX volume, rebinding, and named profiles that carry a person's settings between pads. |
 | E18 | [Make couch play comfortable](polish-plan.md#make-couch-play-comfortable-between-actions-and-rounds) | The resume count-in, so a resume or focus return does not surprise anyone (`POL#18`). |
-| E19 | [Backstory: Building it](backstory.md#building-it), [countdown](polish-countdown.md) | The opening, skippable with A, B or Start (the reveal plays in full); solo practice skips both; the countdown shows one controls card per kind of device present (keyboard and mouse, pad). |
+| E19 | [Backstory: Building it](backstory.md#building-it), [countdown](polish/polish-countdown.md) | The opening, skippable with A, B or Start (the reveal plays in full); solo practice skips both; the countdown shows one controls card per kind of device present (keyboard and mouse, pad). |
 | E20 | [Level editor](level-editor.md#play-the-level), [User stages](feature-roadmap.md#user-stages-road16) | A player who saves a stage should play it without a rebuild; a broken file costs one stage; a user stage joins Random only when its file asks (`ROAD#16`, decided 2026-11-05). |
 | E21 | [OOP guide](oop-guide.md), AGENTS.md "What this game is for" | A second audience: Labrador developers reading the game as the engine's full-OOP client. |
 | E22 | [Polish plan: the indie standard](polish-plan.md#what-the-indie-game-standard-means-in-practice) | Moving and painting in an empty room should be enjoyable; the finish must hold through pause, death, respawn and rematch. |
-| E23 | `game/states/main_menu.h`, `game/states/game_states.h`, `MainMenuJoin::update_page` (`game/states/main_menu_players.cpp`) | The menu path Title, Home, Mode, Player Count, Join, Team, Weapon, Stage; one player skips Team Select; a match is a `GameLevel` pushed above `GameMenu`. |
+| E23 | `game/states/main_menu/main_menu.h`, `game/states/match/game_states.h`, `MainMenuJoin::update_page` (`game/states/main_menu/main_menu_players.cpp`) | The menu path Title, Home, Mode, Player Count, Join, Team, Weapon, Stage; one player skips Team Select; a match is a `GameLevel` pushed above `GameMenu`. |
 | E24 | [TODO.md](../TODO.md), NOW "Waiting on the author" | Which of the above are still attended gates. |
 
 Nothing in the repository records a playtest with people other than the
@@ -191,7 +191,7 @@ by** names the feature or row and, where one exists, the retained
 | A6 | P2: to know what each tool does before I pick it, so I pick one that suits me | Weapon Select names and describes all six tools in text that fits; the choice can change before Stage Select | Weapon Select descriptions; `weapon_catalog`, `text_wrap`; whether the text is enough is `POL#24` | E12, E23 |
 | A7 | P1: to see the arena and its record before locking it, so the choice is informed | Stage Select draws the live arena and its best record; Random draws only from Random stages | Stage Select, `GAP#6.2`; `stage_selection`, `match_records` | E1, E20 |
 | A8 | P2: the controls before my first shot, so I do not learn them by dying | The countdown shows one controls card for each kind of device in the match (keyboard and mouse, pad), shared by all panes; Controls / audio carries a full reference that names the rebound keys and pad buttons, also from Pause | Countdown cards, Controls / audio; `menu_text`; observation is `POL#24` | E17, E19 |
-| A9 | P1: to skip the opening once everyone has seen it, so rematches start fast | A, B or Start (Space, Escape or Enter) skips; a skip press is never a pause; a rematch starts at the preview | `MatchOpening::skip` (`game/objects/match_opening.cpp`), `latch_intro_pause` (`game/states/pause_menu.cpp`, called from `game_states.cpp`); `debug_console` (skip, latch), `action_bindings` (skip keys) | E19 |
+| A9 | P1: to skip the opening once everyone has seen it, so rematches start fast | A, B or Start (Space, Escape or Enter) skips; a skip press is never a pause; a rematch starts at the preview | `MatchOpening::skip` (`game/objects/opening/match_opening.cpp`), `latch_intro_pause` (`game/states/match/pause_menu.cpp`, called from `game_states.cpp`); `debug_console` (skip, latch), `action_bindings` (skip keys) | E19 |
 
 #### B. In the match
 
@@ -199,7 +199,7 @@ by** names the feature or row and, where one exists, the retained
 |---|---|---|---|---|
 | B1 | P2: to know which figure is mine, so I never steer the wrong one | My pane's HUD names my seat, device and team; my figure carries a badge readable over paint; Reduce effects keeps it | HUD identity, `PlayerBadge`; `player_identity` | E3, E15, gap audit 2.4 |
 | B2 | P2: to know where my teammates are when they are off my pane, so we can work together | An off-screen teammate is marked at my pane's edge in their direction, bots included | `ROAD#18` (attended: readability); `teammate_markers` | E11 |
-| B3 | P2: to learn who won only at the end, so the reveal is the payoff | No coverage figure is shown during play; when a team wins, the reveal shows both teams' coverage; a draw (equal or no paint) closes without one, and Results still lists both shares | The reveal (`game/objects/match_opening.cpp`); deliberate (E8) | E8, E19 |
+| B3 | P2: to learn who won only at the end, so the reveal is the payoff | No coverage figure is shown during play; when a team wins, the reveal shows both teams' coverage; a draw (equal or no paint) closes without one, and Results still lists both shares | The reveal (`game/objects/opening/match_opening.cpp`); deliberate (E8) | E8, E19 |
 | B4 | P4: warning before my paint runs out, even with the sound off, so I am not caught dry | A HUD tag and the tank change before exhaustion, and a cue sounds once per descent | `POL#38` (attended); `low_paint` | E24 |
 | B5 | P1: a dropped pad to stop the match, so nobody loses a player to a cable | Disconnect pauses and names the missing seat; Resume waits for its return; a pad in another slot reclaims with Start | `ROAD#4`; `menu_navigation` (physical pads: `ROAD#2`) | E3 |
 | B6 | Any seat: resuming not to surprise anyone, so nobody dies on the first frame | Resume and focus return count in before play; held fire or jump needs a release | `POL#18` (attended); `resume_countdown` | E18 |
@@ -282,7 +282,7 @@ Each step names the screen or state that serves it; classes are in
 | Team Select: choose or shuffle; both teams needed | `MainMenuTeamSelect` | A4 |
 | Weapon Select: tool descriptions, Boost | `MainMenuWeaponSelect` | A6, D3 |
 | Stage Select: live preview, record, Random | `MainMenuStageSelect` | A7 |
-| Opening (skippable), countdown with controls cards | `GameLevel` above `GameMenu`; `game/objects/match_opening.cpp` | A8, A9 |
+| Opening (skippable), countdown with controls cards | `GameLevel` above `GameMenu`; `game/objects/opening/match_opening.cpp` | A8, A9 |
 | Play | `GameLevel`, `Level` | B1-B8 |
 | Reveal, then Results | `match_opening.cpp`, `ResultsMenuPage` | B3, C2 |
 | End: Watch Replay, continue, change, exit | `EndMenuPage` | C5, C6, C7 |
@@ -312,7 +312,7 @@ description in time; that is the fresh-player observation in `POL#24`.
 | Step | Screen or state | Stories |
 |---|---|---|
 | Mode: Single Match (with its practice hint); Count: 1 Player | `MainMenuModeSelect`, `MainMenuPlayerCount` | A1 |
-| Join: the activating device already holds the one seat; Continue skips Team Select | `MainMenuJoin::update_page` (`game/states/main_menu_players.cpp`) | A1, A3 |
+| Join: the activating device already holds the one seat; Continue skips Team Select | `MainMenuJoin::update_page` (`game/states/main_menu/main_menu_players.cpp`) | A1, A3 |
 | Weapon, then the Movement Course | `MainMenuWeaponSelect`, `MainMenuStageSelect` | A6, S1 |
 | Untimed workshop: a lesson per station, pause Tool row, Restart, Quit | `GameLevel` in practice; lessons in `movement_course.json` | S1, S2 |
 | Or a timed solo run on an arena without lessons: coverage results, no opening or reveal | `GameLevel`, `ResultsMenuPage` | S4, S5 |
@@ -436,7 +436,7 @@ CPU-checkable criterion that no case asserts; they are collected under
 
 | Id | Persona | Serving feature | Row | Cases | Result |
 |---|---|---|---|---|---|
-| A1 | P1 | `MainMenuTitle` to `MainMenuStageSelect` ([main_menu.h](../game/states/main_menu.h)); Title's no-device label | none | `menu_navigation`, `menu_text` (the hint rule, `DES#3`); painter drives the pages | Served; the hint cannot show in the shipped game (see `DES#3`) |
+| A1 | P1 | `MainMenuTitle` to `MainMenuStageSelect` ([main_menu.h](../game/states/main_menu/main_menu.h)); Title's no-device label | none | `menu_navigation`, `menu_text` (the hint rule, `DES#3`); painter drives the pages | Served; the hint cannot show in the shipped game (see `DES#3`) |
 | A2 | P1 | The save's `last_match` ([last_match_setup.h](../game/save/last_match_setup.h)), restored by `GameMenu` | `GAP#6.1` done | `remembered_setup`; painter for Mode/Count focus | Served |
 | A3 | P2 | `MainMenuJoin`; `MatchSetup::claim_input_slot`/`release_input_slot` | `ROAD#4` done | `bot_roster` (incl. the full-count refusal, `DES#3`), `menu_navigation` | Served |
 | A4 | P1 | `MatchSetup::shuffle_teams`; Team Select's one-sided refusal | `GAP#1.5` done | `team_selection`; painter for the refusal message | Served |
@@ -472,7 +472,7 @@ CPU-checkable criterion that no case asserts; they are collected under
 | S2 | P3 | Practice Pause's Tool and Sub rows (`PauseMenuInitial::cycle_loadout`, `GameLevel`'s loadout rebuild) | `POL#19`, `ROAD#48` | `practice_workshop`; `-PracticeReplayOnly` drives the Sub row at the station | Attended |
 | S3 | P3 | One human with bots | `ROAD#10` | `bot_runtime`, `bot_roster` | Attended |
 | S4 | P3 | Stage records | `GAP#6.2` done | `match_records`; painter for Stage Select's line | Served |
-| S5 | P3 | Solo opening off ([game_states.cpp](../game/states/game_states.cpp)), `LevelEndInfo`'s solo coverage | none | `paint`, `menu_text`, `match_records`; `check-display-awake.ps1` for the opening | Served |
+| S5 | P3 | Solo opening off ([game_states.cpp](../game/states/match/game_states.cpp)), `LevelEndInfo`'s solo coverage | none | `paint`, `menu_text`, `match_records`; `check-display-awake.ps1` for the opening | Served |
 | S6 | P3 | **(H)** | `POL#19`, `ROAD#10` | none | Attended |
 | F1 | P5 | Save to My Stages | `ROAD#16`, `ED#5` | `user_stages`; the editor's acceptance (`check-level-editor.ps1`) | Attended |
 | F2 | P5 | Stage Select's rescan, "Built by you." | `ROAD#16`, `ED#5` | `user_stages`; painter `-StageScanOnly` for the page-open trigger | Attended |
@@ -543,7 +543,7 @@ calls too, and where the call site mattered, a painter check drives a real
    best-of-1 argument and Play Chosen Stage, which `next_session` covers only
    on the CPU.
 3. **A1 (P1):** the Title hint's rule is `title_shows_no_controller`
-   ([main_menu.h](../game/states/main_menu.h); it replaced
+   ([main_menu.h](../game/states/main_menu/main_menu.h); it replaced
    `MainMenuPage::connected_slots`), and `menu_text` checks it: shown with no
    slot connected, hidden with any one slot. The case also pins down what the
    game actually does. `MenuInput` always reports the keyboard-and-mouse slot
@@ -562,7 +562,7 @@ calls too, and where the call site mattered, a painter check drives a real
    preparing phase (the painter's tapes are shorter than the replay window),
    and practice refusing a playable tape.
 5. **S2 (P3):** the Tool row's step is `practice_tool_after`
-   ([pause_menu.h](../game/states/pause_menu.h)), and `practice_workshop`
+   ([pause_menu.h](../game/states/match/pause_menu.h)), and `practice_workshop`
    checks that it wraps both ways over the five tools and never offers Random.
    The change-tool rebuild is now `Level::tool_change_place` and
    `Level::enter_after_tool_change`, which the case runs for each tool: the
@@ -697,9 +697,9 @@ add-a-weapon and add-a-projectile steps (the match presentation's per-weapon
 tables, which are now sized from `TUNED_WEAPON_COUNT`, and `PROJECTILE_NAMES`).
 The open-points decisions that send B8 and the P1/P2 hypotheses to attended
 sessions are now in those sessions' checklists: `ROAD#2`'s list in
-[feature-roadmap.md](feature-roadmap.md#review-follow-up-ammunition-coverage-and-release-checks),
+[feature-roadmap.md](records/feature-roadmap-record.md#review-follow-up-ammunition-coverage-and-release-checks),
 `ROAD#24`'s reopen trigger, and the finish review's step 5 in
-[polish-plan.md](polish-plan.md#7-acceptance-and-delivery).
+[polish-plan.md](records/polish-plan-record.md#7-acceptance-and-delivery).
 
 **Left for the author.** A1's "Title says when nothing is connected" still
 cannot happen, because the keyboard always reads as connected (`DES#3` item 3).

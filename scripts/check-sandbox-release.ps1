@@ -13,7 +13,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
 
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '../out/validation/sandbox-check' }
 $root = Join-Path (Resolve-CheckFileSystemPath $OutputDirectory) ([Guid]::NewGuid().ToString('N'))
@@ -58,7 +58,7 @@ function Assert-Prepared([string]$Run, [string]$ZipPath, [string]$VGpu, [int]$Se
     Assert-True ($copied -ceq (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'sandbox/logon.ps1') -Raw)) 'the logon script copy differs'
     foreach ($name in 'check-windows.ps1', 'check-diagnostics.ps1') {
         $helper = Get-Content -LiteralPath (Join-Path $results $name) -Raw
-        Assert-True ($helper -ceq (Get-Content -LiteralPath (Join-Path $PSScriptRoot $name) -Raw)) "the $name copy differs"
+        Assert-True ($helper -ceq (Get-Content -LiteralPath (Join-Path $PSScriptRoot ('lib/' + $name)) -Raw)) "the $name copy differs"
     }
     $tokens = $null; $errors = $null
     $null = [Management.Automation.Language.Parser]::ParseInput($copied, [ref]$tokens, [ref]$errors)

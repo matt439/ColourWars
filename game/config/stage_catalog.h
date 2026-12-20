@@ -1,8 +1,8 @@
 #pragma once
 
 #include "engine/core/registry.h"
-#include "game/objects/level_loaded_info.h"
-#include "game/objects/stage.h"
+#include "game/objects/level/level_loaded_info.h"
+#include "game/objects/level/stage.h"
 #include <memory>
 #include <string>
 

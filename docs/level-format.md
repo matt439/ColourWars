@@ -12,8 +12,8 @@ loader and the editor both read; the stations, gates, movers and slabs keep thei
 rules in the contracts it names.
 [level.schema.json](../game/contracts/level.schema.json), beside it, is a JSON Schema Draft-04 structural check,
 compatible with the repository's bundled RapidJSON `SchemaValidator`. The runtime
-still validates through [LevelLoadedInfo](../game/objects/level_loaded_info.cpp),
-[LevelObjectBuilder](../game/objects/level_object_builder.cpp) and loaded assets.
+still validates through [LevelLoadedInfo](../game/objects/level/level_loaded_info.cpp),
+[LevelObjectBuilder](../game/objects/level/level_object_builder.cpp) and loaded assets.
 Passing the schema alone does not establish that a stage loads or plays correctly.
 
 ## Version and compatibility
@@ -32,14 +32,12 @@ for example, adding `rotation`, `velocity`, `layout` or `layer_depth` does not
 rotate, move, position or reorder a level object. Unsupported `type` and
 `collision_type` values are errors.
 
-The old JSON examples in [game/art/archive/levels](../game/art/archive/levels)
-are historical sources, retained as authored except that the switch to the
-Paint.exe audio renamed the sound bank and music of three of them
-(`level_0.json` names neither). All use `level_name` instead of the current
-metadata and some carry unsupported object tags; `base.json` there is not a
-template for the current loader. The Publisher documents in
-[game/art/sources/levels](../game/art/sources/levels) are layout source material,
-not runtime assets.
+Old historical JSON examples (previously under `game/art/archive/levels/`,
+removed from the live tree on 2026-12-20) remain in Git history; all used
+`level_name` instead of the current metadata and some carried unsupported
+object tags, so `base.json` there is not a template for the current loader. The
+Publisher documents in [game/art/sources/levels](../game/art/sources/levels)
+are layout source material, not runtime assets.
 
 ## Complete runtime source admission (`ROAD#33`)
 
@@ -594,7 +592,7 @@ affect normal gameplay.
 A station may carry a `lesson` object with `title`, `text` and `area` (a
 rectangle); other keys inside it are ignored. Untimed solo practice shows the
 lesson card while the player's centre is in its area
-([practice workshop](polish-movement-course.md#practice-workshop)); only the
+([practice workshop](arenas/movement-course.md#practice-workshop)); only the
 Movement Course authors lessons today. The runtime refuses an area with
 non-finite coordinates or a non-positive size, one that leaves
 `camera_bounds`, and one that does not contain its own station point, so
@@ -607,7 +605,7 @@ and exposes no station or lesson controls.
 The editor applies the same station and lesson-geometry rules
 ([station_contract.h](../game/contracts/station_contract.h)), so a bounds resize or a
 loaded file the game would refuse is refused in the editor too
-([`ED#23`](level-editor-record.md#station-validation-in-the-editor-ed23)). Only the
+([`ED#23`](records/level-editor-record.md#station-validation-in-the-editor-ed23)). Only the
 lesson fonts stay a game-side check.
 
 The schema covers required keys, scalar/array types, positive rectangle sizes,

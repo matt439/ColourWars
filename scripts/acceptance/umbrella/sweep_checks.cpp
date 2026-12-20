@@ -1,7 +1,7 @@
 #include "game/pch.h"
 #include "scripts/acceptance/umbrella/fixtures.h"
-#include "game/objects/player_builder.h"
-#include "game/objects/projectile_rolling.h"
+#include "game/objects/player/player_builder.h"
+#include "game/objects/projectiles/projectile_rolling.h"
 
 namespace umbrella_acceptance
 {

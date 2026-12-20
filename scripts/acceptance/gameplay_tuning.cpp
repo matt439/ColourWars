@@ -1,6 +1,6 @@
 #include "game/pch.h"
-#include "game/objects/weapon_builder.h"
-#include "game/objects/projectile_builder.h"
+#include "game/objects/weapons/weapon_builder.h"
+#include "game/objects/projectiles/projectile_builder.h"
 #include "scripts/acceptance/support/sprite_sheet.h"
 #include "scripts/acceptance/support/json_fixture.h"
 #include "scripts/acceptance/support/probe.h"

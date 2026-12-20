@@ -106,6 +106,216 @@ bool MatchBotDriver::clear_sight(const BotWorld& world, const std::vector<BotPla
 	return true;
 }
 
+MatchBotObservation MatchBotDriver::build_observation(const BotWorld& world, MatchBot& bot, size_t seat,
+	const BotBody& player, const std::vector<PlayerTeam>& gates,
+	const std::vector<PaintSurfaceSample>& surfaces,
+	const std::vector<RectangleF>& shared_obstacles,
+	const std::vector<MatchBotSupport>& shared_supports,
+	const std::vector<MatchBotRamp>& ramps,
+	const std::vector<BotPlantedSub>& planted) const
+{
+	MatchBotObservation view;
+	view.center = player.center;
+	view.velocity = player.velocity;
+	view.size = this->tuning_->player().size;
+	view.alive = player.alive && player.health > 0.0f;
+	view.grounded = player.grounded;
+	view.on_platform = player.on_platform;
+	view.facing_right = player.facing_right;
+	view.health = std::clamp(player.health / this->tuning_->player().starting_health, 0.0f, 1.0f);
+	view.ammo = player.ammo / this->tuning_->starting_ammo();
+	view.match_time_remaining = world.match_time_remaining();
+	view.fill_beacon = world.active_fill_beacon(player.team);
+	view.refill_enabled = this->refill_enabled_;
+	view.paint_refill = this->tuning_->handicap(player.handicap).paint_refill;
+	view.underfoot = player.underfoot_enabled;
+	view.footing = footing_of(player.underfoot_team, player);
+	// Only the refill rule reads the ground ahead; skip the queries otherwise.
+	const bool low = bot.refilling() || player.tool_empty ||
+		view.ammo <= this->tuning_->bots().reserve_low;
+	if (this->refill_enabled_ && player.underfoot_enabled && this->tuning_->bots().refill_off_enemy_paint && low &&
+		view.alive && player.grounded)
+	{
+		const float feet = view.center.y + view.size.y * 0.5f;
+		const auto footing_at = [&](float x)
+		{
+			const std::optional<PlayerTeam> paint = world.top_paint_team(Vector2F(x, feet));
+			return paint ? std::optional<MatchBotFooting>(footing_of(*paint, player)) : std::nullopt;
+		};
+		// The leading foot one step to either side, and one braking
+		// distance from top speed beyond it, on the line of these feet.
+		const MatchBotLocomotion locomotion(*this->tuning_);
+		const float lead = view.size.x * 0.5f + 1.0f;
+		const float beyond = lead + locomotion.stopping_distance(locomotion.ground(MatchBotFooting::own).top,
+			true, MatchBotFooting::enemy);
+		const auto ahead = [&](float direction)
+		{
+			MatchBotFooting found = MatchBotFooting::none;
+			for (const float offset : { lead, beyond })
+			{
+				found = footing_at(view.center.x + direction * offset).value_or(MatchBotFooting::none);
+				if (found == MatchBotFooting::enemy) { break; }
+			}
+			return found;
+		};
+		view.ahead_left = ahead(-1.0f);
+		view.ahead_right = ahead(1.0f);
+		if (view.footing == MatchBotFooting::enemy)
+		{
+			// Walk the floor out in half-body strides until it ends.
+			const auto refuge = [&](float direction)
+			{
+				for (float offset = lead; offset <= this->tuning_->bots().sight_distance; offset += view.size.x * 0.5f)
+				{
+					const std::optional<MatchBotFooting> found = footing_at(view.center.x + direction * offset);
+					if (!found) { break; }
+					if (*found != MatchBotFooting::enemy) { return offset; }
+				}
+				return -1.0f;
+			};
+			view.refuge_left = refuge(-1.0f);
+			view.refuge_right = refuge(1.0f);
+		}
+	}
+	view.shot_empty = player.tool_empty;
+	view.engage_distance = engagement_distance(player, *this->tuning_);
+	view.weapon = player.weapon;
+	view.canopy_broken = player.canopy_broken;
+	view.sub = player.sub;
+	view.sub_ready = player.sub_ready;
+	view.obstacles = gates.empty() ? shared_obstacles : world.obstacles(player.team);
+	view.supports = gates.empty() ? shared_supports : world.supports(player.team);
+	view.ramps = ramps;
+	if (!view.alive) { return view; }
+
+	const float sight = this->tuning_->bots().sight_distance;
+	const auto sees = [&](Vector2F from, Vector2F to)
+	{ return clear_sight(world, planted, player.team, from, to); };
+	for (int other = 0; other < world.participant_count(); ++other)
+	{
+		const BotBody candidate = world.body(other);
+		if (other == static_cast<int>(seat) || candidate.team == player.team ||
+			!candidate.alive || candidate.health <= 0.0f ||
+			Vector2F::distance_squared(candidate.center, view.center) > sight * sight ||
+			!sees(view.center, candidate.center)) { continue; }
+		view.enemies.push_back({ candidate.center, candidate.velocity,
+			engagement_distance(candidate, *this->tuning_),
+			std::clamp(candidate.health / this->tuning_->player().starting_health, 0.0f, 1.0f) });
+	}
+	// An enemy sprinkler in sight is a target too (REV#21).
+	for (const BotPlantedSub& sub : planted)
+	{
+		const Vector2F centre = sub.bounds.center();
+		if (sub.type != SubType::sprinkler || sub.team == player.team || sub.team == PlayerTeam::none ||
+			Vector2F::distance_squared(centre, view.center) > sight * sight ||
+			!sees(view.center, centre)) { continue; }
+		view.enemy_sprinklers.push_back(centre);
+	}
+	if (player.tool_ready &&
+		((view.enemies.empty() && view.enemy_sprinklers.empty()) || view.fill_beacon.has_value()))
+	{
+		const auto fill = world.visible_fill(player.team, [&](Vector2F point)
+		{
+			return Vector2F::distance_squared(view.center, point) <= sight * sight &&
+				sees(view.center, point);
+		});
+		// A lead built during cooldown can still fire on expiry. Our own
+		// existing lead needs no more trigger paint once tapped after unlock.
+		if (fill && fill->last_team != player.team &&
+			(fill->leader != player.team || fill->needs_trigger_tap) &&
+			std::any_of(fill->target_tiles.begin(), fill->target_tiles.end(),
+				[&](const BotFillTile& tile) { return tile.team != player.team; }))
+		{
+			const float reach_squared = view.engage_distance * view.engage_distance;
+			for (const BotFillTile& tile : fill->trigger_tiles)
+			{
+				if ((tile.team != player.team ||
+					(fill->leader == player.team && fill->needs_trigger_tap)) &&
+					Vector2F::distance_squared(view.center, tile.point) <= reach_squared)
+				{ view.fill_triggers.push_back(tile.point); }
+			}
+			std::stable_sort(view.fill_triggers.begin(), view.fill_triggers.end(), [&](Vector2F lhs, Vector2F rhs)
+			{
+				return Vector2F::distance_squared(view.center, lhs) < Vector2F::distance_squared(view.center, rhs);
+			});
+		}
+	}
+	const bool replan = bot.needs_territory();
+	if ((replan || support_shot(bot, player)) && !surfaces.empty())
+	{
+		const bool deliberate = bot.deliberate(view.weapon);
+		// Guarantee a local scoring face can be considered even when a
+		// small deck is missed by all of Easy's global random samples.
+		// Keep this separate from movement candidates and their RNG draws.
+		float best_support_cost = (std::numeric_limits<float>::max)();
+		float best_other_cost = (std::numeric_limits<float>::max)();
+		std::optional<match_bot_territory::SupportTop> other;
+		view.support_unpainted = 0;
+		for (const PaintSurfaceSample& surface : surfaces)
+		{
+			if (surface.team == player.team) { continue; }
+			const std::optional<match_bot_territory::SupportTop> top = match_bot_territory::support_top_point(
+				view, surface, this->tuning_->paint().thickness);
+			if (top) { ++view.support_unpainted; }
+			if (!top)
+			{
+				// Off this support, only a slow straight shot that lands qualifies.
+				if (!deliberate) { continue; }
+				const std::optional<match_bot_territory::SupportTop> lip = match_bot_territory::scoring_top_point(
+					view, surface, this->tuning_->paint().thickness);
+				if (!lip) { continue; }
+				const Vector2F gap = lip->point - view.center;
+				const float cost = std::fabs(gap.x) + std::fabs(gap.y) * 2.0f;
+				if (cost < best_other_cost && gap.length() <= view.engage_distance &&
+					match_bot_territory::top_launch_lands(view, lip->bounds, gap.angle(), *this->tuning_) &&
+					sees(view.center, lip->point)) { best_other_cost = cost; other = lip; }
+				continue;
+			}
+			const Vector2F gap = top->point - view.center;
+			const float cost = std::fabs(gap.x) + std::fabs(gap.y) * 2.0f;
+			if (gap.length() > view.engage_distance) { continue; }
+			// A deliberate tool also needs this nominal angle to land.
+			const bool aimable = cost < best_support_cost &&
+				match_bot_territory::top_launch_clear(view, top->point, *this->tuning_, bot.difficulty()) &&
+				(!deliberate || match_bot_territory::top_launch_lands(view, top->bounds, gap.angle(), *this->tuning_));
+			if ((!aimable && view.support_open) || !sees(view.center, top->point)) { continue; }
+			view.support_open = true;
+			if (aimable) { view.support_paint = top->point; view.support_bounds = top->bounds; best_support_cost = cost; }
+		}
+		// The support underfoot keeps priority over a lower or farther lip.
+		if (!view.support_paint && other) { view.support_paint = other->point; view.support_bounds = other->bounds; }
+		// Random territory sampling stays replan-only: the same draws.
+		if (replan)
+		{
+			const int count = this->tuning_->bot(bot.difficulty()).territory_candidates;
+			for (int index = 0; index < count; ++index)
+			{
+				const PaintSurfaceSample& surface = surfaces[static_cast<size_t>(bot.random() % surfaces.size())];
+				if (surface.team == player.team) { continue; }
+				const Vector2F point = paint_point(surface, this->tuning_->paint().thickness + view.size.x * 0.05f);
+				if (Vector2F::distance_squared(point, view.center) > sight * sight) { continue; }
+				if (sees(view.center, point))
+				{
+					view.territory.push_back(point);
+					if (surface.team != PlayerTeam::none)
+					{
+						view.enemy_territory.push_back(point);
+					}
+				}
+				else if (!gates.empty() && world.traversal_line_of_sight(view.center, point, player.team))
+				{
+					view.route_territory.push_back(point);
+					if (surface.team != PlayerTeam::none)
+					{
+						view.enemy_territory.push_back(point);
+					}
+				}
+			}
+		}
+	}
+	return view;
+}
+
 void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& world)
 {
 	// Input is observed before this step settles gates. React to the permission
@@ -145,206 +355,8 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 		MatchBot* bot = this->bots_[seat].get();
 		if (bot == nullptr) { continue; }
 		const BotBody player = world.body(static_cast<int>(seat));
-		MatchBotObservation view;
-		view.center = player.center;
-		view.velocity = player.velocity;
-		view.size = this->tuning_->player().size;
-		view.alive = player.alive && player.health > 0.0f;
-		view.grounded = player.grounded;
-		view.on_platform = player.on_platform;
-		view.facing_right = player.facing_right;
-		view.health = std::clamp(player.health / this->tuning_->player().starting_health, 0.0f, 1.0f);
-		view.ammo = player.ammo / this->tuning_->starting_ammo();
-		view.match_time_remaining = world.match_time_remaining();
-		view.fill_beacon = world.active_fill_beacon(player.team);
-		view.refill_enabled = this->refill_enabled_;
-		view.paint_refill = this->tuning_->handicap(player.handicap).paint_refill;
-		view.underfoot = player.underfoot_enabled;
-		view.footing = footing_of(player.underfoot_team, player);
-		// Only the refill rule reads the ground ahead; skip the queries otherwise.
-		const bool low = bot->refilling() || player.tool_empty ||
-			view.ammo <= this->tuning_->bots().reserve_low;
-		if (this->refill_enabled_ && player.underfoot_enabled && this->tuning_->bots().refill_off_enemy_paint && low &&
-			view.alive && player.grounded)
-		{
-			const float feet = view.center.y + view.size.y * 0.5f;
-			const auto footing_at = [&](float x)
-			{
-				const std::optional<PlayerTeam> paint = world.top_paint_team(Vector2F(x, feet));
-				return paint ? std::optional<MatchBotFooting>(footing_of(*paint, player)) : std::nullopt;
-			};
-			// The leading foot one step to either side, and one braking
-			// distance from top speed beyond it, on the line of these feet.
-			const MatchBotLocomotion locomotion(*this->tuning_);
-			const float lead = view.size.x * 0.5f + 1.0f;
-			const float beyond = lead + locomotion.stopping_distance(locomotion.ground(MatchBotFooting::own).top,
-				true, MatchBotFooting::enemy);
-			const auto ahead = [&](float direction)
-			{
-				MatchBotFooting found = MatchBotFooting::none;
-				for (const float offset : { lead, beyond })
-				{
-					found = footing_at(view.center.x + direction * offset).value_or(MatchBotFooting::none);
-					if (found == MatchBotFooting::enemy) { break; }
-				}
-				return found;
-			};
-			view.ahead_left = ahead(-1.0f);
-			view.ahead_right = ahead(1.0f);
-			if (view.footing == MatchBotFooting::enemy)
-			{
-				// Walk the floor out in half-body strides until it ends.
-				const auto refuge = [&](float direction)
-				{
-					for (float offset = lead; offset <= this->tuning_->bots().sight_distance; offset += view.size.x * 0.5f)
-					{
-						const std::optional<MatchBotFooting> found = footing_at(view.center.x + direction * offset);
-						if (!found) { break; }
-						if (*found != MatchBotFooting::enemy) { return offset; }
-					}
-					return -1.0f;
-				};
-				view.refuge_left = refuge(-1.0f);
-				view.refuge_right = refuge(1.0f);
-			}
-		}
-		view.shot_empty = player.tool_empty;
-		view.engage_distance = engagement_distance(player, *this->tuning_);
-		view.weapon = player.weapon;
-		view.canopy_broken = player.canopy_broken;
-		view.sub = player.sub;
-		view.sub_ready = player.sub_ready;
-		view.obstacles = gates.empty() ? obstacles : world.obstacles(player.team);
-		view.supports = gates.empty() ? supports : world.supports(player.team);
-		view.ramps = ramps;
-		const float sight = this->tuning_->bots().sight_distance;
-		const auto sees = [&](Vector2F from, Vector2F to)
-		{ return clear_sight(world, planted, player.team, from, to); };
-		if (view.alive)
-		{
-			for (int other = 0; other < world.participant_count(); ++other)
-			{
-				const BotBody candidate = world.body(other);
-				if (other == static_cast<int>(seat) || candidate.team == player.team ||
-					!candidate.alive || candidate.health <= 0.0f ||
-					Vector2F::distance_squared(candidate.center, view.center) > sight * sight ||
-					!sees(view.center, candidate.center)) { continue; }
-				view.enemies.push_back({ candidate.center, candidate.velocity,
-					engagement_distance(candidate, *this->tuning_),
-					std::clamp(candidate.health / this->tuning_->player().starting_health, 0.0f, 1.0f) });
-			}
-			// An enemy sprinkler in sight is a target too (REV#21).
-			for (const BotPlantedSub& sub : planted)
-			{
-				const Vector2F centre = sub.bounds.center();
-				if (sub.type != SubType::sprinkler || sub.team == player.team || sub.team == PlayerTeam::none ||
-					Vector2F::distance_squared(centre, view.center) > sight * sight ||
-					!sees(view.center, centre)) { continue; }
-				view.enemy_sprinklers.push_back(centre);
-			}
-			if (player.tool_ready &&
-				((view.enemies.empty() && view.enemy_sprinklers.empty()) || view.fill_beacon.has_value()))
-			{
-				const auto fill = world.visible_fill(player.team, [&](Vector2F point)
-				{
-					return Vector2F::distance_squared(view.center, point) <= sight * sight &&
-						sees(view.center, point);
-				});
-				// A lead built during cooldown can still fire on expiry. Our own
-				// existing lead needs no more trigger paint once tapped after unlock.
-				if (fill && fill->last_team != player.team &&
-					(fill->leader != player.team || fill->needs_trigger_tap) &&
-					std::any_of(fill->target_tiles.begin(), fill->target_tiles.end(),
-						[&](const BotFillTile& tile) { return tile.team != player.team; }))
-				{
-					const float reach_squared = view.engage_distance * view.engage_distance;
-					for (const BotFillTile& tile : fill->trigger_tiles)
-					{
-						if ((tile.team != player.team ||
-							(fill->leader == player.team && fill->needs_trigger_tap)) &&
-							Vector2F::distance_squared(view.center, tile.point) <= reach_squared)
-						{ view.fill_triggers.push_back(tile.point); }
-					}
-					std::stable_sort(view.fill_triggers.begin(), view.fill_triggers.end(), [&](Vector2F lhs, Vector2F rhs)
-					{
-						return Vector2F::distance_squared(view.center, lhs) < Vector2F::distance_squared(view.center, rhs);
-					});
-				}
-			}
-			const bool replan = bot->needs_territory();
-			if ((replan || support_shot(*bot, player)) && !surfaces.empty())
-			{
-				const bool deliberate = bot->deliberate(view.weapon);
-				// Guarantee a local scoring face can be considered even when a
-				// small deck is missed by all of Easy's global random samples.
-				// Keep this separate from movement candidates and their RNG draws.
-				float best_support_cost = (std::numeric_limits<float>::max)();
-				float best_other_cost = (std::numeric_limits<float>::max)();
-				std::optional<match_bot_territory::SupportTop> other;
-				view.support_unpainted = 0;
-				for (const PaintSurfaceSample& surface : surfaces)
-				{
-					if (surface.team == player.team) { continue; }
-					const std::optional<match_bot_territory::SupportTop> top = match_bot_territory::support_top_point(
-						view, surface, this->tuning_->paint().thickness);
-					if (top) { ++view.support_unpainted; }
-					if (!top)
-					{
-						// Off this support, only a slow straight shot that lands qualifies.
-						if (!deliberate) { continue; }
-						const std::optional<match_bot_territory::SupportTop> lip = match_bot_territory::scoring_top_point(
-							view, surface, this->tuning_->paint().thickness);
-						if (!lip) { continue; }
-						const Vector2F gap = lip->point - view.center;
-						const float cost = std::fabs(gap.x) + std::fabs(gap.y) * 2.0f;
-						if (cost < best_other_cost && gap.length() <= view.engage_distance &&
-							match_bot_territory::top_launch_lands(view, lip->bounds, gap.angle(), *this->tuning_) &&
-							sees(view.center, lip->point)) { best_other_cost = cost; other = lip; }
-						continue;
-					}
-					const Vector2F gap = top->point - view.center;
-					const float cost = std::fabs(gap.x) + std::fabs(gap.y) * 2.0f;
-					if (gap.length() > view.engage_distance) { continue; }
-					// A deliberate tool also needs this nominal angle to land.
-					const bool aimable = cost < best_support_cost &&
-						match_bot_territory::top_launch_clear(view, top->point, *this->tuning_, bot->difficulty()) &&
-						(!deliberate || match_bot_territory::top_launch_lands(view, top->bounds, gap.angle(), *this->tuning_));
-					if ((!aimable && view.support_open) || !sees(view.center, top->point)) { continue; }
-					view.support_open = true;
-					if (aimable) { view.support_paint = top->point; view.support_bounds = top->bounds; best_support_cost = cost; }
-				}
-				// The support underfoot keeps priority over a lower or farther lip.
-				if (!view.support_paint && other) { view.support_paint = other->point; view.support_bounds = other->bounds; }
-				// Random territory sampling stays replan-only: the same draws.
-				if (replan)
-				{
-					const int count = this->tuning_->bot(bot->difficulty()).territory_candidates;
-					for (int index = 0; index < count; ++index)
-					{
-						const PaintSurfaceSample& surface = surfaces[static_cast<size_t>(bot->random() % surfaces.size())];
-						if (surface.team == player.team) { continue; }
-						const Vector2F point = paint_point(surface, this->tuning_->paint().thickness + view.size.x * 0.05f);
-						if (Vector2F::distance_squared(point, view.center) > sight * sight) { continue; }
-						if (sees(view.center, point))
-						{
-							view.territory.push_back(point);
-							if (surface.team != PlayerTeam::none)
-							{
-								view.enemy_territory.push_back(point);
-							}
-						}
-						else if (!gates.empty() && world.traversal_line_of_sight(view.center, point, player.team))
-						{
-							view.route_territory.push_back(point);
-							if (surface.team != PlayerTeam::none)
-							{
-								view.enemy_territory.push_back(point);
-							}
-						}
-					}
-				}
-			}
-		}
+		const MatchBotObservation view = this->build_observation(
+			world, *bot, seat, player, gates, surfaces, obstacles, supports, ramps, planted);
 		seats[seat] = bot->think(view);
 	}
 }

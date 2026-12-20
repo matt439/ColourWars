@@ -1,8 +1,8 @@
 #include "game/pch.h"
 #include "scripts/acceptance/moving_structure/fixtures.h"
-#include "game/objects/fixed_slab_paintable.h"
-#include "game/objects/projectile_spray.h"
-#include "game/objects/projectile_mist.h"
+#include "game/objects/terrain/fixed_slab_paintable.h"
+#include "game/objects/projectiles/projectile_spray.h"
+#include "game/objects/projectiles/projectile_mist.h"
 #include "engine/collision/narrow_phase.h"
 #include "game/contracts/fixed_slab_paint_geometry.h"
 #include <array>

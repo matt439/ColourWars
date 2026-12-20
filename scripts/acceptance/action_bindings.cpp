@@ -2,7 +2,7 @@
 #include "game/input/action_bindings.h"
 #include "game/debug/dev_tools.h"
 #include "game/input/input_slots.h"
-#include "game/objects/player_input.h"
+#include "game/objects/player/player_input.h"
 #include "game/states/menu_input.h"
 #include "game/match/match_setup.h"
 #include "engine/input/gamepad_reader.h"

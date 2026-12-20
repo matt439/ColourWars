@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/objects/stick_response.h"
+#include "game/objects/player/stick_response.h"
 #include "scripts/acceptance/movement_course/fixtures.h"
 
 // The shared helpers fixtures.h declares.

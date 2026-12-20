@@ -8,7 +8,7 @@ param([string] $OutputDirectory)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '../out/validation/clean-validation-check' }
 # Not a GUID name, so a cleanup of out/validation never takes the fixture's own folder.
 $scratch = Join-Path (Resolve-CheckFileSystemPath $OutputDirectory) ('fixture-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss-fff'))

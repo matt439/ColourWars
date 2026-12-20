@@ -4,10 +4,10 @@
 #if COLOURWARS_DEV_TOOLS
 #include "game/debug/replay/match_fingerprint.h"
 #include "game/debug/replay/hash.h"
-#include "game/objects/level.h"
-#include "game/objects/horizontal_motion.h"
-#include "game/objects/paint_fill.h"
-#include "game/objects/weapon.h"
+#include "game/objects/level/level.h"
+#include "game/objects/player/horizontal_motion.h"
+#include "game/objects/terrain/paint_fill.h"
+#include "game/objects/weapons/weapon.h"
 #include <bit>
 #include <cstdio>
 #include <limits>

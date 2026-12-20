@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "game/config/presentation/presentation.h"
-#include "game/objects/match_random.h"
+#include "game/objects/level/match_random.h"
 #include "scripts/acceptance/support/json_fixture.h"
 #include "scripts/acceptance/support/probe.h"
 #include <rapidjson/document.h>

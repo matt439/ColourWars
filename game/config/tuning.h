@@ -1,10 +1,10 @@
 #pragma once
 
 #include "game/objects/player_team.h"
-#include "game/objects/projectile_details.h"
-#include "game/objects/projectile_type.h"
+#include "game/objects/projectiles/projectile_details.h"
+#include "game/objects/projectiles/projectile_type.h"
 #include "game/objects/sub_type.h"
-#include "game/objects/weapon_details.h"
+#include "game/objects/weapons/weapon_details.h"
 #include "game/objects/weapon_type.h"
 #include "game/config/sound_reference.h"
 #include "game/input/rumble.h"

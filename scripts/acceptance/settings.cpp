@@ -1,7 +1,7 @@
 #include "game/pch.h"
 #include "game/save/save.h"
 #include "game/config/settings_session.h"
-#include "game/states/controls_settings_menu.h"
+#include "game/states/settings/controls_settings_menu.h"
 #include "scripts/acceptance/support/probe.h"
 #include "scripts/acceptance/support/isolated_save.h"
 

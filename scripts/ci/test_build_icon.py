@@ -9,7 +9,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-_spec = importlib.util.spec_from_file_location("build_icon", ROOT / "scripts" / "build_icon.py")
+_spec = importlib.util.spec_from_file_location("build_icon", ROOT / "scripts" / "build-icon.py")
 build_icon = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(build_icon)
 
@@ -22,9 +22,9 @@ class BuildIconTest(unittest.TestCase):
     def test_committed_files_are_current(self):
         for path, data in build_icon.outputs().items():
             with self.subTest(path=path.name):
-                self.assertTrue(path.is_file(), f"{path} is missing; run python3 scripts/build_icon.py")
+                self.assertTrue(path.is_file(), f"{path} is missing; run python3 scripts/build-icon.py")
                 self.assertEqual(build_icon.decoded(path.read_bytes()), build_icon.decoded(data),
-                                 f"{path.name} is stale; run python3 scripts/build_icon.py")
+                                 f"{path.name} is stale; run python3 scripts/build-icon.py")
 
     def test_one_changed_pixel_is_seen(self):
         images = build_icon.load()

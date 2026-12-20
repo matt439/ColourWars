@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-windows.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-windows.ps1')
 
 # Load standard helpers from this host before nested native-probe setup.
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
@@ -47,7 +47,7 @@ function Invoke-EditorPendingProbe {
     $pendingDisposalErrors = [Collections.Generic.List[string]]::new()
     try {
         # Only this new modal probe needs a runtime deadline and private job.
-        . (Join-Path $PSScriptRoot 'acceptance-process.ps1')
+        . (Join-Path $PSScriptRoot 'lib/acceptance-process.ps1')
         Initialize-AcceptanceProcess
         $pendingControl = [ColourWars.Acceptance.OwnedRunControl]::new()
         $pendingStartAttempted = $true
@@ -448,7 +448,7 @@ try {
     if (Test-Path -LiteralPath (Join-Path $isolatedProfile 'ColourWars/stages')) {
         throw 'Opening the editor created the user stage folder; only Save to My Stages may.'
     }
-    . (Join-Path $PSScriptRoot 'check-level-editor-save-guidance.ps1')
+    . (Join-Path $PSScriptRoot 'check-level-editor/save-guidance.ps1')
     # The model check owns save-guidance/; dialog cancellation needs fresh targets.
     Test-EditorSaveGuidance -Executable $editor -Level (Join-Path $run 'king_of_the_hill.json') `
         -RunDirectory (Join-Path $run 'save-guidance-window') -SourceLevel (Join-Path $repo 'game/content/levels/king_of_the_hill.json') -Commands $editorCommands

@@ -11,7 +11,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
 
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '../out/validation/release-candidate-check' }
 $root = Join-Path (Resolve-CheckFileSystemPath $OutputDirectory) ([Guid]::NewGuid().ToString('N'))
@@ -53,8 +53,11 @@ function Invoke-Candidate([string[]]$Arguments) {
 }
 
 try {
-    foreach ($name in 'release-candidate.ps1', 'check-path.ps1', 'release-package-path.ps1') {
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $scripts
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'release-candidate.ps1') -Destination $scripts
+    $scriptsLib = Join-Path $scripts 'lib'
+    [IO.Directory]::CreateDirectory($scriptsLib) | Out-Null
+    foreach ($name in 'check-path.ps1', 'release-package-path.ps1') {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot ('lib/' + $name)) -Destination $scriptsLib
     }
     [IO.File]::WriteAllText((Join-Path $repository 'CMakeLists.txt'),
         "cmake_minimum_required(VERSION 3.26)`nproject(ColourWars VERSION 0.1.0 LANGUAGES CXX RC)`n")

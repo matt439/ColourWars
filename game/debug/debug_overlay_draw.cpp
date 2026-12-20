@@ -7,8 +7,8 @@
 #include "engine/math/rectangle_rotated.h"
 #include "engine/math/shape.h"
 #include "game/carried/camera_tools.h"
-#include "game/objects/collision_object_type.h"
-#include "game/objects/player.h"
+#include "game/objects/terrain/collision_object_type.h"
+#include "game/objects/player/player.h"
 #include <numbers>
 
 using namespace labrador;

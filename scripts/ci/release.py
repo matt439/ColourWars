@@ -9,7 +9,7 @@ A v* tag push runs this twice from the `publish` job in ci.yml:
 `project(VERSION)` that commit's CMakeLists.txt declares, and names the assets
 the release attaches, and whether it is a pre-release (REL#6: every 0.x
 version is). It reads the version from the tagged commit, not the
-working tree, with the same pattern as scripts/release-package-path.ps1.
+working tree, with the same pattern as scripts/lib/release-package-path.ps1.
 """
 
 from __future__ import annotations

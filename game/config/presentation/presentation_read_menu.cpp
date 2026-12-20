@@ -261,29 +261,8 @@ namespace
 
 namespace presentation_read
 {
-	MainMenuPresentation read_main_menu(const JsonValue& root, float content_height)
+	void read_menu_boxes_and_art(const JsonValue& json, float content_height, MainMenuPresentation& menu)
 	{
-		const JsonValue json = root.object("main_menu");
-		if (!std::isfinite(content_height) || content_height <= menu_geometry::paper_footer_margin ||
-			content_height > design_resolution.y)
-		{
-			throw std::runtime_error(json.where() +
-				": menu_style.chrome.footer_y must be finite, greater than " +
-				number_text(menu_geometry::paper_footer_margin) + " and at most " + number_text(design_resolution.y) + ".");
-		}
-
-		// stage_scan is optional, so a misspelt key must fail rather than be skipped.
-		require_known_keys(json, { "title_box_size", "home_box_size", "options_box_size",
-			"credits_box_size", "setup_box_size", "team_box_size", "weapon_box_size", "stage_box_size",
-			"setup_focus_padding", "setup_shadow_offset", "art", "title_y", "title_subtitle_y",
-			"title_start_y", "title_no_pad_y", "home_position", "home_help_position", "home_quick_position", "quick_match", "home_subtitle_position", "home_spacing",
-			"options_heading_position", "options_position", "options_value_x", "options_status_position",
-			"credits", "fonts", "build_id_y", "backgrounds", "options_warning_colour",
-			"options_spacing", "display_trial_seconds", "weapon_description", "mode_select_spacing",
-			"player_count_spacing", "team_select", "weapon_select", "stage_scan", "stage_select", "music",
-			"sounds", "weapon_descriptions" });
-
-		MainMenuPresentation menu;
 		const auto panel_size = [&](const char* key, float max_width = menu_geometry::paper_max_width)
 		{
 			const Vector2F size = read_positive_vector(json, key);
@@ -336,17 +315,37 @@ namespace presentation_read
 			}
 		}
 		menu.art.disabled_ink = read_disabled_ink(json, menu.art);
-		const auto position = [&](const char* key)
+	}
+
+	Vector2F read_menu_position(const JsonValue& json, const char* key)
+	{
+		const Vector2F value = read_vector(json, key);
+		if (value.x < 0.0f || value.x > design_resolution.x || value.y < 0.0f || value.y > design_resolution.y)
 		{
-			const Vector2F value = read_vector(json, key);
-			if (value.x < 0.0f || value.x > design_resolution.x || value.y < 0.0f || value.y > design_resolution.y)
-			{
-				throw std::runtime_error(json.where() + ": '" + key +
-					"' must be nonnegative and inside the " + size_text(design_resolution) + " menu design.");
-			}
-			return value;
-		};
-		// A height in the (1920,1080) menu design.
+			throw std::runtime_error(json.where() + ": '" + key +
+				"' must be nonnegative and inside the " + size_text(design_resolution) + " menu design.");
+		}
+		return value;
+	}
+
+	RectangleF menu_paper_interior(const Vector2F& size, const MenuPaperArtPresentation& art, float content_height)
+	{
+		return menu_geometry::paper_interior(menu_geometry::footer_paper(size, content_height), art);
+	}
+
+	void check_inside_menu_panel(const Vector2F& point, const Vector2F& size,
+		const char* key, const JsonValue& owner, const MenuPaperArtPresentation& art, float content_height)
+	{
+		const RectangleF inside = menu_paper_interior(size, art, content_height);
+		if (point.x <= inside.x || point.x >= inside.right() ||
+			point.y <= inside.y || point.y >= inside.bottom())
+		{
+			throw std::runtime_error(owner.where() + ": '" + key + "' must fit inside its box_size.");
+		}
+	}
+
+	void read_title_home_and_quick(const JsonValue& json, float content_height, MainMenuPresentation& menu)
+	{
 		const auto title_height = [&](const char* key)
 		{
 			return read_number_in(json, key, 0.0f, design_resolution.y);
@@ -355,17 +354,17 @@ namespace presentation_read
 		menu.title_subtitle_y = title_height("title_subtitle_y");
 		menu.title_start_y = title_height("title_start_y");
 		menu.title_no_pad_y = title_height("title_no_pad_y");
-		menu.home_position = position("home_position");
-		menu.home_subtitle_position = position("home_subtitle_position");
-        menu.home_help_position = position("home_help_position");
-        menu.home_quick_position = position("home_quick_position");
-        const JsonValue quick = json.object("quick_match");
-        require_known_keys(quick, {"heading_position", "body_position", "start_position", "customise_position", "back_position"});
-        menu.quick_heading_position = read_vector(quick, "heading_position");
-        menu.quick_body_position = read_vector(quick, "body_position");
-        menu.quick_start_position = read_vector(quick, "start_position");
-        menu.quick_customise_position = read_vector(quick, "customise_position");
-        menu.quick_back_position = read_vector(quick, "back_position");
+		menu.home_position = read_menu_position(json, "home_position");
+		menu.home_subtitle_position = read_menu_position(json, "home_subtitle_position");
+		menu.home_help_position = read_menu_position(json, "home_help_position");
+		menu.home_quick_position = read_menu_position(json, "home_quick_position");
+		const JsonValue quick = json.object("quick_match");
+		require_known_keys(quick, {"heading_position", "body_position", "start_position", "customise_position", "back_position"});
+		menu.quick_heading_position = read_vector(quick, "heading_position");
+		menu.quick_body_position = read_vector(quick, "body_position");
+		menu.quick_start_position = read_vector(quick, "start_position");
+		menu.quick_customise_position = read_vector(quick, "customise_position");
+		menu.quick_back_position = read_vector(quick, "back_position");
 
 		const JsonValue fonts = json.object("fonts");
 		menu.title_font = fonts.string("title");
@@ -377,42 +376,21 @@ namespace presentation_read
 		const JsonValue backgrounds = json.object("backgrounds");
 		menu.title_background_colour = read_colour(backgrounds, "title");
 		menu.home_background_colour = read_colour(backgrounds, "home");
-
-		menu.options_warning_colour = read_colour(json, "options_warning_colour");
-		if (menu.options_warning_colour.a != 1.0f || menu.options_warning_colour == menu.art.paper ||
-			menu.options_warning_colour == menu.art.focus_fill)
-		{
-			throw std::runtime_error(json.where() +
-				": options_warning_colour must be opaque and distinct from paper and focus_fill.");
-		}
-		menu.options_heading_position = position("options_heading_position");
-		menu.options_position = position("options_position");
-		menu.options_status_position = position("options_status_position");
-		menu.options_value_x = json.number("options_value_x");
-		menu.options_spacing = read_positive_vector(json, "options_spacing");
-		menu.display_trial_seconds = read_number_in(json, "display_trial_seconds", 1.0f, 60.0f);
 		menu.home_spacing = read_positive_vector(json, "home_spacing");
-		const MenuPaperArtPresentation options_art = menu_geometry::setup_art(menu);
-		// Authored points must lie inside their paper's face, as the pages draw it.
-		const auto interior = [&](const Vector2F& size, const MenuPaperArtPresentation& art)
-		{
-			return menu_geometry::paper_interior(menu_geometry::footer_paper(size, content_height), art);
-		};
-		const RectangleF title_inside = interior(menu.title_box_size, menu.art);
-		const float title_top = title_inside.y;
-		const float title_bottom = title_inside.bottom();
-		if (menu.title_y <= title_top ||
+
+		const RectangleF title_inside = menu_paper_interior(menu.title_box_size, menu.art, content_height);
+		if (menu.title_y <= title_inside.y ||
 			menu.title_subtitle_y <= menu.title_y ||
 			menu.title_start_y <= menu.title_subtitle_y ||
 			menu.title_no_pad_y <= menu.title_start_y ||
 			menu.build_id_y <= menu.title_no_pad_y ||
-			menu.build_id_y >= title_bottom)
+			menu.build_id_y >= title_inside.bottom())
 		{
 			throw std::runtime_error(json.where() +
 				": title_y < title_subtitle_y < title_start_y < "
 				"title_no_pad_y < build_id_y must fit vertically inside title_box_size.");
 		}
-		const RectangleF home_inside = interior(menu.home_box_size, menu.art);
+		const RectangleF home_inside = menu_paper_interior(menu.home_box_size, menu.art, content_height);
 		const Vector2F home_top = home_inside.position();
 		const Vector2F home_bottom = home_inside.bottom_right();
 		if (menu.home_position.x <= home_top.x || menu.home_position.x >= home_bottom.x ||
@@ -427,28 +405,27 @@ namespace presentation_read
 				": home_position, home_subtitle_position and home_spacing must place the heading, "
 				"subtitle and five row intervals inside home_box_size.");
 		}
+	}
 
-		const JsonValue credits = json.object("credits");
-		menu.credits_font = credits.identifier("font");
-		menu.credits_heading_position = read_vector(credits, "heading_position");
-		menu.credits_position = read_vector(credits, "position");
-		menu.credits_back_position = read_vector(credits, "back_position");
-		menu.credits_text = drawable_text::widen_drawable(credits.string("text"),
-			credits.where() + ": text");
-
-		const auto inside_panel = [&](const Vector2F& point, const Vector2F& size,
-			const char* key, const JsonValue& owner, const MenuPaperArtPresentation& art)
+	void read_options_and_credits(const JsonValue& json, float content_height, MainMenuPresentation& menu)
+	{
+		menu.options_warning_colour = read_colour(json, "options_warning_colour");
+		if (menu.options_warning_colour.a != 1.0f || menu.options_warning_colour == menu.art.paper ||
+			menu.options_warning_colour == menu.art.focus_fill)
 		{
-			const RectangleF inside = interior(size, art);
-			if (point.x <= inside.x || point.x >= inside.right() ||
-				point.y <= inside.y || point.y >= inside.bottom())
-			{
-				throw std::runtime_error(owner.where() + ": '" + key + "' must fit inside its box_size.");
-			}
-		};
-		inside_panel(menu.options_heading_position, menu.options_box_size, "options_heading_position", json, options_art);
-		inside_panel(menu.options_position, menu.options_box_size, "options_position", json, options_art);
-		inside_panel(menu.options_status_position, menu.options_box_size, "options_status_position", json, options_art);
+			throw std::runtime_error(json.where() +
+				": options_warning_colour must be opaque and distinct from paper and focus_fill.");
+		}
+		menu.options_heading_position = read_menu_position(json, "options_heading_position");
+		menu.options_position = read_menu_position(json, "options_position");
+		menu.options_status_position = read_menu_position(json, "options_status_position");
+		menu.options_value_x = json.number("options_value_x");
+		menu.options_spacing = read_positive_vector(json, "options_spacing");
+		menu.display_trial_seconds = read_number_in(json, "display_trial_seconds", 1.0f, 60.0f);
+		const MenuPaperArtPresentation options_art = menu_geometry::setup_art(menu);
+		check_inside_menu_panel(menu.options_heading_position, menu.options_box_size, "options_heading_position", json, options_art, content_height);
+		check_inside_menu_panel(menu.options_position, menu.options_box_size, "options_position", json, options_art, content_height);
+		check_inside_menu_panel(menu.options_status_position, menu.options_box_size, "options_status_position", json, options_art, content_height);
 		if (!std::isfinite(menu.options_value_x) ||
 			menu.options_value_x <= menu.options_position.x + options_art.focus_padding.x ||
 			menu.options_value_x >= menu_geometry::paper_text_right(
@@ -464,15 +441,26 @@ namespace presentation_read
 			throw std::runtime_error(json.where() + ": options_heading_position, options_position, options_spacing and "
 				"options_status_position must order the heading, nine rows (0-8) and status inside options_box_size.");
 		}
-		inside_panel(menu.credits_heading_position, menu.credits_box_size, "heading_position", credits, menu.art);
-		inside_panel(menu.credits_position, menu.credits_box_size, "position", credits, menu.art);
-		inside_panel(menu.credits_back_position, menu.credits_box_size, "back_position", credits, menu.art);
+
+		const JsonValue credits = json.object("credits");
+		menu.credits_font = credits.identifier("font");
+		menu.credits_heading_position = read_vector(credits, "heading_position");
+		menu.credits_position = read_vector(credits, "position");
+		menu.credits_back_position = read_vector(credits, "back_position");
+		menu.credits_text = drawable_text::widen_drawable(credits.string("text"),
+			credits.where() + ": text");
+		check_inside_menu_panel(menu.credits_heading_position, menu.credits_box_size, "heading_position", credits, menu.art, content_height);
+		check_inside_menu_panel(menu.credits_position, menu.credits_box_size, "position", credits, menu.art, content_height);
+		check_inside_menu_panel(menu.credits_back_position, menu.credits_box_size, "back_position", credits, menu.art, content_height);
 		if (menu.credits_heading_position.y >= menu.credits_position.y ||
 			menu.credits_position.y >= menu.credits_back_position.y)
 		{
 			throw std::runtime_error(credits.where() + ": heading_position, position and back_position must be in vertical order.");
 		}
+	}
 
+	void read_setup_pages(const JsonValue& json, float content_height, MainMenuPresentation& menu)
+	{
 		const JsonValue description = json.object("weapon_description");
 		menu.weapon_description_colour = read_colour(description, "colour");
 		menu.weapon_description_shadow_offset =
@@ -557,27 +545,14 @@ namespace presentation_read
 		menu.stage_select.selected_ink = read_colour(stage, "selected_ink");
 		menu.stage_select.preview_background = read_colour(stage, "preview_background");
 
-		menu.music = read_sound(json, "music");
-
-		const JsonValue sounds = json.object("sounds");
-		menu.error_sound = read_sound(sounds, "error");
-		menu.ready_sound = read_sound(sounds, "ready");
-		menu.unready_sound = read_sound(sounds, "unready");
-
 		// Resolve descriptions by weapon name so file order is independent of enum order.
 		const JsonValue descriptions = json.object("weapon_descriptions");
-		const auto describe = [&descriptions, &menu](WeaponType type,
-			const char* key)
-		{
-			// Normalize and validate authored display text while its source key is available.
-			menu.weapon_descriptions[static_cast<size_t>(type)] =
-				drawable_text::widen_drawable(descriptions.string(key),
-					descriptions.where() + ": " + key);
-		};
-
 		for (size_t index = 0; index < weapon_names.size(); ++index)
 		{
-			describe(static_cast<WeaponType>(index), weapon_names[index]);
+			const char* key = weapon_names[index];
+			menu.weapon_descriptions[index] =
+				drawable_text::widen_drawable(descriptions.string(key),
+					descriptions.where() + ": " + key);
 		}
 
 		if (json.has("stage_scan"))
@@ -598,6 +573,40 @@ namespace presentation_read
 			menu.stage_scan.status.position = read_vector(status, "position");
 			menu.stage_scan.status.size = read_positive_vector(status, "size");
 		}
+	}
+
+	MainMenuPresentation read_main_menu(const JsonValue& root, float content_height)
+	{
+		const JsonValue json = root.object("main_menu");
+		if (!std::isfinite(content_height) || content_height <= menu_geometry::paper_footer_margin ||
+			content_height > design_resolution.y)
+		{
+			throw std::runtime_error(json.where() +
+				": menu_style.chrome.footer_y must be finite, greater than " +
+				number_text(menu_geometry::paper_footer_margin) + " and at most " + number_text(design_resolution.y) + ".");
+		}
+
+		// stage_scan is optional, so a misspelt key must fail rather than be skipped.
+		require_known_keys(json, { "title_box_size", "home_box_size", "options_box_size",
+			"credits_box_size", "setup_box_size", "team_box_size", "weapon_box_size", "stage_box_size",
+			"setup_focus_padding", "setup_shadow_offset", "art", "title_y", "title_subtitle_y",
+			"title_start_y", "title_no_pad_y", "home_position", "home_help_position", "home_quick_position", "quick_match", "home_subtitle_position", "home_spacing",
+			"options_heading_position", "options_position", "options_value_x", "options_status_position",
+			"credits", "fonts", "build_id_y", "backgrounds", "options_warning_colour",
+			"options_spacing", "display_trial_seconds", "weapon_description", "mode_select_spacing",
+			"player_count_spacing", "team_select", "weapon_select", "stage_scan", "stage_select", "music",
+			"sounds", "weapon_descriptions" });
+
+		MainMenuPresentation menu;
+		read_menu_boxes_and_art(json, content_height, menu);
+		read_title_home_and_quick(json, content_height, menu);
+		read_options_and_credits(json, content_height, menu);
+		menu.music = read_sound(json, "music");
+		const JsonValue sounds = json.object("sounds");
+		menu.error_sound = read_sound(sounds, "error");
+		menu.ready_sound = read_sound(sounds, "ready");
+		menu.unready_sound = read_sound(sounds, "unready");
+		read_setup_pages(json, content_height, menu);
 		return menu;
 	}
 }

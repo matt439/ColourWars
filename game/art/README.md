@@ -15,7 +15,7 @@ Google Fonts. Later-round proposals in the export do not change the accepted
 choices recorded in the polish plan.
 The workshop kit, comparison modes, atlas and dedicated probes were retired on
 2026-10-15. Its historical concept image and prompt remain in `polish/`; the
-[study records](../../docs/polish-playable-kit.md) and Git history retain the
+[study records](../../docs/polish/polish-playable-kit.md) and Git history retain the
 review evidence. The production painter and tool atlas below now implement
 the accepted drawing language; composition review remains in the polish plan.
 
@@ -26,14 +26,14 @@ pass. Its editable coarse-cell drawing, deterministic System.Drawing
 recipe and all-palette pose preview live outside runtime content. Rebuild it with
 `powershell -ExecutionPolicy Bypass -File scripts/build-painter-art.ps1`.
 Only `game/content/textures/painter.{json,png}` is staged and packaged.
-The [implementation and review record](../../docs/polish-painter.md) states
+The [implementation and review record](../../docs/polish/polish-painter.md) states
 what this increment covers and which character work remains open.
 
 ## Executable icon
 
 The [icon source](icon/README.md) is the painter's head in front of a team
 paint splat, drawn pixel for pixel at 16, 24 and 32 and enlarged without
-filtering to 48, 64 and 256. `python3 scripts/build_icon.py` rebuilds
+filtering to 48, 64 and 256. `python3 scripts/build-icon.py` rebuilds
 `game/colourwars.ico`; the build embeds it through `game/resource.rc`.
 
 ## Weapon artwork
@@ -73,12 +73,12 @@ colours, while Random stays neutral until the match chooses its palette.
 The sprayer and mister reservoirs additionally use full-canvas supply strips,
 with neutral empty interiors in the body. Bottom-filled liquid rows follow
 actual ammunition; permanent wet nozzles retain their team tint. The
-[supply record](../../docs/polish-tools.md#reservoir-paint-supply) describes
+[supply record](../../docs/polish/polish-tools.md#reservoir-paint-supply) describes
 their quantity levels, native-size evidence and reproduction checks.
 
 Complementary layer alpha preserves the authored silhouette. Nozzles, triggers,
 gauges and hardware stay neutral outside the explicit wet/team regions.
-The [tool implementation and review record](../../docs/polish-tools.md) describes
+The [tool implementation and review record](../../docs/polish/polish-tools.md) describes
 the motion, fixed grips, preserved gameplay and renderer evidence.
 
 The runtime file is the PNG itself, with straight alpha. Labrador's sprite
@@ -88,7 +88,7 @@ first. The packer omits colour-space metadata so the loader reads the authored
 channel values unchanged. Runtime packaging includes only the PNG and frame
 JSON. Until 2026-11-13 the runtime file was a DDS premultiplied by the bundled
 texconv; the PNG decodes to the same bytes, which is why it could replace it
-([`PIN#3`](../../docs/review/engine-reports.md#png-atlases-and-texconv-pin3)).
+([`PIN#3`](../../docs/records/engine-reports-closed.md#png-atlases-and-texconv-pin3)).
 
 ## Projectile and paint artwork
 
@@ -97,55 +97,55 @@ and surface-impact strips for all six tools, including the roller's contact
 swash. Rebuild the grayscale atlas and team-colour lineup with
 `powershell -ExecutionPolicy Bypass -File scripts/build-paint-fx-art.ps1`.
 Only `game/content/textures/paint_fx.{json,png}` enters runtime content.
-The [implementation and validation record](../../docs/polish-paint-effects.md)
+The [implementation and validation record](../../docs/polish/polish-paint-effects.md)
 describes exact surface ownership, paint keylines, wet settling and culling.
 
 Fresh wall runoff is also code-drawn from the existing fill texel in
-`game/objects/structure_paintable.cpp`, with authored measurements and timing in
+`game/objects/terrain/structure_paintable.cpp`, with authored measurements and timing in
 `tuning.json.paint.visual.runoff`. The [runoff record](
-../../docs/polish-paint-effects.md#wall-runoff) describes its clipping to current
+../../docs/polish/polish-paint-effects.md#wall-runoff) describes its clipping to current
 same-team ownership and its bounded lifetime. Normal builds reproduce it directly.
 
 Takeoff/landing puffs and step/skid flecks use the existing fill texel. Their
-editable shapes are in [`movement_feedback.cpp`](../objects/movement_feedback.cpp),
+editable shapes are in [`movement_feedback.cpp`](../objects/player/movement_feedback.cpp),
 with dimensions, timing and colours in `presentation.json.movement_feedback`.
-The [production puff record](../../docs/polish-feedback.md#paintexe-production-puffs-2026-10-15)
+The [production puff record](../../docs/polish/polish-feedback.md#paintexe-production-puffs-2026-10-15)
 describes the distinct silhouettes, clean fading and renderer checks. Normal
 builds reproduce this code-drawn artwork without an atlas-generation step.
 
 The physical monitor at stage entry and in the reveal is also code-drawn from
 the existing fill texel. Its editable casing, keylines, airbrush shade and
-decorations are in `game/objects/monitor.cpp`; authored values live in
+decorations are in `game/objects/opening/monitor.cpp`; authored values live in
 `presentation.json.opening.monitor_art`. The [monitor scene record](
-../../docs/polish-monitor.md) describes the foreground layering and evidence.
+../../docs/polish/polish-monitor.md) describes the foreground layering and evidence.
 The anonymous rear person and fixed-tip cursor are code drawings in
 `silhouette.cpp` and `screen_cursor.cpp`, with their colours, edge widths and
 brief reveal-click response in `opening.silhouette_art` and `opening.cursor_art`.
-The [foreground record](../../docs/polish-monitor.md#person-and-cursor-foreground)
+The [foreground record](../../docs/polish/polish-monitor.md#person-and-cursor-foreground)
 retains their native-size review evidence.
 
 The shared countdown and GO signal use editable coarse-cell strokes and stepped
-paper/shade drawings in `game/objects/countdown_art.cpp`, with authored colours,
+paper/shade drawings in `game/objects/opening/countdown_art.cpp`, with authored colours,
 card pen widths and beat response in `presentation.json.match.countdown_art`.
 They use the existing solid texel; no atlas recipe is needed. The
-[start-signal record](../../docs/polish-countdown.md) retains native-size evidence
+[start-signal record](../../docs/polish/polish-countdown.md) retains native-size evidence
 and describes the unchanged gameplay and audio boundary.
 
-The [stage-entry header](../../docs/polish-countdown.md#stage-entry) reuses that
+The [stage-entry header](../../docs/polish/polish-countdown.md#stage-entry) reuses that
 paper drawing with the loaded arena's name in the existing heading font.
-`CountdownCards` (`game/objects/countdown_cards.cpp`) fits it above the countdown from
+`CountdownCards` (`game/objects/opening/countdown_cards.cpp`) fits it above the countdown from
 `match.stage_entry_size` and `stage_entry_top`; it clears when controls release.
 
 Closing-clock paper, shade and detached pen ticks are code drawings in
-`game/objects/interface_gameplay.cpp`; the reveal's team-labelled coverage cards
-are in `game/objects/reveal_art.cpp`. Their authored values are
+`game/objects/level/interface_gameplay.cpp`; the reveal's team-labelled coverage cards
+are in `game/objects/opening/reveal_art.cpp`. Their authored values are
 `presentation.json.hud.closing_clock` and `opening.reveal_art`. They reuse the
 existing fill texel and fonts, so normal builds reproduce them directly. The
-[match-accent record](../../docs/polish-match-accents.md) describes event gates,
+[match-accent record](../../docs/polish/polish-match-accents.md) describes event gates,
 Reduce effects and native-size renderer evidence.
 
-The end menu, [pause/confirmation pages](../../docs/polish-pause-menu.md) and
-[results panel and percentage cards](../../docs/polish-results-menu.md)
+The end menu, [pause/confirmation pages](../../docs/polish/polish-pause-menu.md) and
+[results panel and percentage cards](../../docs/polish/polish-results-menu.md)
 share the code-drawn stepped paper in
 `game/states/menu_panel.cpp` (`MenuPaperArtwork`). Colours, pen width, padding
 and shade are authored separately in `presentation.json.end_menu.art`,
@@ -177,12 +177,12 @@ move only the existing briefing stripe within its upper padding. Existing accent
 width and captured focus/press durations supply the response; no new JSON fields
 or art assets are required. Text, preview, roster and input rectangles stay fixed.
 
-The [title and home pages](../../docs/polish-main-menu.md) use the same paper
+The [title and home pages](../../docs/polish/polish-main-menu.md) use the same paper
 drawing in the texture layer, with linear-filtered lettering above it. Their
 editable palette and pen widths are in `main_menu.art`; panel sizes and text
 anchors live beside it. The neutral surround uses the existing solid texel.
 
-The [Mode and Player Count pages](../../docs/polish-main-menu.md#mode-and-player-count)
+The [Mode and Player Count pages](../../docs/polish/polish-main-menu.md#mode-and-player-count)
 reuse that paper and neutral surround with `main_menu.setup_box_size`, centered
 above the controls footer. `main_menu.art` supplies the same inks, pen
 and shade colour, with card padding and shadow offset overridden by
@@ -192,7 +192,7 @@ Transparent text shadows retain the existing offsets and logical
 geometry while leaving plain dark lettering. Normal builds reproduce the
 panel, focused card and detached arrow without new assets or an atlas recipe.
 
-The [Join page](../../docs/polish-main-menu.md#join) reuses the setup paper and
+The [Join page](../../docs/polish/polish-main-menu.md#join) reuses the setup paper and
 captured art overrides without a shared focus card or arrow. Connected rows and
 the existing claim/release gutter stripe use focus ink; missing/unclaimed rows
 use disabled ink, with dark heading/status text. Transparent shadows retain the
@@ -200,7 +200,7 @@ original fonts, anchors and logical extents. The existing fill reproduces the
 paper and gutter artwork directly; no new fields, assets or atlas recipe are
 needed.
 
-The [Team Select page](../../docs/polish-main-menu.md#team-select) uses
+The [Team Select page](../../docs/polish/polish-main-menu.md#team-select) uses
 `main_menu.team_box_size` for its wider outer paper and the existing setup-art
 overrides for static row cards. Each `focus_fill` card encloses its actual
 label, badge and three unchanged choice icons. Dark lettering has transparent
@@ -209,7 +209,7 @@ warning below the roster. The paper uses the existing solid texel, with no
 new asset or atlas recipe. Choice frames, readiness colours and independent
 icon motion retain their existing rules.
 
-The [Weapon Select page](../../docs/polish-main-menu.md#weapon-select) uses
+The [Weapon Select page](../../docs/polish/polish-main-menu.md#weapon-select) uses
 `main_menu.weapon_box_size` for its outer paper and draws stepped paper inside
 the existing icon border envelope. The shared paper primitive retains its
 layers and premultiplied colours; each icon still uses the captured catalog's
@@ -222,7 +222,7 @@ A fixed cream canvas using the existing heading colour preserves the preview
 inside the animated readiness surround. Its bounded keyline bleed stays within
 existing padding; tool/paint/supply and input geometry do not move.
 
-The [Stage Select page](../../docs/polish-main-menu.md#stage-select) uses
+The [Stage Select page](../../docs/polish/polish-main-menu.md#stage-select) uses
 `main_menu.stage_box_size` for its outer paper and a captured `focus_fill`
 briefing card enclosing the authored panel and actual text with pen/shadow
 clearance. The card follows actual refreshes without changing layout or fit
@@ -234,7 +234,7 @@ shadow stay on the dark preview. StagePreview rendering and arena art are
 unchanged; the existing fill reproduces the new paper without assets or an
 atlas recipe.
 
-The [Options and Credits pages](../../docs/polish-main-menu.md#options-and-credits)
+The [Options and Credits pages](../../docs/polish/polish-main-menu.md#options-and-credits)
 extend the same drawing, with authored panel sizes and text positions in
 `main_menu`, readable disabled-row ink and a separate dark save-warning ink.
 Options cards include each row's label and value. The complete Credits body,
@@ -249,7 +249,7 @@ speckle tiles, as editable cell shapes and grids. Rebuild it with
 `powershell -ExecutionPolicy Bypass -File scripts/build-terrain-art.ps1`; only
 `game/content/textures/terrain.{json,png}` is staged and packaged. The walkable
 materials themselves are drawn by code from the sheet's palette swatches; the
-[terrain kit](../../docs/polish-terrain.md) owns their rules.
+[terrain kit](../../docs/polish/polish-terrain.md) owns their rules.
 
 ## Runtime content separation (GAP#8.6)
 
@@ -265,8 +265,8 @@ is retained here:
 | `sources/levels/` | Publisher layouts and historical movement notes; playable JSONs remain runtime content |
 | `sources/fonts/` | The [font recipe](#sprite-font-recipe-gap87) `fonts.json`, its three TTF faces and licences, and the historical font command example `cmd.txt` |
 | `tools/` | Existing texconv (now used only for `sprite_sheet_1`'s BC3 DDS) and MakeSpriteFont executables |
-| `archive/textures/` | Old texture kit and unused player-frame experiment |
-| `archive/levels/` | Unused historical level JSONs |
+
+The historical 2022–2023 `archive/textures/` and `archive/levels/` folders were removed from the live tree on 2026-12-20; Git history retains them.
 
 The 138 relocated files were byte-checked before recipe edits. The weapon packer
 uses the relocated utility source; its JSON and PNG still reproduce byte for

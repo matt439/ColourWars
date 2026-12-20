@@ -1,7 +1,7 @@
 #pragma once
 
 #include "game/objects/player_input_data.h"
-#include "game/objects/seat_input_filter.h"
+#include "game/objects/level/seat_input_filter.h"
 #include "game/match/match_setup.h"
 #include <vector>
 

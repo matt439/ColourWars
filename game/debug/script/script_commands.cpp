@@ -11,7 +11,7 @@
 #include "game/debug/script/debug_script.h"
 #include "game/directory_consts.h"
 #include "game/game_data.h"
-#include "game/objects/level.h"
+#include "game/objects/level/level.h"
 #include "game/contracts/simulation.h"
 #include "game/source_paths.h"
 #include <bit>
