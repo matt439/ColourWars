@@ -245,190 +245,203 @@ void Level::update_state(const std::vector<PlayerInputData>& commands,
 	if (this->state_ == LevelState::start_countdown ||
 		(this->state_ == LevelState::active && this->start_timer_ > -1.0f))
 	{
-		const bool starting = !this->countdown_started_;
-		if (starting)
-		{
-			this->countdown_started_ = true;
-			this->audio_->start_music();
-		}
-		const float before = this->start_timer_;
-		this->start_timer_ -= dt;
-		// Only the opening countdown pushes through the monitor. A long tick
-		// crossing its start still owns one transition cue, never a backlog.
-		if (this->intro_countdown_ && !this->glass_in_started_ &&
-			this->start_timer_ <= this->tuning_->match().opening.push)
-		{
-			this->glass_in_started_ = true;
-			this->audio_->set_room_tone(false);
-			this->audio_->glass_in_sound().play(false,
-				this->tuning_->match().glass_in_sound.volume);
-		}
-		// One cue for the displayed number, including the initial beat. A long
-		// tick never queues the missed beats over GO or live play.
-		if (this->start_timer_ > 0.0f &&
-			(starting ||
-				std::ceil(before) != std::ceil(this->start_timer_)))
-		{
-			const float beat = std::ceil(this->start_timer_);
-			const float pitch = std::clamp((2.0f - beat) * 0.15f, -0.15f, 0.15f);
-			this->audio_->countdown_sound().play(false,
-				this->tuning_->match().countdown_sound.volume, pitch);
-		}
-		if (this->start_timer_ > 0.0f)
-		{
-			this->cards_->set_label(std::to_wstring(
-				static_cast<int>(std::ceil(this->start_timer_))));
-		}
-		else
-		{
-			this->cards_->set_label(L"GO!");
-		}
-
-		if (this->start_timer_ <= 0.0f)
-		{
-			if (this->state_ == LevelState::start_countdown)
-			{
-				this->audio_->countdown_sound().stop();
-				this->audio_->go_sound().play(false,
-					this->tuning_->match().go_sound.volume);
-			}
-			this->state_ = LevelState::active;
-			if (before > 0.0f || starting) { this->emphasise_players(); }
-			this->intro_countdown_ = false;
-		}
-		else
-		{
-			return;
-		}
+		if (!this->update_state_countdown(dt)) { return; }
 	}
 	if (this->state_ == LevelState::active)
 	{
-		this->update_level_logic(commands, dt, seats, horizontal);
-		if (this->practice())
-		{
-			// Practice is solo, so the one human view is the one being taught.
-			this->lessons_.update(*this->players_.at(
-				static_cast<size_t>(this->view_participants_.front())));
-		}
-		// Practice has no clock to run out; the player leaves from pause.
-		if (this->practice()) { return; }
-
-		this->timer_ -= dt;
-		if (!this->hurry_up_triggered_ && this->initial_duration_ > 30.0f &&
-			this->timer_ > 0.0f && this->timer_ <= 30.0f)
-		{
-			this->hurry_up_triggered_ = true;
-			this->audio_->enter_hurry_up();
-		}
-		// Sound only the current displayed second, never missed seconds after a
-		// long update. Short matches also get their first positive clock cue.
-		const float second = std::ceil(this->timer_);
-		if (this->timer_ > 0.0f && second <= 10.0f && second != this->last_ten_second_)
-		{
-			this->last_ten_second_ = second;
-			const float t = std::clamp((10.0f - second) / 9.0f, 0.0f, 1.0f);
-			const float pitch = -0.10f + 0.40f * t;
-			this->audio_->last_ten_sound().play(false,
-				this->tuning_->match().last_ten_sound.volume, pitch);
-		}
-		if (this->timer_ <= 0.0f)
-		{
-			this->state_ = LevelState::zoom_out;
-			this->post_match_elapsed_ = 0.0f;
-			this->blocked_shot_feedback_->clear();
-
-			// Seed the camera now: the zoom_out arm runs next tick, but refresh_views
-			// already renders the newly entered state this frame.
-			this->zoom_out_camera_ = this->zoom_out_start_camera_;
-
-			this->audio_->end_music();
-			// Stagger the musical sting after time_up so the whistle and sting do not collide.
-			this->end_sting_pending_ = true;
-			this->end_sting_delay_ = 0.45f;
-			this->stop_player_sounds();
-			for (Player* player : this->players_)
-			{
-				player->reset_tool_motion();
-			}
-			for (IdleDrip* drip : this->idle_drips_)
-			{
-				if (drip != nullptr) { drip->clear(); }
-			}
-			this->audio_->countdown_sound().stop();
-			this->audio_->go_sound().stop();
-			this->audio_->last_ten_sound().stop();
-			this->audio_->time_up_sound().play(false,
-				this->tuning_->match().time_up_sound.volume);
-			this->audio_->zoom_out_sound().play(false,
-				this->tuning_->match().zoom_out_sound.volume);
-			// The scene's coverage is counted only when someone will reveal it.
-			if (this->opening_ != nullptr) { this->opening_->start_reveal(this->level_end_info()); }
-		}
+		this->update_state_active(commands, dt, seats, horizontal);
 	}
 	else if (this->state_ == LevelState::zoom_out)
 	{
-		this->post_match_elapsed_ += dt;
-		if (this->reveal_skip_requested_ && this->post_match_elapsed_ >= 0.35f)
-		{
-			this->finish_immediately();
-			return;
-		}
-		this->zoom_out_timer_ -= dt;
-
-		if (this->zoom_out_timer_ <= 0.0f)
-		{
-			this->state_ = LevelState::overview;
-			this->zoom_out_timer_ = 0.0f;
-			this->end_sting_pending_ = false;
-			// Even a shortened glass transition leaves the returning person silent.
-			this->audio_->stop_arena();
-			// Let the glass cue's tail finish naturally; destruction still owns it.
-		}
-		else if (this->end_sting_pending_)
-		{
-			this->end_sting_delay_ -= dt;
-			if (this->end_sting_delay_ <= 0.0f)
-			{
-				this->end_sting_pending_ = false;
-				this->audio_->play_end_sting();
-			}
-		}
-
-		// refresh_layout refits the endpoints when the window changes size.
-		this->zoom_out_camera_ = colourwars::intermediate_camera(
-			this->zoom_out_start_camera_, this->zoom_out_finish_camera_,
-			this->zoom_out_camera_ratio());
+		this->update_state_zoom_out(dt);
 	}
-	else if (this->state_ == LevelState::overview && this->opening_ != nullptr)
+	else if (this->state_ == LevelState::overview)
 	{
-		this->post_match_elapsed_ += dt;
-		if (this->reveal_skip_requested_ && this->post_match_elapsed_ >= 0.35f)
+		this->update_state_overview(dt);
+	}
+	// GameLevel opens results when it sees finished, so this state needs no update arm.
+	// Arena music fades through glass-out; overview and destruction stop it.
+}
+
+bool Level::update_state_countdown(float dt)
+{
+	const bool starting = !this->countdown_started_;
+	if (starting)
+	{
+		this->countdown_started_ = true;
+		this->audio_->start_music();
+	}
+	const float before = this->start_timer_;
+	this->start_timer_ -= dt;
+	// Only the opening countdown pushes through the monitor. A long tick
+	// crossing its start still owns one transition cue, never a backlog.
+	if (this->intro_countdown_ && !this->glass_in_started_ &&
+		this->start_timer_ <= this->tuning_->match().opening.push)
+	{
+		this->glass_in_started_ = true;
+		this->audio_->set_room_tone(false);
+		this->audio_->glass_in_sound().play(false,
+			this->tuning_->match().glass_in_sound.volume);
+	}
+	// One cue for the displayed number, including the initial beat. A long
+	// tick never queues the missed beats over GO or live play.
+	if (this->start_timer_ > 0.0f &&
+		(starting ||
+			std::ceil(before) != std::ceil(this->start_timer_)))
+	{
+		const float beat = std::ceil(this->start_timer_);
+		const float pitch = std::clamp((2.0f - beat) * 0.15f, -0.15f, 0.15f);
+		this->audio_->countdown_sound().play(false,
+			this->tuning_->match().countdown_sound.volume, pitch);
+	}
+	if (this->start_timer_ > 0.0f)
+	{
+		this->cards_->set_label(std::to_wstring(
+			static_cast<int>(std::ceil(this->start_timer_))));
+	}
+	else
+	{
+		this->cards_->set_label(L"GO!");
+	}
+
+	if (this->start_timer_ <= 0.0f)
+	{
+		if (this->state_ == LevelState::start_countdown)
 		{
-			this->finish_immediately();
-			return;
+			this->audio_->countdown_sound().stop();
+			this->audio_->go_sound().play(false,
+				this->tuning_->match().go_sound.volume);
 		}
+		this->state_ = LevelState::active;
+		if (before > 0.0f || starting) { this->emphasise_players(); }
+		this->intro_countdown_ = false;
+		return true;
+	}
+	return false;
+}
+
+void Level::update_state_active(const std::vector<PlayerInputData>& commands,
+	float dt, SeatInputFilter* seats, const HorizontalFrame* horizontal)
+{
+	this->update_level_logic(commands, dt, seats, horizontal);
+	if (this->practice())
+	{
+		// Practice is solo, so the one human view is the one being taught.
+		this->lessons_.update(*this->players_.at(
+			static_cast<size_t>(this->view_participants_.front())));
+		// Practice has no clock to run out; the player leaves from pause.
+		return;
+	}
+
+	this->timer_ -= dt;
+	if (!this->hurry_up_triggered_ && this->initial_duration_ > 30.0f &&
+		this->timer_ > 0.0f && this->timer_ <= 30.0f)
+	{
+		this->hurry_up_triggered_ = true;
+		this->audio_->enter_hurry_up();
+	}
+	// Sound only the current displayed second, never missed seconds after a
+	// long update. Short matches also get their first positive clock cue.
+	const float second = std::ceil(this->timer_);
+	if (this->timer_ > 0.0f && second <= 10.0f && second != this->last_ten_second_)
+	{
+		this->last_ten_second_ = second;
+		const float t = std::clamp((10.0f - second) / 9.0f, 0.0f, 1.0f);
+		const float pitch = -0.10f + 0.40f * t;
+		this->audio_->last_ten_sound().play(false,
+			this->tuning_->match().last_ten_sound.volume, pitch);
+	}
+	if (this->timer_ <= 0.0f)
+	{
+		this->state_ = LevelState::zoom_out;
+		this->post_match_elapsed_ = 0.0f;
+		this->blocked_shot_feedback_->clear();
+
+		// Seed the camera now: the zoom_out arm runs next tick, but refresh_views
+		// already renders the newly entered state this frame.
+		this->zoom_out_camera_ = this->zoom_out_start_camera_;
+
+		this->audio_->end_music();
+		// Stagger the musical sting after time_up so the whistle and sting do not collide.
+		this->end_sting_pending_ = true;
+		this->end_sting_delay_ = 0.45f;
+		this->stop_player_sounds();
+		for (Player* player : this->players_)
+		{
+			player->reset_tool_motion();
+		}
+		for (IdleDrip* drip : this->idle_drips_)
+		{
+			if (drip != nullptr) { drip->clear(); }
+		}
+		this->audio_->countdown_sound().stop();
+		this->audio_->go_sound().stop();
+		this->audio_->last_ten_sound().stop();
+		this->audio_->time_up_sound().play(false,
+			this->tuning_->match().time_up_sound.volume);
+		this->audio_->zoom_out_sound().play(false,
+			this->tuning_->match().zoom_out_sound.volume);
+		// The scene's coverage is counted only when someone will reveal it.
+		if (this->opening_ != nullptr) { this->opening_->start_reveal(this->level_end_info()); }
+	}
+}
+
+void Level::update_state_zoom_out(float dt)
+{
+	this->post_match_elapsed_ += dt;
+	if (this->reveal_skip_requested_ && this->post_match_elapsed_ >= 0.35f)
+	{
+		this->finish_immediately();
+		return;
+	}
+	this->zoom_out_timer_ -= dt;
+
+	if (this->zoom_out_timer_ <= 0.0f)
+	{
+		this->state_ = LevelState::overview;
+		this->zoom_out_timer_ = 0.0f;
+		this->end_sting_pending_ = false;
+		// Even a shortened glass transition leaves the returning person silent.
+		this->audio_->stop_arena();
+		// Let the glass cue's tail finish naturally; destruction still owns it.
+	}
+	else if (this->end_sting_pending_)
+	{
+		this->end_sting_delay_ -= dt;
+		if (this->end_sting_delay_ <= 0.0f)
+		{
+			this->end_sting_pending_ = false;
+			this->audio_->play_end_sting();
+		}
+	}
+
+	// refresh_layout refits the endpoints when the window changes size.
+	this->zoom_out_camera_ = colourwars::intermediate_camera(
+		this->zoom_out_start_camera_, this->zoom_out_finish_camera_,
+		this->zoom_out_camera_ratio());
+}
+
+void Level::update_state_overview(float dt)
+{
+	this->post_match_elapsed_ += dt;
+	if (this->reveal_skip_requested_ && this->post_match_elapsed_ >= 0.35f)
+	{
+		this->finish_immediately();
+		return;
+	}
+	if (this->opening_ != nullptr)
+	{
 		if (this->opening_->update_reveal(dt, this->players_))
 		{
 			this->state_ = LevelState::finished;
 		}
+		return;
 	}
-	else if (this->state_ == LevelState::overview)
+	this->overview_timer_ -= dt;
+	if (this->overview_timer_ <= 0.0f)
 	{
-		this->post_match_elapsed_ += dt;
-		if (this->reveal_skip_requested_ && this->post_match_elapsed_ >= 0.35f)
-		{
-			this->finish_immediately();
-			return;
-		}
-		this->overview_timer_ -= dt;
-		if (this->overview_timer_ <= 0.0f)
-		{
-			this->state_ = LevelState::finished;
-		}
+		this->state_ = LevelState::finished;
 	}
-	// GameLevel opens results when it sees finished, so this state needs no update arm.
-	// Arena music fades through glass-out; overview and destruction stop it.
-
 }
 
 float Level::zoom_out_camera_ratio() const
@@ -584,31 +597,6 @@ void Level::update_idle_drips(float dt)
 	}
 }
 
-void Level::handle_launch_burst(const LaunchBurstEvent& event)
-{
-	if (event.is_grenade && event.has_burst)
-	{
-		if (const auto& sound = this->tuning_->sub(SubType::grenade).burst_sound)
-		{
-			this->grenade_burst_audio_.play(event.owner, sound->volume);
-		}
-	}
-	if (this->backdrop_splats_ != nullptr && event.team != PlayerTeam::none)
-	{
-		const Colour colour = this->team_colours_.team_colour(event.team);
-		if (event.is_grenade && event.has_burst)
-		{
-			this->backdrop_splats_->stamp(event.center, colour,
-				62.0f, ++this->backdrop_splat_seq_);
-		}
-		else if (!event.is_grenade && event.type == ProjectileType::ball && event.width >= 70.0f)
-		{
-			this->backdrop_splats_->stamp(event.center, colour,
-				46.0f, ++this->backdrop_splat_seq_);
-		}
-	}
-}
-
 void Level::update_players(float dt)
 {
 	this->refresh_player_cameras();
@@ -630,288 +618,12 @@ void Level::update_players(float dt)
 	}
 }
 
-void Level::strike_breakables()
-{
-	for (Projectile* target : this->projectiles_)
-	{
-		if (!target->takes_hits()) { continue; }
-		const RectangleF bounds = target->bounds();
-		for (Projectile* shot : this->projectiles_)
-		{
-			if (!target->takes_hits()) { break; }
-			// Only enemy rollers; a swept shot met it in its sweep, along its
-			// path (REV#3), so its travel's bounding box never counts. A shot
-			// spends itself on the hit.
-			if (shot == target || shot->for_deletion() || shot->takes_hits() ||
-				is_swept(shot->projectile_type()) ||
-				shot->team() == target->team() || !shot->travel_bounds().intersects(bounds)) { continue; }
-			shot->set_for_deletion(true);
-			target->take_hit(shot->player_damage());
-		}
-	}
-}
-
-void Level::burst_projectiles()
-{
-	std::vector<std::unique_ptr<Projectile>> drops;
-	for (Projectile* projectile : this->projectiles_)
-	{
-		if (projectile == nullptr) { continue; }
-		std::vector<std::unique_ptr<Projectile>> burst = projectile->take_burst();
-		const ProjectileType kind = projectile->projectile_type();
-		const bool grenade_burst = projectile->is_grenade() && !burst.empty();
-		if (grenade_burst)
-		{
-			if (const auto& sound = this->tuning_->sub(SubType::grenade).burst_sound)
-			{
-				this->grenade_burst_audio_.play(projectile->player_num(), sound->volume);
-			}
-		}
-		if (this->backdrop_splats_ != nullptr)
-		{
-			const PlayerTeam team = projectile->team();
-			if (team != PlayerTeam::none)
-			{
-				const Colour colour = this->team_colours_.team_colour(team);
-				if (grenade_burst)
-				{
-					// Heavy Grenade explosion stamps a bold non-scoring splatter on the backdrop.
-					this->backdrop_splats_->stamp(projectile->bounds().center(), colour,
-						62.0f, ++this->backdrop_splat_seq_);
-				}
-				else if (projectile->for_deletion() && !projectile->is_grenade() &&
-					kind == ProjectileType::ball && projectile->bounds().width >= 70.0f)
-				{
-					// Heavy Bucket splash stamps a chunky backdrop splatter where it lands.
-					this->backdrop_splats_->stamp(projectile->bounds().center(), colour,
-						46.0f, ++this->backdrop_splat_seq_);
-				}
-			}
-		}
-		for (auto& drop : burst)
-		{
-			drops.push_back(std::move(drop));
-		}
-	}
-	for (auto& drop : drops)
-	{
-		// A drop starts inside whatever stopped the grenade only by overlap:
-		// it has not travelled, so its launch is its own position.
-		drop->resolve_launch_obstruction(drop->bounds().center(),
-			this->structures_.projectile_targets(), this->structures_.target_flags(),
-			this->canopy_holders_, this->breakables_);
-		drop->flush_paint_audio(*this->paint_audio_);
-		if (const auto contact = drop->take_blocked_contact())
-		{
-			this->blocked_shot_feedback_->emit(*contact);
-		}
-		if (drop->for_deletion())
-		{
-			this->drop_launch_retirements_.count(*drop, false);
-		}
-		else
-		{
-			// Pending, like a tool's shot, until end_tick() admits it.
-			this->pending_projectiles_.push_back(this->scene_->add(std::move(drop)));
-		}
-	}
-}
-
-void Level::dispatch_combat_events()
-{
-	// Route hit and kill confirmations back to the attacking player (matched by
-	// primary weapon paint-owner index, covering both human seats and bots).
-	for (Player* victim : this->players_)
-	{
-		for (const ShooterHitEvent& hit : victim->take_shooter_hit_events())
-		{
-			for (Player* candidate : this->players_)
-			{
-				if (candidate->primary_weapon().player_num() == hit.attacker_owner)
-				{
-					candidate->on_enemy_hit(hit.fatal);
-					break;
-				}
-			}
-		}
-		const std::optional<EliminationBurst> burst = victim->take_elimination_burst();
-		if (!burst.has_value())
-		{
-			continue;
-		}
-		const SubTuning& grenade_sub = this->tuning_->sub(SubType::grenade);
-		this->elimination_burst_tuning_ = grenade_sub.burst;
-		this->elimination_burst_tuning_.details.player_damage = 0.0f;
-		this->elimination_burst_tuning_.details.delete_timer = 0.45f;
-		this->elimination_burst_tuning_.details.size = { 42.0f, 42.0f };
-		this->elimination_burst_tuning_.details.col_rect_size = { 42.0f, 42.0f };
-		constexpr int burst_count = 12;
-		const float base_speed = grenade_sub.burst_speed;
-		const std::uint32_t seq = ++this->elimination_burst_seq_;
-		if (this->backdrop_splats_ != nullptr)
-		{
-			this->backdrop_splats_->stamp(burst->origin, burst->colour,
-				74.0f, ++this->backdrop_splat_seq_ ^ (seq * 2654435761u));
-		}
-		const Vector2F size = this->elimination_burst_tuning_.details.col_rect_size;
-		for (int spoke = 0; spoke < burst_count; ++spoke)
-		{
-			const int angle_step = static_cast<int>((seq * 7u +
-				static_cast<std::uint32_t>(spoke) * 13u) % 11u) - 5;
-			const float angle = -pi / 2.0f +
-				2.0f * pi * static_cast<float>(spoke) / static_cast<float>(burst_count) +
-				static_cast<float>(angle_step) * 0.025f;
-			const int speed_step = static_cast<int>((seq * 11u +
-				static_cast<std::uint32_t>(spoke) * 5u) % 7u) - 3;
-			const float speed = base_speed * (1.0f + static_cast<float>(speed_step) * 0.05f);
-			const Vector2F velocity = Vector2F::unit_vec_from_angle(angle) * speed;
-			auto drop = std::make_unique<ProjectileBall>(
-				RectangleF(burst->origin, size), velocity,
-				burst->team, burst->owner, burst->colour,
-				this->render_resources_, this->elimination_burst_strip_,
-				&this->elimination_burst_tuning_);
-			drop->resolve_launch_obstruction(drop->bounds().center(),
-				this->structures_.projectile_targets(), this->structures_.target_flags(),
-				this->canopy_holders_, this->breakables_);
-			drop->flush_paint_audio(*this->paint_audio_);
-			if (!drop->for_deletion())
-			{
-				this->pending_projectiles_.push_back(this->scene_->add(std::move(drop)));
-			}
-		}
-	}
-}
-
-void Level::resolve_projectile_movement()
-{
-	// Resolve the first hit along each projectile's travel before endpoint contacts
-	// can consume it in scene order or miss a thin paintable face.
-	// What the targets answer about movers and slabs was asked at admission.
-	const ProjectileTargetFlags flags = this->structures_.target_flags();
-	// The planted subs standing as this tick's travel begins, in scene order.
-	// One planted during the walk takes hits from the next tick, whatever its
-	// place in the scene; one broken during it stops nothing more (the sweep
-	// asks takes_hits again).
-	this->canopy_holders_.clear();
-	for (Player* player : this->players_)
-	{
-		if (player->canopy()) { this->canopy_holders_.push_back(player); }
-	}
-	this->breakables_.clear();
-	for (Projectile* projectile : this->projectiles_)
-	{
-		if (projectile->takes_hits()) { this->breakables_.push_back(projectile); }
-	}
-	for (Projectile* projectile : this->projectiles_)
-	{
-		projectile->resolve_movement_contacts(this->structures_.projectile_targets(), flags,
-			this->breakables_, this->canopy_holders_);
-	}
-	// breakables_ stays populated through update_players, burst_projectiles and
-	// dispatch_combat_events so launch obstructions stop on planted subs, then
-	// clears before end_scene_tick() can free any shot.
-}
-
 void Level::end_scene_tick()
 {
 	// The shot list follows first, while the pointers it drops are still valid.
 	this->retire_projectiles();
 	this->scene_->end_tick();
 	this->check_projectiles();
-}
-
-Projectile* Level::admit_projectile(std::unique_ptr<Projectile> projectile)
-{
-	if (projectile == nullptr)
-	{
-		throw std::invalid_argument("Level::admit_projectile: no projectile");
-	}
-	Projectile* admitted = this->scene_->add(std::move(projectile));
-	this->pending_projectiles_.push_back(admitted);
-	this->end_scene_tick();
-	return admitted;
-}
-
-void Level::retire_projectiles()
-{
-	// What the coming end_tick() retires among the admitted collision objects:
-	// its bounds sweep flags an object outside the scene, and every Projectile
-	// records the flag, so both readings are this one predicate. A shot added
-	// this tick is still pending, and end_tick() admits it whatever its flags;
-	// the next end_tick() sweeps it.
-	std::erase_if(this->projectiles_,
-		[this](const Projectile* projectile)
-		{
-			const bool retired = projectile->for_deletion();
-			const bool outside = !retired && !this->scene_->in_bounds(*projectile);
-			if (retired || outside) { this->flight_retirements_.count(*projectile, outside); }
-			return retired || outside;
-		});
-	// Admitted after the survivors, in the order they were added, as end_tick()
-	// appends its pending list, so this list keeps the scene's order.
-	this->projectiles_.insert(this->projectiles_.end(),
-		this->pending_projectiles_.begin(), this->pending_projectiles_.end());
-	this->pending_projectiles_.clear();
-}
-
-ShotRetirements Level::launch_retirements() const
-{
-	ShotRetirements total = this->drop_launch_retirements_;
-	for (const Player* player : this->players_)
-	{
-		total += player->launch_retirements();
-	}
-	return total;
-}
-
-void Level::check_projectiles() const
-{
-#ifdef _DEBUG
-	// The list must be the scene's projectiles, in scene order; a disagreement
-	// would make the walks above skip, repeat or reorder a shot.
-	// The perf overlay counted projectile tags, so the count must agree too.
-	// The projectile targets are checked the same way once they are admitted
-	// (the opening frame ends a scene tick before admission, with none): they
-	// must be the scene's other collision objects in scene order, and their
-	// cached mover and slab answers must be what the list answers now (REV#6).
-	const std::span<CollisionObject* const> targets = this->structures_.projectile_targets();
-	size_t target_index = 0;
-	size_t index = 0;
-	size_t tagged = 0;
-	for (const CollisionObject* object : this->scene_->collision_objects())
-	{
-		if (is_projectile(to_collision_type(object->tag())))
-		{
-			++tagged;
-		}
-		if (const Projectile* projectile = Collider::of(*object).projectile())
-		{
-			if (index >= this->projectiles_.size() || this->projectiles_[index] != projectile)
-			{
-				throw std::logic_error("Level: the projectile list disagrees with the scene");
-			}
-			++index;
-		}
-		else if (!targets.empty())
-		{
-			if (target_index >= targets.size() || targets[target_index] != object)
-			{
-				throw std::logic_error("Level: the projectile targets disagree with the scene");
-			}
-			++target_index;
-		}
-	}
-	if (!targets.empty() && (target_index != targets.size() ||
-		!(this->structures_.target_flags() == ProjectileTargetFlags::scan(targets))))
-	{
-		throw std::logic_error("Level: the projectile targets disagree with the scene");
-	}
-	if (index != this->projectiles_.size() || tagged != index ||
-		!this->pending_projectiles_.empty())
-	{
-		throw std::logic_error("Level: the projectile list disagrees with the scene");
-	}
-#endif
 }
 
 void Level::refresh_player_cameras()

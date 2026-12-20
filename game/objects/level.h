@@ -497,6 +497,11 @@ private:
 	// Advance the match state; update() refreshes views after every path returns.
 	void update_state(const std::vector<PlayerInputData>& commands,
 		float dt, SeatInputFilter* seats, const HorizontalFrame* horizontal = nullptr);
+	bool update_state_countdown(float dt);
+	void update_state_active(const std::vector<PlayerInputData>& commands,
+		float dt, SeatInputFilter* seats, const HorizontalFrame* horizontal);
+	void update_state_zoom_out(float dt);
+	void update_state_overview(float dt);
 
 	void update_level_logic(const std::vector<PlayerInputData>& commands,
 		float dt, SeatInputFilter* seats, const HorizontalFrame* horizontal = nullptr);

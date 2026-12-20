@@ -137,16 +137,8 @@ namespace presentation_read
 		}
 		return result;
 	}
-	MenuText read_menu_text(const JsonValue& root)
+	void read_title_quick_and_learn_text(const JsonValue& json, MenuText& text)
 	{
-		const JsonValue json = root.object("menu_text");
-		// stage_scan is optional, so a misspelt key must fail rather than be skipped.
-		content_value::require_known_keys(json, { "brand", "solo_practice_hint", "practice_tool", "practice_sub",
-			"quick_match", "learn", "graphics", "options_palette_timing", "title", "home_subtitle", "display_trial_countdown", "help",
-			"keyboard_jump", "pad_buttons", "profiles", "status", "values", "confirmations", "end",
-			"results", "stage_scan", "stage", "stage_names", "records", "labels", "connection",
-			"stick_readouts", "hud", "subs", "setup", "countdown", "arena_gags", "controls", "headings", "prompts", "items" });
-		MenuText text;
 		text.brand = read_menu_line(json, "brand");
 		text.solo_practice_hint = read_menu_line(json, "solo_practice_hint");
 		text.practice_tool = read_menu_line(json, "practice_tool");
@@ -172,26 +164,30 @@ namespace presentation_read
 		catch (const std::invalid_argument& error)
 		{ throw std::runtime_error(title.where() + ": build: " + error.what()); }
 		text.home_subtitle = read_menu_line(json, "home_subtitle");
-        const JsonValue quick = json.object("quick_match");
-        content_value::require_known_keys(quick, {"title", "body", "start", "customise"});
-        text.quick_title = read_menu_line(quick, "title");
-        text.quick_body = read_menu_block(quick, "body");
-        try
-        {
-            std::ignore = format_label_template(text.quick_body, { { L"{duration}", L"1" } }, true);
-        }
-        catch (const std::invalid_argument& error)
-        {
-            throw std::runtime_error(quick.where() + ": body: " + error.what());
-        }
-        text.quick_start = read_menu_line(quick, "start");
-        text.quick_customise = read_menu_line(quick, "customise");
-        const JsonValue learn = json.object("learn");
-        content_value::require_known_keys(learn, {"start", "controls", "finish", "next"});
-        text.learn_start = read_menu_block(learn, "start");
-        text.learn_controls = read_menu_block(learn, "controls");
-        text.learn_finish = read_menu_block(learn, "finish");
-        text.learn_next = read_menu_line(learn, "next");
+		const JsonValue quick = json.object("quick_match");
+		content_value::require_known_keys(quick, {"title", "body", "start", "customise"});
+		text.quick_title = read_menu_line(quick, "title");
+		text.quick_body = read_menu_block(quick, "body");
+		try
+		{
+			std::ignore = format_label_template(text.quick_body, { { L"{duration}", L"1" } }, true);
+		}
+		catch (const std::invalid_argument& error)
+		{
+			throw std::runtime_error(quick.where() + ": body: " + error.what());
+		}
+		text.quick_start = read_menu_line(quick, "start");
+		text.quick_customise = read_menu_line(quick, "customise");
+		const JsonValue learn = json.object("learn");
+		content_value::require_known_keys(learn, {"start", "controls", "finish", "next"});
+		text.learn_start = read_menu_block(learn, "start");
+		text.learn_controls = read_menu_block(learn, "controls");
+		text.learn_finish = read_menu_block(learn, "finish");
+		text.learn_next = read_menu_line(learn, "next");
+	}
+
+	void read_controls_and_help_text(const JsonValue& json, MenuText& text)
+	{
 		// The control-label words and the in-match reminder, before the help
 		// and the Keys status that format with them. Each template is
 		// formatted once with the default controls, so a malformed token is
@@ -234,6 +230,10 @@ namespace presentation_read
 		{ throw std::runtime_error(help.where() + ": controls: " + error.what()); }
 		text.help.pad_association = read_menu_block(help, "pad_association");
 		text.help.aim_cutoff = read_menu_line(help, "aim_cutoff");
+	}
+
+	void read_settings_pages_text(const JsonValue& json, MenuText& text)
+	{
 		const JsonValue jump = json.object("keyboard_jump");
 		KeyboardKeysMenuText& keys = text.keyboard_jump;
 		for (const auto& field : { std::pair{ "heading", &KeyboardKeysMenuText::heading },
@@ -249,7 +249,7 @@ namespace presentation_read
 			std::pair{ "debug_collision", &KeyboardKeysMenuText::debug_collision } })
 		{ keys.*field.second = read_menu_line(jump, field.first); }
 		keys.help = read_menu_block(jump, "help");
-		keys.labels = copy.labels;
+		keys.labels = text.controls.labels;
 		for (const auto& field : { std::pair{ "capture_release", &KeyboardKeysMenuText::capture_release } })
 		{
 			try { std::ignore = controls_text::key_line(keys.labels, keys.*field.second, keys.labels.space); }
@@ -257,17 +257,17 @@ namespace presentation_read
 			{ throw std::runtime_error(jump.where() + ": " + field.first + ": " + error.what()); }
 		}
 
-        const JsonValue graphics = json.object("graphics");
-        content_value::require_known_keys(graphics, { "heading", "help", "pending", "saved", "saved_override", "save_failed",
-            "launch_on", "launch_off", "override_on", "override_off" });
-        for (const auto& field : { std::pair{ "heading", &GraphicsMenuText::heading },
-            std::pair{ "pending", &GraphicsMenuText::pending }, std::pair{ "saved", &GraphicsMenuText::saved },
-            std::pair{ "saved_override", &GraphicsMenuText::saved_override },
-            std::pair{ "save_failed", &GraphicsMenuText::save_failed }, std::pair{ "launch_on", &GraphicsMenuText::launch_on },
-            std::pair{ "launch_off", &GraphicsMenuText::launch_off }, std::pair{ "override_on", &GraphicsMenuText::override_on },
-            std::pair{ "override_off", &GraphicsMenuText::override_off } })
-        { text.graphics.*field.second = read_menu_line(graphics, field.first); }
-        text.graphics.help = read_menu_block(graphics, "help");
+		const JsonValue graphics = json.object("graphics");
+		content_value::require_known_keys(graphics, { "heading", "help", "pending", "saved", "saved_override", "save_failed",
+			"launch_on", "launch_off", "override_on", "override_off" });
+		for (const auto& field : { std::pair{ "heading", &GraphicsMenuText::heading },
+			std::pair{ "pending", &GraphicsMenuText::pending }, std::pair{ "saved", &GraphicsMenuText::saved },
+			std::pair{ "saved_override", &GraphicsMenuText::saved_override },
+			std::pair{ "save_failed", &GraphicsMenuText::save_failed }, std::pair{ "launch_on", &GraphicsMenuText::launch_on },
+			std::pair{ "launch_off", &GraphicsMenuText::launch_off }, std::pair{ "override_on", &GraphicsMenuText::override_on },
+			std::pair{ "override_off", &GraphicsMenuText::override_off } })
+		{ text.graphics.*field.second = read_menu_line(graphics, field.first); }
+		text.graphics.help = read_menu_block(graphics, "help");
 		const JsonValue status = json.object("status");
 		const JsonValue pad_buttons = json.object("pad_buttons");
 		PadButtonsMenuText& buttons = text.pad_buttons;
@@ -353,6 +353,10 @@ namespace presentation_read
 		text.confirmations.quit = read_menu_line(confirmations, "quit");
 		text.confirmations.exit = read_menu_line(confirmations, "exit");
 		text.confirmations.display = read_menu_line(confirmations, "display");
+	}
+
+	void read_end_and_results_text(const JsonValue& json, MenuText& text)
+	{
 		const JsonValue end = json.object("end");
 		text.end.match_complete = read_menu_line(end, "match_complete");
 		text.end.round_complete = read_menu_line(end, "round_complete");
@@ -418,6 +422,10 @@ namespace presentation_read
 		text.results.solo_coverage = read_results_percentage("solo_coverage");
 		text.results.team_a_percentage = read_results_percentage("team_a_percentage");
 		text.results.team_b_percentage = read_results_percentage("team_b_percentage");
+	}
+
+	void read_stage_and_records_text(const JsonValue& json, MenuText& text)
+	{
 		const JsonValue stage = json.object("stage");
 		text.stage.browse_status = read_menu_line(stage, "browse_status");
 		text.stage.locked_status = read_menu_line(stage, "locked_status");
@@ -496,6 +504,10 @@ namespace presentation_read
 		text.records.best_win = read_record("best_win", { { L"{percentage}", L"0.0%" }, { L"{played}", L"1" } });
 		text.records.best_coverage = read_record("best_coverage", { { L"{percentage}", L"0.0%" }, { L"{played}", L"1" } });
 		text.records.played = read_record("played", { { L"{count}", L"1" } });
+	}
+
+	void read_match_copy_text(const JsonValue& json, MenuText& text)
+	{
 		const JsonValue hud = json.object("hud");
 		text.hud.team_a = read_menu_line(hud, "team_a");
 		text.hud.team_b = read_menu_line(hud, "team_b");
@@ -562,6 +574,10 @@ namespace presentation_read
 		{
 			text.items[index] = read_menu_line(items, menu_item_keys[index]);
 		}
+	}
+
+	void read_labels_connection_and_scan_text(const JsonValue& json, MenuText& text)
+	{
 		const JsonValue labels = json.object("labels");
 		const auto read_label = [&](const char* key, std::initializer_list<LabelToken> tokens)
 		{
@@ -645,6 +661,25 @@ namespace presentation_read
 		}
 		catch (const std::invalid_argument& error)
 		{ throw std::runtime_error(json.where() + ": stage_scan: " + error.what()); }
+	}
+
+	MenuText read_menu_text(const JsonValue& root)
+	{
+		const JsonValue json = root.object("menu_text");
+		// stage_scan is optional, so a misspelt key must fail rather than be skipped.
+		content_value::require_known_keys(json, { "brand", "solo_practice_hint", "practice_tool", "practice_sub",
+			"quick_match", "learn", "graphics", "options_palette_timing", "title", "home_subtitle", "display_trial_countdown", "help",
+			"keyboard_jump", "pad_buttons", "profiles", "status", "values", "confirmations", "end",
+			"results", "stage_scan", "stage", "stage_names", "records", "labels", "connection",
+			"stick_readouts", "hud", "subs", "setup", "countdown", "arena_gags", "controls", "headings", "prompts", "items" });
+		MenuText text;
+		read_title_quick_and_learn_text(json, text);
+		read_controls_and_help_text(json, text);
+		read_settings_pages_text(json, text);
+		read_end_and_results_text(json, text);
+		read_stage_and_records_text(json, text);
+		read_match_copy_text(json, text);
+		read_labels_connection_and_scan_text(json, text);
 		return text;
 	}
 }

@@ -11,6 +11,7 @@ add_library(colourwars_game STATIC
     ai/match_bot.cpp
     ai/match_bot_ascent.cpp
     ai/match_bot_ballistics.cpp
+    ai/match_bot_combat.cpp
     ai/match_bot_driver.cpp
     ai/match_bot_locomotion.cpp
     ai/match_bot_navigation.cpp
@@ -146,6 +147,7 @@ add_library(colourwars_game STATIC
     objects/level_audio.cpp
     objects/level_bot_world.cpp
     objects/level_builder.cpp
+    objects/level_combat.cpp
     objects/level_dev_tools.cpp
     objects/level_draw.cpp
     objects/level_end_info.cpp
@@ -168,9 +170,11 @@ add_library(colourwars_game STATIC
     objects/paint_tile.cpp
     objects/paper_card.cpp
     objects/player.cpp
+    objects/player_audio.cpp
     objects/player_badge.cpp
     objects/player_builder.cpp
     objects/player_camera.cpp
+    objects/player_combat.cpp
     objects/player_figure.cpp
     objects/player_identity_hud.cpp
     objects/player_input.cpp
@@ -198,6 +202,7 @@ add_library(colourwars_game STATIC
     objects/stage.cpp
     objects/structure.cpp
     objects/structure_paintable.cpp
+    objects/structure_paintable_draw.cpp
     objects/sub_weapon.cpp
     objects/team_colour.cpp
     objects/team_gate_structure_paintable.cpp
@@ -259,6 +264,7 @@ add_library(colourwars_game STATIC
     states/menu_focus_motion.cpp
     states/menu_input.cpp
     states/menu_page.cpp
+    states/menu_paint_backdrop.cpp
     states/menu_panel.cpp
     states/option_row.cpp
     states/pad_buttons_menu.cpp
@@ -266,6 +272,7 @@ add_library(colourwars_game STATIC
     states/player_label.cpp
     states/profiles_menu.cpp
     states/prompt_bar.cpp
+    states/results_accent_artwork.cpp
     states/results_audio.cpp
     states/results_menu.cpp
     states/resume_audio.cpp

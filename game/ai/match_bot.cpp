@@ -330,91 +330,12 @@ bool MatchBot::unscored_floor(const MatchBotObservation& view) const
 	return standing;
 }
 
-std::optional<float> MatchBot::sub_use(const MatchBotObservation& view,
-	const MatchBotObservation::Enemy* enemy, bool engaging, float movement) const
-{
-	if (!view.sub || !view.sub_ready) { return std::nullopt; }
-	const SubTuning& sub = this->tuning_->sub(*view.sub);
-	// The sub must leave the bot able to keep fighting: one that would start
-	// a refill at once is held. A grenade thrown at an enemy beyond the tool's
-	// reach must also leave bots.sub_reserve: a tank spent lower runs out
-	// before the bot reaches that enemy, and the refill backs it into its home
-	// ground (ROAD#11). Endless paint spends nothing.
-	if (view.refill_enabled)
-	{
-		const BotTuning& policy = this->tuning_->bots();
-		const float left = view.ammo - sub.cost / this->tuning_->starting_ammo();
-		if (left <= policy.reserve_low ||
-			(*view.sub == SubType::grenade && !engaging && left < policy.sub_reserve)) { return std::nullopt; }
-	}
-	const bool right = movement > 0.0f || (movement == 0.0f && view.facing_right);
-	switch (*view.sub)
-	{
-	case SubType::wall:
-	{
-		// A wall goes down between the bot and a visible enemy whose tool
-		// reaches it and whose shots the wall would stand in: no higher than
-		// its top, no lower than the bot's floor. Set down reach to that
-		// side, it has to land short of the enemy, so one closer is fought.
-		if (enemy == nullptr || !view.grounded) { return std::nullopt; }
-		const Vector2F gap = enemy->center - view.center;
-		const Vector2F wall = sub.body.details.col_rect_size;
-		const float clear = sub.reach + wall.x * 0.5f + view.size.x * 0.5f;
-		if (gap.y > view.size.y * 0.5f || gap.y < view.size.y * 0.5f - wall.y || std::fabs(gap.x) <= clear ||
-			gap.length_squared() > enemy->engage_distance * enemy->engage_distance) { return std::nullopt; }
-		// The roller sets it down on the side it faces, so it waits to face the enemy.
-		if (this->roller_throw(view, right) && right != (gap.x > 0.0f)) { return std::nullopt; }
-		return gap.x > 0.0f ? 0.0f : pi;
-	}
-	case SubType::sprinkler:
-	{
-		// A sprinkler is planted on scoring floor its team has not painted,
-		// a few strides ahead where the bot is heading, while no enemy is
-		// engaged: a fight is the grenade's business.
-		if (engaging || this->finishing() || !view.grounded || view.footing == MatchBotFooting::own ||
-			this->unscored_floor(view)) { return std::nullopt; }
-		const Vector2F ahead((right ? 1.0f : -1.0f) * view.size.x * 3.0f, view.size.y * 0.5f);
-		return match_bot_ballistics::throw_angle(sub, view.velocity, ahead, {},
-			this->roller_throw(view, right), this->tuning_->bots().sub_throw_miss);
-	}
-	case SubType::grenade:
-	case SubType::count:
-		break;
-	}
-	// The grenade is thrown at any visible enemy a flight from this pose reaches.
-	if (enemy == nullptr) { return std::nullopt; }
-	return match_bot_ballistics::throw_angle(sub, view.velocity, enemy->center - view.center,
-		enemy->velocity, this->roller_throw(view, right), this->tuning_->bots().sub_throw_miss);
-}
-
-std::optional<float> MatchBot::roller_throw(const MatchBotObservation& view, bool right) const
-{
-	// The roller throws along its tilt, on the side the bot faces this step.
-	if (view.weapon != WeaponType::roller) { return std::nullopt; }
-	const float tilt = this->tuning_->weapon(WeaponType::roller).aim_tilt;
-	return right ? -tilt : pi + tilt;
-}
-
 void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation::Enemy* canopy_threat)
 {
 	this->decision_ = {};
 	this->decision_.connected = true;
-	const MatchBotObservation::Enemy* enemy = nullptr;
 	float nearest = std::numeric_limits<float>::max();
-	float best_score = std::numeric_limits<float>::max();
-	bool best_in_range = false;
-	const float engage_sq = view.engage_distance * view.engage_distance;
-	for (const MatchBotObservation::Enemy& candidate : view.enemies)
-	{
-		const float distance = Vector2F::distance_squared(candidate.center, view.center);
-		const bool in_range = distance <= engage_sq;
-		// Prefer enemies inside firing range before out-of-range wounded foes;
-		// Normal/Hard focus wounded opponents in 2v2 to secure elimination paint bursts.
-		const float score = this->difficulty_ == BotDifficulty::easy ? distance :
-			distance * (0.55f + 0.45f * std::clamp(candidate.health, 0.0f, 1.0f));
-		if ((in_range && !best_in_range) || (in_range == best_in_range && score < best_score))
-		{ best_in_range = in_range; best_score = score; nearest = distance; enemy = &candidate; }
-	}
+	const MatchBotObservation::Enemy* enemy = this->select_enemy(view, nearest);
 	// Landing can happen between territory replans. Check the newly available
 	// one-way escape before a fallback obstacle jump sends us back into a loop.
 	const bool was_finishing = this->finish_left_ > 0;
@@ -569,74 +490,7 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	// a stationary turret inside combat range.
 	if (engaging && !this->refilling_ && !recovering && !finishing && !wounded_disengaging && !seek_fill)
 	{
-		const float enemy_dx = enemy->center.x - view.center.x;
-		const float abs_dx = std::fabs(enemy_dx);
-		const float to_enemy = enemy_dx >= 0.0f ? 1.0f : -1.0f;
-		float min_range = view.engage_distance * 0.22f;
-		float max_range = view.engage_distance * (this->difficulty_ == BotDifficulty::hard ? 0.45f : 0.65f);
-		switch (view.weapon)
-		{
-		case WeaponType::roller:
-			min_range = 0.0f;
-			max_range = view.engage_distance * 0.35f;
-			break;
-		case WeaponType::sniper:
-		{
-			const float effective = std::min(view.engage_distance, this->tuning_->bots().sight_distance);
-			min_range = effective * 0.42f;
-			max_range = effective * 0.70f;
-			break;
-		}
-		case WeaponType::umbrella:
-			min_range = view.canopy_broken ? view.engage_distance * 0.55f : view.engage_distance * 0.24f;
-			max_range = view.engage_distance * (this->difficulty_ == BotDifficulty::hard ? 0.50f : 0.66f);
-			if (view.canopy_broken)
-			{
-				max_range = std::max(max_range, min_range + view.engage_distance * 0.16f);
-			}
-			break;
-		default:
-			break;
-		}
-		// Healthy Normal/Hard bots press wounded foes to secure elimination bursts.
-		const bool press_foe = !wounded && view.weapon != WeaponType::sniper &&
-			((enemy_wounded && this->difficulty_ != BotDifficulty::easy) ||
-			 (this->difficulty_ == BotDifficulty::hard && enemy->health < 0.65f && view.health >= 0.55f));
-		if (press_foe)
-		{
-			min_range *= 0.55f;
-			max_range *= 0.75f;
-		}
-		if (abs_dx > max_range)
-		{
-			movement = to_enemy;
-		}
-		else if (abs_dx < min_range)
-		{
-			const float away = -to_enemy;
-			movement = (this->obstacle_in_direction(view, away) || this->ledge_in_direction(view, away)) ?
-				to_enemy : away;
-		}
-		else if (view.weapon == WeaponType::roller && abs_dx >= view.size.x * 0.8f)
-		{
-			movement = to_enemy;
-		}
-		else
-		{
-			if (this->strafe_steps_left_ <= 0)
-			{
-				this->strafe_dir_ = this->random_unit() < 0.5f ? -1.0f : 1.0f;
-				const int base = this->difficulty_ == BotDifficulty::hard ? 22 : 28;
-				const float span = this->difficulty_ == BotDifficulty::hard ? 18.0f : 24.0f;
-				this->strafe_steps_left_ = base + static_cast<int>(this->random_unit() * span);
-			}
-			if (this->obstacle_in_direction(view, this->strafe_dir_) ||
-				this->ledge_in_direction(view, this->strafe_dir_))
-			{
-				this->strafe_dir_ = -this->strafe_dir_;
-			}
-			movement = this->strafe_dir_;
-		}
+		movement = this->combat_movement(view, *enemy, wounded, enemy_wounded);
 	}
 	const bool above = goal.y < view.center.y - view.size.y * 0.5f;
 	const bool dropping = view.on_platform && goal.y > view.center.y + view.size.y * 0.5f;
@@ -657,28 +511,9 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	this->decision_.left_analog_stick = Vector2F(movement, 0.0f);
 	if (dropping && !this->ascending_ && !this->climbing_ramp_) { this->remember_descent(view, goal); }
 	if (dropping) { this->jump_left_ = 0; }
-	bool combat_jump = false;
-	if (!finishing && !this->ascending_ && !this->climbing_ramp_ && !dropping &&
-		view.grounded && movement != 0.0f && this->combat_jump_cooldown_ <= 0 &&
-		this->difficulty_ != BotDifficulty::easy)
-	{
-		if (wounded_disengaging)
-		{
-			combat_jump = this->random_unit() < 0.40f;
-			if (combat_jump) { this->combat_jump_cooldown_ = simulation::simulation_hz; }
-		}
-		else if (engaging && !retreating && !this->deliberate(view.weapon))
-		{
-			float chance = this->difficulty_ == BotDifficulty::hard ? 0.24f : 0.14f;
-			if (view.weapon == WeaponType::roller) { chance *= 0.80f; }
-			combat_jump = this->random_unit() < chance;
-			if (combat_jump)
-			{
-				this->combat_jump_cooldown_ = this->difficulty_ == BotDifficulty::hard ?
-					simulation::simulation_hz * 5 / 4 : simulation::simulation_hz * 19 / 12;
-			}
-		}
-	}
+	const bool combat_jump = !finishing && !this->ascending_ && !this->climbing_ramp_ && !dropping &&
+		view.grounded && movement != 0.0f &&
+		this->choose_combat_jump(view, engaging, retreating, wounded_disengaging);
 	const bool jump = !finishing && !this->ascending_ && !this->climbing_ramp_ && !dropping && view.grounded && movement != 0.0f &&
 		(above || combat_jump || this->blocked_steps_ >= policy.stuck_jump_steps ||
 			this->obstacle_ahead(view) || (this->ledge_ahead(view) && goal.y <= view.center.y));
@@ -726,30 +561,8 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 		this->decision_.shoot_direction_requested = true;
 		this->decision_.right_analog_stick = this->decision_.shoot_direction;
 	}
-	// Hard/Normal bots proactively latch a brief sprint-top-up on already-owned
-	// turf (clearing ammo_regen_delay once at 2x regen) so they enter fights
-	// loaded instead of hitting forced refill retreats.
-	const bool paint_close = this->has_paint_goal_ &&
-		Vector2F::distance_squared(this->paint_goal_, view.center) <=
-		(view.engage_distance * 0.55f) * (view.engage_distance * 0.55f);
-	const bool own_roam = view.refill_enabled && !engaging && enemy == nullptr && sprinkler == nullptr &&
-		!finishing && !seek_fill && view.underfoot && view.footing == MatchBotFooting::own &&
-		!view.support_open && !this->obstacle_ahead(view);
-	const float top_up_goal = top_up_threshold(this->difficulty_);
-	if (!own_roam || view.ammo >= top_up_goal)
-	{
-		this->topping_up_ = false;
-	}
-	else if (this->difficulty_ == BotDifficulty::hard &&
-		((!paint_close && view.ammo < 0.72f) || view.ammo < 0.32f))
-	{
-		this->topping_up_ = true;
-	}
-	else if (this->difficulty_ == BotDifficulty::normal && !paint_close && view.ammo < 0.50f)
-	{
-		this->topping_up_ = true;
-	}
-	const bool save_on_own_paint = this->topping_up_;
+	const bool save_on_own_paint = this->update_top_up(view, engaging, enemy != nullptr,
+		sprinkler != nullptr, finishing, seek_fill);
 	// Easy bots pause on their idle roaming beats and take brief burst gaps
 	// in extended combat so beginners (and Normal/Hard bots) have clear openings.
 	const bool easy_combat_gap = this->difficulty_ == BotDifficulty::easy &&
@@ -761,63 +574,27 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	// only drains the reserve the bot needs on reaching scoring ground.
 	this->decision_.primary_shoot = !this->refilling_ && (!view.refill_enabled || !view.shot_empty) &&
 		!save_on_own_paint && !easy_breather && (targeted || !this->unscored_floor(view));
-	// A sub is used on a reaction, each to its own rule (sub_use), mid-climb
-	// never. The throw takes the aim for this step, with the decision's drawn
-	// error, and the tool holds its shot so the tank pays for the throw.
-	if (!this->refilling_ && !this->ascending_ && !this->climbing_ramp_ && !recovering &&
-		(engaging || canopy_threat == nullptr))
-	{
-		if (const std::optional<float> throw_angle = this->sub_use(view, enemy, engaging, this->decision_.x_movement))
-		{
-			const float angle = *throw_angle + this->aim_error_;
-			this->decision_.shoot_angle = angle;
-			this->decision_.shoot_direction = Vector2F(std::cos(angle), std::sin(angle));
-			this->decision_.shoot_direction_requested = true;
-			this->decision_.right_analog_stick = this->decision_.shoot_direction;
-			this->decision_.sub_pressed = true;
-			this->decision_.primary_shoot = false;
-		}
-	}
+	this->apply_sub_decision(view, enemy, engaging, canopy_threat, recovering);
 	// The window steers each step; a held decision would count as blocked.
 	if (finishing) { this->decision_.x_movement = 0.0f; this->decision_.left_analog_stick = {}; }
 	this->react_in_ = this->tuning_->bot(this->difficulty_).reaction_steps;
 }
 
-PlayerInputData MatchBot::think(const MatchBotObservation& view)
+void MatchBot::reset_for_death(const PlayerInputData& neutral)
 {
-	PlayerInputData neutral;
-	neutral.connected = true;
-	if (!view.alive)
-	{
-		// Death drops everything a replan does, and the jump hold, reserve,
-		// ride and aim error with it.
-		this->replan_traversal();
-		this->had_alive_step_ = false;
-		this->jump_was_held_ = this->refilling_ = false;
-		this->riding_ = false;
-		this->ride_hold_left_ = 0;
-		this->decision_ = neutral;
-		this->aim_error_ = 0.0f;
-		return neutral;
-	}
-	if (!this->had_alive_step_)
-	{
-		this->had_alive_step_ = true;
-		this->react_in_ = this->tuning_->bot(this->difficulty_).reaction_steps;
-		this->progress_origin_ = view.center;
-	}
-	const BotTuning& policy = this->tuning_->bots();
-	// Expire visited platform memory after ~14s of non-climbing play so
-	// surviving bots reclaim stolen turf without expiring the base of a
-	// multi-step climb while still completing it.
-	if (!this->ascending_ && !this->climbing_ramp_)
-	{
-		for (VisitedSupport& entry : this->visited_supports_) { --entry.expires_in; }
-		std::erase_if(this->visited_supports_, [](const VisitedSupport& entry) { return entry.expires_in <= 0; });
-	}
-	if (this->strafe_steps_left_ > 0) { --this->strafe_steps_left_; }
-	if (this->combat_jump_cooldown_ > 0) { --this->combat_jump_cooldown_; }
-	++this->sweep_phase_;
+	// Death drops everything a replan does, and the jump hold, reserve,
+	// ride and aim error with it.
+	this->replan_traversal();
+	this->had_alive_step_ = false;
+	this->jump_was_held_ = this->refilling_ = false;
+	this->riding_ = false;
+	this->ride_hold_left_ = 0;
+	this->decision_ = neutral;
+	this->aim_error_ = 0.0f;
+}
+
+void MatchBot::update_reserve_state(const MatchBotObservation& view, const BotTuning& policy)
+{
 	const bool final_stretch = view.match_time_remaining >= 0.0f && view.match_time_remaining <= 30.0f;
 	const float resume_threshold = (final_stretch && this->difficulty_ != BotDifficulty::easy) ?
 		std::min(policy.reserve_resume, 0.32f) : policy.reserve_resume;
@@ -839,16 +616,10 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 	else if (this->refilling_ && view.ammo >= resume_threshold) { this->refilling_ = false; this->ride_stalled_ = 0; }
 	if (view.grounded && view.footing != MatchBotFooting::enemy)
 	{ this->has_off_enemy_ = true; this->off_enemy_center_ = view.center; }
-	if (this->seeking_after_descent_ && !view.grounded) { this->descent_airborne_ = true; }
-	if (this->seeking_after_descent_ && view.grounded)
-	{
-		for (const MatchBotSupport& support : view.supports)
-		{
-			if (support.paintable && std::fabs(view.center.y + view.size.y * 0.5f - support.bounds.top()) < 0.1f &&
-				view.center.x >= support.bounds.left() && view.center.x <= support.bounds.right())
-			{ this->seeking_after_descent_ = this->descent_airborne_ = false; }
-		}
-	}
+}
+
+void MatchBot::update_progress_and_stuck(const MatchBotObservation& view, const BotTuning& policy)
+{
 	if (!this->ascending_ && !this->climbing_ramp_ && this->decision_.x_movement != 0.0f && std::fabs(view.velocity.x) < 1.0f)
 	{
 		++this->blocked_steps_;
@@ -874,10 +645,10 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 		this->progress_origin_ = view.center;
 		this->progress_steps_ = 0;
 	}
-	// A visible enemy ends the window and keeps the ordinary reaction delay.
-	if (this->finish_left_ > 0 && !view.enemies.empty()) { this->finish_left_ = 0; }
-	else if (this->finish_left_ > 0 && (!view.grounded || this->recovery_left_ > 0))
-	{ this->finish_left_ = 0; this->react_in_ = 1; }
+}
+
+void MatchBot::update_ride_state(const MatchBotObservation& view, const BotTuning& policy)
+{
 	// A new ride starts a fresh hold; the hold counts down while riding.
 	const MatchBotSupport* mover = this->moving_support(view);
 	if (mover == nullptr) { this->ride_hold_left_ = 0; }
@@ -912,33 +683,10 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 	if (mover != nullptr && this->finish_left_ == 0 && this->ride_hold_left_ > 0 && ride_target(view, *mover) &&
 		view.enemies.empty() && this->recovery_left_ == 0 && !this->ascending_ && !this->climbing_ramp_)
 	{ this->react_in_ = std::min(this->react_in_, 1); }
-	// Once a Normal/Hard bot reaches its territory goal, release it so it keeps
-	// cruising forward until the next replan instead of overshooting and turning
-	// back to an already-visited spot.
-	if (this->has_territory_goal_ && this->difficulty_ != BotDifficulty::easy &&
-		this->finish_left_ == 0 && !this->ascending_ && !this->climbing_ramp_ &&
-		std::fabs(this->goal_.x - view.center.x) <= view.size.x * 0.5f &&
-		std::fabs(this->goal_.y - view.center.y) <= view.size.y)
-	{
-		this->has_goal_ = false;
-		this->has_route_goal_ = false;
-		this->has_territory_goal_ = false;
-	}
-	if (this->recovery_left_ == 0 && this->replan_in_-- <= 0) { this->choose_territory(view); }
-	const auto* canopy_threat = nearest_canopy_threat(view);
-	if (--this->react_in_ <= 0) { this->decide(view, canopy_threat); }
-	PlayerInputData input = this->decision_;
-	// A throw is one press. Its aim lasts only this step: the next reacts
-	// afresh, so the tool does not fire along the throw's arc.
-	if (this->decision_.sub_pressed) { this->decision_.sub_pressed = false; this->react_in_ = 1; }
-	if (this->ascending_) { this->steer_ascent(view, input); }
-	if (this->climbing_ramp_) { this->steer_ramp(view, input); }
-	if (this->finish_left_ > 0)
-	{
-		this->steer_finish(view, input);
-		this->jump_left_ = 0;
-		if (--this->finish_left_ == 0) { this->react_in_ = 1; }
-	}
+}
+
+void MatchBot::aim_deliberate_or_fill(const MatchBotObservation& view, PlayerInputData& input) const
+{
 	// One deliberate shot outlasts its decision. With a checked top target and
 	// no visible opponent, re-aim each step with the decision's drawn error and
 	// spend it only on an angle that lands. A climb's pose changes faster than
@@ -980,6 +728,80 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 			break;
 		}
 	}
+}
+
+PlayerInputData MatchBot::think(const MatchBotObservation& view)
+{
+	PlayerInputData neutral;
+	neutral.connected = true;
+	if (!view.alive)
+	{
+		this->reset_for_death(neutral);
+		return neutral;
+	}
+	if (!this->had_alive_step_)
+	{
+		this->had_alive_step_ = true;
+		this->react_in_ = this->tuning_->bot(this->difficulty_).reaction_steps;
+		this->progress_origin_ = view.center;
+	}
+	const BotTuning& policy = this->tuning_->bots();
+	// Expire visited platform memory after ~14s of non-climbing play so
+	// surviving bots reclaim stolen turf without expiring the base of a
+	// multi-step climb while still completing it.
+	if (!this->ascending_ && !this->climbing_ramp_)
+	{
+		for (VisitedSupport& entry : this->visited_supports_) { --entry.expires_in; }
+		std::erase_if(this->visited_supports_, [](const VisitedSupport& entry) { return entry.expires_in <= 0; });
+	}
+	if (this->strafe_steps_left_ > 0) { --this->strafe_steps_left_; }
+	if (this->combat_jump_cooldown_ > 0) { --this->combat_jump_cooldown_; }
+	++this->sweep_phase_;
+	this->update_reserve_state(view, policy);
+	if (this->seeking_after_descent_ && !view.grounded) { this->descent_airborne_ = true; }
+	if (this->seeking_after_descent_ && view.grounded)
+	{
+		for (const MatchBotSupport& support : view.supports)
+		{
+			if (support.paintable && std::fabs(view.center.y + view.size.y * 0.5f - support.bounds.top()) < 0.1f &&
+				view.center.x >= support.bounds.left() && view.center.x <= support.bounds.right())
+			{ this->seeking_after_descent_ = this->descent_airborne_ = false; }
+		}
+	}
+	this->update_progress_and_stuck(view, policy);
+	// A visible enemy ends the window and keeps the ordinary reaction delay.
+	if (this->finish_left_ > 0 && !view.enemies.empty()) { this->finish_left_ = 0; }
+	else if (this->finish_left_ > 0 && (!view.grounded || this->recovery_left_ > 0))
+	{ this->finish_left_ = 0; this->react_in_ = 1; }
+	this->update_ride_state(view, policy);
+	// Once a Normal/Hard bot reaches its territory goal, release it so it keeps
+	// cruising forward until the next replan instead of overshooting and turning
+	// back to an already-visited spot.
+	if (this->has_territory_goal_ && this->difficulty_ != BotDifficulty::easy &&
+		this->finish_left_ == 0 && !this->ascending_ && !this->climbing_ramp_ &&
+		std::fabs(this->goal_.x - view.center.x) <= view.size.x * 0.5f &&
+		std::fabs(this->goal_.y - view.center.y) <= view.size.y)
+	{
+		this->has_goal_ = false;
+		this->has_route_goal_ = false;
+		this->has_territory_goal_ = false;
+	}
+	if (this->recovery_left_ == 0 && this->replan_in_-- <= 0) { this->choose_territory(view); }
+	const auto* canopy_threat = nearest_canopy_threat(view);
+	if (--this->react_in_ <= 0) { this->decide(view, canopy_threat); }
+	PlayerInputData input = this->decision_;
+	// A throw is one press. Its aim lasts only this step: the next reacts
+	// afresh, so the tool does not fire along the throw's arc.
+	if (this->decision_.sub_pressed) { this->decision_.sub_pressed = false; this->react_in_ = 1; }
+	if (this->ascending_) { this->steer_ascent(view, input); }
+	if (this->climbing_ramp_) { this->steer_ramp(view, input); }
+	if (this->finish_left_ > 0)
+	{
+		this->steer_finish(view, input);
+		this->jump_left_ = 0;
+		if (--this->finish_left_ == 0) { this->react_in_ = 1; }
+	}
+	this->aim_deliberate_or_fill(view, input);
 	input.connected = true;
 	// Preserve the refill retreat. A healthy canopy can still block on an
 	// empty tank; while a visible opponent can hit us, defending takes

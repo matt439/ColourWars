@@ -599,6 +599,10 @@ private:
         const labrador::Vector2F& normal, float penetration);
 
 	void on_jump_through_contact(const Structure& other);
+	void settle_slope_supports(std::span<const labrador::Contact> contacts);
+	void record_landing_feedback();
+	void resolve_contact_cues_and_motion(std::span<const labrador::Contact> contacts,
+		std::span<const HorizontalSupportRef> supports, bool established_support);
 
 	void update_movement(float dt);
 	void do_jump(float dt);
