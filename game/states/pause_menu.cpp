@@ -278,11 +278,6 @@ void PauseMenuInitial::refresh_connections()
 	this->focus_.set_enabled(this->restart_.get(), !this->waiting_for_players_);
 	if (this->tool_) { this->focus_.set_enabled(this->tool_.get(), !this->waiting_for_players_); }
 	if (this->sub_) { this->focus_.set_enabled(this->sub_.get(), !this->waiting_for_players_); }
-	if (const UiWidget* focused = this->focus_.focused(0);
-		focused != nullptr && !this->focus_.enabled(focused))
-	{
-		this->focus_.set_focused(0, this->options_.get());
-	}
 	if (was_waiting != this->waiting_for_players_)
 	{
 		// Reconnection never consumes a held button or resumes automatically.

@@ -45,7 +45,7 @@ namespace
 				this->has_weapons_ = true;
 			}
 			catch (const std::exception&) { this->has_weapons_ = false; }
-			this->ensure_static_quads();
+			this->build_static_quads();
 		}
 
 		void set_time(float seconds) noexcept { this->time_ = seconds; }
@@ -53,7 +53,6 @@ namespace
 		void draw(DrawList& list) const override
 		{
 			if (this->hidden()) { return; }
-			this->ensure_static_quads();
 			const SpriteSheet* sheet = this->sprite_sheet();
 			const SpriteSheet::frame_handle px = this->frame();
 			for (const CachedQuad& q : this->static_quads_)
@@ -146,23 +145,7 @@ namespace
 			Colour colour;
 		};
 
-		void ensure_static_quads() const
-		{
-			if (!this->static_quads_.empty() &&
-				this->cached_ink_ == this->art_->ink &&
-				this->cached_paper_ == this->art_->paper &&
-				this->cached_shade_ == this->art_->shade)
-			{
-				return;
-			}
-			this->cached_ink_ = this->art_->ink;
-			this->cached_paper_ = this->art_->paper;
-			this->cached_shade_ = this->art_->shade;
-			this->static_quads_.clear();
-			this->build_static_quads();
-		}
-
-		void build_static_quads() const
+		void build_static_quads()
 		{
 			this->static_quads_.reserve(640);
 			const auto fill = [&](const RectangleF& rect, const Colour& colour)
@@ -347,10 +330,7 @@ namespace
 		const PlaySettings* settings_ = nullptr;
 		RenderResources* resources_ = nullptr;
 		float time_ = 0.0f;
-		mutable Colour cached_ink_;
-		mutable Colour cached_paper_;
-		mutable Colour cached_shade_;
-		mutable std::vector<CachedQuad> static_quads_;
+		std::vector<CachedQuad> static_quads_;
 
 		bool has_painter_ = false;
 		RenderResources::SpriteSheetHandle painter_sheet_;
