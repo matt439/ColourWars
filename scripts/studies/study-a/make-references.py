@@ -6,7 +6,7 @@ built from, so the references cannot drift from the art:
 
   figure    game/art/painter/painter.json: torso + idle legs, rest_arms on top
   bricks    the halved bond of GroundMaterial
-            (game/objects/terrain_material_drawings.cpp), at quarter scale
+            (game/objects/terrain/terrain_material_drawings.cpp), at quarter scale
   brushpot  the brush_pot frame cropped from game/art/sources/textures/terrain.png
             at the atlas position recorded in game/content/textures/terrain.json
 
@@ -197,7 +197,7 @@ BRICK_CELLS = 32        # terrain_material_drawings.cpp: brick = 32 cells
 
 
 def check_brick_constants():
-    path = os.path.join(REPO, "game/objects/terrain_material_drawings.cpp")
+    path = os.path.join(REPO, "game/objects/terrain/terrain_material_drawings.cpp")
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
     for needle in ("constexpr float course = %d.0f * cell;" % COURSE_CELLS,
@@ -320,7 +320,7 @@ def asymmetric_pairs(grid):
     return sum(1 for row in grid for x in range(width // 2) if kind[row[x]] != kind[row[width - 1 - x]])
 SOURCES = {
     "figure": ["game/art/painter/painter.json"],
-    "bricks": ["game/objects/terrain_material_drawings.cpp"],
+    "bricks": ["game/objects/terrain/terrain_material_drawings.cpp"],
     "brushpot": ["game/art/terrain/terrain.json", "game/content/textures/terrain.json",
                  "game/art/sources/textures/terrain.png"],
 }

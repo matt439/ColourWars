@@ -8,7 +8,7 @@
 #include "game/debug/console/debug_menu_model.h"
 #include "game/debug/capture/debug_perf.h"
 #include "game/debug/console/debug_text_field.h"
-#include "game/objects/debug_text.h"
+#include "game/objects/hud/debug_text.h"
 #include <cmath>
 #include <initializer_list>
 #include <limits>

@@ -4,7 +4,7 @@
 #if COLOURWARS_DEV_TOOLS
 #include "game/input/input_slots.h"
 #include "game/match/paint_owners.h"
-#include "game/objects/player.h"
+#include "game/objects/player/player.h"
 #include "engine/core/file_path.h"
 #include <algorithm>
 #include <cmath>

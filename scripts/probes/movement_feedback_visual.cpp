@@ -22,7 +22,7 @@
 // match routes inject no state, position, velocity, contact or effect. A separate
 // controlled matrix calls the public cosmetic producers to isolate their art.
 #define private public
-#include "game/objects/level_builder.h"
+#include "game/objects/level/level_builder.h"
 #include "scripts/acceptance/support/probe.h"
 #include "scripts/acceptance/support/slot_seats.h"
 #undef private

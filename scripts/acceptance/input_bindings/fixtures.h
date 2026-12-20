@@ -5,7 +5,7 @@
 #include "game/input/input_slots.h"
 #include "game/save/save.h"
 #include "game/config/settings_session.h"
-#include "game/objects/player_input.h"
+#include "game/objects/player/player_input.h"
 #include "game/states/menu_input.h"
 #include "engine/input/gamepad_reader.h"
 #include "engine/input/scripted_gamepad_source.h"

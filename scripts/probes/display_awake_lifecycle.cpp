@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "game/display_awake.h"
-#include "game/states/game_states.h"
+#include "game/states/match/game_states.h"
 #include "game/game_data.h"
 #include "game/config/stage_catalog.h"
 #include "game/save/save.h"

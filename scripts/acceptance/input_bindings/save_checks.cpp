@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/input_bindings/fixtures.h"
-#include "game/objects/level_end_info.h"
+#include "game/objects/level/level_end_info.h"
 #include <rapidjson/document.h>
 #include <algorithm>
 #include <iostream>

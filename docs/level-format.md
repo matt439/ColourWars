@@ -12,8 +12,8 @@ loader and the editor both read; the stations, gates, movers and slabs keep thei
 rules in the contracts it names.
 [level.schema.json](../game/contracts/level.schema.json), beside it, is a JSON Schema Draft-04 structural check,
 compatible with the repository's bundled RapidJSON `SchemaValidator`. The runtime
-still validates through [LevelLoadedInfo](../game/objects/level_loaded_info.cpp),
-[LevelObjectBuilder](../game/objects/level_object_builder.cpp) and loaded assets.
+still validates through [LevelLoadedInfo](../game/objects/level/level_loaded_info.cpp),
+[LevelObjectBuilder](../game/objects/level/level_object_builder.cpp) and loaded assets.
 Passing the schema alone does not establish that a stage loads or plays correctly.
 
 ## Version and compatibility

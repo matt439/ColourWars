@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "game/ai/match_bot_driver.h"
-#include "game/objects/paint_fill.h"
+#include "game/objects/terrain/paint_fill.h"
 #include "scripts/acceptance/bot_navigation/fixtures.h"
 
 namespace

@@ -1439,7 +1439,7 @@ Normal +1 and Hard bots, and `seat <n> bot|boost|team` sets any other roster
 
 **Covered (2026-10-29); checks only.** `Player::ammo_regen_multiplier`
 multiplies the underfoot multiplier by the level's `paint_refill`
-(`game/objects/player.cpp`), which is what "multiplies paint underfoot rather
+(`game/objects/player/player.cpp`), which is what "multiplies paint underfoot rather
 than replacing it" above means. Paint underfoot has shipped on since the
 author's 2026-11-05 `POL#30` call (`tuning.json` `paint_underfoot.enabled:
 true`, at the `POL#36` amounts), so the `handicap` case requires that and
@@ -1711,7 +1711,7 @@ cooldown, the throw and burst speeds, the burst's drop count and the body and
 burst projectile records. `Weapon::spend_paint` takes a sub's cost from the
 tool's tank only when the whole cost is there, and leaves it alone under
 Endless paint, where the cooldown alone limits throws. `SubWeapon`
-([sub_weapon.h](../game/objects/sub_weapon.h)) is owned by `Player`, and
+([sub_weapon.h](../game/objects/weapons/sub_weapon.h)) is owned by `Player`, and
 `SubGrenade` throws a `ProjectileGrenade` along the tool's aim (the roller's
 by its tilt) with the player's run added. The grenade bursts into a ring of
 paint drops where it hits, or in the air when its fuse runs out;
@@ -1773,7 +1773,7 @@ sprays upward. Slice 6 taught bots where to plant it.
 
 **Slice 4, done 2026-11-09.** The paint wall is `SubType::wall`. The
 sprinkler's planted behaviour moved into an abstract `ProjectilePlanted`
-([projectile_planted.h](../game/objects/projectile_planted.h)), which both
+([projectile_planted.h](../game/objects/projectiles/projectile_planted.h)), which both
 `ProjectileSprinkler` and the new `ProjectileWall` derive from: flight, the
 plant on first cover, the emptied mask, the `interval` and `lifetime`
 schedule and the `hits` that break it are shared, and each says only what it
@@ -1800,7 +1800,7 @@ to set it down.
 **Slice 5, first part, done 2026-11-09.** Each row on Weapon Select picks its
 tool, then its sub: A moves from the tool to the sub, Left/Right cycles the
 grenade, sprinkler, paint wall and Random, and A again readies the row; B
-steps back one step at a time ([LoadoutChoice](../game/states/loadout_choice.h)).
+steps back one step at a time ([LoadoutChoice](../game/states/main_menu/loadout_choice.h)).
 The sub is named on the row's Boost line (`menu_text.subs`), and its
 description takes the tool's place while it is chosen, so each row keeps its
 height. Random draws when every row is ready, as the tool's does. The seat's
@@ -2043,7 +2043,7 @@ drops (`ProjectilePlanted::spray`).
   lack, and the Sprayer is its airbrush. But the brush's rule is a player
   speed, and three qualified things depend on speed. A faster take-off clears
   gaps the arenas were built around. The movers' relative-displacement budget
-  (`LevelStructures::validate_budget`, `game/objects/level_structures.cpp:301`)
+  (`LevelStructures::validate_budget`, `game/objects/level/level_structures.cpp:301`)
   counts the player's own speed. Bot navigation was qualified at today's speeds
   through `bot_team_trials`. Its trail also overlaps the Roller's. It is the
   second choice (Q1).
@@ -2138,7 +2138,7 @@ umbrella against each tool, against the five-tool balance accepted on
   fingerprint gains each seat's canopy state (open, hits left, recovery time),
   which moves the Debug replay format from 11 to 12.
 - *Random.* Weapon Select's Random draws `rand() % max_prim_wep`
-  (`game/states/main_menu_weapon_select.cpp:135`). With six concrete tools,
+  (`game/states/main_menu/main_menu_weapon_select.cpp:135`). With six concrete tools,
   the same seed can now yield a different loadout. The painter checks the
   resolved loadout and the number of draws.
 - *Presentation and copy.* The presentation arrays sized by
@@ -2649,42 +2649,42 @@ re-resolution. Every row still held; only line numbers had moved, mostly by
 
 | Area | Site | Assumes | A lift needs |
 |---|---|---|---|
-| Capability note | `game/objects/translating_structure_paintable.h:23-24` | "not a lift or a rotating body" | the note rewritten for the accepted axis |
+| Capability note | `game/objects/terrain/translating_structure_paintable.h:23-24` | "not a lift or a rotating body" | the note rewritten for the accepted axis |
 | Engine-free spec | `game/contracts/horizontal_motion_contract.h:32-40` (`Spec::travel_x`) | one travel along +x | a vertical travel (see answer E1) |
 | Spec validation | `game/contracts/horizontal_motion_contract.h:91-110` | the endpoint is `anchor.x + travel_x` and must exceed `anchor.x` | the same distinct-endpoint check on y |
-| Offset scalar *(new)* | `game/contracts/horizontal_motion_contract.h:112-116` (`offset_at`), `game/objects/horizontal_motion.cpp:12-16` (`contract_spec`) | the triangular offset scales `travel_x` | the axis's travel |
+| Offset scalar *(new)* | `game/contracts/horizontal_motion_contract.h:112-116` (`offset_at`), `game/objects/player/horizontal_motion.cpp:12-16` (`contract_spec`) | the triangular offset scales `travel_x` | the axis's travel |
 | Paint-drive heading | `game/contracts/horizontal_motion_contract.h:26-75` (`team_a_heading`, `decode_drive`, `validate_drive`) | headings are `right`/`left`; phase 0 is the left end | `up`/`down` naming, if a lift is paint-driven (option G3) |
-| Pose | `game/contracts/horizontal_motion_contract.h:159-165`, `game/objects/horizontal_motion.cpp:59-64` | an offset adds to x only | an offset adds to y for a lift |
+| Pose | `game/contracts/horizontal_motion_contract.h:159-165`, `game/objects/player/horizontal_motion.cpp:59-64` | an offset adds to x only | an offset adds to y for a lift |
 | Path | `game/contracts/horizontal_motion_contract.h:167-174` | the path keeps the anchor's top and bottom and widens left/right | widen top/bottom instead |
 | Standing corridor | `game/contracts/horizontal_motion_contract.h:176-184` | one body height above a fixed `path.top`; its pad scale reads only `path.top` | the corridor rises with the highest pose (answer E3) |
-| Motion state | `game/objects/horizontal_motion.h:22-60` | `HorizontalMotionSpec::travel_x`; segments carry `from_x`/`to_x` | segment offsets on the lift's axis; `Vector2F` offsets already hold a y that is always 0 |
-| Offset construction *(new)* | `game/objects/horizontal_motion.cpp:45`, `:66-69`, `:109`, `:131`, `:155` | the constructor, `bounds()` and both prepare paths build `{ x, 0 }` or read `.x` | the offset on the lift's axis |
-| Segment building | `game/objects/horizontal_motion.cpp:97-103`, `:142-149` | reads `current_offset.x` | read the lift's axis |
-| Carry step | `game/objects/horizontal_motion.h:71-77` (`HorizontalCarryStep::displacement_x`) | x displacement only | a y displacement (answer E2) |
-| Admission | `game/objects/level_structures.cpp:47-61`, `:230-270` | pose/path are horizontal; standing envelope and obstacle refusals use that path; nothing is checked below the path | the lift's path and corridor, same refusals, and the new clearance below the lowest pose (E3a as amended) |
-| Displacement budget | `game/objects/level_structures.cpp:272-340`, refusals at `:334-338` | mover travel enters only the horizontal bound; the vertical bound counts the player's own y speed | the lift's per-step travel added to the vertical bound (E6) |
-| Frame preparation | `game/objects/level_structures.cpp:354-366` (displacement `:362-363`), zero step `:378-396` *(new)* | carrier displacement is `after.x - before.x`; the zero step carries x 0 | `after.y - before.y` too, and a zero y |
-| Persisted pose | `game/objects/level_structures.cpp:398-414` | poses rebuilt from `previous_offset.x`/`current_offset.x` | rebuild from the lift's axis |
-| Rider carry | `game/objects/player.h:182-184`, `:380-387`, `game/objects/player.cpp:571-590` (call `:1336-1338`) | offsets the body by `displacement_x` and records `movement_carried_x_` | a y offset applied before the rider's own integration (answer E2) |
-| Carrier choice | `game/objects/player.cpp:592-641` | a support is a measured or resolved top contact under the feet | unchanged rule; the top moves each step |
-| Jump-through landing *(new)* | `game/objects/player.cpp:942-963` | a landing needs the previous feet above the platform's current top | a rising top can pass the feet, so a lift is solid only |
-| Movement feedback | `game/objects/player.cpp:496-500`, `:1045-1048`, `game/objects/player.h:326-328`, `:385` | subtracts carried x from resolved x; landing reads the rider's own `velocity().y` | nothing: a carried y never enters velocity or the footstep distance |
-| Level step order | `game/objects/level.cpp:139-149`, `:380-384`, `:404-409` | prepare before input, commit after it, supports after contacts | unchanged order |
-| Flying-paint sweep | `game/objects/projectile_contacts.cpp:114-124` (`relative_rectangle_at`) | subtracts the mover offset from left/right only | subtract it from top/bottom |
-| Swept response | `game/objects/projectile_contacts.cpp:251-331`, segments `:270-289`, response `:315-323` | segments are x offsets; response offsets by the full translation | segment offsets on the lift's axis |
-| Roller footprint | `game/objects/projectile_contacts.cpp:333-372`, union `:355-364` | the visited footprint grows left/right, keeping `entered.top`/`bottom` | grow top/bottom |
-| Mover world queries | `game/objects/translating_structure_paintable.cpp:248-249`, `:266-267`, `:272-273`, `:278-286`, `:300-306` | bounds, splash, runoff and paint samples shift by `translation().x`; `top_paint_team` queries by x | shift by y as well; `top_paint_team` is already right for a lift (draws at `:224`, `:230` and the cue at `:111` already use the full vector) |
-| Ferry cue | `game/objects/translating_structure_paintable.cpp:195-208`, glyphs `:153-158`, `:182-187` *(new)* | heading is the sign of `after.x - before.x`; arrows and end stops are left/right | a lift's cue, if any, is its own presentation (option G3) |
-| Translated shadow | `game/objects/translated_airbrush_shadow.cpp:52-65` | bounds/cull shift by `offset.x` only; anchored at the anchor's bottom | shift by y; the shadow rides with the lift |
-| Shadow admission | `game/objects/level_object_builder.cpp:649-674` (rule `:663-664`) | casts for wide, thin movers | unchanged rule |
-| Loader | `game/objects/level_object_builder.cpp:139-175` (refusals `:146-152`) | only `type: "horizontal"`; `axis`, `travel_y` and `rotation` are refused by name | a second type (answer E1) |
+| Motion state | `game/objects/player/horizontal_motion.h:22-60` | `HorizontalMotionSpec::travel_x`; segments carry `from_x`/`to_x` | segment offsets on the lift's axis; `Vector2F` offsets already hold a y that is always 0 |
+| Offset construction *(new)* | `game/objects/player/horizontal_motion.cpp:45`, `:66-69`, `:109`, `:131`, `:155` | the constructor, `bounds()` and both prepare paths build `{ x, 0 }` or read `.x` | the offset on the lift's axis |
+| Segment building | `game/objects/player/horizontal_motion.cpp:97-103`, `:142-149` | reads `current_offset.x` | read the lift's axis |
+| Carry step | `game/objects/player/horizontal_motion.h:71-77` (`HorizontalCarryStep::displacement_x`) | x displacement only | a y displacement (answer E2) |
+| Admission | `game/objects/level/level_structures.cpp:47-61`, `:230-270` | pose/path are horizontal; standing envelope and obstacle refusals use that path; nothing is checked below the path | the lift's path and corridor, same refusals, and the new clearance below the lowest pose (E3a as amended) |
+| Displacement budget | `game/objects/level/level_structures.cpp:272-340`, refusals at `:334-338` | mover travel enters only the horizontal bound; the vertical bound counts the player's own y speed | the lift's per-step travel added to the vertical bound (E6) |
+| Frame preparation | `game/objects/level/level_structures.cpp:354-366` (displacement `:362-363`), zero step `:378-396` *(new)* | carrier displacement is `after.x - before.x`; the zero step carries x 0 | `after.y - before.y` too, and a zero y |
+| Persisted pose | `game/objects/level/level_structures.cpp:398-414` | poses rebuilt from `previous_offset.x`/`current_offset.x` | rebuild from the lift's axis |
+| Rider carry | `game/objects/player/player.h:182-184`, `:380-387`, `game/objects/player/player.cpp:571-590` (call `:1336-1338`) | offsets the body by `displacement_x` and records `movement_carried_x_` | a y offset applied before the rider's own integration (answer E2) |
+| Carrier choice | `game/objects/player/player.cpp:592-641` | a support is a measured or resolved top contact under the feet | unchanged rule; the top moves each step |
+| Jump-through landing *(new)* | `game/objects/player/player.cpp:942-963` | a landing needs the previous feet above the platform's current top | a rising top can pass the feet, so a lift is solid only |
+| Movement feedback | `game/objects/player/player.cpp:496-500`, `:1045-1048`, `game/objects/player/player.h:326-328`, `:385` | subtracts carried x from resolved x; landing reads the rider's own `velocity().y` | nothing: a carried y never enters velocity or the footstep distance |
+| Level step order | `game/objects/level/level.cpp:139-149`, `:380-384`, `:404-409` | prepare before input, commit after it, supports after contacts | unchanged order |
+| Flying-paint sweep | `game/objects/projectiles/projectile_contacts.cpp:114-124` (`relative_rectangle_at`) | subtracts the mover offset from left/right only | subtract it from top/bottom |
+| Swept response | `game/objects/projectiles/projectile_contacts.cpp:251-331`, segments `:270-289`, response `:315-323` | segments are x offsets; response offsets by the full translation | segment offsets on the lift's axis |
+| Roller footprint | `game/objects/projectiles/projectile_contacts.cpp:333-372`, union `:355-364` | the visited footprint grows left/right, keeping `entered.top`/`bottom` | grow top/bottom |
+| Mover world queries | `game/objects/terrain/translating_structure_paintable.cpp:248-249`, `:266-267`, `:272-273`, `:278-286`, `:300-306` | bounds, splash, runoff and paint samples shift by `translation().x`; `top_paint_team` queries by x | shift by y as well; `top_paint_team` is already right for a lift (draws at `:224`, `:230` and the cue at `:111` already use the full vector) |
+| Ferry cue | `game/objects/terrain/translating_structure_paintable.cpp:195-208`, glyphs `:153-158`, `:182-187` *(new)* | heading is the sign of `after.x - before.x`; arrows and end stops are left/right | a lift's cue, if any, is its own presentation (option G3) |
+| Translated shadow | `game/objects/terrain/translated_airbrush_shadow.cpp:52-65` | bounds/cull shift by `offset.x` only; anchored at the anchor's bottom | shift by y; the shadow rides with the lift |
+| Shadow admission | `game/objects/level/level_object_builder.cpp:649-674` (rule `:663-664`) | casts for wide, thin movers | unchanged rule |
+| Loader | `game/objects/level/level_object_builder.cpp:139-175` (refusals `:146-152`) | only `type: "horizontal"`; `axis`, `travel_y` and `rotation` are refused by name | a second type (answer E1) |
 | Editor decode *(new)* | `editor/horizontal_authoring.cpp:65-91` | the editor's twin of the loader refusal | the same second type |
 | Editor guide and checks | `editor/horizontal_authoring.cpp:108-156` | guide and refusals use the horizontal path/corridor | the shared contract's lift path and clearance |
 | Editor duplicate | `editor/level_document.cpp:897-917` | a copy moves down past source body plus corridor | the copy clears the lift's whole vertical path and clearance |
 | Editor mirror | `editor/level_document_mirror.cpp` (`mirror_object`) | reflects `travel_x` reach; refuses paint ferries | a lift reflects as its anchor only, without the half-cycle phase advance a horizontal path needs |
 | Editor fields | `editor/level_document.cpp:615-631`, `:865-873` | `motion/type (horizontal)` and `motion/travel_x` labels and default | the lift's field and palette entry |
 | Blockout aids | `editor/blockout_aids.cpp:177-184`, `:209` | initial-phase offset added to x | added to y |
-| Bot supports | `game/objects/level_bot_world.cpp:111-130` (flag `:124-126`) | `moving` marks a support whose bounds change | unchanged flag |
+| Bot supports | `game/objects/level/level_bot_world.cpp:111-130` (flag `:124-126`) | `moving` marks a support whose bounds change | unchanged flag |
 | Bot riding | `game/ai/match_bot.cpp:81-113`, `:283-311`, `:449-459`; `game/ai/match_bot.h:118-138`; `game/ai/match_bot_ascent.cpp:174-187` | a ride is a feet-on-top match, and the bot paints/holds while carried sideways; `local_goal` keeps the y it chose at replan | the same match; deliberate lift routing is a later slice, as `ROAD#15` was for gates |
 | Bot progress *(new)* | `game/ai/match_bot.cpp:425-444` | carried distance (including y) counts as progress | nothing for this slice; lift routing will need to discount it |
 | Match fingerprint | `game/debug/replay/match_fingerprint.cpp:36-99` (spec words `:47-50`, domain tag `:76`, labels `:112`), `game/debug/replay/match_fingerprint.h:46-55` | seven spec words with `travel_x`; offsets/poses already hold y | the lift's travel in the spec words, and a new domain tag |
@@ -3032,33 +3032,33 @@ answer in section 2. Line numbers are those of `220d4809`.
 | Area | Site | Assumes | A sponge needs |
 |---|---|---|---|
 | Scoring role | `game/objects/paintable_object.h:75-89` (`PaintableObject`) | held area and capture tallies come from one fixed tile set | the tile set G3 picks (E2) |
-| Tile area | `game/objects/paint_tile.cpp:179-182` (`PaintTile::area`) | a tile's area is its construction rectangle | unchanged per tile; under G3(a) the tile is drawn scaled while its area stays (E2) |
-| Tile generation | `game/objects/structure_paintable.cpp:53`, `:320-393` (`generate_paint_tiles`) | tiles and strips are built once from the authored rectangle, with faces clipped against neighbouring terrain at that moment | built once on the frame G3 picks; the envelope (E4) keeps the clip true at every pose |
+| Tile area | `game/objects/terrain/paint_tile.cpp:179-182` (`PaintTile::area`) | a tile's area is its construction rectangle | unchanged per tile; under G3(a) the tile is drawn scaled while its area stays (E2) |
+| Tile generation | `game/objects/terrain/structure_paintable.cpp:53`, `:320-393` (`generate_paint_tiles`) | tiles and strips are built once from the authored rectangle, with faces clipped against neighbouring terrain at that moment | built once on the frame G3 picks; the envelope (E4) keeps the clip true at every pose |
 | Sample contract | `game/objects/paintable_object.h:57-74` (`PaintSurfaceSample`, note at `:68-69`) | "Rigid transforms preserve this area; a future shape/scale needs its own rule" | G3 is that rule: `corners` give the drawn world quad and `scored_area` the scored area (E2) |
-| Paint lookup | `game/objects/structure_paintable.cpp:152-191` (`paint_from_projectile`) | a strip's origin and pitch are fixed, and the splash is already in tile space | the splash mapped into the scoring frame first (E3) |
-| Underfoot paint | `game/objects/structure_paintable.cpp:395-425` (`top_paint_team`, `top_paint_team_translated`) | the top strip spans a fixed x range | world x mapped into the scoring frame (E3) |
+| Paint lookup | `game/objects/terrain/structure_paintable.cpp:152-191` (`paint_from_projectile`) | a strip's origin and pitch are fixed, and the splash is already in tile space | the splash mapped into the scoring frame first (E3) |
+| Underfoot paint | `game/objects/terrain/structure_paintable.cpp:395-425` (`top_paint_team`, `top_paint_team_translated`) | the top strip spans a fixed x range | world x mapped into the scoring frame (E3) |
 | Capture credit | `game/objects/paintable_object.h:13-38` (`PaintCredit::add`), `structure_paintable.cpp:191` | credit is added on capture and never taken back | unchanged (E5) |
-| Object totals | `game/objects/structure_paintable.cpp:434-461` (`paint_total`) | the total sums every tile | the tiles G3 counts (E6) |
-| Level sum | `game/objects/level.cpp:854-903` (`level_end_info`) | each paintable's totals are summed once, at time-up | unchanged; under G3(c) the pose at time-up decides (E6) |
-| Coverage, shares, winner | `game/objects/level_end_info.cpp:42-104`, `:139-148` | `total_area` is the same throughout a match | under G3(c) the sponge's pose at time-up moves the total (E6) |
+| Object totals | `game/objects/terrain/structure_paintable.cpp:434-461` (`paint_total`) | the total sums every tile | the tiles G3 counts (E6) |
+| Level sum | `game/objects/level/level.cpp:854-903` (`level_end_info`) | each paintable's totals are summed once, at time-up | unchanged; under G3(c) the pose at time-up decides (E6) |
+| Coverage, shares, winner | `game/objects/level/level_end_info.cpp:42-104`, `:139-148` | `total_area` is the same throughout a match | under G3(c) the sponge's pose at time-up moves the total (E6) |
 | Solo record | `game/save/match_records.cpp:60-70` | the coverage ratio is over a fixed total | the same as the row above |
-| Awards | `game/objects/level_end_info.cpp:150-175` (`awards`) | laid and recaptured are capture tallies | unchanged (E5) |
-| Paint-driven precedents | `game/objects/team_gate_structure_paintable.cpp:57-89` (`paint_leader`, `settle`), `game/contracts/team_gate_contract.h:55-65` (`leader`), `game/objects/translating_structure_paintable.cpp:88-94` (`drive_heading`) | a share of the object's own fixed paintable area | the same leader rule over the sponge's scoring area, if G1 is paint (E7) |
-| Collision shape | `game/objects/translating_structure_paintable.h:66-68` (`bounds`, `shape` overrides) | a structure's shape is its authored rectangle unless it is a mover | `bounds` and `shape` overridden with the pose (E1) |
-| Pose timing | `game/objects/level.cpp:381` (`settle_gates`, before the Scene update) | a gate's permission changes only at the step boundary | the pose changes there too (E1) |
-| Projectile sweeps | `game/objects/projectile_contacts.cpp:115-124` (`relative_rectangle_at`), `:206` (`any_mover`), `:403` (`resolve_sweep`) | a moving target is a rigid translation; everything else is static | static within a tick, so the ordinary sweep applies (E1) |
-| Shots the pose engulfs | `game/objects/level.cpp:535-537` (a burst drop's `resolve_launch_obstruction`) | a drop that starts inside cover is resolved where it stands | the same treatment for a shot a new pose covers (E1) |
-| Players | `game/objects/player.cpp:592` (`apply_carrier`), `game/objects/level_structures.cpp:409` (`hold_closing_lifts`), `team_gate_structure_paintable.cpp:69-89` (`settle`) | a support is static or a rigid mover carried by identity; a gate stays open while its team is inside | a hold while a living player is in the next pose, and carry for a rider on top (E8) |
-| Admission | `game/objects/level_structures.cpp:196-300` (`admit_horizontal`, `validate_admission`), `team_gate_contract.h:74-80` (`require_clear_of_spawn`) | the lift's clear column; no spawn body inside a gate | the largest pose's column clear, and no spawn body inside it (E4) |
-| Shadows | `game/objects/level_object_builder.cpp:317`, `:658-690` (`build_shadows`) | a caster's rectangle is fixed or rigidly translated | the shadow follows the pose (E9) |
-| Bot supports and obstacles | `game/objects/level_bot_world.cpp:102-112` (`obstacles`), `:114-131` (`supports`; flag at `:129`) | boxes are read from the shape on each query; `moving` means `mover() != nullptr` | the sponge flagged as moving (E10) |
-| Bot paint surfaces | `game/objects/level_bot_world.cpp:82-100`; `game/ai/match_bot_driver.cpp:26`, `:126`, `:229`, `:268`; `game/ai/match_bot_territory.h:73-113` | sample corners locate a tile, and thickness comes from tuning | corners are the drawn quad, so aim points stay true (E2) |
+| Awards | `game/objects/level/level_end_info.cpp:150-175` (`awards`) | laid and recaptured are capture tallies | unchanged (E5) |
+| Paint-driven precedents | `game/objects/terrain/team_gate_structure_paintable.cpp:57-89` (`paint_leader`, `settle`), `game/contracts/team_gate_contract.h:55-65` (`leader`), `game/objects/terrain/translating_structure_paintable.cpp:88-94` (`drive_heading`) | a share of the object's own fixed paintable area | the same leader rule over the sponge's scoring area, if G1 is paint (E7) |
+| Collision shape | `game/objects/terrain/translating_structure_paintable.h:66-68` (`bounds`, `shape` overrides) | a structure's shape is its authored rectangle unless it is a mover | `bounds` and `shape` overridden with the pose (E1) |
+| Pose timing | `game/objects/level/level.cpp:381` (`settle_gates`, before the Scene update) | a gate's permission changes only at the step boundary | the pose changes there too (E1) |
+| Projectile sweeps | `game/objects/projectiles/projectile_contacts.cpp:115-124` (`relative_rectangle_at`), `:206` (`any_mover`), `:403` (`resolve_sweep`) | a moving target is a rigid translation; everything else is static | static within a tick, so the ordinary sweep applies (E1) |
+| Shots the pose engulfs | `game/objects/level/level.cpp:535-537` (a burst drop's `resolve_launch_obstruction`) | a drop that starts inside cover is resolved where it stands | the same treatment for a shot a new pose covers (E1) |
+| Players | `game/objects/player/player.cpp:592` (`apply_carrier`), `game/objects/level/level_structures.cpp:409` (`hold_closing_lifts`), `team_gate_structure_paintable.cpp:69-89` (`settle`) | a support is static or a rigid mover carried by identity; a gate stays open while its team is inside | a hold while a living player is in the next pose, and carry for a rider on top (E8) |
+| Admission | `game/objects/level/level_structures.cpp:196-300` (`admit_horizontal`, `validate_admission`), `team_gate_contract.h:74-80` (`require_clear_of_spawn`) | the lift's clear column; no spawn body inside a gate | the largest pose's column clear, and no spawn body inside it (E4) |
+| Shadows | `game/objects/level/level_object_builder.cpp:317`, `:658-690` (`build_shadows`) | a caster's rectangle is fixed or rigidly translated | the shadow follows the pose (E9) |
+| Bot supports and obstacles | `game/objects/level/level_bot_world.cpp:102-112` (`obstacles`), `:114-131` (`supports`; flag at `:129`) | boxes are read from the shape on each query; `moving` means `mover() != nullptr` | the sponge flagged as moving (E10) |
+| Bot paint surfaces | `game/objects/level/level_bot_world.cpp:82-100`; `game/ai/match_bot_driver.cpp:26`, `:126`, `:229`, `:268`; `game/ai/match_bot_territory.h:73-113` | sample corners locate a tile, and thickness comes from tuning | corners are the drawn quad, so aim points stay true (E2) |
 | Match fingerprint | `game/debug/replay/match_fingerprint.cpp:36-99` (the motion block and its domain tag), `:189-192` (totals) | movers print their spec and tiles; totals are hashed | a sponge block with its own domain tag (E11) |
 | Replay version | `game/debug/replay/replay.h:57` (`format_version = 11`) | the current layout | 12 (E11) |
-| Format and loader | `game/contracts/level_format.h:78-80` (keys `motion`, `gate`), `:138-147` (object types); `game/objects/level_object_builder.cpp:321-345` (`checked_record_gate`); `game/contracts/level.schema.json:201-209` | a gate is a key on a `StructurePaintable` record | a `sponge` key read the same way (E12) |
+| Format and loader | `game/contracts/level_format.h:78-80` (keys `motion`, `gate`), `:138-147` (object types); `game/objects/level/level_object_builder.cpp:321-345` (`checked_record_gate`); `game/contracts/level.schema.json:201-209` | a gate is a key on a `StructurePaintable` record | a `sponge` key read the same way (E12) |
 | Editor | `editor/level_document.cpp:590-594`, `:639-642`, `:771-810`, `:844` (`duplicate`); `editor/paint_mechanism_guide.h:12` (`PaintMechanismKind`); `editor/level_document_mirror.cpp:40` (`mirror_object`) | it knows gates, ferries and lifts only | the sponge's label, clear, palette entry, guide, duplicate and mirror (E12) |
-| Debug paint overlay | `game/states/game_level_dev_tools.cpp:168-170` | reads the level totals | nothing |
-| Stage preview | `game/objects/structure_paintable.cpp:81` (`draw_miniature`) | draws the authored rectangle | the rest pose |
+| Debug paint overlay | `game/states/match/game_level_dev_tools.cpp:168-170` | reads the level totals | nothing |
+| Stage preview | `game/objects/terrain/structure_paintable.cpp:81` (`draw_miniature`) | draws the authored rectangle | the rest pose |
 
 **2. Engineering answers, each following existing practice.**
 
@@ -3931,7 +3931,7 @@ exactly as before.
   two expectations now leave out the setup's stage as the page does, still
   written out in the probe and not through `random_stage_index`.
 
-`random_stage_index` (`game/objects/stage.h`) takes the last stage as a third
+`random_stage_index` (`game/objects/level/stage.h`) takes the last stage as a third
 argument and stays a pure function; the two-argument form is the same draw
 with nothing left out. The `stage_selection` acceptance case pins it: a pool
 of two always returns the other stage, a pool of four gives each of the other
@@ -3962,7 +3962,7 @@ in view has no marker: their world badge, which `ROAD#10` already keeps inside
 the pane, does that job. Markers show during live play only, not in the
 countdown, the opening or the overview.
 
-How it is built: `TeammateMarker` (`game/objects/teammate_marker.h`) is a new
+How it is built: `TeammateMarker` (`game/objects/hud/teammate_marker.h`) is a new
 `CrudeDrawing`, beside `PlayerBadge`. Its static `place` does the geometry for
 one pane, camera and body. `Level::teammate_markers(view)` lists a pane's
 markers in roster order, and `draw_player_overlay` draws them in HUD
@@ -4053,7 +4053,7 @@ names what would reopen it. Detail stays with the row's owner, linked.
 been built says so and when.
 - **Out of bounds is an elimination (`REV#1`, M; built 2026-11-14).** A live
   player whose box leaves the bounds is killed through `Player::kill()` in
-  place of the throw at the end of `Level::update` (`game/objects/level.cpp`),
+  place of the throw at the end of `Level::update` (`game/objects/level/level.cpp`),
   at the same point in the tick, so every in-bounds match and tape is
   unchanged: no owner, no splat credit for the
   [awards](#results-awards-road12), otherwise a normal death and redraw. A
@@ -4262,7 +4262,7 @@ bare wall    solo spawn      workshop     grey figure        lesson   platform
 **Contact.** Admit the figure through the existing untimed Movement Course
 practice predicate. Give it its own projectile-only `Collider` role so it
 stays out of the roster, player movement, camera, HUD, paint surfaces and
-results. Add it to the scene before [`LevelStructures::admit`](../game/objects/level_structures.cpp)
+results. Add it to the scene before [`LevelStructures::admit`](../game/objects/level/level_structures.cpp)
 so its non-projectile collider is already in the stable target span for
 launch, travel and burst sweeps. The target accepts both projectile layers.
 Only shots with positive `player_damage()` include the target layer in
@@ -4272,7 +4272,7 @@ volume and damaging grenade and sprinkler bodies and drops qualify. Players
 pass through the figure.
 
 A swept Sprayer shot finds the figure at the first eligible overlap in
-[`Projectile::resolve_sweep`](../game/objects/projectile_contacts.cpp).
+[`Projectile::resolve_sweep`](../game/objects/projectiles/projectile_contacts.cpp).
 `Collider::on_contact` calls `Projectile::touch`, which calls the figure's
 `on_projectile_contact`. The figure pops once and immediately empties its
 mask. On the reciprocal contact, the figure's `touch` calls a target-specific
@@ -4284,7 +4284,7 @@ There is no damage meter, splat, paint award or extra territory for the
 figure itself.
 
 **Redraw.** Play `player.pop` on the accepted hit and reuse the
-[`RespawnRedraw`](../game/objects/respawn_redraw.cpp) strokes and the existing
+[`RespawnRedraw`](../game/objects/player/respawn_redraw.cpp) strokes and the existing
 player respawn delay, currently three match seconds, at the same spot. A
 redrawing figure has an empty collision mask until the delay expires, even
 during the final grey fill. The timer advances during live simulation and
@@ -4402,7 +4402,7 @@ it again for a new fill.
 The totals below hold all other paint fixed. A's 480 trigger area is already
 in its total before the first fill. B's 528 ordinary trigger paint comes
 between the fills and is visible in its total before the recapture. The
-two-team [Results](../game/objects/level_end_info.cpp) denominator is A plus B
+two-team [Results](../game/objects/level/level_end_info.cpp) denominator is A plus B
 painted area, and the display truncates to one decimal place.
 
 | Fill event | A before | B before | Results before (A / B) | A after | B after | Results after (A / B) |
@@ -4453,7 +4453,7 @@ the round shots can now be circles. The circle code is in, behind a switch
 that defaults to the shipped rectangle, and the contacts are measured below.
 Whether shots keep the circle is the author's call on hit feel.
 
-**The switch.** `RoundShotShape` ([round_shot_shape.h](../game/objects/round_shot_shape.h))
+**The switch.** `RoundShotShape` ([round_shot_shape.h](../game/objects/weapons/round_shot_shape.h))
 is `rectangle` (shipped) or `circle`. It covers every `ProjectileBall` (the
 bucket's ball, the grenade's drops and the sprinkler's drops) and the
 `ProjectileGrenade` body. A shot reads it once, when it is built, and keeps
@@ -4478,7 +4478,7 @@ face on and smaller only at the corners. `bounds()`, drawing and every paint
 footprint stay the square, so the painted area of a hit is unchanged; only
 whether and where the shot stops changes. The engine has no swept circle, so
 `Projectile::resolve_sweep` sweeps one itself (`circle_sweep_interval` in
-[projectile_contacts.cpp](../game/objects/projectile_contacts.cpp)): the
+[projectile_contacts.cpp](../game/objects/projectiles/projectile_contacts.cpp)): the
 centre's path against the obstacle box rounded by the radius, in double
 precision, with the same entry inset, tie rules and breakable order as the
 box sweep. A disc whose double-precision graze of a corner the float narrow
@@ -4493,7 +4493,7 @@ numbers below are partly box-shaped. A circle shot paints a fixed slab with
 its square, as it paints everything.
 
 **The tally.** `Level::flight_retirements()` and `launch_retirements()`
-([shot_retirements.h](../game/objects/shot_retirements.h)) count how round
+([shot_retirements.h](../game/objects/weapons/shot_retirements.h)) count how round
 shots leave play: on cover, on a player, on a planted sub, by running out of
 time, or out of bounds; in flight, or stopped at the muzzle by launch
 obstruction. Grenade bodies count apart from the balls; the planted subs
@@ -4716,7 +4716,7 @@ that icon cannot represent those values. Walking the registered widgets would
 move between seats, and a separate single-entry group per seat would never move.
 Readiness also paints the weapon name, and repeated confirmation still plays its
 sound, so disabled-entry activation would not replace that flow. These are
-concrete differences in [the page](../game/states/main_menu_weapon_select.cpp),
+concrete differences in [the page](../game/states/main_menu/main_menu_weapon_select.cpp),
 not an engine defect: [FocusGroup](../external/labrador/engine/ui/focus.h)
 explicitly leaves Left/Right value adjustment to the client, as `OptionRow`
 already demonstrates. No proxy widgets or shared page base are needed. Team's

@@ -299,7 +299,7 @@ row is ready. Back leaves the page when all rows began the frame on their
 tool. Validation fits every Boost level with every sub in both steps before
 the first tool tile, and every sub description in the
 description column. The rule is `LoadoutChoice`
-([loadout_choice.h](../game/states/loadout_choice.h)).
+([loadout_choice.h](../game/states/main_menu/loadout_choice.h)).
 
 ### Show readiness on each setup row (`ROAD#46`)
 

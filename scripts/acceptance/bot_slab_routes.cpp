@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/bot_navigation/fixtures.h"
-#include "game/objects/fixed_slab_geometry.h"
+#include "game/objects/terrain/fixed_slab_geometry.h"
 #include "scripts/acceptance/support/probe.h"
 #include <rapidjson/document.h>
 #include <algorithm>

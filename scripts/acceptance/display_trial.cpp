@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/states/display_settings_trial.h"
+#include "game/states/settings/display_settings_trial.h"
 #include "game/config/settings_session.h"
 #include "scripts/acceptance/support/probe.h"
 #include "scripts/acceptance/support/isolated_save.h"

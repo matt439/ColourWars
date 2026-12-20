@@ -1,7 +1,7 @@
 #include "game/pch.h"
 #include "scripts/acceptance/moving_structure/fixtures.h"
-#include "game/objects/fixed_slab_paintable.h"
-#include "game/objects/level_builder.h"
+#include "game/objects/terrain/fixed_slab_paintable.h"
+#include "game/objects/level/level_builder.h"
 #include "editor/blockout_aids.h"
 #include "editor/level_document.h"
 #include <array>

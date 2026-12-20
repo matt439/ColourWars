@@ -1,7 +1,7 @@
 #include "game/pch.h"
 #include "game/states/menu_input.h"
 #include "game/match/match_setup.h"
-#include "game/states/pause_menu.h"
+#include "game/states/match/pause_menu.h"
 #include "game/config/presentation/presentation.h"
 #include "game/states/player_label.h"
 #include "scripts/acceptance/support/probe.h"

@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/umbrella/fixtures.h"
-#include "game/objects/weapon_builder.h"
+#include "game/objects/weapons/weapon_builder.h"
 #include <algorithm>
 
 namespace umbrella_acceptance

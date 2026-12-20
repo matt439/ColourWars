@@ -6,10 +6,10 @@
 #include "scripts/acceptance/debug_console/fixtures.h"
 
 #if COLOURWARS_DEV_TOOLS
-#include "game/objects/level.h"
-#include "game/objects/level_builder.h"
-#include "game/objects/level_loaded_info.h"
-#include "game/objects/seat_commands.h"
+#include "game/objects/level/level.h"
+#include "game/objects/level/level_builder.h"
+#include "game/objects/level/level_loaded_info.h"
+#include "game/objects/level/seat_commands.h"
 #include "game/match/round_tape.h"
 #include "game/config/stage_catalog.h"
 #include "engine/assets/sprite_sheet_loader.h"

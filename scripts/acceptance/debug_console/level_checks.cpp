@@ -4,8 +4,8 @@
 
 #if COLOURWARS_DEV_TOOLS
 #include "game/debug/replay/match_fingerprint.h"
-#include "game/objects/crude_drawing.h"
-#include "game/states/pause_menu.h"
+#include "game/objects/terrain/crude_drawing.h"
+#include "game/states/match/pause_menu.h"
 #include "engine/render/text_encoding.h"
 #include <array>
 #include <cmath>

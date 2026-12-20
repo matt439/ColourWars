@@ -7,8 +7,8 @@
 #include "engine/assets/json.h"
 #include "engine/core/file_path.h"
 #include "engine/core/registry.h"
-#include "game/objects/level_loaded_info.h"
-#include "game/objects/stage.h"
+#include "game/objects/level/level_loaded_info.h"
+#include "game/objects/level/stage.h"
 #include "game/config/stage_catalog.h"
 #include "game/config/stage_loading.h"
 #include <filesystem>

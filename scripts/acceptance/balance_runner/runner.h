@@ -5,8 +5,8 @@
 #include "game/objects/player_team.h"
 #include "game/objects/weapon_type.h"
 #include "game/objects/sub_type.h"
-#include "game/objects/round_shot_shape.h"
-#include "game/objects/shot_retirements.h"
+#include "game/objects/weapons/round_shot_shape.h"
+#include "game/objects/weapons/shot_retirements.h"
 #include "game/match/player_control.h"
 #include "scripts/acceptance/balance_regions/metrics.h"
 #include <array>

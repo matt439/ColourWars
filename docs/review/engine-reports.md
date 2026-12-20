@@ -322,11 +322,11 @@ shipped without the fix, so on 2026-11-05 the author closed it as declined
 |---|---|---|
 | 27 | No headless or recording pad backend; a consumer test could substitute `GamepadReader` only by redefining it | historically the `namespace labrador` blocks in `action_bindings.cpp`, `input_bindings.cpp`, `keyboard_jump_capture.cpp`, `painter_visual.cpp`, `rumble_adapter.cpp` and `toggle_fire.cpp`. At `v0.4.0` only [`rumble_adapter.cpp`](../../scripts/acceptance/rumble_adapter.cpp) retains its block, to inject transport exceptions; the other five use `ScriptedGamepadSource`. The pad-coverage "XInput is the only pad reader" entry under [What is deliberately not here](../records/engine-reports-closed.md#what-is-deliberately-not-here) stays |
 | 28 | Public types and members removed with an engine-only caller count, against the rule from report 7 as extended by `c369e8b`; the deprecation-release ask is declined by policy | `game/carried/` and the `HYG#25` removed-member list |
-| 29 | ~~`Scene` gives no typed access to short-lived objects and no retirement notice~~ withdrawn 2026-11-03, see [Closed](#closed) | the tag test and downcast loops at `game/objects/level.cpp:442-452` and `:606-614`; since `HYG#42` (2026-10-30) those loops ask each object for its role, and the downcast they paid is the one cross-cast in [`Collider::of`](../../game/objects/collider.cpp), which every scene walk and every contact now pays instead |
+| 29 | ~~`Scene` gives no typed access to short-lived objects and no retirement notice~~ withdrawn 2026-11-03, see [Closed](#closed) | the tag test and downcast loops at `game/objects/level/level.cpp:442-452` and `:606-614`; since `HYG#42` (2026-10-30) those loops ask each object for its role, and the downcast they paid is the one cross-cast in [`Collider::of`](../../game/objects/terrain/collider.cpp), which every scene walk and every contact now pays instead |
 | 30 | ~~A device-unavailable startup failure can be classified only by its message text~~ answered and consumed, see [Closed](#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection) | `game/fatal_report.cpp:115` and the exact-text checks at `scripts/sandbox/logon.ps1:218` and `:248`; `scripts/check-startup.ps1:225` and `:248` held the same match until 2026-11-04 |
 | 31 | ~~`JsonValue` cannot report keys nobody read, so a misspelled optional key is silent~~ answered in `v0.3.0` and spent 2026-11-05, see [Closed](#closed) | the optional `has()` reads in `game/config/tuning.cpp` (`:461`, `:477`, `:484` and others) |
 | 32 | ~~Word wrap by measured width is client code; the engine backlog's OCA-77 premise ("no caller in either client wraps by width") is false~~ answered and spent in `v0.3.0`, see [Closed](#closed) | `game/config/text_wrap.h` and its caller `WrappedTextDropShadow` |
-| 33 | ~~`CollisionObject::on_contact` hands the other party over `const`, so a response that changes both parties has no route back to the other one~~ answered and consumed, see [Closed](#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection) | [`Projectile::answer_paint_contact`](../../game/objects/projectile.h), the one `const_cast` in `game/`: a painted surface's answer reaches the projectile through it, where it used to reach `mutable` flags through a `const` method (`HYG#49`, 2026-10-30) |
+| 33 | ~~`CollisionObject::on_contact` hands the other party over `const`, so a response that changes both parties has no route back to the other one~~ answered and consumed, see [Closed](#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection) | [`Projectile::answer_paint_contact`](../../game/objects/projectiles/projectile.h), the one `const_cast` in `game/`: a painted surface's answer reaches the projectile through it, where it used to reach `mutable` flags through a `const` method (`HYG#49`, 2026-10-30) |
 
 ## 27. No headless or recording pad backend - **draft with link-seam exhibit**
 
@@ -639,7 +639,7 @@ the `AGENTS.md` note go.
 
 **Answered and consumed.** See [the pin record](#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection). The filing below describes the removed cast.
 
-**Filed 2026-11-05** as [labrador#124](https://github.com/matt439/Labrador/issues/124) (Engine request), checked against master `6189072`; the cast is now at `game/objects/projectile_contacts.cpp:557`.
+**Filed 2026-11-05** as [labrador#124](https://github.com/matt439/Labrador/issues/124) (Engine request), checked against master `6189072`; the cast is now at `game/objects/projectiles/projectile_contacts.cpp:557`.
 
 **Rechecked at `v0.4.0`, 2026-11-17.** The local upstream PI-25 decision
 selects mutable `other` with deterministic dispatch and deferred lifetime
@@ -654,7 +654,7 @@ everywhere else; a grep on 2026-11-03 still finds it the only `const_cast` in
 an OOP client, because it moves a pairwise response out of the virtual where it
 belongs. The engine may decline under T8 or the "told exactly once" rule. A
 decline closes this report and settles `HYG#49`'s exception: the `const_cast`
-stays for good, and the comments at `game/objects/collider.cpp:24-26` and
+stays for good, and the comments at `game/objects/terrain/collider.cpp:24-26` and
 `projectile.h:88-93` say so instead of pointing here. Filing now, beside the
 engine's open IDEA#9 contact-helper decision, lets it weigh both contact-shape
 questions together. Not posted yet. Rechecked 2026-11-03 at master `aa8f5a2`:
@@ -672,7 +672,7 @@ that would change `on_contact`'s shape anyway.
 
 ### Exhibit
 
-The one `const_cast` in `game/` is in [`Projectile::answer_paint_contact`](../../game/objects/projectile_contacts.cpp). It is declared at `game/objects/projectile.h:94` and defined at `game/objects/projectile_contacts.cpp:540-544`, with the cast at `:543`:
+The one `const_cast` in `game/` is in [`Projectile::answer_paint_contact`](../../game/objects/projectiles/projectile_contacts.cpp). It is declared at `game/objects/projectiles/projectile.h:94` and defined at `game/objects/projectiles/projectile_contacts.cpp:540-544`, with the cast at `:543`:
 
 ```cpp
 void Projectile::answer_paint_contact(const Projectile& toucher,
@@ -686,9 +686,9 @@ Before `HYG#49` (`de2b6195`, 2026-10-30), the same answer reached `mutable` flag
 
 ### What happens
 
-A paint shot hits a paintable surface. Only the surface knows the outcome: whether it painted any tiles, and whether it took any from the other team. `StructurePaintable::on_projectile_contact` (`game/objects/structure_paintable.cpp:140`, answer at `:243`) and `FixedSlabPaintable::on_projectile_contact` (`game/objects/fixed_slab_paintable.cpp:191`, answer at `:210`) work that out while they paint. The projectile needs the outcome for two things. It decides its impact sound in `Projectile::flush_paint_audio` (`projectile_contacts.cpp:565`), which runs only once the contact batch is complete (`projectile.h:85-86`). It also decides whether to draw a blocked-shot mark in `take_blocked_contact` (`:556`).
+A paint shot hits a paintable surface. Only the surface knows the outcome: whether it painted any tiles, and whether it took any from the other team. `StructurePaintable::on_projectile_contact` (`game/objects/terrain/structure_paintable.cpp:140`, answer at `:243`) and `FixedSlabPaintable::on_projectile_contact` (`game/objects/terrain/fixed_slab_paintable.cpp:191`, answer at `:210`) work that out while they paint. The projectile needs the outcome for two things. It decides its impact sound in `Projectile::flush_paint_audio` (`projectile_contacts.cpp:565`), which runs only once the contact batch is complete (`projectile.h:85-86`). It also decides whether to draw a blocked-shot mark in `take_blocked_contact` (`:556`).
 
-The game's contacts reach the engine through `Level` -> `scene_->resolve()` (`game/objects/level.cpp:453`) -> `dispatch_contacts`. That calls `on_contact` once on each party (`engine/collision/contacts.cpp:112-115` on master, `:113-116` at the pin). Each side receives the other as `const CollisionObject&`. The projectile's own half, `Projectile::on_structure_contact` (`projectile_contacts.cpp:518-528`), can see that it hit geometry, but not what the surface painted. The surface keeps no per-shot result, and only its own half sees the outcome while it paints. So the answer has to cross to the projectile inside that call, and the signature only allows that through a cast.
+The game's contacts reach the engine through `Level` -> `scene_->resolve()` (`game/objects/level/level.cpp:453`) -> `dispatch_contacts`. That calls `on_contact` once on each party (`engine/collision/contacts.cpp:112-115` on master, `:113-116` at the pin). Each side receives the other as `const CollisionObject&`. The projectile's own half, `Projectile::on_structure_contact` (`projectile_contacts.cpp:518-528`), can see that it hit geometry, but not what the surface painted. The surface keeps no per-shot result, and only its own half sees the outcome while it paints. So the answer has to cross to the projectile inside that call, and the signature only allows that through a cast.
 
 The write is defined, because every projectile is owned non-const by its scene or by a probe. The caller holds both parties mutably too. `Contact::a`/`b` are non-const `CollisionObject*` (`engine/collision/contacts.h:21-22`), and the game's own sweeps call both halves on non-const objects (`projectile_contacts.cpp:438-439`, `:514-515`). The pair is mutable up to the call and becomes `const` only at the virtual's signature.
 
@@ -702,7 +702,7 @@ A defined way for a contact response to change the other party, through the cont
 
 - `Projectile::answer_paint_contact` and its `const_cast`. The two surface callers would call `note_paint_contact` on the other party directly.
 - The paragraph at `projectile.h:88-93`.
-- The exception named in `Collider::on_contact`'s comment (`game/objects/collider.cpp:24-26`).
+- The exception named in `Collider::on_contact`'s comment (`game/objects/terrain/collider.cpp:24-26`).
 
 After that, the game has no `const_cast` and no `mutable`.
 

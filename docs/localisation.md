@@ -258,10 +258,10 @@ These still come from somewhere a locale does not reach:
   and `lesson.text` in [movement_course.json](../game/content/levels/movement_course.json),
   level copy that no locale reaches.
 - **The countdown's `GO!`**, the start signal's last beat
-  ([countdown_cards.cpp](../game/objects/countdown_cards.cpp),
-  [level.cpp](../game/objects/level.cpp),
-  [level_practice.cpp](../game/objects/level_practice.cpp)). It is also an
-  identifier: [countdown_art.cpp](../game/objects/countdown_art.cpp) compares
+  ([countdown_cards.cpp](../game/objects/opening/countdown_cards.cpp),
+  [level.cpp](../game/objects/level/level.cpp),
+  [level_practice.cpp](../game/objects/level/level_practice.cpp)). It is also an
+  identifier: [countdown_art.cpp](../game/objects/opening/countdown_art.cpp) compares
   the label against `L"GO!"` to choose the go beat's look, so moving it needs
   that comparison replaced by a flag first.
 - **User-stage scan details.** Stage Select's Scan details page (Down while
@@ -281,7 +281,7 @@ These still come from somewhere a locale does not reach:
   a failure to load them. Localising them means reading the locale earlier,
   or deciding they stay English.
 - **The `P1`-`P4` player labels.** `PlayerBadge::label`
-  ([player_badge.cpp](../game/objects/player_badge.cpp)) spells them for the
+  ([player_badge.cpp](../game/objects/player/player_badge.cpp)) spells them for the
   roster rows' `{player}` token and the HUD identity box. They name the badge,
   whose `P` and digit are drawn as pencil cells rather than set in a font, so
   the label and the drawing change together or not at all.

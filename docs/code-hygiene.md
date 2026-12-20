@@ -296,7 +296,7 @@ own declaration and definition: `AnimationObject::is_paused`
 (`game/carried/animation_object.h:58`, `.cpp:169`),
 `TextDropShadow::set_shadow_color` (`game/carried/text_drop_shadow.h:45`,
 `.cpp:65`) and `KeyboardKeysMenu::pending_bindings`
-(`game/states/keyboard_keys_menu.h:27`). None is in
+(`game/states/settings/keyboard_keys_menu.h:27`). None is in
 [the OOP guide](oop-guide.md). The audit's scan was rough, so a proper sweep may
 find more.
 
@@ -559,9 +559,9 @@ effect. No gain is claimed: the performance captures were waived (`POL#25`),
 so the saving is unmeasured, and the record itself calls the cost negligible at
 20 to 41 collision objects an arena.
 
-[LevelStructures](../game/objects/level_structures.h) now asks its projectile
+[LevelStructures](../game/objects/level/level_structures.h) now asks its projectile
 targets two questions once, in `admit()`, and keeps the answers as a
-[ProjectileTargetFlags](../game/objects/projectile_target_flags.h): whether any
+[ProjectileTargetFlags](../game/objects/projectiles/projectile_target_flags.h): whether any
 target is a `Structure` with a `mover()`, and whether any is tagged
 `structure_fixed_slab`. `Level` passes them with the target list to
 `Player::update_weapon_and_get_projectiles`,
@@ -570,7 +570,7 @@ target is a `Structure` with a `mover()`, and whether any is tagged
 ran an `any_of` with a `Collider::of` cast over every target for each swept
 shot each tick, and `resolve_sweep` an `any_of` over every target's tag for
 each travel and each launch
-([projectile_contacts.cpp](../game/objects/projectile_contacts.cpp)). The two
+([projectile_contacts.cpp](../game/objects/projectiles/projectile_contacts.cpp)). The two
 predicates moved verbatim into `ProjectileTargetFlags::any_mover` and
 `any_fixed_slab`. The flags are an optional, defaulted argument: a caller that
 passes none, which is every probe, gets the scan where it always ran, with the
@@ -900,7 +900,7 @@ that reserve.
 |---|---|---|---|
 | `Presentation::Validation::validate_results_contributions` | 89,384 | 1,001 cached percentage suffixes, each a string and six glyph pointers (the Debug layout; Release's string is smaller) | the main thread: startup, and Debug `reload` and `tune` |
 | `LevelDocument::load` (`editor/level_document.cpp`) | 66,008 | a 64 KiB read chunk | the editor's main thread; the parse it then calls nests at most 64 deep, which `check_nesting` enforces first |
-| `read_stage_snapshot` (`game/objects/level_loaded_info.cpp`) | 65,856 | a 64 KiB read chunk | the main thread, at startup and on a user-stage rescan; a leaf that returns before any parse |
+| `read_stage_snapshot` (`game/objects/level/level_loaded_info.cpp`) | 65,856 | a 64 KiB read chunk | the main thread, at startup and on a user-stage rescan; a leaf that returns before any parse |
 | `Editor::choose_file`, `Editor::choose_user_stage` | 65,780 and 65,784 | the 32,768-character path buffer a file dialog needs for a long path | the editor's main thread, from a menu command |
 | `MovementFeedback::draw_puff` | 40,000 | 1,225 spans, the fixed bound its comment derives | a draw, on the main thread or a pool worker |
 | `wWinMain` (`game/main.cpp`) | 34,964 | the save, tuning, presentation and the other objects that must outlive `Application` | the bottom frame of the main thread, once |

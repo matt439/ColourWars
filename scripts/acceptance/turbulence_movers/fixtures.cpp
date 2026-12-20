@@ -2,7 +2,7 @@
 #include "scripts/acceptance/turbulence_movers/fixtures.h"
 #include "engine/math/triangle.h"
 #include "engine/collision/narrow_phase.h"
-#include "game/objects/fixed_slab_geometry.h"
+#include "game/objects/terrain/fixed_slab_geometry.h"
 
 namespace turbulence_movers_acceptance
 {

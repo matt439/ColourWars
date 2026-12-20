@@ -7,11 +7,11 @@
 // Scene, so a course has no hits it did not ask for. A probe's Course derives
 // from this and keeps its own construction and observations.
 
-#include "game/objects/collision_object_type.h"
+#include "game/objects/terrain/collision_object_type.h"
 #include "game/contracts/simulation.h"
-#include "game/objects/player.h"
-#include "game/objects/projectile.h"
-#include "game/objects/structure.h"
+#include "game/objects/player/player.h"
+#include "game/objects/projectiles/projectile.h"
+#include "game/objects/terrain/structure.h"
 #include "engine/scene/scene.h"
 
 #include <memory>

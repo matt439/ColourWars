@@ -3,7 +3,7 @@
 // Debug-only internals of DebugDirector. Included by game/debug/*.cpp and by
 // the acceptance case, always under COLOURWARS_DEV_TOOLS.
 
-#include "game/objects/opening_mode.h"
+#include "game/objects/opening/opening_mode.h"
 #include "game/debug/input/debug_binds.h"
 #include "game/debug/input/debug_background.h"
 #include "game/debug/input/debug_chord.h"

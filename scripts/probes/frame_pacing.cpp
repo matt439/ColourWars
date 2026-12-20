@@ -8,7 +8,7 @@
 #include "game/config/drawable_text.h"
 #include "game/game_data.h"
 #include "game/config/stage_catalog.h"
-#include "game/states/game_states.h"
+#include "game/states/match/game_states.h"
 #include "scripts/acceptance/support/probe.h"
 #include <rapidjson/document.h>
 #include <rapidjson/ostreamwrapper.h>

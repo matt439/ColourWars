@@ -14,7 +14,7 @@
 #include "game/debug/replay/bot_driver.h"
 #include "game/game_data.h"
 #include "game/config/sound_groups.h"
-#include "game/objects/round_shot_shape.h"
+#include "game/objects/weapons/round_shot_shape.h"
 #include <filesystem>
 
 using namespace labrador;

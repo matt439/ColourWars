@@ -14,7 +14,7 @@ indicator make the beige rectangle read as a physical computer. Sticky notes,
 stickers, coffee marks and cracks retain their existing per-match persona.
 
 `presentation.json.opening.monitor_art` owns the new colours and dimensions.
-The editable shapes are code drawings in `game/objects/monitor.cpp`, made from
+The editable shapes are code drawings in `game/objects/opening/monitor.cpp`, made from
 the existing solid texel. No generated atlas or external art tool is required.
 The glass, picture, palette, colour swatches and close-button geometry retain
 their existing layout.
@@ -101,7 +101,7 @@ the reveal timeline, so pausing or drawing again cannot advance them. Reduce
 effects suppresses the ticks while preserving the selected colour, saved slot,
 closed desktop and coverage reveal.
 
-The source drawings are `game/objects/silhouette.cpp` and `screen_cursor.cpp`.
+The source drawings are `game/objects/opening/silhouette.cpp` and `screen_cursor.cpp`.
 `presentation.json.opening.silhouette_art` owns the dark colours and pen/shade
 widths (fractions of person height). `opening.cursor_art` owns cursor colours,
 shadow offset, click reach (fractions of cursor height) and click duration in

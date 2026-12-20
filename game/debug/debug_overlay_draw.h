@@ -1,8 +1,8 @@
 #pragma once
 
 #include "game/debug/dev_tools.h"
-#include "game/objects/collision_object_type.h"
-#include "game/objects/level_overlays.h"
+#include "game/objects/terrain/collision_object_type.h"
+#include "game/objects/level/level_overlays.h"
 #include "engine/math/segment.h"
 #include "engine/math/shape.h"
 #include "engine/render/sprite_sheet.h"

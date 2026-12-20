@@ -1,7 +1,7 @@
 #include "game/pch.h"
 #include "scripts/acceptance/movement/fixtures.h"
-#include "game/objects/level_loaded_info.h"
-#include "game/objects/level_object_builder.h"
+#include "game/objects/level/level_loaded_info.h"
+#include "game/objects/level/level_object_builder.h"
 #include "game/objects/team_colour.h"
 #include "engine/collision/narrow_phase.h"
 

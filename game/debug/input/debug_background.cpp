@@ -2,7 +2,7 @@
 #include "game/debug/input/debug_background.h"
 
 #if COLOURWARS_DEV_TOOLS
-#include "game/objects/level.h"
+#include "game/objects/level/level.h"
 #include <CommCtrl.h>
 #include <utility>
 

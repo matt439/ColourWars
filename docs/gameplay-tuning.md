@@ -735,7 +735,7 @@ Measures, all from held paint at time-up:
   one bot; 2v2 doubles it too.
 - **Lesser teammate's share**: the smaller of the two teammates' held areas over
   their sum. A friendly repaint keeps the first painter's credit
-  (`game/objects/paint_tile.cpp`), so a bot that trails its teammate over the same ground
+  (`game/objects/terrain/paint_tile.cpp`), so a bot that trails its teammate over the same ground
   holds almost nothing: near 0 is shadowing, 0.5 an even split.
 - **Equal bot-seconds**: painted area in 2v2 after T seconds over painted area
   in 1v1 after 2T, same stage and seed. Both spend the same bot time on both

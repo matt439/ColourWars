@@ -12,8 +12,8 @@
 #include "game/debug/replay/hash.h"
 #include "game/directory_consts.h"
 #include "game/game_data.h"
-#include "game/objects/level.h"
-#include "game/objects/level_loaded_info.h"
+#include "game/objects/level/level.h"
+#include "game/objects/level/level_loaded_info.h"
 #include <algorithm>
 #include <bit>
 #include <charconv>

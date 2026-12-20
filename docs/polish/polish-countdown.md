@@ -7,7 +7,7 @@ shade. The countdown card has stepped corners, a paper face and restrained
 lower/right airbrush shade. GET READY and the device-specific controls reminders
 remain readable on their existing fonts.
 
-The drawing is in `game/objects/countdown_art.cpp`, using the existing solid
+The drawing is in `game/objects/opening/countdown_art.cpp`, using the existing solid
 texel. `presentation.json.match.countdown_art` owns its colours, card keyline
 and shadow measurements in match reference pixels, beat duration in seconds and
 pulse fraction. Startup bounds these values and identifies invalid content.

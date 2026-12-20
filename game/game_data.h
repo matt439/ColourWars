@@ -2,8 +2,8 @@
 
 #include "engine/app/application.h"
 #include "engine/core/registry.h"
-#include "game/objects/level_loaded_info.h"
-#include "game/objects/stage.h"
+#include "game/objects/level/level_loaded_info.h"
+#include "game/objects/level/stage.h"
 #include "game/save/save.h"
 #include "game/config/settings_session.h"
 #include "game/config/stage_catalog.h"

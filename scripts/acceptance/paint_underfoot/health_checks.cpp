@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/paint_underfoot/fixtures.h"
-#include "game/objects/projectile_spray.h"
+#include "game/objects/projectiles/projectile_spray.h"
 #include <iostream>
 
 namespace paint_underfoot_acceptance

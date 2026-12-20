@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/objects/team_gate_structure_paintable.h"
+#include "game/objects/terrain/team_gate_structure_paintable.h"
 #include "scripts/acceptance/bot_navigation/fixtures.h"
 #include "scripts/acceptance/support/route_run.h"
 

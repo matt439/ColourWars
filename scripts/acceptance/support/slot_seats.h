@@ -6,8 +6,8 @@
 // without a mouse, so a keyboard seat's aim is whatever the probe wrote; a
 // probe that tests mouse aim builds a SeatCommandBuilder with its mouse.
 
-#include "game/objects/level.h"
-#include "game/objects/seat_commands.h"
+#include "game/objects/level/level.h"
+#include "game/objects/level/seat_commands.h"
 #include <vector>
 
 namespace acceptance

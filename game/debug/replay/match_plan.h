@@ -1,6 +1,6 @@
 #pragma once
 
-#include "game/objects/stage.h"
+#include "game/objects/level/stage.h"
 #include "game/input/input_slots.h"
 #include "game/match/match_setup.h"
 #include <array>

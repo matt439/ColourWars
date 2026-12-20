@@ -992,7 +992,7 @@ device (or the neutral input of an idle dummy):
   `bot all` leaves it alone, while `bot <n>` on its seat overrides its input.
 - A bot's input replaces the seat's after the device and the mouse aim are
   resolved, through a seat filter `Level::update` takes as a parameter
-  (`game/objects/seat_input_filter.h`).
+  (`game/objects/level/seat_input_filter.h`).
 - Bots draw on their own random numbers (splitmix64 from the seed and the seat,
   the shipping bots' `BotRandom` in `game/ai/bot_random.h`), never `rand()`:
   with `seed` set, the same match plays out the same way every time. Shipping
@@ -1065,7 +1065,7 @@ command or shipping bot policy.
 
 - **The round seed.** Every build under `seed n` is built from round seed `n`
   (`HYG#39`). A build draws only from the `MatchRandom` made from it
-  (`game/objects/match_random.h`): one splitmix64 stream for a Random team
+  (`game/objects/level/match_random.h`): one splitmix64 stream for a Random team
   palette, another for the intro's monitor persona and a third for that
   person's hand (which brick and mortar slips the ground shows), and the
   shipping bots get the seed itself. Which of them draw never moves another, and a build

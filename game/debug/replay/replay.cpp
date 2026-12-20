@@ -13,7 +13,7 @@
 #include "game/input/input_slots.h"
 #include "game/config/tuning.h"
 #include "game/match/match_rules.h"
-#include "game/objects/horizontal_motion.h"
+#include "game/objects/player/horizontal_motion.h"
 #include <algorithm>
 #include <array>
 #include <bit>

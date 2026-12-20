@@ -440,7 +440,7 @@ The shipped scripts photographed the
 Movement Course (`station_tour`, `review_feedback_ab`) and Close Quarters
 (`bots_4p`); nothing in `scripts/debug/` covers Press Tower or Turbulence.
 Every explicit-only stage is reachable with `+stage`, since
-`include_in_random` (`game/objects/stage.h:19`) only filters Random, and the
+`include_in_random` (`game/objects/level/stage.h:19`) only filters Random, and the
 Turbulence owner still asks for native 1/2/3/4-pane clean and heavy captures
 ([polish-turbulence.md](../arenas/turbulence.md), lines 1047-1050).
 

@@ -26,8 +26,8 @@ the settled, readable cards. Drawing never advances timers or consumes random
 numbers. Existing countdown, time-up, click, closing and celebration sounds,
 control release, story acting and result-page policy retain their behavior.
 
-`game/objects/interface_gameplay.cpp` owns the closing clock drawing;
-`game/objects/reveal_art.cpp` owns the coverage artwork. Both reuse the solid
+`game/objects/level/interface_gameplay.cpp` owns the closing clock drawing;
+`game/objects/opening/reveal_art.cpp` owns the coverage artwork. Both reuse the solid
 texel and existing fonts. The editable values are
 `presentation.json.hud.closing_clock` (HUD reference pixels and seconds) and
 `opening.reveal_art` (fractions of the supplied card height and seconds).
@@ -148,7 +148,7 @@ the result is what the cards showed.
 
 The coloured band is a little thinner than the review's arithmetic. A strip is
 `paint.thickness` 12 units deep, but `PaintTile::draw_surface`
-(`game/objects/paint_tile.cpp`) draws a black inward edge `edge_width` deep
+(`game/objects/terrain/paint_tile.cpp`) draws a black inward edge `edge_width` deep
 over the tint, which leaves 10 units of colour. That is
 2.65, 3.98, 1.62 and 2.44 px at the four scales above and is what the pixels
 show. [Enlarged crops](../images/polish-match-accents/reveal-4p-strip-crops.png)

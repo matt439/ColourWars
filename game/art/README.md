@@ -101,13 +101,13 @@ The [implementation and validation record](../../docs/polish/polish-paint-effect
 describes exact surface ownership, paint keylines, wet settling and culling.
 
 Fresh wall runoff is also code-drawn from the existing fill texel in
-`game/objects/structure_paintable.cpp`, with authored measurements and timing in
+`game/objects/terrain/structure_paintable.cpp`, with authored measurements and timing in
 `tuning.json.paint.visual.runoff`. The [runoff record](
 ../../docs/polish/polish-paint-effects.md#wall-runoff) describes its clipping to current
 same-team ownership and its bounded lifetime. Normal builds reproduce it directly.
 
 Takeoff/landing puffs and step/skid flecks use the existing fill texel. Their
-editable shapes are in [`movement_feedback.cpp`](../objects/movement_feedback.cpp),
+editable shapes are in [`movement_feedback.cpp`](../objects/player/movement_feedback.cpp),
 with dimensions, timing and colours in `presentation.json.movement_feedback`.
 The [production puff record](../../docs/polish/polish-feedback.md#paintexe-production-puffs-2026-10-15)
 describes the distinct silhouettes, clean fading and renderer checks. Normal
@@ -115,7 +115,7 @@ builds reproduce this code-drawn artwork without an atlas-generation step.
 
 The physical monitor at stage entry and in the reveal is also code-drawn from
 the existing fill texel. Its editable casing, keylines, airbrush shade and
-decorations are in `game/objects/monitor.cpp`; authored values live in
+decorations are in `game/objects/opening/monitor.cpp`; authored values live in
 `presentation.json.opening.monitor_art`. The [monitor scene record](
 ../../docs/polish/polish-monitor.md) describes the foreground layering and evidence.
 The anonymous rear person and fixed-tip cursor are code drawings in
@@ -125,7 +125,7 @@ The [foreground record](../../docs/polish/polish-monitor.md#person-and-cursor-fo
 retains their native-size review evidence.
 
 The shared countdown and GO signal use editable coarse-cell strokes and stepped
-paper/shade drawings in `game/objects/countdown_art.cpp`, with authored colours,
+paper/shade drawings in `game/objects/opening/countdown_art.cpp`, with authored colours,
 card pen widths and beat response in `presentation.json.match.countdown_art`.
 They use the existing solid texel; no atlas recipe is needed. The
 [start-signal record](../../docs/polish/polish-countdown.md) retains native-size evidence
@@ -133,12 +133,12 @@ and describes the unchanged gameplay and audio boundary.
 
 The [stage-entry header](../../docs/polish/polish-countdown.md#stage-entry) reuses that
 paper drawing with the loaded arena's name in the existing heading font.
-`CountdownCards` (`game/objects/countdown_cards.cpp`) fits it above the countdown from
+`CountdownCards` (`game/objects/opening/countdown_cards.cpp`) fits it above the countdown from
 `match.stage_entry_size` and `stage_entry_top`; it clears when controls release.
 
 Closing-clock paper, shade and detached pen ticks are code drawings in
-`game/objects/interface_gameplay.cpp`; the reveal's team-labelled coverage cards
-are in `game/objects/reveal_art.cpp`. Their authored values are
+`game/objects/level/interface_gameplay.cpp`; the reveal's team-labelled coverage cards
+are in `game/objects/opening/reveal_art.cpp`. Their authored values are
 `presentation.json.hud.closing_clock` and `opening.reveal_art`. They reuse the
 existing fill texel and fonts, so normal builds reproduce them directly. The
 [match-accent record](../../docs/polish/polish-match-accents.md) describes event gates,

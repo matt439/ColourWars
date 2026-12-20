@@ -3,7 +3,7 @@
 #include "game/debug/dev_tools.h"
 
 #if COLOURWARS_DEV_TOOLS
-#include "game/objects/seat_input_filter.h"
+#include "game/objects/level/seat_input_filter.h"
 #include <functional>
 #include <memory>
 

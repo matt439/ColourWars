@@ -1,6 +1,6 @@
 #include "game/pch.h"
-#include "game/objects/player_input.h"
-#include "game/states/resume_countdown.h"
+#include "game/objects/player/player_input.h"
+#include "game/states/match/resume_countdown.h"
 #include "game/input/input_slots.h"
 #include "engine/input/gamepad_reader.h"
 #include "engine/input/scripted_gamepad_source.h"

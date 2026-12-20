@@ -1,7 +1,7 @@
 #pragma once
 
 #include "game/debug/replay/match_fingerprint.h"
-#include "game/objects/seat_input_filter.h"
+#include "game/objects/level/seat_input_filter.h"
 #include "game/match/round_tape.h"
 #include <cstdint>
 #include <filesystem>

@@ -10,7 +10,7 @@
 #include "game/config/drawable_text.h"
 #include "game/input/input_slots.h"
 #include "game/match/match_rules.h"
-#include "game/objects/player_badge.h"
+#include "game/objects/player/player_badge.h"
 
 #include <array>
 #include <cmath>

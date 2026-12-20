@@ -4,7 +4,7 @@
 
 #if COLOURWARS_DEV_TOOLS
 #include "game/debug/replay/timelapse.h"
-#include "game/objects/match_random.h"
+#include "game/objects/level/match_random.h"
 
 // replay.timelapse (REV#48): the command's arming, refusals, page walk, stills
 // schedule and drops against FakeMatch and FakePage, and Level's arena view on

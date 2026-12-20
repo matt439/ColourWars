@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "game/input/rumble_events.h"
-#include "game/objects/projectile_spray.h"
+#include "game/objects/projectiles/projectile_spray.h"
 #include "scripts/acceptance/moving_structure/fixtures.h"
 #include <bit>
 #include <cstdlib>

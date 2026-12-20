@@ -20,7 +20,7 @@ health, ammunition, scoring and the withholding of live coverage stay unchanged.
 The same HUD follows pause, death/redraw and resizing through its existing call
 sites; it adds no story elements to solo practice.
 
-`game/objects/interface_gameplay.cpp` draws the paper with the existing solid
+`game/objects/level/interface_gameplay.cpp` draws the paper with the existing solid
 texel. `presentation.json.hud.paper` owns opaque, distinct ink/paper colours,
 visible shade, keyline width and shadow offset in HUD reference pixels. Startup
 validates required fields, types, colour syntax and bounded measurements. The

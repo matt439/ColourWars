@@ -2,7 +2,7 @@
 #include "scripts/acceptance/turbulence_blockout/fixtures.h"
 #include "scripts/acceptance/support/content_world.h"
 #include "engine/math/triangle.h"
-#include "game/objects/collision_object_type.h"
+#include "game/objects/terrain/collision_object_type.h"
 
 namespace turbulence_blockout_acceptance
 {

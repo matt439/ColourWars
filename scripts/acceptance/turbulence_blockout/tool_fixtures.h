@@ -1,7 +1,7 @@
 #pragma once
 
 #include "scripts/acceptance/turbulence_blockout/fixtures.h"
-#include "game/objects/collision_object_type.h"
+#include "game/objects/terrain/collision_object_type.h"
 #include <iomanip>
 #include <limits>
 

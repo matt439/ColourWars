@@ -2,8 +2,8 @@
 // its existing jump/drop and projectile-blocking semantics.
 #include "game/input/input_slots.h"
 #include "game/contracts/simulation.h"
-#include "game/objects/level.h"
-#include "game/objects/player_builder.h"
+#include "game/objects/level/level.h"
+#include "game/objects/player/player_builder.h"
 #include "engine/core/partitioner.h"
 #include "engine/render/sprite_font_file.h"
 #include "scripts/acceptance/support/content_world.h"

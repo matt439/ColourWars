@@ -7,14 +7,14 @@
 // adds only its own checks. Defined in route_run.cpp, which those cases list
 // as a source in cases.psd1.
 
-#include "game/objects/level_loaded_info.h"
+#include "game/objects/level/level_loaded_info.h"
 #include "game/contracts/simulation.h"
-#include "game/objects/level_object_builder.h"
+#include "game/objects/level/level_object_builder.h"
 #include "game/objects/paintable_object.h"
-#include "game/objects/player.h"
-#include "game/objects/projectile.h"
-#include "game/objects/projectile_spray.h"
-#include "game/objects/weapon_builder.h"
+#include "game/objects/player/player.h"
+#include "game/objects/projectiles/projectile.h"
+#include "game/objects/projectiles/projectile_spray.h"
+#include "game/objects/weapons/weapon_builder.h"
 #include "game/config/presentation/presentation.h"
 #include "engine/assets/sprite_sheet_loader.h"
 #include "engine/collision/narrow_phase.h"

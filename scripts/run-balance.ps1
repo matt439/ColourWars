@@ -223,8 +223,8 @@ try {
     foreach ($shared in @('metrics.h','metrics.cpp','csv.cpp')) {
         $result.source_pins += Get-Pin (Join-Path $PSScriptRoot ('acceptance/balance_regions/' + $shared))
     }
-    foreach ($producer in @('game/objects/paintable_object.h','game/objects/structure_paintable.h',
-        'game/objects/structure_paintable.cpp','game/objects/level.h','game/objects/level.cpp')) {
+    foreach ($producer in @('game/objects/paintable_object.h','game/objects/terrain/structure_paintable.h',
+        'game/objects/terrain/structure_paintable.cpp','game/objects/level/level.h','game/objects/level/level.cpp')) {
         $result.source_pins += Get-Pin (Join-Path $repo $producer)
     }
     if (Get-Command git -ErrorAction SilentlyContinue) {

@@ -581,7 +581,7 @@ Release.
 
 **Done 2026-11-06; no behaviour change.**
 
-- [player.h](../../game/objects/player.h) has a free `supported(PlayerMoveState)`
+- [player.h](../../game/objects/player/player.h) has a free `supported(PlayerMoveState)`
   beside the enum, a public `Player::grounded()` in place of the private
   `is_on_ground()`, and private `on_flat_ground()` and `can_act()` (alive with
   health left). `Player` and its figure use them at about twenty sites, and `Level`'s
@@ -1045,7 +1045,7 @@ Add `menu_geometry::fit_scale` and `fits`, `wrap_step` and `step_tool`,
 - `AirbrushShadow::tiles`, `lay` and `first_tile` serve `AirbrushShadow`,
   `FixedSlabShadow` and `TranslatedAirbrushShadow`'s pitch; `PaintTile::wet_band`
   serves the plain and rigid wet bands.
-- `game/objects/primitive_frame.h` names the built-in `sprite_sheet_1`/`pixel`
+- `game/objects/terrain/primitive_frame.h` names the built-in `sprite_sheet_1`/`pixel`
   texel for the badge, teammate marker, gate and ferry cues, viewport
   dividers, the debug console, debug menu and the presentation validator.
   `level_loaded_info.cpp:368` still names `sprite_sheet_1` for a stage icon,
@@ -2508,7 +2508,7 @@ pre-`HYG#32` tree already did; that is not this row's.
 ### The shipping match step out of debug code (`HYG#33`)
 
 **Done 2026-10-30.** The match step is now the private `GameLevel::step_match`
-in [game_states.cpp](../../game/states/game_states.cpp), the old
+in [game_states.cpp](../../game/states/match/game_states.cpp), the old
 `debug_update_level` body unchanged (background audio, rumble, the shipping
 tape recorder around `Level::update`). `GameLevel::update` runs it in its own
 loop bounded by four director hooks in
@@ -2631,7 +2631,7 @@ executable and `check_doc_links.py` passes.
 `bucket`, then `random` for `WeaponType::random_primary`), with
 `TUNED_WEAPON_COUNT`, `weapon_name`, `weapon_from_name` and
 `for_each_tuned_weapon(visit)`, which calls `visit(type, name)` in enum order;
-[projectile_type.h](../../game/objects/projectile_type.h) holds `PROJECTILE_NAMES`,
+[projectile_type.h](../../game/objects/projectiles/projectile_type.h) holds `PROJECTILE_NAMES`,
 `projectile_name`, `projectile_from_name` and `for_each_projectile`. The
 hand-written lists are gone: tuning's projectile parser (its refusal now lists
 the table), splash animations, impact sounds, weapons and projectiles in
@@ -2861,7 +2861,7 @@ hands in. Seeded team pairs and colours may change; record the new `+seed`
 mapping where the screenshot loop documents it.
 
 **Done 2026-10-31.** A build now draws only from the
-[MatchRandom](../../game/objects/match_random.h) it is given, and never reads or
+[MatchRandom](../../game/objects/level/match_random.h) it is given, and never reads or
 moves `rand()`. `MatchRandom` holds the round seed and makes one `BotRandom`
 (splitmix64) stream per use: the state of each is the first output of
 `(tag << 32) | seed`, with tag 1 for the palette and 2 for the persona. The
@@ -2941,7 +2941,7 @@ public static, and `level.h` keeps every include it had, so no probe changed
 beyond the two planned edits below. The bodies moved unchanged.
 
 The constructor takes four records from
-[level_inputs.h](../../game/objects/level_inputs.h) instead of 27 parameters:
+[level_inputs.h](../../game/objects/level/level_inputs.h) instead of 27 parameters:
 `LevelWorld` (the scene, its players and the pane dividers, handed over),
 `LevelServices` (the borrowed services and live tuning, presentation,
 preferences and bindings), `LevelStage` (name, camera bounds, `StageAudio`,
@@ -2950,7 +2950,7 @@ random stream). `LevelBuilder` fills them inside the `try` that names the stage
 in an error; its own constructor is unchanged. The four probes that build a
 `Level` by hand use designated initialisers.
 
-[LevelStructures](../../game/objects/level_structures.h), a value member
+[LevelStructures](../../game/objects/level/level_structures.h), a value member
 (`level_horizontal_motion.cpp` became `level_structures.cpp`), owns what
 `Level` borrowed at admission: the translating structures and their supports,
 the team gates and the projectile targets, collected in the old order inside
@@ -2959,7 +2959,7 @@ the team gates and the projectile targets, collected in the old order inside
 an abstract `game/ai` class that returns only values (a `BotBody` per
 participant with `tool_ready`/`tool_empty`, the gates' permissions, paint
 surfaces, obstacles, supports, ramps and the two sight lines).
-[LevelBotWorld](../../game/objects/level_bot_world.h) implements it, borrowing
+[LevelBotWorld](../../game/objects/level/level_bot_world.h) implements it, borrowing
 the scene, `players_` and `LevelStructures` by reference because the targets
 are admitted after it is built. `MatchBotDriver` no longer derives from
 `SeatInputFilter`: `drive(seats, world)` keeps the same loops and RNG draws, so
@@ -2967,28 +2967,28 @@ are admitted after it is built. `MatchBotDriver` no longer derives from
 probes that drove it call `drive(seats, level.bot_world())`; the balance
 runner wraps it in a probe-local filter.
 
-The window-space and HUD layers followed. [PaperCard](../../game/objects/paper_card.h)
+The window-space and HUD layers followed. [PaperCard](../../game/objects/terrain/paper_card.h)
 holds the overlay sheet, its fill and the one card scale and card draw that
-every card uses; [PracticeLessons](../../game/objects/practice_lessons.h) the
-lessons and their cards; [CursorMarkerOverlay](../../game/objects/cursor_marker_overlay.h)
+every card uses; [PracticeLessons](../../game/objects/level/practice_lessons.h) the
+lessons and their cards; [CursorMarkerOverlay](../../game/objects/hud/cursor_marker_overlay.h)
 the mouse pointer and its marquee (all three value members);
-[TeammateMarkers](../../game/objects/teammate_markers.h) the edge chips and their
-per-pane fade ages; [PlayerIdentityHud](../../game/objects/player_identity_hud.h)
+[TeammateMarkers](../../game/objects/hud/teammate_markers.h) the edge chips and their
+per-pane fade ages; [PlayerIdentityHud](../../game/objects/hud/player_identity_hud.h)
 the badge, the emphasis, the bot labels, seat labels, pad mapping and HUD
 identity texts, created empty before the roster loop so each bot label is
-still made before the no-human-view throw. [MatchAudio](../../game/objects/match_audio.h),
+still made before the no-human-view throw. [MatchAudio](../../game/objects/level/match_audio.h),
 declared after the scene, owns the one `MatchVoices` list, the music as its
 `MusicVoice`, the end sting, the match cues, the room tone and the story
 voices, and resolves and registers them in the old order; `Level` still
 registers each player's voices after them, decides when every cue plays, and
 keeps `~Level` in `level_audio.cpp`, which stops the list before any member
 goes. `PaintAudio` and `BlockedShotFeedback` stay in `Level`, declared before
-the scene, because players point at both. [CountdownCards](../../game/objects/countdown_cards.h)
+the scene, because players point at both. [CountdownCards](../../game/objects/opening/countdown_cards.h)
 owns the countdown, resume and replay cards, the stage title and the controls
 reminders, built in two steps at the old points; `Level` keeps the state checks
 and the beat timing.
 
-[MatchOpening](../../game/objects/match_opening.h), owned through a `unique_ptr`
+[MatchOpening](../../game/objects/opening/match_opening.h), owned through a `unique_ptr`
 that is null when the match has no intro, took the opening, the reveal and the
 figures' acting from `level_intro.cpp` into `match_opening.cpp`: the
 `Monitor`, `Silhouette`, `ScreenCursor`, `FigureActing` and `RevealArt`, the
@@ -3040,7 +3040,7 @@ passed, and the full run passed 716 checks, as it did after stage 7.
 **Done 2026-11-02.** `GameLevel`'s four booleans (`covered_`,
 `pause_menu_open_`, `focus_interrupted_`, `background_continuing_`) and its
 `ResumeCountdown` are now one owned
-[MatchSuspension](../../game/states/match_suspension.h). It records each reason
+[MatchSuspension](../../game/states/match/match_suspension.h). It records each reason
 through named transitions (`cover`/`uncover`, `open_pause_menu`/
 `close_pause_menu`, `lose_focus`/`regain_focus`, `begin_count_in`,
 `background_changed`, and `reset` for a new level). It answers the questions
@@ -3055,7 +3055,7 @@ change them: `before_match_update`, the build hooks and the match steps.
 `sync_rumble`, `update_music`, `update_replay`, `drain_rumble` and
 `begin_resume_countdown` take the caller's gate. `init()` now creates the two
 scopes the destructor used to end by hand. One is
-[ScreenLayoutRestore](../../game/states/screen_layout_restore.h); the other is
+[ScreenLayoutRestore](../../game/states/match/screen_layout_restore.h); the other is
 `DebugMatchAttachment` in `debug_director.h`, which detaches again if
 `attach_match` throws. The destructor ends them in the old order, after it
 stops rumble. One behaviour changes deliberately: a `GameLevel` destroyed
@@ -3075,7 +3075,7 @@ on both executables.
 ### Structure queries instead of casts (`HYG#42`)
 
 **Done 2026-10-30.** Structures, players and projectiles now derive from the
-new abstract [Collider](../../game/objects/collider.h), a game-side
+new abstract [Collider](../../game/objects/terrain/collider.h), a game-side
 `labrador::CollisionObject`. Its final `on_contact` asks the other party to
 `touch` this one, and that party's `touch` calls `on_structure_contact`,
 `on_player_contact` or `on_projectile_contact`. `Player` and `Projectile` no
@@ -3083,7 +3083,7 @@ longer decode the tag of what they touched, and the painted structures no longer
 cast it. `Collider` answers the roles `structure()`, `projectile()` and
 `paintable()`. `Collider::of` is the one conversion from the engine's type and
 refuses anything else. That cross-cast was `ENG#29`'s exhibit in the
-[ledger](../review/engine-reports.md) (withdrawn 2026-11-03; now `HYG#52`). [Structure](../../game/objects/structure.h)
+[ledger](../review/engine-reports.md) (withdrawn 2026-11-03; now `HYG#52`). [Structure](../../game/objects/terrain/structure.h)
 answers `jump_through`, `ramp`, `ramp_rises_right`, `flat`, `slab_geometry`,
 `top_paint_team`/`top_paint_colour`, `holds_flat_top_paint`, `passable_for` and
 `cover_point`, and the roles `mover()` and `gate()`. With those, `Player`,
@@ -3115,7 +3115,7 @@ change. `check-startup.ps1` passed on the Debug executable.
 
 **Done 2026-10-30.** The five settings pages (Controls / audio, Pad sticks,
 Keyboard keys, Pad buttons, Profiles) now derive from `SettingsPanelPage` in
-[game/states/settings_panel_page.h](../../game/states/settings_panel_page.h)
+[game/states/settings/settings_panel_page.h](../../game/states/settings/settings_panel_page.h)
 instead of `PauseMenuPage`. It has no `finish()`: its only way out is `close()`,
 which pops like Back, and its `debug_dismiss` closes (Keyboard keys still
 refuses during a capture). It holds the panel scaffolding the five had copied:
@@ -3159,7 +3159,7 @@ exit at once, as an unset music slot did. The fifth slot, the pending page exit,
 stays a one-shot `std::function`: it is the page's continuation, not the owner's.
 Every page change inside the main menu's frame is now a `MainMenuRoute` followed
 by `MainMenuPage::go_to`, and `make_main_menu_page` in
-[game/states/main_menu_route.cpp](../../game/states/main_menu_route.cpp), which
+[game/states/main_menu/main_menu_route.cpp](../../game/states/main_menu/main_menu_route.cpp), which
 replaces `GameMenu::build_page` and draws the setup flow as one graph, is the one
 place those pages are built. `MainMenuScreen` gained `join`; the End menu's
 between-rounds re-picks build through the same factory. Probes that set slots
@@ -3181,7 +3181,7 @@ Release `-HomeExitOnly`, `-HomeReturnFocusOnly`, `-StageScanOnly`,
 ### Device-to-command in one place (`HYG#45`)
 
 **Done 2026-10-30.** `SeatCommandBuilder`
-([game/objects/seat_commands.h](../../game/objects/seat_commands.h)), owned by
+([game/objects/level/seat_commands.h](../../game/objects/level/seat_commands.h)), owned by
 `GameLevel`, is now the one place device slots become seats: each participant
 takes its `player_num()` slot's command, a seat with no slot gets neutral input,
 and a keyboard/mouse seat's aim is resolved there through its pane and camera.
@@ -3194,7 +3194,7 @@ level as `request_intro_skip`, honoured by the next stepping update exactly
 where the slot check ran, and `GameLevel::draw` hands the cursor marker the
 pointer through `set_pointer`. `PlayerInputData` is the seat command; the pause
 and intro-skip signals moved to `SlotInput`
-([slot_input.h](../../game/objects/slot_input.h)), which derives from it and is
+([slot_input.h](../../game/objects/level/slot_input.h)), which derives from it and is
 what `PlayerInput`, the pause latch, the resume count-in and the Debug clock and
 filters read. The seat's F1 overlay toggle stays in the command, since
 `Player` applies it and tapes replay it. Debug replays no longer write a seat's
@@ -3352,7 +3352,7 @@ bank as the carried `SoundBankObject`. `Level`, `Player` and `Weapon` gained it
 as a base, and `MovementAudio` and `PaintAudio` derive from it, so no game
 object holds a raw `labrador::SoundBank*` any more; `MovementAudio` now takes
 the resources and the bank name. A sound that keeps playing and has to stop is
-a `MatchVoice` ([match_voices.h](../../game/objects/match_voices.h)): a small
+a `MatchVoice` ([match_voices.h](../../game/objects/level/match_voices.h)): a small
 `SoundBankObject` owning one effect instance, which does nothing when built
 without a name. `Level` holds its sixteen voices as `MatchVoice` members. Its
 constructor registers them, then each player's tool loop and redraw pen
@@ -3609,7 +3609,7 @@ guards both workflows.
 choice, not something the API forced. A performance and clarity cleanup with
 no player-visible effect.
 
-[Level](../../game/objects/level.h) now keeps the `Projectile*` that `Scene::add`
+[Level](../../game/objects/level/level.h) now keeps the `Projectile*` that `Scene::add`
 returns, in two lists: `projectiles_`, the admitted shots in scene order, and
 `pending_projectiles_`, those added this tick. `resolve_projectile_movement`,
 the drain after `scene_->resolve()` and `count_projectiles` walk
@@ -3686,7 +3686,7 @@ replaced. `Save::load_save_data` catches the whole-file failure and keeps
 `SaveData()` with no message ([save.cpp](../../game/save/save.cpp) lines 433-441), and
 the next match start writes that default state over the file:
 `GameLevel` calls `remember_match_setup_and_save` on every match start
-([game_states.cpp](../../game/states/game_states.cpp) lines 237-239), which always
+([game_states.cpp](../../game/states/match/game_states.cpp) lines 237-239), which always
 writes. A recorded round writes again (`record_result_and_save`, save.cpp
 lines 568-579). The engine's `read_json_file` throws on open, read and parse
 failures alike (`external/labrador/engine/assets/json.cpp` lines 66-89). The
@@ -3721,7 +3721,7 @@ side copies are ever pruned.
 
 **Done (2026-10-29).** `HYG#8` corrected the comments about participants and
 panes but no identifiers (see [its record](#source-comment-contract-audit-hyg8)).
-This commit renamed the identifiers, and nothing else: every [level.h](../../game/objects/level.h)
+This commit renamed the identifiers, and nothing else: every [level.h](../../game/objects/level/level.h)
 parameter that indexes a roster participant in `players_` is now `participant`
 in declaration and definition: `player`, `view_camera`, `idle_drip`,
 `aim_marker_visible`, `player_identity_visible`, `player_identity_emphasis`,
@@ -4473,16 +4473,16 @@ gate. The earlier figure/animation and other source splits already exist.
 | file | lines | audit result |
 |---|---:|---|
 | [presentation_validation.cpp](../../game/config/presentation/presentation_validation.cpp) | 25 | Ordered coordinator and nine family sources; `HYG#1` complete |
-| [player.cpp](../../game/objects/player.cpp) | 1,848 | Retain the coupled movement/contact/carrier core; figure code is already separate |
+| [player.cpp](../../game/objects/player/player.cpp) | 1,848 | Retain the coupled movement/contact/carrier core; figure code is already separate |
 | [input_bindings.cpp](../../scripts/acceptance/input_bindings.cpp) | 56 | Four topic sources and shared fixtures; `HYG#5` complete |
 | [evidence-record.ps1](../../scripts/check-painter/evidence-record.ps1) | 354 | Four explicit topic helpers; `HYG#6` complete |
 | [painter_visual.cpp](../../scripts/probes/painter_visual.cpp) | 1,347 | Retain the explicit include/setup/dispatch entry; no registry redesign selected |
-| [level.cpp](../../game/objects/level.cpp) | 966 | Horizontal-motion subsystem extracted (380 lines), `HYG#2` complete |
+| [level.cpp](../../game/objects/level/level.cpp) | 966 | Horizontal-motion subsystem extracted (380 lines), `HYG#2` complete |
 | [tune_colour_document_checks.h](../../scripts/acceptance/debug_console/tune_colour_document_checks.h) | 17 | Ordered topic coordinator; `HYG#7` complete |
 | [tuning.cpp](../../game/config/tuning.cpp) | 907 | Retain cohesive key-by-key parsing and validation |
 | [level_document.cpp](../../editor/level_document.cpp) | 1,168 | Reflection family (`ED#24`/`ED#25`) extracted (300 lines); shared transaction, save included, retained; `HYG#54` complete |
-| [projectile.cpp](../../game/objects/projectile.cpp) | 287 | Contacts/sweeps extracted (587 lines), `HYG#3` complete |
-| [weapon.cpp](../../game/objects/weapon.cpp) | 855 | Retain the current firing/lifecycle core; motion already has its own file |
+| [projectile.cpp](../../game/objects/projectiles/projectile.cpp) | 287 | Contacts/sweeps extracted (587 lines), `HYG#3` complete |
+| [weapon.cpp](../../game/objects/weapons/weapon.cpp) | 855 | Retain the current firing/lifecycle core; motion already has its own file |
 | [save.cpp](../../game/save/save.cpp) | 602 | Profile overlay extracted (209 lines), `HYG#4` complete |
 
 ## Ordered presentation validation (`HYG#1`)
@@ -4532,7 +4532,7 @@ the shipping seven-arena replay passes in both configurations.
 
 **Done (2026-10-28).** Moved the private sweep/relative-impact helpers and
 all eleven definitions from `resolve_launch_obstruction` through
-`flush_paint_audio` into `game/objects/projectile_contacts.cpp` (587 lines).
+`flush_paint_audio` into `game/objects/projectiles/projectile_contacts.cpp` (587 lines).
 Construction, diffusion, movement, lifetime and accessors remain in the
 287-line `projectile.cpp`; the contact helpers remain private to their new
 translation unit.
@@ -4658,7 +4658,7 @@ later pass starts from them rather than re-deriving them.
 
 | file | lines | ruling |
 |---|---:|---|
-| `game/objects/player.cpp` | 1,910 | Keep. The growth since 2026-10-28 is POL#46 figure resolution that belongs in the constructor; a contacts/movement split would separate the producer and consumer of the per-tick support flags |
+| `game/objects/player/player.cpp` | 1,910 | Keep. The growth since 2026-10-28 is POL#46 figure resolution that belongs in the constructor; a contacts/movement split would separate the producer and consumer of the per-tick support flags |
 | `editor/level_document.cpp` | 1,470 | Reflection family split out (`HYG#54`); the file transaction (load/save/Win32) stays with `create` and `mutate`, as ruled 2026-10-28 |
 | `scripts/acceptance/painter_visual.cpp` | 1,386 | Keep, 2026-10-28 ruling stands: check bodies already live in topic headers |
 | `game/debug/replay/replay.cpp` | 1,148 | Keep: one type's on-disk format |
@@ -4668,19 +4668,19 @@ later pass starts from them rather than re-deriving them.
 | `game/config/presentation/presentation_read_menu.cpp`, `presentation_read_match.cpp` | 891, 876 | Keep: one section-to-record reader each |
 | `editor/editor_window.cpp` | 880 | Split killed by both skeptics: one Win32 shell, and the 60-line clipboard leaves the reader's problem unchanged |
 | `game/config/presentation/presentation_menu_text.cpp` | 874 | Split killed by both skeptics: each template's token set and its formatter must change together |
-| `game/objects/level.cpp` | 878 | Keep, plus a dead-include fix: composition root and one tick order |
+| `game/objects/level/level.cpp` | 878 | Keep, plus a dead-include fix: composition root and one tick order |
 | `scripts/acceptance/level_format.cpp`, `movement_feedback_visual.cpp`, `user_stages.cpp` | 867, 850, 841 | Keep (dead include removed from `user_stages.cpp`) |
 | `game/debug/replay/replay_commands.cpp`, `debug_director_hooks.cpp` | 853, 835 | Keep: already DebugDirectorImpl family sources |
 | `scripts/acceptance/debug_console/tune_colour_sweep_checks.h` | 847 | Colour-pair checks split out (`HYG#56`) |
-| `game/objects/weapon.cpp` | 842 | Keep, 2026-10-28 ruling stands |
+| `game/objects/weapons/weapon.cpp` | 842 | Keep, 2026-10-28 ruling stands |
 | `scripts/acceptance/crossfeed/opposed_loop_checks.cpp`, `turbulence_slab_routes/route_checks.cpp`, `debug_console/director_checks.cpp` | 836, 826, 790 | Keep: shared fixture or one simulation's captured state |
 | `game/debug/script/script_commands.cpp` | 797 | Split killed on a 1-1 tie: moving the perf block would part `perf.capture`'s registration from its body, and `draw_status` is mostly not perf |
 | `game/debug/tune/tune_commands.cpp` | 796 | Keep, plus a dead-include fix |
-| `game/objects/level_object_builder.cpp`, `match_opening.cpp` | 760, 698 | Keep: one decode path; one timeline |
+| `game/objects/level/level_object_builder.cpp`, `match_opening.cpp` | 760, 698 | Keep: one decode path; one timeline |
 | `scripts/check-painter.ps1` | 757 | Two leaf evidence checks split out (`HYG#57`) |
-| `game/states/game_states.cpp` | 745 | Keep: GameLevel's families already have their own sources |
+| `game/states/match/game_states.cpp` | 745 | Keep: GameLevel's families already have their own sources |
 | `scripts/check-debug-console.ps1` | 701 | Split killed by both skeptics: one ordered attended script with guarded phases |
-| `game/states/main_menu.cpp` | 697 | Mode Select page split out (`HYG#53`) |
+| `game/states/main_menu/main_menu.cpp` | 697 | Mode Select page split out (`HYG#53`) |
 | `game/config/presentation/presentation_match.h`, `presentation_validation_settings.cpp` | 686, 680 | Keep: an aggregate catalogue; already a `HYG#1` family source |
 | `editor/editor_canvas.cpp`, `stage_registration.cpp`, `game/config/locale.cpp`, `game/save/save.cpp`, `scripts/check-acceptance-process.ps1` | 669-616 | Keep (dead include removed from `save.cpp`) |
 
@@ -4691,7 +4691,7 @@ constructor, the static setup-row builders and fit checks
 (`make_setup_row` through `check_stage_rule_row` and
 `practice_hint_position`), the duration and series-stage refresh/cycle pairs,
 `update_page` and `init` - into
-`game/states/main_menu_mode_select.cpp` (330 lines), in its original order.
+`game/states/main_menu/main_menu_mode_select.cpp` (330 lines), in its original order.
 It was the one large leaf page still beside the page bases; every other
 main-menu page already had its own file. The 372-line `main_menu.cpp` keeps
 `MainMenuPage`, `RosterSetupPage`, Title and Home. The file had no anonymous

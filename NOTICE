@@ -24,7 +24,7 @@ than an oversight of the split: the engine's is PRIVATE and no engine header
 names the parser, so a client that needs one asks for rapidjson on its own
 account. Both the game and the level editor use it — `game/save/save.cpp`
 (writing the save file), `game/config/locale.cpp`,
-`game/config/paint_fill_json.h`, `game/objects/level_loaded_info.cpp`,
+`game/config/paint_fill_json.h`, `game/objects/level/level_loaded_info.cpp`,
 `game/debug/tune/json_spans.cpp`, and the editor JSON files under `editor/`.
 
 ### Microsoft content tools (MIT)

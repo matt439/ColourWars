@@ -3,7 +3,7 @@
 #include "engine/core/file_path.h"
 #include "game/config/content_validation.h"
 #include "game/config/drawable_text.h"
-#include "game/objects/level_object_builder.h"
+#include "game/objects/level/level_object_builder.h"
 #include "game/config/sound_groups.h"
 #include "game/contracts/level_format.h"
 #include "game/contracts/user_stage_contract.h"

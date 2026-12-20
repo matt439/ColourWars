@@ -5,7 +5,7 @@
 #include <vector>
 #include "engine/render/screen_layout.h"
 #include "game/objects/player_team.h"
-#include "game/objects/stage.h"
+#include "game/objects/level/stage.h"
 #include "game/objects/sub_type.h"
 #include "game/objects/weapon_type.h"
 #include "game/match/player_control.h"

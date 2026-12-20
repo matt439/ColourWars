@@ -132,7 +132,7 @@ camera code is unchanged.
 
 ## Runtime
 
-- [`TerrainMaterial`](../../game/objects/terrain_material.h) is a small hierarchy, in
+- [`TerrainMaterial`](../../game/objects/terrain/terrain_material.h) is a small hierarchy, in
   the game's OOP grain: the base resolves the swatch frames and replays a quad list;
   `OrientedTerrainMaterial` lays its drawing along the long axis; `GroundMaterial`,
   `PencilMaterial`, `RulerMaterial`, `EraserMaterial`, `PaintTinMaterial` and
@@ -146,7 +146,7 @@ camera code is unchanged.
 - `StructurePaintable` overlays smooth white primer from its real scoring strips,
   then draws splashes, owned paint and runoff. Normal and miniature views share
   that face selection; the material's collision tag never decides paintability.
-- [`AirbrushShadow`](../../game/objects/airbrush_shadow.h) lays the four baked speckle
+- [`AirbrushShadow`](../../game/objects/terrain/airbrush_shadow.h) lays the four baked speckle
   tiles along a span on the world grid, choosing a variant by grid index and cropping
   the last tile rather than stretching it.
 - `LevelObjectBuilder` reads `material`, computes each object's exposed faces and the
@@ -251,7 +251,7 @@ drawn grid. The atlas, palette and collision silhouettes are unchanged.
 
 `Visual` entries opt in through the level's optional `drift` object
 ([format](../level-format.md#decorative-drift)). The authored rectangle is the
-stationary anchor. [`DriftingVisual`](../../game/objects/drifting_visual.h) owns a
+stationary anchor. [`DriftingVisual`](../../game/objects/terrain/drifting_visual.h) owns a
 bounded cosmetic clock; Scene advances it once per world update, independently
 of how many views draw it. Draws only read the chosen position. Pause, count-in,
 the opening and the ending freeze it with the world. Rebuilding the stage starts

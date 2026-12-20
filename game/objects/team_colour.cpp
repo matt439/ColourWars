@@ -2,7 +2,7 @@
 #include "game/objects/team_colour.h"
 
 #include "game/config/presentation/presentation_match.h"
-#include "game/objects/match_random.h"
+#include "game/objects/level/match_random.h"
 using namespace labrador;
 
 TeamColour::TeamColour(const Colour& team_a, const Colour& team_b)

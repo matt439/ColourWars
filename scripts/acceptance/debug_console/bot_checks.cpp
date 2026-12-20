@@ -5,7 +5,7 @@
 #include "game/debug/replay/bot.h"
 #include "game/debug/replay/bot_driver.h"
 #include "game/debug/replay/replay.h"
-#include "game/states/pause_menu.h"
+#include "game/states/match/pause_menu.h"
 #include "engine/input/gamepad_reader.h"
 #include "engine/input/gamepads.h"
 #include <cmath>

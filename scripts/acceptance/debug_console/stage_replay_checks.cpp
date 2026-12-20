@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/debug_console/fixtures.h"
-#include "game/objects/level_loaded_info.h"
+#include "game/objects/level/level_loaded_info.h"
 #include "engine/core/file_path.h"
 #include <filesystem>
 #include <fstream>

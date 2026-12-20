@@ -2,7 +2,7 @@
 #include "game/states/menu_panel.h"
 #include "game/states/menu_focus_motion.h"
 #include "game/config/play_settings.h"
-#include "game/objects/crude_drawing.h"
+#include "game/objects/terrain/crude_drawing.h"
 
 using namespace labrador;
 

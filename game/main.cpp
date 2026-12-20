@@ -15,7 +15,7 @@
 #include "game/config/locale.h"
 #include "game/config/presentation/presentation.h"
 #include "game/config/tuning.h"
-#include "game/states/game_states.h"
+#include "game/states/match/game_states.h"
 #include "game/save/save.h"
 #include "game/config/settings_session.h"
 #include "game/config/initial_display.h"

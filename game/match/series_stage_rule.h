@@ -3,7 +3,7 @@
 #include <array>
 #include <string>
 #include "game/objects/player_team.h"
-#include "game/objects/stage.h"
+#include "game/objects/level/stage.h"
 
 class MatchSetup;
 class Session;

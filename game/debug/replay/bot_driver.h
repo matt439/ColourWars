@@ -1,7 +1,7 @@
 #pragma once
 
 #include "game/debug/replay/bot.h"
-#include "game/objects/seat_input_filter.h"
+#include "game/objects/level/seat_input_filter.h"
 #include <map>
 
 class GameTuning;

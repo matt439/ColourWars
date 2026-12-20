@@ -3,8 +3,8 @@
 #include "game/config/content_value.h"
 #include "engine/collision/collision_layer.h"
 #include "engine/collision/tunnelling.h"
-#include "game/objects/collision_object_type.h"
-#include "game/objects/level_object_builder.h"
+#include "game/objects/terrain/collision_object_type.h"
+#include "game/objects/level/level_object_builder.h"
 #include <algorithm>
 #include <cmath>
 #include <string>

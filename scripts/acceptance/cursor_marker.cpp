@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "game/input/input_slots.h"
-#include "game/objects/level_builder.h"
+#include "game/objects/level/level_builder.h"
 #include "game/config/presentation/presentation.h"
 #include "engine/input/mouse.h"
 #include "engine/assets/sprite_sheet_loader.h"

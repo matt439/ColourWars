@@ -637,7 +637,7 @@ guards. This procedural limitation accompanies the retained samples; it is not a
 game or build failure.
 
 **Source and evidence pins.** The measured checkout was `e5dac2bd` plus five
-pending, already-tested game API changes: `game/objects/level.cpp`, `level.h`,
+pending, already-tested game API changes: `game/objects/level/level.cpp`, `level.h`,
 `paintable_object.h`, `structure_paintable.cpp` and `structure_paintable.h`.
 It was not a clean-HEAD measurement. The matching acceptance driver/probes make
 15 pending paths in total, fully listed and hashed in the private manifests.

@@ -4,11 +4,11 @@
 // Course that steps one real Player, the ContentVariant that writes edited
 // content to a reserved temporary file, the Suite main builds once, and the
 // checks main calls in order.
-#include "game/objects/player.h"
+#include "game/objects/player/player.h"
 #include "game/contracts/simulation.h"
-#include "game/objects/structure.h"
-#include "game/objects/projectile_spray.h"
-#include "game/objects/weapon_builder.h"
+#include "game/objects/terrain/structure.h"
+#include "game/objects/projectiles/projectile_spray.h"
+#include "game/objects/weapons/weapon_builder.h"
 #include "game/config/presentation/presentation.h"
 #include "engine/math/triangle.h"
 #include "engine/scene/scene.h"

@@ -9,7 +9,7 @@
     { "code": "C6262", "file": "game/debug/capture/debug_perf.cpp", "line": 302, "function": "DebugPerf::reset" },
     { "code": "C6011", "file": "game/debug/tune/tune_target.cpp", "line": 103, "function": "PresentationTarget::validate" },
     { "code": "C6262", "file": "game/main.cpp", "line": 48, "function": "wWinMain" },
-    { "code": "C6262", "file": "game/objects/level_loaded_info.cpp", "line": 26, "function": "read_stage_snapshot" },
-    { "code": "C6262", "file": "game/objects/movement_feedback.cpp", "line": 215, "function": "MovementFeedback::draw_puff" }
+    { "code": "C6262", "file": "game/objects/level/level_loaded_info.cpp", "line": 26, "function": "read_stage_snapshot" },
+    { "code": "C6262", "file": "game/objects/player/movement_feedback.cpp", "line": 215, "function": "MovementFeedback::draw_puff" }
   ]
 }

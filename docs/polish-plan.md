@@ -160,7 +160,7 @@ accepted as it stands on 2026-11-05 (`POL#23`), with a silent fallback when the
 bank is missing.
 
 Relevant implementation references:
-[player](../game/objects/player.cpp), [camera and match flow](../game/objects/level.cpp),
+[player](../game/objects/player/player.cpp), [camera and match flow](../game/objects/level/level.cpp),
 [tuning](../game/content/tuning.json), [presentation](../game/content/presentation.json),
 [weapon artwork](../game/art/README.md), [level editor](level-editor.md) and
 [completed feature increments](feature-roadmap.md).
@@ -346,7 +346,7 @@ quadrants. The nominal values at the three 16:9 sizes are:
 | 2560x1440 | 2 | 2560x720 | 4/3 | 16/3 | 1920x540 |
 | 2560x1440 | 4 | 1280x720 | 1 | 4 | 1280x720 |
 
-[PlayerCamera](../game/objects/player_camera.cpp) uses whole-pixel pane edges,
+[PlayerCamera](../game/objects/player/player_camera.cpp) uses whole-pixel pane edges,
 continuous translation and arena bounds; view shake is a separate render offset.
 It adds no gameplay bars. Other aspect ratios use the same minimum: a narrow
 pane can become width-limited and show more vertical world. Odd pane edges are
@@ -360,7 +360,7 @@ fits its 1920x1080 design to the full window, independent of player count; the
 scrim covers centered surplus at other aspect ratios. The gameplay HUD uses
 pane-local coordinates and `min(pane_width / 1920, pane_height / 1080)`.
 Its bar positions/sizes use pane fractions, while text, padding and paper
-keylines use that scalar ([InterfaceGameplay](../game/objects/interface_gameplay.cpp)).
+keylines use that scalar ([InterfaceGameplay](../game/objects/level/interface_gameplay.cpp)).
 
 | Window | Fullscreen menu / 1P HUD scale | 2P HUD scale | 4P HUD scale |
 |---|---:|---:|---:|
@@ -575,7 +575,7 @@ The code change is access only. `Level::cursor_marker_visible` moved to the
 public section unchanged. The frame arithmetic moved out of
 `draw_cursor_marker` into the pure static
 `Level::cursor_marker_frames(look, at, window_height)`
-([level_draw.cpp](../game/objects/level_draw.cpp)). It returns the three
+([level_draw.cpp](../game/objects/level/level_draw.cpp)). It returns the three
 `CursorMarkerFrame`s (outer ink, paper rim, inner ink) as box, edge width and
 colour, and `draw_cursor_marker` draws the same four edges per frame from it in
 the same order. Drawing is unchanged.
@@ -754,7 +754,7 @@ The client adopted Labrador's reduced-motion query from `v0.4.0` under
 
 ### Help players read the tool and the fight
 
-The current [weapon update](../game/objects/weapon.cpp) distinguishes ammunition
+The current [weapon update](../game/objects/weapons/weapon.cpp) distinguishes ammunition
 cost from shot interval, while the HUD shows remaining paint. Make those states
 legible together: a precision tool can have paint remaining but still be recovering
 between shots. Prototype a small ready/not-ready accent near the tool or aim marker,
@@ -769,7 +769,7 @@ four-player size. Start with direction and readiness rather than a predicted hit
 point: the bucket arcs and inherits movement, mist expands, and a roller has fixed
 aim. The marker must describe the equipped tool honestly. Separately, make a shot
 stopped by nearby cover produce a readable contact at the actual obstruction;
-[launch obstruction handling](../game/objects/projectile.cpp) already prevents
+[launch obstruction handling](../game/objects/projectiles/projectile.cpp) already prevents
 shooting through that cover. Compare against the unmarked version and retain only
 cues that help players understand an action without hiding its target.
 
@@ -807,7 +807,7 @@ freezes under pause and clears at time-up, without changing paint or firing.
 
 **Shared player identity implemented (2026-10-15, part of `POL#14`).** A
 monochrome pencil-cell `P1`–`P4` box uses the same
-[badge drawing](../game/objects/player_badge.cpp) beside team/weapon selection
+[badge drawing](../game/objects/player/player_badge.cpp) beside team/weapon selection
 labels, in each pane's HUD and on the results contribution rows. The existing
 device labels remain; teammates share the team colour and have no head
 accent (author, 2026-10-18). Identity follows
@@ -1105,7 +1105,7 @@ opens an untimed workshop: no clock, a lesson card for each station, a pause
 details. The proposal below is kept as written.
 
 The game already has weapon descriptions, controls cards and timed solo practice
-in [the main menu](../game/states/main_menu.cpp). Build on that with an optional
+in [the main menu](../game/states/main_menu/main_menu.cpp). Build on that with an optional
 small workshop using the movement course and reference arena's material kit.
 Provide immediate tool changes and a paint reset, with no competitive timer.
 Include a low obstacle, a jump-through platform, a paintable wall and ceiling, and
@@ -1125,7 +1125,7 @@ recover paint and choose a useful tool without another person explaining the gam
 ### Make couch play comfortable between actions and rounds
 
 **Shared resume count-in implemented (2026-10-15, part of `POL#18`).**
-[Closing pause](../game/states/game_states.cpp) with Resume, including after a
+[Closing pause](../game/states/match/game_states.cpp) with Resume, including after a
 reconnect, shows a shared **RESUMING 2–1** paper signal over the frozen player
 panes. Returning focus to live play starts the same count. The existing opening
 countdown and ending retain their own timing; Restart builds a fresh round and
@@ -1186,7 +1186,7 @@ These checks do not establish physical-pad, listening or human comfort
 acceptance; those were waived on 2026-11-05 and not performed.
 
 **Primary Rematch and end-menu paper implemented (2026-10-15, part of
-`POL#18`/`POL#16`).** The [end menu](../game/states/end_menu.cpp) initially focuses
+`POL#18`/`POL#16`).** The [end menu](../game/states/match/end_menu.cpp) initially focuses
 its first, persistent paper card: **Rematch** for a single match, **Next Round**
 or **Replay Draw** for an unfinished series, and **Play Series Again** after a
 series completes. The existing restart result still rebuilds with the same

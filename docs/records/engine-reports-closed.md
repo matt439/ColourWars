@@ -1302,7 +1302,7 @@ still only reads.
 - **Who owns a resolution-independent world height.** This entry used to say
   `CameraTools` never sets a scale, so a 4K player saw nine times the world a
   720p player did. That stopped being true here, not in the engine: `b69d085`
-  added `PlayerCamera::follow` (`game/objects/player_camera.cpp`), which sets
+  added `PlayerCamera::follow` (`game/objects/player/player_camera.cpp`), which sets
   `scale` from the screen height over `presentation.json`'s
   `camera.reference_height` of 1080 and passes the visible rectangle in world
   units, as `camera_tools.h:13-24` asks. `PlayerCamera` also centres an axis
@@ -1484,7 +1484,7 @@ still only reads.
   greyscale pause, a daltonize filter or a hue remap is out of a client's
   reach. Its ask is `DrawList::set_colour_transform(ColourMatrix)`. No exhibit:
   the grey figures use the multiply tint
-  (`grey_.value_or(...)` in `game/objects/player_figure.cpp:147-249`), and a
+  (`grey_.value_or(...)` in `game/objects/player/player_figure.cpp:147-249`), and a
   grep of `game/` finds no greyscale or daltonize workaround. It is filed only
   if a feature here needs a non-multiplicative treatment and writes the code
   that shows it.
@@ -2301,7 +2301,7 @@ one scratch fix so the next class could surface; the build ran with
 | Pass and scratch fix | Game, editor | Probes (82 default cases in Debug, 81 in Release, 17 opt-in) |
 |---|---|---|
 | 0. submodule at master, nothing else | configure stops: `find_package(lodepng)` finds no package | not reached |
-| 1. `"lodepng"` in `vcpkg.json` | 5 translation units fail, each on `C1083` for `engine/collision/partitioner.h` through `game/objects/level_builder.h:17`; the editor builds | not reached |
+| 1. `"lodepng"` in `vcpkg.json` | 5 translation units fail, each on `C1083` for `engine/collision/partitioner.h` through `game/objects/level/level_builder.h:17`; the editor builds | not reached |
 | 2. the four includes moved to `engine/core/partitioner.h` | Debug and Release build and link, no warning | the first link fails: `LNK2019` for five `lodepng` symbols from `LabradorEngine.lib(png_file.cpp.obj)` |
 | 3. `lodepng.lib` added to `scripts/probe-build.ps1`'s library list | (unchanged) | every case compiles and links in both presets; `check-painter.ps1 -CompileOnly` (both pad readers) and `check-paint-fx.ps1 -CompileOnly` in both, and `check-frame-pacing.ps1 -CompileOnly` in Debug, pass |
 
@@ -2379,7 +2379,7 @@ Breaks master's `CHANGES.md` (Unreleased) names, checked against this tree:
   only `directxtk`.
 - **`Partitioner` moved** from `engine/collision/partitioner.h` to
   `engine/core/partitioner.h`. Four files here include the old path:
-  `game/objects/level_builder.h:17`,
+  `game/objects/level/level_builder.h:17`,
   `scripts/acceptance/debug_console/cpu_level.h:18`,
   `scripts/acceptance/paint/jump_through_checks.h:7` and
   `scripts/acceptance/story_audio.cpp:21`. The engine's entry says five.
@@ -2422,7 +2422,7 @@ it:
   suspends the reader whenever the window is not in the foreground and shown,
   so pads read disconnected after an alt-tab. The Join page colours rows and
   adds the reconnect suffix from `inputs[player].connected`
-  (`game/states/main_menu_players.cpp:285-303`), and `DBG#6`'s
+  (`game/states/main_menu/main_menu_players.cpp:285-303`), and `DBG#6`'s
   `script.background` promises truthful connection checks in an inactive
   window.
 - "Sleep between steps and draw nothing while minimised": while minimised no

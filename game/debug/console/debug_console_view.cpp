@@ -10,8 +10,8 @@
 #include "game/debug/debug_director_impl.h"
 #include "game/debug/capture/debug_perf.h"
 #include "game/game_data.h"
-#include "game/objects/primitive_frame.h"
-#include "game/objects/crude_drawing.h"
+#include "game/objects/terrain/primitive_frame.h"
+#include "game/objects/terrain/crude_drawing.h"
 
 using namespace labrador;
 

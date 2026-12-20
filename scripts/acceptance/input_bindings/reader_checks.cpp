@@ -1,6 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/input_bindings/fixtures.h"
-#include "game/states/resume_countdown.h"
+#include "game/states/match/resume_countdown.h"
 #include <iostream>
 
 namespace input_bindings_acceptance

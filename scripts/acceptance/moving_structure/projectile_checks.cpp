@@ -1,9 +1,9 @@
 #include "game/pch.h"
 #include "scripts/acceptance/moving_structure/fixtures.h"
-#include "game/objects/projectile_spray.h"
-#include "game/objects/projectile_mist.h"
-#include "game/objects/projectile_ball.h"
-#include "game/objects/projectile_rolling.h"
+#include "game/objects/projectiles/projectile_spray.h"
+#include "game/objects/projectiles/projectile_mist.h"
+#include "game/objects/projectiles/projectile_ball.h"
+#include "game/objects/projectiles/projectile_rolling.h"
 
 namespace moving_structure_acceptance
 {

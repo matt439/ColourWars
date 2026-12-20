@@ -1,6 +1,6 @@
 #pragma once
 
-#include "game/objects/player_badge.h"
+#include "game/objects/player/player_badge.h"
 #include "engine/ui/widget.h"
 
 // Identity contrast is fixed, so focus colours do not recolour this UiObject.
