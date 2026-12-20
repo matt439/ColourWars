@@ -117,10 +117,10 @@ void GameLevel::start_post_match_timelapse()
 
 void GameLevel::finish_post_match_timelapse(bool skipped)
 {
-	this->end_replay();
-	this->menu_input_->reset_actions();
 	if (skipped)
 	{
+		// Destroy the timelapse level and silence the restored finished level
+		// before end_replay() unmutes sound groups.
 		this->level_.reset();
 		if (this->post_match_finished_level_ != nullptr)
 		{
@@ -128,16 +128,20 @@ void GameLevel::finish_post_match_timelapse(bool skipped)
 			this->level_->refresh_layout();
 			this->level_->finish_immediately();
 		}
+		this->end_replay();
+		this->menu_input_->reset_actions();
 		this->open_results_menu_with(this->post_match_end_info_, this->post_match_revealed_);
 		return;
 	}
-	// Destroy the saved round before starting reveal so its destructor cannot
-	// stop voices belonging to the timelapse level's reveal.
+	// Destroy the saved round and silence timelapse voices before end_replay()
+	// clears arena_view and unmutes sound groups.
 	this->post_match_finished_level_.reset();
 	if (this->level_ != nullptr)
 	{
 		this->level_->enter_reveal_now(this->post_match_end_info_);
 	}
+	this->end_replay();
+	this->menu_input_->reset_actions();
 }
 
 bool GameLevel::update_replay(float dt, const SuspensionGate& gate)

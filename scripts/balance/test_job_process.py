@@ -43,6 +43,23 @@ class JobProcessTests(unittest.TestCase):
                 child.terminate()
                 self.assertEqual(child.wait(timeout=10), 1)
 
+    def test_close_is_idempotent_and_guards_handles(self):
+        with (self.root / 'closed-exited.log').open('wb') as log:
+            exited = job_process.start_process([sys.executable, '-c', 'import sys; sys.exit(3)'], log, os.environ.copy())
+            self.assertEqual(exited.wait(timeout=10), 3)
+            exited.close()
+            exited.close()
+            self.assertEqual(exited.poll(), 3)
+            self.assertEqual(exited.wait(timeout=10), 3)
+            exited.terminate()
+        with (self.root / 'closed-running.log').open('wb') as log:
+            running = job_process.start_process([sys.executable, '-c', 'import time; time.sleep(60)'], log, os.environ.copy())
+            running.close()
+            running.close()
+            running.terminate()
+            with self.assertRaises(RuntimeError):
+                running.poll()
+
     def test_hard_killed_driver_cleans_child_but_keeps_unrelated_process(self):
         pid_file = self.root / 'child.pid'
         driver_file = self.root / 'driver.py'

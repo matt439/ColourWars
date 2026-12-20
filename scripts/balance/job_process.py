@@ -140,6 +140,8 @@ class WindowsJobProcess:
     def _observe(self, milliseconds):
         if self.returncode is not None:
             return self.returncode
+        if not self._process:
+            raise RuntimeError('Process handles are already closed.')
         result = self._kernel.WaitForSingleObject(self._process, milliseconds)
         if result == 258:  # WAIT_TIMEOUT
             return None
@@ -188,6 +190,8 @@ class WindowsJobProcess:
 
     def terminate(self):
         with self._mutex:
+            if self.returncode is not None or not self._process:
+                return
             if self._observe(0) is None and not self._kernel.TerminateProcess(self._process, 1):
                 error = self._c.get_last_error()
                 # A process can exit (ERROR_ACCESS_DENIED / invalid state) between observation and termination.

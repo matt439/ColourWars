@@ -79,7 +79,7 @@ public:
 	PaintableObject* paintable() override { return this; }
 	const PaintableObject* paintable() const override { return this; }
 	PaintTotal paint_total() const override;
-	// Ordinary projectile contacts report each colour change in scoring-tile order.
+	// Ordinary projectile contacts report each painted tile in scoring-tile order.
 	using PaintContactObserver = std::function<void(PaintSurfaceFace, PlayerTeam before,
 		PlayerTeam after, int owner, float scored_area)>;
 	void set_paint_contact_observer(PaintContactObserver observer);

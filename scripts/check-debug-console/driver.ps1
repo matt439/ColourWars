@@ -130,11 +130,15 @@ function Get-Transcript {
     if (-not (Test-Path -LiteralPath $transcript)) { return '' }
     # The game holds the transcript open for writing.
     $stream = [IO.File]::Open($transcript, 'Open', 'Read', 'ReadWrite')
-    $reader = New-Object IO.StreamReader($stream)
+    $reader = $null
     try {
+        $reader = New-Object IO.StreamReader($stream)
         return $reader.ReadToEnd()
     }
-    finally { $reader.Dispose(); $stream.Dispose() }
+    finally {
+        if ($null -ne $reader) { $reader.Dispose() }
+        $stream.Dispose()
+    }
 }
 
 # Runs one console line: open, type, Enter. Commands that close the console

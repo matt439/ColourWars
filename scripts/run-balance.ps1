@@ -58,7 +58,7 @@ function Resolve-BalancePath([string] $Value) {
         }
     }
     Assert-NewBalanceComponent $preferred
-    $raw=if ([IO.Path]::IsPathRooted($preferred)) { $preferred } else { Resolve-CheckFileSystemPath $Value }
+    $raw=if ([IO.Path]::IsPathRooted($preferred)) { $preferred } else { [IO.Path]::Combine((Resolve-CheckFileSystemPath '.'), $preferred) }
     # Inspect raw absent parent components before GetFullPath can trim aliases.
     $parent=[IO.Path]::GetDirectoryName($raw)
     while (-not [string]::IsNullOrEmpty($parent)) {

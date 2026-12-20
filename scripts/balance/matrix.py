@@ -297,6 +297,8 @@ def run_job(job, out, exe, content, signature, timeout, control=None):
                 if control is not None:
                     with control.lock:
                         control.active.discard(process)
+                if hasattr(process, 'close'):
+                    process.close()
             info['exit_code']=code
             if code:
                 raise RuntimeError(f"{job['id']} exited {code}; inspect {attempt/'run.log'}")

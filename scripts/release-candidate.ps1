@@ -41,9 +41,6 @@ function Invoke-Git([string[]]$Arguments) {
 }
 
 # The refusals come first, before any build or evidence folder.
-if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
-    throw 'release-candidate: cmake is not on PATH; run from an x64 Visual Studio Developer shell.'
-}
 $changes = @(Invoke-Git @('status', '--porcelain', '--untracked-files=normal'))
 if ($changes.Count -gt 0) {
     throw ("release-candidate: refusing a dirty tree; commit or remove these first:`n  " + ($changes -join "`n  "))

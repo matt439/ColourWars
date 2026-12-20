@@ -75,7 +75,6 @@ struct LaunchBurstEvent
     PlayerTeam team = PlayerTeam::none;
     int owner = -1;
     labrador::Vector2F center = labrador::Vector2F::zero;
-    labrador::Colour colour;
     float width = 0.0f;
     bool is_grenade = false;
     bool has_burst = false;

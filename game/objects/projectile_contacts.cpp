@@ -489,6 +489,7 @@ void Projectile::resolve_translating_contacts(const RectangleF& start,
                     {
                         obstruction = object;
                         moving_obstruction = moving;
+                        winning_slab = nullptr;
                         closest_entry = entry;
                         closest_impact = relative_impact(before, after, anchor, *interval);
                     }

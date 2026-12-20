@@ -242,9 +242,9 @@ void GameLevel::build_and_enter_level()
 	this->resume_audio_.reset();
 	// Destroy the old level first: its destructor stops music in the shared bank
 	// and would otherwise stop the new level's track.
-	this->end_replay();
 	this->post_match_finished_level_.reset();
 	this->level_.reset();
+	this->end_replay();
 	// Every build - first, restart from a menu, or a debug rebuild - applies
 	// content `reload` validated and consumes a queued debug restart; a menu
 	// restart also adopts a queued debug plan, so settings_ may change here.

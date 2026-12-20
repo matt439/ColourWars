@@ -1367,7 +1367,7 @@ std::vector<std::unique_ptr<Projectile>>
         {
             this->pending_launch_bursts_.push_back({ projectile.projectile_type(),
                 projectile.team(), projectile.player_num(), projectile.bounds().center(),
-                projectile.team_colour(), projectile.bounds().width,
+                projectile.bounds().width,
                 projectile.is_grenade(), has_burst });
         }
         for (auto& drop : burst)
