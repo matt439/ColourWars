@@ -9,7 +9,7 @@
 
 class StickResponsePreview;
 
-// Profiles belong to XInput slots, independently of match roster/view numbers.
+// Profiles belong to gamepad slots, independently of match roster/view numbers.
 // Pending changes affect only the preview until Apply; closing never resumes play.
 class StickSettingsMenu final : public SettingsPanelPage
 {

@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       close_trial:
-        description: Skip every leg and run only the close-the-issue path (HYG#96 trial)
+        description: Skip every leg and run only the close-the-issue path
         type: boolean
         default: false
   # Changing the sweep tries it on the pull request that changes it.
@@ -27,6 +27,8 @@ on:
       - scripts/check-painter/hosted-known-failures.txt
       - scripts/report-analyze.ps1
       - scripts/report-analyze-baseline.json
+      - cmake/triplets/x64-windows-asan.cmake
+      - CMakePresets.json
 
 permissions:
   contents: read
@@ -145,7 +147,7 @@ jobs:
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title='Nightly sweep failed'
-          issue=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          issue=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
           if [ -n "$issue" ]; then
             gh issue comment "$issue" --body "Failed again: $RUN"
           else

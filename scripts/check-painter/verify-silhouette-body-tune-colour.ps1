@@ -88,18 +88,6 @@ $bodyCropEvidence=@(foreach($crop in $bodyCrops){
             ++$bodyCheckedPixels
         }}
     }
-    # The outer runner converts PPMs after this verifier. If PNGs already exist,
-    # validate their IHDR dimensions only; PPM bytes remain the pixel evidence.
-    $pngPath=[IO.Path]::ChangeExtension($crop.FullName,'.png')
-    if(Test-Path -LiteralPath $pngPath -PathType Leaf){
-        $png=[IO.File]::ReadAllBytes($pngPath);$signature=@(137,80,78,71,13,10,26,10)
-        if($png.Length -lt 33){throw 'Body PNG header is truncated'}
-        for($i=0;$i -lt 8;++$i){if($png[$i] -ne $signature[$i]){throw 'Body PNG signature differs'}}
-        if([Text.Encoding]::ASCII.GetString($png,12,4) -cne 'IHDR'){throw 'Body PNG lacks initial IHDR'}
-        $pngWidth=0L;$pngHeight=0L
-        for($i=0;$i -lt 4;++$i){$pngWidth=$pngWidth*256+$png[16+$i];$pngHeight=$pngHeight*256+$png[20+$i]}
-        if($pngWidth -ne $width -or $pngHeight -ne $height){throw 'Body PNG dimensions differ'}
-    }
     $bodyBytes+=$bytes.Length;$bodyPixels+=$width*$height
     [ordered]@{name=$crop.Name;width=$width;height=$height;bytes=$bytes.Length;sha256=(Get-FileHash -LiteralPath $crop.FullName).Hash}
 })

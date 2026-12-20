@@ -175,6 +175,8 @@ namespace debug_console_acceptance
 			"shots.round accepted an unknown shape or changed on one");
 		require(impl.execute("shots.round rectangle").ok && round_shot_shape() == RoundShotShape::rectangle,
 			"shots.round rectangle does not restore the shipped shape");
+		require(!impl.execute("bot off extra").ok && !impl.execute("replay.timelapse off extra").ok,
+			"bot off and replay.timelapse off reject extra arguments");
 		require(impl.execute("pause on").ok && impl.clock().paused(), "pause on pauses");
 		require(impl.execute("pause").ok && !impl.clock().paused(), "pause toggles by default");
 		require(!impl.execute("step 2").ok, "step needs a match");
@@ -723,8 +725,8 @@ namespace debug_console_acceptance
 			image.rgba.insert(image.rgba.end(), { static_cast<unsigned char>(i * 40),
 				static_cast<unsigned char>(255 - i * 40), 7, 255 });
 		}
-		const std::filesystem::path path = std::filesystem::temp_directory_path() /
-			L"colourwars_debug_console_shot.png";
+		const acceptance::ScratchDirectory shot_scratch(L"debug-console-shot");
+		const std::filesystem::path path = shot_scratch.root() / L"shot.png";
 		std::string error;
 		require(write_png(path, image, error), "write_png writes a PNG: " + error);
 		std::string bytes;
@@ -828,7 +830,7 @@ namespace debug_console_acceptance
 		}
 		const labrador::Vector2F size = tuning.player().size;
 		const labrador::RectangleF bounds = info.out_of_bounds_rectangle();
-		for (std::size_t i = 0; i < 10; ++i)
+		for (std::size_t i = 0; i < stations.size() - 2; ++i)
 		{
 			const labrador::RectangleF body(stations[i].position, size);
 			require(bounds.contains(body), stations[i].name + " is inside the level");
@@ -855,8 +857,8 @@ namespace debug_console_acceptance
 		const std::size_t at = text.find("\"stations\": [");
 		require(at != std::string::npos, "The course has a stations array");
 		const std::size_t insert = at + std::string("\"stations\": [").size();
-		const std::filesystem::path bad = std::filesystem::temp_directory_path() /
-			L"colourwars_bad_stations.json";
+		const acceptance::ScratchDirectory station_scratch(L"bad-stations");
+		const std::filesystem::path bad = station_scratch.root() / L"bad_stations.json";
 		const auto write_bad = [&bad](const std::string& content)
 			{
 				std::ofstream stream(bad, std::ios::binary | std::ios::trunc);

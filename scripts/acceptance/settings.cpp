@@ -109,7 +109,7 @@ namespace
 					play.stick_settings(2).aim_deadzone == 45 &&
 					play.stick_settings(3).movement_deadzone == 70 &&
 					play.stick_settings(3).aim_deadzone == 80,
-					"One corrupt pad field changed another XInput slot's preferences");
+					"One corrupt pad field changed another gamepad slot's preferences");
 				require(restored.save_to_file(), "Could not save recovered stick preferences");
 				check_round_trip(restored);
 			}
@@ -146,7 +146,7 @@ namespace
 			recovered_play.stick_settings(2).aim_deadzone == -1 &&
 			recovered_play.stick_settings(3).movement_deadzone == 65 &&
 			recovered_play.stick_settings(3).aim_deadzone == 75,
-			"Invalid or excess array entries changed valid XInput slot profiles");
+			"Invalid or excess array entries changed valid gamepad slot profiles");
 		require(recovered.save_to_file(), "Could not save recovered profile array");
 		check_round_trip(recovered);
 

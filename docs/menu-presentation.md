@@ -100,10 +100,11 @@ Team palette. Controls/audio, Restore defaults, Apply and Back move to rows 4
 to 7. Eight rows at the menu item font (`lato_black_48`, 77-pixel lines) do
 not fit between the first-row anchor and the status at y = `885`, so Options'
 rows and their values draw in the new required `main_menu.fonts.options`,
-shipped as `lato_black_36`, with `main_menu.options_spacing.y` at `82`. Every
+shipped as `lato_black_36`, with `main_menu.options_spacing.y` at `82` (later
+adjusted to `80` when Graphics joined as the ninth row, with Open save folder
+beside it from Home). Every
 other page keeps `menu_style.fonts.item`. Startup validates the Options rows,
-values, resolution text and Back card against the Options font, and the
-reader requires eight rows above the status.
+values, resolution text and Back card against the Options font.
 
 ## Options Restore defaults
 
@@ -550,8 +551,8 @@ Both identifiers
 are required and nonempty. Their shipped values are `weapon_paint` and `pixel`;
 they are independent of the shared menu fill.
 
-The required `main_menu.weapon_select.choices` object has six fixed keys:
-`sprayer`, `sniper`, `roller`, `mister`, `bucket`, and `random`. Every choice must
+The required `main_menu.weapon_select.choices` object has seven fixed keys:
+`sprayer`, `sniper`, `roller`, `mister`, `bucket`, `umbrella`, and `random`. Every choice must
 provide all four string fields below, even when an optional layer is empty:
 
 | Field | Meaning |
@@ -570,6 +571,7 @@ The shipped mappings preserve the former switch's choices:
 | `roller` | `Roller` | `roller` | `roller_paint` | `""` |
 | `mister` | `Mister` | `mister` | `mister_paint` | `mister_supply` |
 | `bucket` | `Bucket` | `bucket` | `bucket_paint` | `""` |
+| `umbrella` | `Umbrella` | `umbrella` | `umbrella_paint` | `""` |
 | `random` | `Random` | `random` | `""` | `""` |
 
 Names use the existing UTF-8 punctuation normalization and must be nonblank,
@@ -637,32 +639,33 @@ remain point-filtered and lettering linear-filtered.
 ## Shared headings and complete control legends
 
 The required `menu_text` object stores the shared menu brand, eleven headings,
-nineteen complete prompt-bar legends, forty-two row labels, a solo-practice
+twenty-one complete prompt-bar legends, fifty-two row labels, a solo-practice
 hint, a paused-Options palette-timing caption, five Title/Home strings,
-three Controls/Pad Sticks help strings, eleven
-fixed save-status messages, three shared setting values, two Pause confirmation
-questions, one Home Exit question, one display-trial question and countdown,
-three End completion headings, two Stage Select status messages,
-four fixed Stage Select briefing strings, three fixed Stage Select cues and
-two fixed Stage Select mode labels:
+three Controls/Pad Sticks help strings, twelve
+fixed save-status messages, thirteen shared setting values, four confirmation
+questions (two Pause, one Home Exit, one display-trial) and its countdown,
+seven End headings and labels, and twenty Stage Select strings (alongside
+sections for Graphics, Quick Match, How to play, Results, Records, stage
+scanning, rebinding, profiles, HUD, setup, subs, countdown, controls, arena
+gags and `stage_names`):
 
 | JSON path | Required keys |
 |---|---|
 | `menu_text.brand` | One brand-line string, still checked; no page draws a brand line |
 | `menu_text.headings` | `home`, `options`, `credits`, `controls_audio`, `pad_sticks`, `players`, `join_players`, `mode`, `teams`, `weapons`, `arena` |
-| `menu_text.prompts` | `title`, `select_back`, `options`, `controls`, `sticks`, `mode`, `join`, `team`, `team_shuffle`, `weapon`, `arena_browse`, `arena_locked`, `missing_player`, `pause`, `pause_missing`, `select`, `credits`, `bot_team`, `bot_weapon` |
-| `menu_text.items` | `play`, `options`, `credits`, `exit`, `resolution`, `fullscreen`, `vsync`, `team_palette`, `controls_audio`, `apply`, `back`, `single_match`, `best_of_three`, `best_of_five`, `match_length`, `one_player_practice`, `two_players`, `three_players`, `four_players`, `resume`, `restart`, `quit`, `yes`, `no`, `change_teams`, `change_weapons`, `change_level`, `exit_to_main_menu`, `pad_sticks`, `music_volume`, `sfx_volume`, `view_shake`, `aim_marker`, `reduce_effects`, `pad`, `move_deadzone`, `aim_deadzone`, `restore_defaults`, `keep`, `revert`, `keyboard_jump`, `pad_buttons`, `rumble`, `watch_replay`, `profiles`, `series_stage`, `variant` |
+| `menu_text.prompts` | `title`, `select_back`, `options`, `controls`, `sticks`, `mode`, `join`, `team`, `team_shuffle`, `weapon`, `arena_browse`, `arena_locked`, `missing_player`, `pause`, `pause_missing`, `select`, `credits`, `bot_team`, `bot_weapon`, `profiles`, `profile_name` |
+| `menu_text.items` | `play`, `options`, `credits`, `exit`, `resolution`, `fullscreen`, `team_palette`, `controls_audio`, `apply`, `back`, `single_match`, `best_of_three`, `best_of_five`, `match_length`, `one_player_practice`, `two_players`, `three_players`, `four_players`, `resume`, `restart`, `quit`, `yes`, `no`, `change_teams`, `change_weapons`, `change_level`, `exit_to_main_menu`, `pad_sticks`, `music_volume`, `sfx_volume`, `view_shake`, `aim_marker`, `reduce_effects`, `pad`, `move_deadzone`, `aim_deadzone`, `restore_defaults`, `keep`, `revert`, `keyboard_jump`, `pad_buttons`, `rumble`, `watch_replay`, `profiles`, `series_stage`, `variant`, `vsync`, `toggle_fire`, `graphics`, `crt_monitor`, `how_to_play`, `open_save_folder` |
 | `menu_text.solo_practice_hint` | One Mode Select hint string |
 | `menu_text.options_palette_timing` | One persistent paused-Options palette-timing caption |
 | `menu_text.title` | `wordmark`, `subtitle`, `start`, `no_controller`, `build` |
 | `menu_text.home_subtitle` | One Home subtitle string |
 | `menu_text.help` | `controls`, `pad_association`, `aim_cutoff` |
-| `menu_text.status` | `options_pending`, `options_saved`, `options_save_failed`, `controls_pending`, `controls_saved`, `active_save_failed`, `sticks_pending`, `sticks_saved`, `options_reverted`, `options_display_failed`, `options_rollback_failed` |
-| `menu_text.values` | `on`, `off`, `random`, `series_stage_same`, `series_stage_rotate`, `series_stage_losers_pick`, `variant_standard`, `variant_endless_paint` |
+| `menu_text.status` | `options_pending`, `options_saved`, `options_save_failed`, `controls_pending`, `controls_saved`, `active_save_failed`, `sticks_pending`, `sticks_saved`, `options_reverted`, `options_display_failed`, `options_rollback_failed`, `options_open_save_folder_failed` |
+| `menu_text.values` | `on`, `off`, `random`, `percentage`, `duration_minutes`, `duration_default`, `resolution`, `shared`, `series_stage_same`, `series_stage_rotate`, `series_stage_losers_pick`, `variant_standard`, `variant_endless_paint` |
 | `menu_text.confirmations` | `restart`, `quit`, `exit`, `display` |
 | `menu_text.display_trial_countdown` | One countdown string with exactly one `{seconds}` token |
-| `menu_text.end` | `match_complete`, `round_complete`, `series_complete` |
-| `menu_text.stage` | `browse_status`, `locked_status`, `briefing_label`, `goal`, `solo_objective`, `versus_objective`, `random_navigation`, `locked_hint`, `browse_hint`, `user_hint`, `solo_mode`, `single_match_mode` |
+| `menu_text.end` | `match_complete`, `round_complete`, `series_complete`, `rematch`, `play_series_again`, `replay_draw`, `next_round` |
+| `menu_text.stage` | `browse_status`, `locked_status`, `briefing_label`, `goal`, `solo_objective`, `versus_objective`, `random_navigation`, `locked_hint`, `browse_hint`, `user_hint`, `solo_mode`, `single_match_mode`, `best_of_mode`, `solo_roster`, `versus_roster`, `numbered_navigation`, `random_hint`, `team_a_picks`, `team_b_picks`, `random_mark` |
 
 Every field is required. Each string uses the existing UTF-8 punctuation
 normalization and the supported U+0020 to U+007E printable content range after

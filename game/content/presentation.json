@@ -5,10 +5,10 @@
     "it. Colours are either a name the engine knows or RRGGBB / RRGGBBAA.",
     "It is read at startup. Most keys are required: a missing one stops the game",
     "with this file and the position in it named. A few are optional (camera's",
-    "framing keys, both stage_scan blocks, pause_menu.practice_row_spacing and a",
-    "figure slip stroke's after or remove); an object that holds one also refuses",
-    "any key it does not read, so a misspelt optional key stops the game instead",
-    "of being ignored."
+    "framing keys, both stage_scan blocks, pause_menu.practice_row_spacing,",
+    "opening.crt_trial, team_palette.pairs[].in_random and a figure slip stroke's",
+    "after or remove); objects holding them refuse unknown keys so a misspelt",
+    "optional key stops the game instead of being ignored."
   ],
 
   "team_palette": {
@@ -89,7 +89,6 @@
       "focus_padding": { "x": 24.0, "y": 10.0 },
       "accent_width": 5.0,
       "panel_edge_colour": "445268",
-      "panel_shadow_offset": { "x": 12.0, "y": 16.0 },
       "scrim_colour": "080F1AC9",
       "brand_position": { "x": 150.0, "y": 48.0 },
       "brand_font": "lato_black_24",
@@ -352,7 +351,7 @@
     "connection": {
       "join_reconnect_suffix": " - Reconnect",
       "join_ready": "Everyone joined. Player 1 can continue.",
-      "join_waiting": "A / Enter joins. Reconnect reserved pads. Add Xbox pads or bots.",
+      "join_waiting": "A / Enter joins. Reconnect reserved pads. Add controllers or bots.",
       "pause_title": "Pause Menu",
       "pause_player_title": "Pause Menu P{player}",
       "controller_lost": "Controller lost",
@@ -564,7 +563,7 @@
       "heading_position": { "x": 180.0, "y": 80.0 },
       "position": { "x": 180.0, "y": 230.0 },
       "back_position": { "x": 180.0, "y": 830.0 },
-      "text": "ColourWars - Matt Harding\nBuilt with the Labrador engine (MIT).\nMicrosoft - DirectX Tool Kit, DirectXTex, DirectXMath (MIT); XAudio2Redist (Microsoft licence).\nMicrosoft content tools - XWBTool, MakeSpriteFont and texconv (MIT).\nRapidJSON - THL A29 Limited, a Tencent company, and Milo Yip (MIT).\nCollision routines - Christer Ericson, Real-Time Collision Detection (2005).\nFonts - Lato, Bowlby One and Courier Prime (SIL Open Font License 1.1).\nMenu artwork - generated for ColourWars with OpenAI image generation.\n\nAccepted replacement audio sources (CC0):\nJoseph SARDIN / BigSoundBank; OwlishMedia / owlstorm; unkleceeg;\nMateusz Dabrowski / FreePats; Versilian Studios LLC / VCSL.\nOriginal audio arrangements and production code - authored with Codex (MIT).\nFull notices, source credits and licence terms: NOTICE, LICENSE and licenses/\ninside the release folder. Legacy commercial audio is not distributed."
+      "text": "ColourWars - Matt Harding\nBuilt with the Labrador engine (MIT).\nLibraries - SDL3 (zlib), stb (MIT / public domain), lodepng (zlib).\nMicrosoft content tools - XWBTool, MakeSpriteFont and texconv (MIT).\nRapidJSON - THL A29 Limited, a Tencent company, and Milo Yip (MIT).\nCollision routines - Christer Ericson, Real-Time Collision Detection (2005).\nFonts - Lato, Bowlby One and Courier Prime (SIL Open Font License 1.1).\n\nAccepted replacement audio sources (CC0):\nJoseph SARDIN / BigSoundBank; OwlishMedia / owlstorm; unkleceeg;\nMateusz Dabrowski / FreePats; Versilian Studios LLC / VCSL.\nOriginal audio arrangements and production code - authored with Codex (MIT).\nFull notices, source credits and licence terms: NOTICE, LICENSE and licenses/\ninside the release folder. Legacy commercial audio is not distributed."
     },
     "fonts": {
       "title": "bowlby_one_144",

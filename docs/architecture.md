@@ -88,7 +88,7 @@ The role folders date from `HYG#51`:
 | Folder | Holds (examples) |
 |---|---|
 | the `game/` root | the shell: `main.cpp`, `game_data`, `fatal_report`, `crash_record`, `directory_consts`, `display_awake`, `pch.h`, `resource.rc` and the `colourwars.ico` it embeds |
-| `contracts/` | the twelve engine-free headers [below](#the-engine-free-contract-headers) and `level.schema.json` |
+| `contracts/` | the thirteen engine-free headers [below](#the-engine-free-contract-headers) and `level.schema.json` |
 | `match/` | `match_setup`, `match_rules.h`, `seat_setup.h`, `player_control.h`, `session`, `series_stage_rule`, `round_tape`, `match_award.h`, `paint_owners.h` |
 | `config/` | `tuning*`, `tunnelling_limits`, `content_value`, `content_validation`, `resource_validation.h`, `stage_catalog`, `stage_loading`, `stage_scan_diagnostics`, `play_settings.h`, `settings_session`, `drawable_text`, `text_wrap`, `sound_groups`, `sound_reference.h` |
 | `config/presentation/` | `presentation*` and `menu_geometry` (the menu design size, every page rectangle, the fit-to-box scale and rectangle predicates, and the settings pages' value rows, shared by the pages, the reader and the validators) |
@@ -101,8 +101,8 @@ readers. `game/carried` keeps its name; see [below](#gamecarried).
 
 `game/debug` keeps at its root what the rest of the game may name
 (`dev_tools.h`, `debug_director.h`, `debug_targets.h`,
-`debug_overlay_draw.h`) and the director's implementation, which ties the
-subsystems together. `commands/` is the registry, the variables, the tokenizer,
+`debug_overlay_draw.h`), `shader_playground.{h,cpp}`, and the director's
+implementation, which ties the subsystems together. `commands/` is the registry, the variables, the tokenizer,
 the log and the general commands; `console/` the console and the debug menu;
 `input/` keys, binds, the pad chord and the background policy; `script/` the
 scripts, waits and the developer files; `replay/` recording, plans,
@@ -163,7 +163,8 @@ and `dev_tools.h`. The file-level cycle check is still by hand (2026-11-05).
   `presentation.h` (or `presentation_menu_text.h`) themselves; since `HYG#38`
   no presentation source includes a `states/` header.
 - **The editor sees only the contracts**: it includes nine contract headers
-  directly, and `rectangle_contract.h` and `simulation.h` through them;
+  directly, and `rectangle_contract.h`, `simulation.h` and `paint_fill_region.h`
+  through them (`paint_fill_json.h` is the shared decoder);
   `match_variant.h` belongs to match setup and is not an editor dependency.
   `colourwars_level_document` compiles without the engine's include path.
 
@@ -176,7 +177,7 @@ Where it does not hold yet:
 
 ## The engine-free contract headers
 
-Twelve headers in `game/contracts/` hold engine-free rules. Eleven give the game
+Thirteen headers in `game/contracts/` hold engine-free rules. Twelve give the game
 and the editor the same level vocabulary and geometry; `match_variant.h` gives
 match setup, persistence and replay one vocabulary for named variants:
 
@@ -277,6 +278,7 @@ as one graph. The shapes that occur:
 ```text
 [GameMenu]                                      only between a pop and a push
 [GameMenu, MainMenu*Page]                       title, home, options, credits and setup
+[GameMenu, MainMenuQuickMatch | MainMenuHowToPlay]
 [GameMenu, MainMenuHome, MainMenuExitConfirmation]
 [GameMenu, MainMenuStageSelect, UserStageRefusalsMenu]
 [GameMenu, MainMenuOptions, MainMenuDisplayConfirmation]
@@ -334,7 +336,8 @@ resolves mouse aim, so the level never reads a device or the mouse.
 `Level` is built from owned parts, each of which keeps one concern's state
 and drawing: `LevelStructures` (the movers, team gates and projectile
 targets), `LevelBotWorld` (the [BotWorld](../game/ai/bot_world.h) the bots
-query), `MatchAudio` (the voices and the music), `CountdownCards`,
+query), `MatchAudio` (the voices and the music), `GrenadeBurstAudio`, an
+optional `PaintFill`, `CountdownCards`,
 `PaperCard`, `PracticeLessons`, `PlayerIdentityHud`, `TeammateMarkers`,
 `CursorMarkerOverlay` and, when the match has an intro, `MatchOpening` (the
 monitor, the person, the reveal and the figures' acting). `Level` keeps the

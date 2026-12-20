@@ -16,7 +16,6 @@
 #include "game/objects/level.h"
 #include "game/match/match_setup.h"
 #include <bit>
-#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <string>
@@ -667,6 +666,7 @@ void DebugDirectorImpl::cancel_capture_work()
 	this->pending_presentation_text_.clear();
 	this->record_armed_.reset();
 	this->play_armed_.reset();
+	if (this->player_ == nullptr) { this->play_file_.reset(); }
 	this->drop_timelapse("raw keyboard capture");
 	this->waiting_notice_shown_ = false;
 	this->log_.warning("keyboard capture: discarded queued developer work; active recording/replay and settings retained");
@@ -751,8 +751,9 @@ bool DebugDirectorImpl::before_page_update(DebugPageTarget& page, float dt, bool
 			!this->request_.empty() || this->leave_requested_ : this->request_.stage.has_value();
 		if (queued && !this->waiting_notice_shown_)
 		{
-			this->log_.info("queued: " + this->request_.describe() +
-				" applies when the debug menu closes");
+			const std::string what = this->request_.empty() && this->leave_requested_ ?
+				std::string("menu") : this->request_.describe();
+			this->log_.info("queued: " + what + " applies when the debug menu closes");
 			this->waiting_notice_shown_ = true;
 		}
 		return false;

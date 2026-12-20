@@ -382,7 +382,11 @@ namespace colourwars_editor
         std::filesystem::path source_path = save_target(path);
         std::string saved_text = json_text(saved_document);
         // The game would refuse the file at load; refuse before writing it.
-        try { level_format::limit::check_file_bytes(saved_text.size()); }
+        try
+        {
+            level_format::limit::check_file_bytes(saved_text.size());
+            level_format::limit::check_nesting(saved_text);
+        }
         catch (const std::invalid_argument& error) { fail(std::string("The saved level ") + error.what() + "."); }
         std::string source_bytes = saved_text;
         // Only the current snapshot changes; the rest of the history is not
@@ -571,7 +575,8 @@ namespace colourwars_editor
             metadata.RemoveMember(key::spawn_locations);
             metadata.RemoveMember(key::collision_objects);
             metadata.RemoveMember(key::non_collision_objects);
-            // Show the runtime default without changing the source document.
+            // Show the runtime default without changing the source document
+            // (pinned by scripts/acceptance/level_editor/field_checks.cpp).
             if (!metadata.HasMember(key::include_in_random))
             {
                 metadata.AddMember(rapidjson::StringRef(key::include_in_random), true, metadata.GetAllocator());
@@ -599,7 +604,7 @@ namespace colourwars_editor
                 string(motion, "type") == "vertical";
             for (Property& property : result)
             {
-                if (property.path == "motion/type") { property.label = "motion/type (horizontal or vertical)"; }
+                if (property.path == "motion/type") { property.label = "motion/type (read-only)"; }
                 else if (property.path == "motion/travel_x") { property.label = "motion/travel_x (world units)"; }
                 else if (property.path == "motion/travel_y")
                 { property.label = "motion/travel_y (world units down from the top anchor)"; }
@@ -748,6 +753,8 @@ namespace colourwars_editor
             }
             else if (target->IsNumber())
             {
+                try { level_format::limit::check_nesting(value); }
+                catch (const std::invalid_argument& error) { fail(error.what()); }
                 Document parsed = parse(value);
                 if (!parsed.IsNumber() || !std::isfinite(parsed.GetDouble()))
                 {
@@ -994,7 +1001,12 @@ namespace colourwars_editor
     Entry LevelDocument::paste_text(std::string_view text)
     {
         Document clip;
-        try { clip = parse(text); }
+        try
+        {
+            level_format::limit::check_file_bytes(text.size());
+            level_format::limit::check_nesting(text);
+            clip = parse(text);
+        }
         catch (const std::exception& error)
         { fail(std::string("The clipboard does not hold a copied level object. ") + error.what()); }
         if (!clip.IsObject() || !clip.HasMember(clipboard_marker) || !clip[clipboard_marker].IsInt() ||

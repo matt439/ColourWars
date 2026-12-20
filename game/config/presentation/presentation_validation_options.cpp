@@ -63,6 +63,12 @@ Vector2F Presentation::Validation::validate_options_values(const SetupGeometry& 
 		main.options_box_size, options_art, main.options_spacing.y, false);
 	check_value("random", values.random, this->presentation.main_menu_.options_font, options_value_position(3), options_value_limit,
 		main.options_box_size, options_art, main.options_spacing.y, false);
+	for (const TeamPaletteEntry& pair : this->presentation.team_palette_.pairs)
+	{
+		check_value("team_palette.pairs.label", pair.label, this->presentation.main_menu_.options_font,
+			options_value_position(3), options_value_limit, main.options_box_size, options_art,
+			main.options_spacing.y, false);
+	}
 
 	return options_value_limit;
 }

@@ -405,11 +405,13 @@ void PauseMenuInitial::init()
 			{
 				this->play_wave(this->confirm_sound_);
 				this->level_settings()->set_player_weapon(0, this->tool_choice_);
+				this->level_settings()->set_player_sub(0, this->sub_choice_);
 				this->finish(PauseMenuAction::change_loadout);
 			});
 		this->focus_.add(this->sub_.get(), [this]
 			{
 				this->play_wave(this->confirm_sound_);
+				this->level_settings()->set_player_weapon(0, this->tool_choice_);
 				this->level_settings()->set_player_sub(0, this->sub_choice_);
 				this->finish(PauseMenuAction::change_loadout);
 			});

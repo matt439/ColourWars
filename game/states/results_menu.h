@@ -85,6 +85,7 @@ private:
 	void continue_to_end();
 	void save_arena();
 	void update_actions(const std::vector<ProcessedMenuInput>& inputs);
+	void reveal_details();
 	// Grows both score bars with the fill clock, team B's from the right.
 	void update_fill_box() const;
 	// A bar's width at the fill clock for a team's share of the paint.

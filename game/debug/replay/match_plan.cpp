@@ -92,7 +92,7 @@ bool MatchPlanner::weapon_from_name(const std::string& name, WeaponType& weapon)
 
 const char* MatchPlanner::weapon_name(WeaponType weapon)
 {
-	// Only the five tuned tools have a name here. Random and any value outside
+	// Only the six tuned tools have a name here. Random and any value outside
 	// the table read "other", which the replay reader refuses as an unknown
 	// weapon.
 	const char* const name = ::weapon_name(weapon);

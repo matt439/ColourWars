@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/carried/pitch_variation.h"
+#include "game/objects/pitch_variation.h"
 #include "game/objects/paint_audio.h"
 
 PaintAudio::PaintAudio(const PaintTuning* tuning, const labrador::AudioResources* audio) :
@@ -25,7 +25,7 @@ PaintAudio::PaintAudio(const PaintTuning* tuning, const labrador::AudioResources
 
 void PaintAudio::update(float dt)
 {
-    this->emitting_ = dt > 0.0f;
+    this->emitting_ = std::isfinite(dt) && dt > 0.0f;
     if (!this->emitting_) { return; }
     for (Owner& owner : this->owners_)
     {

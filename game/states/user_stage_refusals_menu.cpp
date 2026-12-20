@@ -4,7 +4,6 @@
 #include "game/config/stage_scan_diagnostics.h"
 #include "game/objects/crude_drawing.h"
 #include "engine/core/state_context.h"
-#include <algorithm>
 #include <utility>
 
 using namespace labrador;

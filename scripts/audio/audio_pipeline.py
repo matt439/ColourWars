@@ -27,7 +27,7 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = REPOSITORY / "game/audio/paint_exe/cues.json"
 MAX_PEAK = 10 ** (-1 / 20)
 SILENCE_THRESHOLD = 10 ** (-60 / 20)
-# XAudio2 requires power-of-two sample counts per ADPCM block. FFmpeg requires
+# XWB MS-ADPCM requires power-of-two sample counts per ADPCM block. FFmpeg requires
 # power-of-two *byte* blocks instead, so encode overlapping windows then retain
 # the first 512 samples of each independently predicted block.
 # https://learn.microsoft.com/en-us/windows/win32/xaudio2/adpcm-overview
@@ -254,7 +254,7 @@ def inspect_adpcm(path: Path, source: dict, looping: bool) -> dict:
     require((tag, channels, rate, bits, extension, block_frames, coefficients) ==
             (2, source["channels"], 44100, 4, ADPCM_EXTENSION_BYTES,
              ADPCM_FRAMES_PER_BLOCK, len(ADPCM_COEFFICIENTS)),
-            "unexpected MS-ADPCM format; XAudio2 needs 512-frame blocks, never use FFmpeg's oversized default block")
+            "unexpected MS-ADPCM format; XWB MS-ADPCM needs 512-frame blocks, never use FFmpeg's oversized default block")
     require(alignment == ADPCM_BYTES_PER_CHANNEL * channels and len(chunks[b"data"]) % alignment == 0,
             "ADPCM must contain whole representable XWB blocks")
     require(tuple(struct.iter_unpack("<hh", fmt[22:ADPCM_FORMAT_BYTES])) == ADPCM_COEFFICIENTS,
@@ -278,7 +278,7 @@ def inspect_adpcm(path: Path, source: dict, looping: bool) -> dict:
 
 
 def encode_xaudio_adpcm(source: Path, target: Path, ffmpeg: str, measured: dict, looping: bool) -> None:
-    """Keep FFmpeg's predictor/quantizer while exporting XAudio2-compatible blocks.
+    """Keep FFmpeg's predictor/quantizer while exporting XWB MS-ADPCM-compatible blocks.
 
     A stereo FFmpeg 1024-byte block describes 1012 frames. Each input window
     starts 512 frames after the previous window; retaining its first 524 bytes
@@ -294,41 +294,43 @@ def encode_xaudio_adpcm(source: Path, target: Path, ffmpeg: str, measured: dict,
     raw = target.with_suffix(".encoder-input.pcm")
     oversized = target.with_suffix(".encoder-output.wav")
     window_frames = FFMPEG_ADPCM_WINDOW_FRAMES
-    with raw.open("wb") as output:
-        for block in range(block_count):
-            start = block * ADPCM_FRAMES_PER_BLOCK * frame_bytes
-            window = pcm[start:start + window_frames * frame_bytes]
-            output.write(window)
-            pad_frame = pcm[:frame_bytes] if looping else b"\0" * frame_bytes
-            output.write(pad_frame * (window_frames - len(window) // frame_bytes))
-    subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-                    "-f", "s16le", "-ar", "44100", "-ac", str(channels), "-i", str(raw),
-                    "-map_metadata", "-1", "-c:a", "adpcm_ms", "-block_size",
-                    str(FFMPEG_ADPCM_BYTES_PER_CHANNEL * channels),
-                    str(oversized)], check=True)
-    chunks = riff_chunks(oversized.read_bytes())
-    encoded_bytes = FFMPEG_ADPCM_BYTES_PER_CHANNEL * channels
-    retained_bytes = ADPCM_BYTES_PER_CHANNEL * channels
-    require(len(chunks[b"data"]) == block_count * encoded_bytes, "unexpected FFmpeg block count")
-    payload = b"".join(chunks[b"data"][offset:offset + retained_bytes]
-                       for offset in range(0, len(chunks[b"data"]), encoded_bytes))
-    frames = block_count * ADPCM_FRAMES_PER_BLOCK
-    fmt = bytearray(chunks[b"fmt "])
-    struct.pack_into("<I", fmt, 8, 44100 * retained_bytes // ADPCM_FRAMES_PER_BLOCK)
-    struct.pack_into("<H", fmt, 12, retained_bytes)
-    struct.pack_into("<H", fmt, 18, ADPCM_FRAMES_PER_BLOCK)
-    exported = {b"fmt ": bytes(fmt), b"fact": struct.pack("<I", frames), b"data": payload}
-    if looping:
-        require((measured["loop_start"], measured["loop_length"]) == (0, measured["frames"]),
-                "music must author a full-file loop")
-        smpl = bytearray(original[b"smpl"])
-        struct.pack_into("<I", smpl, 48, frames - 1)
-        exported[b"smpl"] = bytes(smpl)
-    body = b"WAVE" + b"".join(tag + struct.pack("<I", len(data)) + data + b"\0" * (len(data) & 1)
-                                  for tag, data in exported.items())
-    target.write_bytes(b"RIFF" + struct.pack("<I", len(body)) + body)
-    raw.unlink()
-    oversized.unlink()
+    try:
+        with raw.open("wb") as output:
+            for block in range(block_count):
+                start = block * ADPCM_FRAMES_PER_BLOCK * frame_bytes
+                window = pcm[start:start + window_frames * frame_bytes]
+                output.write(window)
+                pad_frame = pcm[:frame_bytes] if looping else b"\0" * frame_bytes
+                output.write(pad_frame * (window_frames - len(window) // frame_bytes))
+        subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+                        "-f", "s16le", "-ar", "44100", "-ac", str(channels), "-i", str(raw),
+                        "-map_metadata", "-1", "-c:a", "adpcm_ms", "-block_size",
+                        str(FFMPEG_ADPCM_BYTES_PER_CHANNEL * channels),
+                        str(oversized)], check=True)
+        chunks = riff_chunks(oversized.read_bytes())
+        encoded_bytes = FFMPEG_ADPCM_BYTES_PER_CHANNEL * channels
+        retained_bytes = ADPCM_BYTES_PER_CHANNEL * channels
+        require(len(chunks[b"data"]) == block_count * encoded_bytes, "unexpected FFmpeg block count")
+        payload = b"".join(chunks[b"data"][offset:offset + retained_bytes]
+                           for offset in range(0, len(chunks[b"data"]), encoded_bytes))
+        frames = block_count * ADPCM_FRAMES_PER_BLOCK
+        fmt = bytearray(chunks[b"fmt "])
+        struct.pack_into("<I", fmt, 8, 44100 * retained_bytes // ADPCM_FRAMES_PER_BLOCK)
+        struct.pack_into("<H", fmt, 12, retained_bytes)
+        struct.pack_into("<H", fmt, 18, ADPCM_FRAMES_PER_BLOCK)
+        exported = {b"fmt ": bytes(fmt), b"fact": struct.pack("<I", frames), b"data": payload}
+        if looping:
+            require((measured["loop_start"], measured["loop_length"]) == (0, measured["frames"]),
+                    "music must author a full-file loop")
+            smpl = bytearray(original[b"smpl"])
+            struct.pack_into("<I", smpl, 48, frames - 1)
+            exported[b"smpl"] = bytes(smpl)
+        body = b"WAVE" + b"".join(tag + struct.pack("<I", len(data)) + data + b"\0" * (len(data) & 1)
+                                      for tag, data in exported.items())
+        target.write_bytes(b"RIFF" + struct.pack("<I", len(body)) + body)
+    finally:
+        raw.unlink(missing_ok=True)
+        oversized.unlink(missing_ok=True)
 
 
 def inspect_bank(path: Path, exports: list[dict]) -> dict:

@@ -42,11 +42,20 @@ FixedSlabPaintable::FixedSlabPaintable(const FixedSlabSpec& spec,
     RenderResources* render_resources, const PaintTuning* paint,
     const TeamColour& team_colours, const PaintableFaces& faces,
     std::span<const RectangleF> flat_obstacles) :
+    FixedSlabPaintable(FixedSlabGeometry(spec), render_resources, paint,
+        team_colours, faces, flat_obstacles)
+{
+}
+
+FixedSlabPaintable::FixedSlabPaintable(const FixedSlabGeometry& geometry,
+    RenderResources* render_resources, const PaintTuning* paint,
+    const TeamColour& team_colours, const PaintableFaces& faces,
+    std::span<const RectangleF> flat_obstacles) :
     Structure(checked_paint(paint)->sheet, checked_paint(paint)->frame,
-        FixedSlabGeometry(spec).bounds(),
-        std::make_unique<RectangleRotated>(FixedSlabGeometry(spec).shape()),
+        geometry.bounds(),
+        std::make_unique<RectangleRotated>(geometry.shape()),
         render_resources, CollisionObjectType::structure_fixed_slab),
-    geometry_(spec), paint_(checked_paint(paint)), team_colours_(team_colours),
+    geometry_(geometry), paint_(checked_paint(paint)), team_colours_(team_colours),
     splash_clips_(PaintSplashClips::resolve(*this->paint_, *render_resources)),
     terrain_sheet_(render_resources->resolve_sprite_sheet(TerrainMaterial::sheet_name))
 {
@@ -106,7 +115,17 @@ RectangleF FixedSlabPaintable::bounds() const { return this->geometry_.bounds();
 
 void FixedSlabPaintable::update(float dt)
 {
-    for (Tile& tile : this->tiles_) { tile.paint.update(dt); }
+    bool any_splash = false;
+    for (Tile& tile : this->tiles_)
+    {
+        tile.paint.update(dt);
+        any_splash |= tile.paint.splash_active();
+    }
+    if (this->active_splashes_ && !any_splash)
+    {
+        this->cull_bounds_dirty_ = true;
+    }
+    this->active_splashes_ = any_splash;
 }
 
 void FixedSlabPaintable::draw_local(DrawList& draw_list,
@@ -166,12 +185,18 @@ void FixedSlabPaintable::draw_miniature(DrawList& draw_list) const { this->draw(
 
 RectangleF FixedSlabPaintable::cull_bounds(float units_per_pixel) const
 {
-    RectangleF result = this->bounds();
-    for (const Tile& tile : this->tiles_)
+    if (this->cull_bounds_dirty_)
     {
-        result = RectangleF::union_of(result,
-            this->geometry_.world_quad(tile.paint.visual_bounds()).bounding_box());
+        RectangleF result = this->bounds();
+        for (const Tile& tile : this->tiles_)
+        {
+            result = RectangleF::union_of(result,
+                this->geometry_.world_quad(tile.paint.visual_bounds()).bounding_box());
+        }
+        this->cached_cull_bounds_ = result;
+        this->cull_bounds_dirty_ = false;
     }
+    RectangleF result = this->cached_cull_bounds_;
     // Sprite destinations quantize their anchor and both dimensions before
     // rotation. Bound that submission error as well as the local artwork;
     // a single cardinal pixel is insufficient for a diagonal corner.
@@ -200,6 +225,11 @@ void FixedSlabPaintable::on_projectile_contact(Projectile& projectile,
         tile.paint.paint(team, projectile.player_num(), projectile.projectile_type());
         this->credit_.add(projectile.player_num(), before, team, tile.paint.area());
         painted = true;
+    }
+    if (painted)
+    {
+        this->cull_bounds_dirty_ = true;
+        this->active_splashes_ = true;
     }
     projectile.note_paint_contact(painted, captured);
 }

@@ -32,6 +32,7 @@ struct DebugWaitContext
 	bool paused = false;
 	bool window_active = true;
 	bool background_running = false;
+	bool perf_capture_pending = false;
 };
 
 // What a script waits for. The runner checks it between updates; the

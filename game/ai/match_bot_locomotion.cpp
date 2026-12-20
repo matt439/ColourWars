@@ -8,13 +8,15 @@
 namespace
 {
 	// Steps a held jump the way Player::start_jump and its held extension do,
-	// holding for held_steps, calling visit(height, travelled) after each step
-	// until it lands.
+	// holding for held_steps, calling visit(height, travelled, vy) after each
+	// step until it lands. Stops jump_acceleration after ceiling contact.
 	template <class Visit>
-	void held_jump(const PlayerTuning& movement, int held_steps, float launch_speed, Visit visit)
+	void held_jump(const PlayerTuning& movement, int held_steps, float launch_speed,
+		float headroom, Visit visit)
 	{
 		float vy = movement.jump_launch_velocity, height = 0.0f;
 		float vx = launch_speed, travelled = 0.0f;
+		bool hit_ceiling = false;
 		constexpr float dt = simulation::seconds_per_step;
 		for (int step = 0; step < 2 * simulation::simulation_hz; ++step)
 		{
@@ -24,14 +26,21 @@ namespace
 			else
 			{
 				vy = std::min(vy + movement.gravity * dt, movement.max_velocity.y);
-				if (step < held_steps && static_cast<float>(step - 1) * dt <= movement.jump_max_time)
+				if (!hit_ceiling && step < held_steps &&
+					static_cast<float>(step - 1) * dt <= movement.jump_max_time)
 				{ vy += movement.jump_acceleration * dt; }
 				vy = std::max(vy, -movement.max_velocity.y);
 			}
 			height -= vy * dt;
+			if (height > headroom)
+			{
+				height = headroom;
+				if (vy < 0.0f) { vy = 0.0f; }
+				hit_ceiling = true;
+			}
 			travelled += vx * dt;
 			vx = std::min(vx + movement.x_acceleration * dt, movement.max_velocity.x);
-			if (!visit(height, travelled) || height <= 0.0f) { break; }
+			if (!visit(height, travelled, vy) || height <= 0.0f) { break; }
 		}
 	}
 }
@@ -51,7 +60,7 @@ MatchBotGroundRates MatchBotLocomotion::ground(MatchBotFooting footing) const
 {
 	const PlayerTuning& base = this->tuning_.player();
 	const float multiplier = this->speed_multiplier(footing);
-	return { base.x_initial_velocity * multiplier, base.x_acceleration * multiplier,
+	return { base.x_initial_velocity * multiplier,
 		base.x_deacceleration * multiplier, base.max_velocity.x * multiplier };
 }
 
@@ -75,7 +84,8 @@ int MatchBotLocomotion::held_jump_steps() const
 MatchBotLocomotion::JumpArc MatchBotLocomotion::jump(float launch_speed) const
 {
 	JumpArc arc;
-	held_jump(this->tuning_.player(), this->held_jump_steps(), launch_speed, [&](float height, float travelled)
+	held_jump(this->tuning_.player(), this->held_jump_steps(), launch_speed,
+		std::numeric_limits<float>::infinity(), [&](float height, float travelled, float /*vy*/)
 	{
 		arc.rise = std::max(arc.rise, height);
 		arc.reach = travelled;
@@ -86,33 +96,13 @@ MatchBotLocomotion::JumpArc MatchBotLocomotion::jump(float launch_speed) const
 
 float MatchBotLocomotion::jump_reach(float launch_speed, float climb, float headroom) const
 {
-	const PlayerTuning& movement = this->tuning_.player();
-	const int held_steps = this->held_jump_steps();
-	float vy = movement.jump_launch_velocity, height = 0.0f;
-	float vx = launch_speed, travelled = 0.0f;
 	float best_reach = -1.0f;
-	constexpr float dt = simulation::seconds_per_step;
-	for (int step = 0; step < 2 * simulation::simulation_hz; ++step)
+	held_jump(this->tuning_.player(), this->held_jump_steps(), launch_speed, headroom,
+		[&](float height, float travelled, float vy)
 	{
-		if (step == 0) { vy = std::max(vy, -movement.max_velocity.y); }
-		else
-		{
-			vy = std::min(vy + movement.gravity * dt, movement.max_velocity.y);
-			if (step < held_steps && static_cast<float>(step - 1) * dt <= movement.jump_max_time)
-			{ vy += movement.jump_acceleration * dt; }
-			vy = std::max(vy, -movement.max_velocity.y);
-		}
-		height -= vy * dt;
-		if (height > headroom)
-		{
-			height = headroom;
-			if (vy < 0.0f) { vy = 0.0f; }
-		}
-		travelled += vx * dt;
-		vx = std::min(vx + movement.x_acceleration * dt, movement.max_velocity.x);
 		if (height >= climb) { best_reach = travelled; }
-		else if (vy > 0.0f && best_reach >= 0.0f) { break; }
-		if (height <= 0.0f) { break; }
-	}
+		else if (vy > 0.0f && best_reach >= 0.0f) { return false; }
+		return true;
+	});
 	return best_reach;
 }

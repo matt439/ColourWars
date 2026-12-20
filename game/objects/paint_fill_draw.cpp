@@ -3,6 +3,7 @@
 #include "game/config/presentation/presentation_match.h"
 #include "game/objects/paint_fill.h"
 #include "game/objects/paper_card.h"
+#include <cmath>
 
 using namespace labrador;
 
@@ -31,7 +32,9 @@ namespace
         {
             const PaintSurfaceSample& tile = tiles[index];
             const RectangleF box = tile_bounds(tile);
-            const bool adjacent = horizontal(face) ? box.x == run.right() : box.y == run.bottom();
+            const bool adjacent = horizontal(face) ?
+                std::fabs(box.x - run.right()) <= 1e-3f :
+                std::fabs(box.y - run.bottom()) <= 1e-3f;
             if (face == tile.face && adjacent)
             {
                 run = RectangleF::union_of(run, box);

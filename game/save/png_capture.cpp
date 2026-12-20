@@ -108,7 +108,10 @@ bool write_png(const std::filesystem::path& path, const ScreenCapture& image,
 	if (FAILED(result)) { return failed("rewinding the PNG", result); }
 	ULONG read = 0;
 	result = stream->Read(png.data(), static_cast<ULONG>(png.size()), &read);
-	if (FAILED(result) || read != png.size()) { return failed("reading the PNG back", result); }
+	if (FAILED(result) || read != png.size())
+	{
+		return failed("reading the PNG back", FAILED(result) ? result : E_FAIL);
+	}
 	const bool written = mode == PngWriteMode::new_file
 		? create_file_atomically(path, png) : replace_file_atomically(path, png);
 	if (!written)
@@ -125,7 +128,10 @@ std::string capture_file_timestamp(std::chrono::system_clock::time_point now)
 	const auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(
 		now.time_since_epoch()).count() % 1000;
 	std::tm local{};
-	localtime_s(&local, &seconds);
+	if (localtime_s(&local, &seconds) != 0)
+	{
+		return "00000000-000000-000";
+	}
 	char buffer[64] = {};
 	std::snprintf(buffer, sizeof(buffer), "%04d%02d%02d-%02d%02d%02d-%03d",
 		local.tm_year + 1900, local.tm_mon + 1, local.tm_mday,

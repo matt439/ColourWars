@@ -16,7 +16,6 @@ public:
 
 	// `seat` is 0-based; `behaviour` one of Bot::behaviours().
 	void assign(int seat, const std::string& behaviour);
-	bool drives(int seat) const;
 	const std::map<int, std::string>& assignments() const { return this->behaviours_; }
 
 	void filter_seats(std::vector<PlayerInputData>& seats, const Level& level) override;

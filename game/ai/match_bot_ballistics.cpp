@@ -99,7 +99,7 @@ namespace
 				if (candidate < best) { best = candidate; result = angle; }
 			}
 		}
-		return result;
+		return std::remainder(result, 2.0f * pi);
 	}
 }
 
@@ -156,6 +156,7 @@ Vector2F match_bot_ballistics::aim_direction(const WeaponTuning& tool, const Pro
 std::optional<float> match_bot_ballistics::paint_angle(const WeaponTuning& tool,
 	const ProjectileTuning& projectile, Vector2F shooter_velocity, Vector2F target_offset)
 {
+	if (tool.details.starting_vel_length <= 0.0f) { return std::nullopt; }
 	const Vector2F inherited = inherited_velocity(tool.relative, shooter_velocity);
 	float best = 0.0f;
 	const float angle = best_angle(target_offset.angle(), [&](float candidate)

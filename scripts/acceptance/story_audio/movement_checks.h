@@ -45,6 +45,18 @@
 				}
 			}
 		}
+		rejected([&](rapidjson::Document& json)
+		{
+			json["player"]["movement_sounds"]["step_enemy"]["name"].SetString(
+				"missing.player.movement", json.GetAllocator());
+		}, "step_enemy", true);
+		for (float gain : { -0.01f, 1.01f })
+		{
+			rejected([&](rapidjson::Document& json)
+			{
+				json["player"]["movement_sounds"]["step_enemy"]["volume"].SetFloat(gain);
+			}, "step_enemy");
+		}
 		rejected([](rapidjson::Document& json)
 		{
 			json["player"]["movement_sounds"]["skid"]["name"].SetString("missing.player.skid", json.GetAllocator());

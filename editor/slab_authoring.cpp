@@ -14,14 +14,6 @@ namespace colourwars_editor
             (center_y + tangent_y * (x - length / 2.0f)) + normal_y * (y - slab_thickness / 2.0f) };
     }
 
-    PaintPoint SlabGeometry::to_local(const PaintPoint& point) const
-    {
-        const double dx = point.x - center_x, dy = point.y - center_y;
-        const double norm = static_cast<double>(tangent_x) * tangent_x + static_cast<double>(tangent_y) * tangent_y;
-        return { static_cast<float>((dx * tangent_x + dy * tangent_y) / norm + length / 2.0),
-            static_cast<float>((dx * normal_x + dy * normal_y) / norm + slab_thickness / 2.0) };
-    }
-
     Rect SlabGeometry::bounds() const
     {
         double left = corners[0].x, right = left, top = corners[0].y, bottom = top;
@@ -44,7 +36,7 @@ namespace colourwars_editor
         const float dy = rise == "right" ? -slab_rise : slab_rise;
         const float end_x = x + slab_span, end_y = y + dy;
         for (float value : { x, y, end_x, end_y })
-            if (!std::isfinite(value) || std::abs(value) > 65536.0f)
+            if (!std::isfinite(value) || std::abs(value) > slab_coordinate_limit)
                 fail("Fixed slab endpoints must be finite and within 65536 world units.");
         if (end_x - x != slab_span || end_y - y != dy)
             fail("Fixed slab endpoint precision cannot represent its fixed footprint.");

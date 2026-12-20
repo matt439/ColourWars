@@ -133,11 +133,13 @@ def load_regions(path):
         kind = r.get("kind")
         if kind not in REGION_KINDS:
             raise SystemExit("regions[%d]: kind must be mistake, not_standable, seat or crop" % i)
-        if not (isinstance(rect, list) and len(rect) == 4 and rect[2] > rect[0] and rect[3] > rect[1]):
+        if not (isinstance(rect, list) and len(rect) == 4 and
+                all(isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1 for v in rect) and
+                rect[2] > rect[0] and rect[3] > rect[1]):
             raise SystemExit("regions[%d]: rect must be [x0, y0, x1, y1] in 0..1" % i)
         if kind == "mistake" and r.get("layer") not in ("gameplay", "backdrop"):
             raise SystemExit("regions[%d]: a mistake needs layer gameplay or backdrop" % i)
-        if kind == "seat" and not isinstance(r.get("seat"), int):
+        if kind == "seat" and (not isinstance(r.get("seat"), int) or isinstance(r.get("seat"), bool)):
             raise SystemExit("regions[%d]: a seat region needs an integer seat" % i)
         if "id" not in r and kind != "seat":
             raise SystemExit("regions[%d]: needs an id" % i)

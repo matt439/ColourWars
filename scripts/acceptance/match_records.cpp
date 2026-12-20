@@ -10,6 +10,7 @@
 #include "engine/core/file_path.h"
 #include "scripts/acceptance/support/probe.h"
 #include "scripts/acceptance/support/isolated_save.h"
+#include "scripts/acceptance/support/scratch.h"
 #include "scripts/acceptance/support/stderr_capture.h"
 
 #include <algorithm>
@@ -622,10 +623,8 @@ namespace
 		wchar_t own[32768] = {};
 		const DWORD length = GetModuleFileNameW(nullptr, own, static_cast<DWORD>(std::size(own)));
 		require(length > 0 && length < std::size(own), "Could not find this probe's executable");
-		const std::filesystem::path scratch = std::filesystem::temp_directory_path() /
-			(L"cwr-legacy-" + std::to_wstring(GetCurrentProcessId()));
-		std::error_code ignored;
-		std::filesystem::remove_all(scratch, ignored);
+		const acceptance::ScratchDirectory scratch_dir(L"cwr-legacy");
+		const std::filesystem::path& scratch = scratch_dir.root();
 		std::filesystem::create_directories(scratch / L"save");
 		const std::filesystem::path child = scratch / L"match_records.exe";
 		std::filesystem::copy_file(own, child);
@@ -641,13 +640,20 @@ namespace
 		PROCESS_INFORMATION process{};
 		require(CreateProcessW(child.c_str(), command.data(), nullptr, nullptr, TRUE, 0, nullptr,
 			scratch.c_str(), &startup, &process) != 0, "Could not start the legacy-save child");
+		struct ProcessHandles
+		{
+			HANDLE thread;
+			HANDLE process;
+			~ProcessHandles()
+			{
+				if (thread != nullptr) { CloseHandle(thread); }
+				if (process != nullptr) { CloseHandle(process); }
+			}
+		} handles{ process.hThread, process.hProcess };
 		WaitForSingleObject(process.hProcess, INFINITE);
 		DWORD exit_code = 1;
 		GetExitCodeProcess(process.hProcess, &exit_code);
-		CloseHandle(process.hThread);
-		CloseHandle(process.hProcess);
 		const bool kept = acceptance::read_text(scratch / L"save" / L"save_data.json") == corrupt_legacy;
-		std::filesystem::remove_all(scratch, ignored);
 		require(exit_code == 0, "The legacy-save child failed; its FAIL line is above");
 		require(kept, "Loading changed the legacy save");
 	}

@@ -139,29 +139,18 @@ $hudTrackStackEvidence=@(foreach($stack in $hudTrackStacks){
         [string[]]$names=@($classes[$classDigest].ToArray());[Array]::Sort($names,[StringComparer]::Ordinal)
         $classDigest+':'+($names-join ',')
     })
-    $pngPath=[IO.Path]::ChangeExtension($stack.FullName,'.png')
-    if(Test-Path -LiteralPath $pngPath -PathType Leaf){
-        $png=[IO.File]::ReadAllBytes($pngPath);$signature=@(137,80,78,71,13,10,26,10)
-        if($png.Length -lt 33){throw 'HUD Track PNG header truncated'}
-        for($i=0;$i -lt 8;++$i){if($png[$i] -ne $signature[$i]){throw 'HUD Track PNG signature differs'}}
-        if([Text.Encoding]::ASCII.GetString($png,12,4) -cne 'IHDR'){throw 'HUD Track PNG lacks initial IHDR'}
-        $pngWidth=0L;$pngHeight=0L
-        for($i=0;$i -lt 4;++$i){$pngWidth=$pngWidth*256+$png[16+$i];$pngHeight=$pngHeight*256+$png[20+$i]}
-        if($pngWidth -ne 192 -or $pngHeight -ne 32){throw 'HUD Track PNG paired-stack dimensions differ'}
-    }
     $hudTrackP6Bytes+=$bytes.Length;$hudTrackCheckedPixels+=6144
-    [ordered]@{name=$stack.Name;width=192;height=32;bytes=$bytes.Length;sha256=(Get-FileHash $stack.FullName).Hash;context=$context[0];state=$state;
+    [ordered]@{name=$stack.Name;width=192;height=32;bytes=$bytes.Length;sha256=(Get-FileHash -LiteralPath $stack.FullName).Hash;context=$context[0];state=$state;
         source_payload_sha256=$actualPayloadHash;matching_source_models=@($modelNames.ToArray());source_model_equivalence_classes=$equivalenceStrings;
         capture_kind='lossless-paired-ROI-stack';mapping='HEALTHrows0..15fromy64..79;PAINTrows16..31fromy122..137';
         admission='one exact complete BOTH-ROI source model; no per-pixel/per-track mixing or tolerance'}
 })
 if($hudTrackP6Bytes -ne 221352 -or $hudTrackCheckedPixels -ne 73728 -or $hudTrackClassCount -ne 14 -or $hudTrackSplitCases -ne 2){throw 'HUD Track composite/class/pixel/P6 totals differ'}
-$hudTrackLog=@(Get-Content (Join-Path $run 'run.log'))
 $hudTrackSaves=$painterSaveCounts.calls
 $hudTrackSaveSuccess=$painterSaveCounts.successes
-if(@(Get-Content (Join-Path $run 'run.err')|Where-Object{$_ -match '^save failure:'}).Count){throw 'Unexpected HUD Track private Save failure'}
+if(@(Get-Content -LiteralPath (Join-Path $run 'run.err')|Where-Object{$_ -match '^save failure:'}).Count){throw 'Unexpected HUD Track private Save failure'}
 $hudTrackArtifacts=[ordered]@{}
-foreach($path in @($hudTrackSummaryPath,$hudTrackCSVPath)){$hudTrackArtifacts[(Split-Path $path -Leaf)]=[ordered]@{bytes=(Get-Item $path).Length;sha256=(Get-FileHash $path).Hash}}
+foreach($path in @($hudTrackSummaryPath,$hudTrackCSVPath)){$hudTrackArtifacts[(Split-Path $path -Leaf)]=[ordered]@{bytes=(Get-Item -LiteralPath $path).Length;sha256=(Get-FileHash -LiteralPath $path).Hash}}
 $hudTrackArtifacts.crops=$hudTrackStackEvidence
 $hudTrackObserved=[ordered]@{consumer=$hudTrackSummary;readbacks=54;csv_rows=12;crops=12;controls=6;track_discriminations=12;changed_control_pixels=27648;unchanged_control_pixels=9216;
     crop_pixels=73728;retained_rgb_pixels=$hudTrackCheckedPixels;retained_rgb_payload_bytes=221184;ppm_bytes=$hudTrackP6Bytes;

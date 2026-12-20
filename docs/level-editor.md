@@ -84,6 +84,8 @@ and `Station gauge_step_a` in Level Contents. At grid spacing 10, drag them
 
 Use the palette to add paintable platforms, solid structures, jump-through
 platforms, [horizontal moving paintables](#moving-structure-authoring-gapd5),
+[vertical lifts](#vertical-lifts-road28),
+[team gates](#team-gate-authoring-road15),
 left/right ramps, [fixed scored slabs](#fixed-scored-slab-authoring-gapd5)
 and decorative visuals. Team spawns and the four
 bounds rectangles are also selectable and editable, and so are the level's
@@ -530,7 +532,7 @@ route/readability acceptance remains `POL#21`.
 `StructurePaintable` with a [vertical motion record](level-format.md#vertical-lift-motion):
 `travel_y` 320, period 4 and phase 0, the slice's provisional one storey at
 160 units/s. The rectangle is the lift's **topmost** anchor; the inspector
-labels `motion/type (horizontal or vertical)` and
+labels `motion/type (read-only)` and
 `motion/travel_y (world units down from the top anchor)`. The editor decodes a
 lift by the same rule the loader uses, so it refuses `travel_x` on a lift, a
 heading on a cycle, and jump-through collision, each before the edit lands.
@@ -582,9 +584,10 @@ Gate Trial.
 
 Use the [level format's `paint_fill` declaration](level-format.md#paint-fill)
 to link a set of trigger faces to a destination face. Add or remove the
-declaration, or change the `trigger.faces` array, in the level JSON and reopen
-the file in the editor. For an existing binding, the Level entry's inspector
-exposes `paint_fill/trigger/object`, `paint_fill/target/object` and
+declaration, or change `trigger.faces`, `extra_targets`,
+`unlock_time_remaining` or `cooldown`, in the level JSON and reopen the file in
+the editor. For an existing binding, the Level entry's inspector exposes
+`paint_fill/trigger/object`, `paint_fill/target/object` and
 `paint_fill/target/face`.
 
 The editor validates each change with the same decoder the game uses. Edit the

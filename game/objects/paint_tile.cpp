@@ -312,7 +312,7 @@ void PaintTileSplash::draw_with_colour(DrawList& draw_list,
 void PaintTileSplash::draw_with_colour_rigid(DrawList& draw_list,
 	const Colour& colour, const FixedSlabGeometry& geometry) const
 {
-	if (!this->active_) { return; }
+	if (!this->active_ || !(this->frame_time_ > 0.0f) || this->frame_count_ <= 0) { return; }
 	const AnimationStrip& strip = this->sprite_sheet()->animation_strip(this->rigid_clip_.strip());
 	const int index = std::min(static_cast<int>(this->age_ / this->frame_time_),
 		this->frame_count_ - 1);

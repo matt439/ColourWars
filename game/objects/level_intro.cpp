@@ -1,6 +1,8 @@
 #include "game/pch.h"
 #include "game/objects/level.h"
+#include "game/objects/blocked_shot_feedback.h"
 #include "game/objects/countdown_cards.h"
+#include "game/objects/idle_drip.h"
 #include "game/objects/match_audio.h"
 #include "game/objects/match_opening.h"
 
@@ -57,7 +59,13 @@ void Level::enter_reveal_now(const LevelEndInfo& end_info)
 	this->overview_timer_ = this->tuning_->match().overview;
 	this->post_match_elapsed_ = 0.0f;
 	this->end_sting_pending_ = false;
+	this->zoom_out_camera_ = this->zoom_out_finish_camera_;
 	this->audio_->stop_arena();
+	this->audio_->time_up_sound().stop();
+	this->audio_->zoom_out_sound().stop();
+	this->audio_->countdown_sound().stop();
+	this->audio_->go_sound().stop();
+	this->audio_->last_ten_sound().stop();
 	this->stop_player_sounds();
 	if (this->opening_ != nullptr)
 	{
@@ -72,7 +80,19 @@ void Level::finish_immediately()
 	this->audio_->stop_arena();
 	this->audio_->time_up_sound().stop();
 	this->audio_->zoom_out_sound().stop();
+	this->audio_->countdown_sound().stop();
+	this->audio_->go_sound().stop();
+	this->audio_->last_ten_sound().stop();
 	this->stop_player_sounds();
+	this->blocked_shot_feedback_->clear();
+	for (Player* player : this->players_)
+	{
+		player->reset_tool_motion();
+	}
+	for (IdleDrip* drip : this->idle_drips_)
+	{
+		if (drip != nullptr) { drip->clear(); }
+	}
 	if (this->opening_ != nullptr)
 	{
 		this->opening_->skip_reveal();

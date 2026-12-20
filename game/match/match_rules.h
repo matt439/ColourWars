@@ -43,7 +43,7 @@ inline labrador::ScreenLayout layout_for_humans(int humans)
 
 // The series lengths: a single match, best of 3 and best of 5. Draws award no
 // win, so best-of counts decisive rounds (Session).
-constexpr std::array<int, 3> best_of_choices{ 1, 3, 5 };
+inline constexpr std::array<int, 3> best_of_choices{ 1, 3, 5 };
 
 constexpr bool valid_best_of(int best_of)
 {

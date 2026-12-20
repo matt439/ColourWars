@@ -42,7 +42,7 @@ public:
 
 	// Mirror the kept lines, then every following line, to a UTF-8 file;
 	// empty path stops mirroring.
-	// Returns false (and keeps no file) when the path cannot be opened.
+	// Returns false (keeping the previous transcript) when the path cannot be opened.
 	bool set_transcript(const std::string& path);
 	const std::string& transcript_path() const;
 

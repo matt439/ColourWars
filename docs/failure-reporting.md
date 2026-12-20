@@ -193,8 +193,7 @@ the throw. Look up `crash_rva - 1` to land inside the call.
 the engine's code is inside `ColourWars.exe` too and is `game` here; the
 published [PDB](releasing.md#release-symbols-rel7) tells the two apart by
 symbol. `engine` is one of the engine's runtime DLLs in the executable's own
-folder, by an allowlist of file names: `DirectXTK.dll` and
-`XAudio2_9Redist.dll`. `system` is a module under the Windows directory
+folder, by an allowlist of file names: `SDL3.dll`. `system` is a module under the Windows directory
 (`GetSystemWindowsDirectoryW`, a whole-directory prefix), or a Microsoft C++
 runtime in the executable's folder by an allowlist: `msvcp140*.dll`,
 `vcruntime140*.dll`, `concrt140.dll`, `ucrtbase.dll` and `ucrtbased.dll`.

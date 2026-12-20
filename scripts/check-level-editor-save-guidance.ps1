@@ -86,7 +86,7 @@ namespace ColourWars
         }
         public static string Describe(int processId, IntPtr root)
         {
-            var result = new StringBuilder("main-enabled=" + IsWindowEnabled(root));
+            var result = new StringBuilder("main-enabled=" + (root != IntPtr.Zero && IsWindowEnabled(root)));
             foreach (IntPtr window in SaveGuidanceOwnedWindows.ForProcess(processId)) {
                 if (ClassName(window) != "#32770") continue;
                 var title = new StringBuilder(1024);
@@ -115,6 +115,7 @@ namespace ColourWars
         }
         public static IntPtr Dialog(int processId, IntPtr root)
         {
+            if (root == IntPtr.Zero) return IntPtr.Zero;
             IntPtr found = IntPtr.Zero;
             foreach (IntPtr window in SaveGuidanceOwnedWindows.ForProcess(processId)) {
                 if (ClassName(window) != "#32770" || !OwnedBy(window, root)) continue;
@@ -198,6 +199,7 @@ namespace ColourWars
         }
         public static string StaticText(IntPtr window)
         {
+            if (window == IntPtr.Zero) return "";
             var result = new StringBuilder();
             EnumChildWindows(window, (child, parameter) => {
                 if (ClassName(child) != "Static") return true;
@@ -247,6 +249,7 @@ namespace ColourWars
     $userFile = Join-Path $myStages 'my_guidance.json'
     $elsewhere = Join-Path $RunDirectory 'elsewhere.json'
     $process = $null
+    $window = [IntPtr]::Zero
     $sourceHash = (Get-FileHash -LiteralPath $Level -Algorithm SHA256).Hash
     $rows = [Collections.Generic.List[object]]::new()
     $checks = [Collections.Generic.List[object]]::new()
@@ -264,7 +267,6 @@ namespace ColourWars
             -RedirectStandardError (Join-Path $RunDirectory 'gui.err') `
             -RedirectStandardOutput (Join-Path $RunDirectory 'gui.out')
         $null = $process.Handle
-        $window = [IntPtr]::Zero
         function Wait-GuidanceCondition([scriptblock] $Condition, [string] $Message) {
             $timer = [Diagnostics.Stopwatch]::StartNew()
             while ($timer.Elapsed.TotalSeconds -lt 15) {
@@ -430,7 +432,7 @@ namespace ColourWars
             [ColourWars.EditorWindowProbe]::Close($process.Id)
             if (-not $process.WaitForExit(3000)) {
                 # This process owns only the probe's scratch edits and files.
-                $process.Kill()
+                try { $process.Kill() } catch {}
                 $process.WaitForExit()
             }
         }

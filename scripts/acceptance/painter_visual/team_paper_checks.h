@@ -248,7 +248,7 @@ void team_paper_matrix(Application& app, Registry<LevelLoadedInfo>& levels, cons
     auto& next_style = const_cast<MenuStyle&>(next.menu()); next_style.heading_font = "lato_black_48"; next_style.detail_font = "lato_black_24";
     auto& next_look = const_cast<MainMenuPresentation&>(next.main_menu()); next_look.art.paper = Colour(0.90f, 0.95f, 0.98f); next_look.art.focus_fill = Colour(0.80f, 0.85f, 0.90f); next_look.art.ink = Colour(0.04f, 0.09f, 0.17f);
     next_look.team_select.unselected = Colour(0.70f, 0.80f, 1.0f); next_look.team_select.selected = Colour(1.0f, 0.30f, 0.20f);
-    next_look.team_select_sheet = "menu_paint"; next_look.team_select_frames.fill("backdrop"); next_look.team_select_selected_frames.fill("backdrop"); next_look.team_warning_position += Vector2F(4.0f, 0.0f);
+    next_look.team_select_sheet = "terrain"; next_look.team_select_frames.fill("sun"); next_look.team_select_selected_frames.fill("sun"); next_look.team_warning_position += Vector2F(4.0f, 0.0f);
     old.validate_resources(*app.render_resources(), *app.audio_resources()); next.validate_resources(*app.render_resources(), *app.audio_resources());
     presentation = old; open(3); compare("old-art-font-atlas", old, L"Teams~"); presentation = next;
     tap(0, GamepadButton::dpad_right); teams[0] = PlayerTeam::none; tick(settled); compare("old-choice-after-replacement", old, L"Teams~"); shuffle(101); tick(settled); compare("old-shuffle-after-replacement", old, L"Teams~");

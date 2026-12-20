@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/carried/pitch_variation.h"
+#include "game/objects/pitch_variation.h"
 #include "game/objects/sub_weapon.h"
 #include "game/objects/projectile_grenade.h"
 #include "game/objects/projectile_sprinkler.h"
@@ -128,7 +128,7 @@ SubWall::SubWall(const GameTuning* tuning,
 	const AudioResources* audio_resources) :
 	SubWeapon(tuning, SubType::wall, team, player_num, team_colour,
 		render_resources, audio_resources),
-	player_height_(tuning->player().size.y)
+	player_tuning_(&tuning->player())
 {
 	this->body_strip_ = resolve_projectile_strip(this->tuning().body, *render_resources);
 	this->spray_strip_ = resolve_projectile_strip(this->tuning().burst, *render_resources);
@@ -142,7 +142,7 @@ std::vector<std::unique_ptr<Projectile>> SubWall::release(const Vector2F& origin
 	const float side = direction.x < 0.0f ? -1.0f : 1.0f;
 	// Its foot level with the player's, so it starts clear of their floor.
 	const Vector2F centre(origin.x + side * tuning.reach,
-		origin.y + this->player_height_ / 2.0f - size.y / 2.0f - 1.0f);
+		origin.y + this->player_tuning_->size.y / 2.0f - size.y / 2.0f - 1.0f);
 	std::vector<std::unique_ptr<Projectile>> released;
 	released.push_back(std::make_unique<ProjectileWall>(RectangleF(centre, size),
 		Vector2F(0.0f, tuning.throw_speed), this->team(), this->player_num(), this->team_colour(),

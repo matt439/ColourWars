@@ -52,7 +52,7 @@ BotBody LevelBotWorld::body(int participant) const
     body.center = player.center();
     body.velocity = player.velocity();
     body.team = player.team();
-    body.alive = player.state() == PlayerState::alive;
+    body.alive = player.can_act();
     body.health = player.health();
     body.grounded = supported(move);
     body.on_platform = move == PlayerMoveState::on_drop_down_ground;
@@ -104,7 +104,7 @@ std::optional<BotFillObservation> LevelBotWorld::visible_fill(PlayerTeam viewer,
             case PaintSurfaceFace::top: point.y = first.y - 0.1f; break;
             case PaintSurfaceFace::bottom: point.y = last.y + 0.1f; break;
             }
-            if (sees(point)) { visible.push_back({ point, tile.team, tile.scored_area }); }
+            if (sees(point)) { visible.push_back({ point, tile.team }); }
         }
         return visible;
     };
@@ -115,6 +115,7 @@ std::optional<BotFillObservation> LevelBotWorld::visible_fill(PlayerTeam viewer,
     observed.leader = this->fill_->leader();
     observed.last_team = this->fill_->last_team();
     observed.ready = this->fill_->cooldown_remaining() <= 0.0f;
+    observed.needs_trigger_tap = this->fill_->needs_trigger_tap();
     observed.own_trigger_share = this->fill_->trigger_area(viewer) / this->fill_->trigger_total();
     return observed;
 }
@@ -131,7 +132,8 @@ std::optional<Vector2F> LevelBotWorld::active_fill_beacon(PlayerTeam viewer) con
     {
         return std::nullopt;
     }
-    if (this->fill_->last_team() == viewer || this->fill_->leader() == viewer ||
+    if (this->fill_->last_team() == viewer ||
+        (this->fill_->leader() == viewer && !this->fill_->needs_trigger_tap()) ||
         this->fill_->cooldown_remaining() > 3.0)
     {
         return std::nullopt;
@@ -150,7 +152,7 @@ std::vector<PaintSurfaceSample> LevelBotWorld::paint_surfaces() const
         {
             if (to_collision_type(object->tag()) == CollisionObjectType::structure_paintable)
             {
-                throw std::runtime_error("Object tagged STRUCTURE_PAINTABLE is not an PaintableObject");
+                throw std::runtime_error("Object tagged STRUCTURE_PAINTABLE is not a PaintableObject");
             }
             continue;
         }

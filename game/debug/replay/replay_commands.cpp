@@ -411,6 +411,11 @@ void DebugDirectorImpl::stop_recording(const std::string& reason, bool round_end
 	{
 		file.final_print = *this->last_print_;
 	}
+	else if (this->match_ != nullptr && this->level_updates_ == 0)
+	{
+		file.final_print = this->fingerprint().value_or(MatchFingerprint());
+		file.final_print.updates = 0;
+	}
 	else
 	{
 		file.final_print = MatchFingerprint();

@@ -47,13 +47,12 @@ public:
     int pending_owner() const { return pending_owner_; }
     double cooldown_remaining() const { return cooldown_remaining_; }
     float fill_age() const { return fill_age_; }
-    float trigger_total() const { return total_; }
-    float qualifying_share() const { return qualifying_share_; }
+    float trigger_total() const { return static_cast<float>(total_); }
+    bool needs_trigger_tap() const { return unlocked_ && !active_contact_since_unlock_; }
     float trigger_area(PlayerTeam team) const;
     std::vector<PaintSurfaceSample> trigger_tiles() const;
     std::vector<PaintSurfaceSample> target_tiles() const;
     labrador::RectangleF trigger_bounds() const;
-    labrador::RectangleF target_bounds() const;
     const std::vector<PaintSurfaceSample>& trigger_geometry() const { return trigger_geometry_; }
     const std::vector<PaintSurfaceSample>& target_geometry() const { return target_geometry_; }
     const std::vector<TargetGroup>& target_groups() const { return target_groups_; }
@@ -72,9 +71,9 @@ private:
     float unlock_age_ = 0.0f;
     double cooldown_remaining_ = 0.0;
     float fill_age_ = 0.0f;
-    float total_ = 0.0f;
-    float area_a_ = 0.0f;
-    float area_b_ = 0.0f;
+    double total_ = 0.0;
+    double area_a_ = 0.0;
+    double area_b_ = 0.0;
     PlayerTeam leader_ = PlayerTeam::none;
     PlayerTeam last_team_ = PlayerTeam::none;
     int pending_owner_ = -1;

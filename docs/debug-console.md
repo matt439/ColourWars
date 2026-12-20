@@ -172,6 +172,8 @@ running.
 | `wait <n>\|<x>s\|match\|frames <n>\|replay\|timelapse\|record`, `echo <text>` | in a script: wait for updates, match seconds, the match, hook frames, a replay, a time-lapse or a recording; print a line |
 | `bind [key [line]]`, `unbind <key\|all>`, `binds`, `binds.reset` | the [key table](#binds) |
 | `console.live <on\|off>` | the [live console](#live-console) (variable) |
+| `script.background <on\|off>` | keep scripts, bots and replays updating in a shown inactive window (session-only variable; see [Background scripts](#scripts)) |
+| `shader [look [strength] [detail]]` | select or inspect a full-screen [shader playground](#shader-playground) look (requires `COLOURWARS_SHADER_PLAYGROUND=1`) |
 | `perf`, `perf.reset`, `perf.capture <frames> <label>` | print/clear the [perf](#perf) numbers (and print the last level build's time) or export a bounded rendered-frame capture |
 | `tune <path> [value\|next\|prev\|+=x\|-=x\|on\|off\|toggle] [restart]` | print or set a number, boolean or one of fifty-eight audited presentation colours; colours take a name or `RRGGBB`/`RRGGBBAA` within their field's validation (see [Live tuning](#live-tuning)) |
 | `tune.diff [tuning\|presentation]`, `tune.reset [path\|tuning\|presentation\|all]`, `tune.save [tuning\|presentation\|all] [force]`, `tune.find <word>` | list, revert, write back to the source files, search the paths |
@@ -1413,6 +1415,8 @@ A script is a file of console lines: `exec <name>` runs `<name>.cfg`.
 | `review_turbulence_family`, `review_turbulence_extra_stations`, `review_turbulence_end` | shared Turbulence review frames, station tails and cleanup |
 | `tuning_profile_begin`, `movement_profile`, `tools_profile` | shared live-comparison setup and parameterized movement/tool tuning |
 | `review_bots_boost` | seed 7, four seats on Crossfeed: P1 (a paint bot drives it; drop `bot 1 paint` to play) with a Hard shipping bot against an Easy bot on Boost +2 and a Normal bot on Boost +1; `status` lists the roster, then 30 match seconds at x4, the checksum and a paused screenshot, into `screens\review-bots-boost-<time>\` |
+| `wow_feel_ab` | four-player combat-feel A/B capture script on Crossfeed |
+| `yard_fill_pass` | helper driving a paint-fill capture pass on Turbulence Yard - Fill Trial |
 
 The jump and Crossfeed scripts change tuning live and globally, and do not put
 it back: `tune.reset tuning` restores the loaded defaults, and `tune.save
@@ -1768,7 +1772,8 @@ as the game. In Release:
   (`debug_keys.*`) and the bind table (`debug_binds.*`); the
   console's editing and drawing, shared by the frozen and live consoles and
   the panels (`debug_console_view.*`; `debug_console_state.*` is now a thin
-  state around it); the perf ring (`debug_perf.*`). The shipped scripts are data
+  state around it); the perf ring (`debug_perf.*`); and the opt-in shader
+  playground (`shader_playground.{h,cpp}`). The shipped scripts are data
   in `scripts/debug/`.
 - Menu metadata is declared where each entry is registered
   (`DebugMenuTraits`: category, form - hidden, run, pick or variable - the

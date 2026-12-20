@@ -168,6 +168,10 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-acceptance-process.ps1
           if errorlevel 1 exit /b 1
           pwsh -NoProfile -File scripts/check-acceptance-process.ps1
+          if errorlevel 1 exit /b 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-clean-validation.ps1
+          if errorlevel 1 exit /b 1
+          pwsh -NoProfile -File scripts/check-clean-validation.ps1
 
       - name: Upload acceptance tooling evidence
         if: always() && matrix.leg == 'debug-checks'
@@ -295,6 +299,8 @@ jobs:
         if: ${{ !cancelled() && matrix.leg == 'release-checks' }}
         timeout-minutes: 5
         run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-sandbox-release.ps1 -OutputDirectory out/validation/sandbox-check
+          if errorlevel 1 exit /b 1
           pwsh -NoProfile -File scripts/check-sandbox-release.ps1 -OutputDirectory out/validation/sandbox-check
 
       # REL#3: the candidate script's refusals, in a scratch repository with

@@ -13,12 +13,20 @@ namespace debug_files
 		too_big = false;
 		std::error_code error;
 		const std::uintmax_t size = std::filesystem::file_size(path, error);
-		if (!error && size > limit)
+		if (error)
+		{
+			return {};
+		}
+		if (size > limit)
 		{
 			too_big = true;
 			return {};
 		}
 		std::ifstream stream(path, std::ios::binary);
+		if (!stream)
+		{
+			return {};
+		}
 		return std::string((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
 	}
 

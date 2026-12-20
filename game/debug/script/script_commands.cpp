@@ -9,7 +9,6 @@
 #include "game/debug/script/debug_files.h"
 #include "game/debug/script/debug_file_name.h"
 #include "game/debug/script/debug_script.h"
-#include "game/debug/replay/replay.h"
 #include "game/directory_consts.h"
 #include "game/game_data.h"
 #include "game/objects/level.h"
@@ -303,6 +302,11 @@ DebugStatus DebugDirectorImpl::wait_command(const DebugArgs& args)
 	}
 	const DebugWaitContext context = this->wait_context();
 	const std::string& word = args.text(0);
+	if (word != "frames" && args.has(1))
+	{
+		return DebugStatus::failure("usage: wait <updates> | <seconds>s | match | frames <n> | "
+			"replay | timelapse | record");
+	}
 	if (word == "match")
 	{
 		if (!context.in_match && !context.build_pending)
@@ -338,7 +342,7 @@ DebugStatus DebugDirectorImpl::wait_command(const DebugArgs& args)
 	if (word == "frames")
 	{
 		int frames = 0;
-		if (!args.has(1) || !DebugArgs::parse_int(args.text(1), frames) || frames < 1 ||
+		if (!args.has(1) || args.has(2) || !DebugArgs::parse_int(args.text(1), frames) || frames < 1 ||
 			frames > 1000000)
 		{
 			return DebugStatus::failure("wait frames: expected 1-1000000");
@@ -346,12 +350,6 @@ DebugStatus DebugDirectorImpl::wait_command(const DebugArgs& args)
 		return this->scripts_.set_wait(std::make_unique<FramesWait>(
 			context.frames + frames, frames));
 	}
-	if (args.has(1))
-	{
-		return DebugStatus::failure("usage: wait <updates> | <seconds>s | match | frames <n> | "
-			"replay | timelapse | record");
-	}
-
 	long long updates = 0;
 	if (!word.empty() && word.back() == 's')
 	{
@@ -372,7 +370,7 @@ DebugStatus DebugDirectorImpl::wait_command(const DebugArgs& args)
 		if (!DebugArgs::parse_int(word, count) || count < 1 || count > 1000000)
 		{
 			return DebugStatus::failure("wait: expected 1-1000000 updates, <x>s, match, frames <n>, "
-				"replay or record; got '" + word + "'");
+				"replay, timelapse or record; got '" + word + "'");
 		}
 		updates = count;
 	}
@@ -484,7 +482,14 @@ void DebugDirectorImpl::finish_perf_capture()
 		"\",\n  \"timing_scope\": \"match_draw_begin_to_begin_cpu_wall_ms\",\n"
 		"  \"engine_timing_scope\": \"matched_completed_application_frame_cpu_wall_ms\",\n"
 		"  \"engine_paired_frames\": " + std::to_string(paired) + "\n}\n";
-	const bool written = debug_files::write_file(csv_path, csv.str()) && debug_files::write_file(json_path, json);
+	const bool csv_written = debug_files::write_file(csv_path, csv.str());
+	const bool json_written = csv_written && debug_files::write_file(json_path, json);
+	if (csv_written && !json_written)
+	{
+		std::error_code remove_error;
+		std::filesystem::remove(csv_path, remove_error);
+	}
+	const bool written = csv_written && json_written;
 	this->perf_capture_path_.reset();
 	this->perf_.discard_capture();
 	this->break_perf_interval();

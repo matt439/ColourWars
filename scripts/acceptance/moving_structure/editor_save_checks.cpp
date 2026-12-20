@@ -2,10 +2,10 @@
 #include "scripts/acceptance/support/json_fixture.h"
 #include "game/debug/dev_tools.h"
 #include "scripts/acceptance/moving_structure/loader_fixture.h"
+#include "scripts/acceptance/support/scratch.h"
 #include "editor/level_document.h"
 #include "editor/blockout_aids.h"
 #include <iostream>
-#include <process.h>
 
 #if COLOURWARS_DEV_TOOLS
 #include "game/debug/replay/replay.h"
@@ -18,10 +18,8 @@ namespace moving_structure_acceptance
         using colourwars_editor::Entry;
         using colourwars_editor::EntryKind;
         using colourwars_editor::LevelDocument;
-        const auto directory = std::filesystem::temp_directory_path() /
-            (L"colourwars_editor_moving_runtime_" + std::to_wstring(_getpid()));
-        require(!std::filesystem::exists(directory), "Refusing to overwrite earlier editor/runtime receipts");
-        std::filesystem::create_directories(directory);
+        const acceptance::ScratchDirectory scratch(L"editor-moving-runtime");
+        const auto& directory = scratch.root();
         const auto source = directory / L"source_stage.json";
         const auto tuning_path = directory / L"source-tuning.json";
         const auto authored_path = directory / L"editor_authored_motion.json";

@@ -37,6 +37,8 @@ namespace ColourWars.Checks
         private static extern IntPtr CreateJobObject(IntPtr attributes, string name);
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr handle);
         [DllImport("kernel32.dll")]
         private static extern IntPtr GetCurrentProcess();
         [DllImport("kernel32.dll", SetLastError = true)]
@@ -55,7 +57,11 @@ namespace ColourWars.Checks
             IntPtr created = CreateJobObject(IntPtr.Zero, null);
             if (created == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
             if (!AssignProcessToJobObject(created, GetCurrentProcess()))
-                throw new Win32Exception(Marshal.GetLastWin32Error());
+            {
+                int error = Marshal.GetLastWin32Error();
+                CloseHandle(created);
+                throw new Win32Exception(error);
+            }
             job = created;
         }
 

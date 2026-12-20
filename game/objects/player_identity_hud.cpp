@@ -135,19 +135,19 @@ const std::wstring& PlayerIdentityHud::identity_text(std::size_t participant) co
 
 bool PlayerIdentityHud::visible(const Player& player, bool showing) const
 {
-	return this->presentation_->player_identity().enabled && showing &&
-		player.state() == PlayerState::alive && player.health() > 0.0f;
+	return this->presentation_->player_identity().enabled && showing && player.can_act();
 }
 
 float PlayerIdentityHud::emphasis(std::size_t participant, const Player& player, bool showing,
 	int viewer_slot) const
 {
-	if (!this->visible(player, showing) || this->preferences_->reduce_effects_for(viewer_slot))
+	const float duration = this->presentation_->player_identity().emphasis_duration;
+	if (!this->visible(player, showing) || !(duration > 0.0f) ||
+		this->preferences_->reduce_effects_for(viewer_slot))
 	{
 		return 0.0f;
 	}
-	return std::clamp(this->remaining_[participant] /
-		this->presentation_->player_identity().emphasis_duration, 0.0f, 1.0f);
+	return std::clamp(this->remaining_[participant] / duration, 0.0f, 1.0f);
 }
 
 RectangleF PlayerIdentityHud::bounds(std::size_t participant, const Player& player, bool showing,
@@ -194,7 +194,10 @@ void PlayerIdentityHud::draw_bot(DrawList& list, RectangleF badge, int bot,
 	this->badge_->draw(list, badge, bot);
 	paper.sheet()->draw(list,
 		paper.fill(), RectangleF(position, size),
-		this->presentation_->player_identity().background_colour);
-	text.draw_with(list, this->presentation_->player_identity().ink_colour,
+		CrudeDrawing::premultiplied(this->presentation_->player_identity().background_colour));
+	list.set_filter(TextureFilter::linear);
+	text.draw_with(list,
+		CrudeDrawing::premultiplied(this->presentation_->player_identity().ink_colour),
 		position - measured.position() * scale, scale);
+	list.set_filter(TextureFilter::point);
 }

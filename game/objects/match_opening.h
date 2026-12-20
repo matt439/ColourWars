@@ -167,7 +167,7 @@ private:
 	const labrador::ResolutionManager* resolution_manager_ = nullptr;
 	const labrador::ViewportManager* viewport_manager_ = nullptr;
 	const PlaySettings* preferences_ = nullptr;
-    const crt_trial::Runtime* crt_runtime_ = nullptr;
+	const crt_trial::Runtime* crt_runtime_ = nullptr;
 	// The owning Level's; fixed for the match.
 	const TeamColour* team_colours_ = nullptr;
 	// The room tone and the story voices.

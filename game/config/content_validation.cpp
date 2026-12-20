@@ -152,15 +152,24 @@ void check_stage_names_agree(const std::string& presentation_path, const StageLi
 void validate_controls_reminders(const Presentation& presentation, const RenderResources& render)
 {
 	const ControlsCopy& copy = presentation.menu_text().controls;
-	const std::string& font = presentation.match().controls_text.font;
-	const auto check = [&](const char* key, const std::wstring& words)
+	const std::string& reminder_font = presentation.match().controls_text.font;
+	const std::string& detail_font = presentation.menu().detail_font;
+	const auto check_in_font = [&](const char* key, const std::wstring& words, const std::string& font)
 	{
 		const std::string where = std::string("presentation.json: menu_text.controls.") + key +
-			" in match.controls_text.font";
+			" in " + font;
 		drawable_text::check_font_can_draw(&render, font, words, where);
 		const Vector2F size = render.measure_text(render.resolve_sprite_font(font), words);
 		if (!std::isfinite(size.x) || !std::isfinite(size.y) || size.x <= 0.0f || size.y <= 0.0f)
 		{ throw std::runtime_error(where + " requires finite positive reminder bounds."); }
+	};
+	const auto check = [&](const char* key, const std::wstring& words)
+	{
+		check_in_font(key, words, reminder_font);
+		if (detail_font != reminder_font)
+		{
+			check_in_font(key, words, detail_font);
+		}
 	};
 	for (const Key key : controls_text::keyboard_keys())
 	{
@@ -238,7 +247,8 @@ void validate_game_content(const GameTuning& tuning, const Presentation& present
 			for (const PlayerAnimationTuning* action : { &player.takeoff, &player.land, &player.fire,
 				&player.hurt, &player.elimination })
 			{
-				const int frames = sheet->animation_strip(sheet->resolve_animation_strip(action->strip)).frame_count();
+				const SpriteSheet* action_sheet = render->sprite_sheet(action->sheet);
+				const int frames = action_sheet->animation_strip(action_sheet->resolve_animation_strip(action->strip)).frame_count();
 				for (int frame = 0; frame < frames; ++frame)
 				{
 					figure.frame(person.name(slips), action->sheet, person.band_frame(slips, action->strip, frame));

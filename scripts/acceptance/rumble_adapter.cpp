@@ -10,7 +10,7 @@
 
 // The concrete reader link seam: the real adapter drives the real
 // labrador::Gamepads, and this reader stands where the pad API would. Nothing
-// here reaches XInput or a motor.
+// here reaches SDL3 or a motor.
 namespace rumble_adapter_pads
 {
     struct Call
@@ -274,7 +274,7 @@ int main()
         std::cout << "PASS rumble adapter: bounded Gamepads::vibrate requests and stop_vibration stops through "
             "the real labrador::Gamepads, physical slot bounds, invalid-value and invalid-deadline stop, "
             "clamped engine bound, refused/empty/throwing pads, lifetime unwind and policy renew/stop path. "
-            "Fake GamepadReader only; no XInput request, physical pad or feel acceptance.\n";
+            "Fake GamepadReader only; no SDL3 request, physical pad or feel acceptance.\n";
         return 0;
     });
 }

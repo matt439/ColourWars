@@ -1,4 +1,5 @@
 #include "game/pch.h"
+#include "game/objects/stick_response.h"
 #include "scripts/acceptance/movement_course/fixtures.h"
 
 // The shared helpers fixtures.h declares.
@@ -36,12 +37,12 @@ namespace movement_course_acceptance
         return actions;
     }
 
-    // COPIED from PlayerInput::pad_input (game/objects/player_input.cpp). It
-    // reads the engine's concrete XInput Gamepads, which has no seam for raw
-    // stick values, so these three mappings must be kept in step by hand.
+    // Delegates to stick_response so the course matches PlayerInput's SDL3
+    // gamepad deadzone curve without hand-copying it.
     float pad_movement(float raw_x, const GameTuning& tuning)
     {
-        return apply_deadzone(raw_x, tuning.input().movement_deadzone);
+        return stick_response({ raw_x, 0.0f }, Vector2F::zero,
+            tuning.input().movement_deadzone, PlaySettings{}, 0).movement;
     }
 
     bool pad_drop(float raw_y, const GameTuning& tuning)
@@ -52,7 +53,7 @@ namespace movement_course_acceptance
     PlayerInputData pad_aim(const Vector2F& raw, const PlaySettings& preferences,
         PlayerInputData actions)
     {
-        const Vector2F aim = apply_deadzone(raw, preferences.aim_deadzone());
+        const Vector2F aim = stick_response(Vector2F::zero, raw, 0.0f, preferences, 0).aim;
         actions.shoot_direction_requested = aim != Vector2F::zero;
         if (actions.shoot_direction_requested)
         {

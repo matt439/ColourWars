@@ -518,8 +518,4 @@ private:
 	std::array<WeaponTuning, weapon_count_> weapons_{};
 	std::array<ProjectileTuning, projectile_count_> projectiles_{};
 	std::array<SubTuning, sub_count> subs_{};
-
-	// Distinguish absent records from valid records containing zero values.
-	std::array<bool, weapon_count_> weapon_tuned_{};
-	std::array<bool, projectile_count_> projectile_tuned_{};
 };

@@ -22,11 +22,10 @@ beside it. Copyright (c) 2015 THL A29 Limited, a Tencent company, and Milo Yip.
 This is a second copy — the engine vendors one too. That is deliberate rather
 than an oversight of the split: the engine's is PRIVATE and no engine header
 names the parser, so a client that needs one asks for rapidjson on its own
-account. This one is asked for on account of the save file, which the game
-*writes* — the engine's assets module only reads, and its `JsonValue`
-deliberately keeps rapidjson out of a client's translation units, so the level
-files need no copy of their own. `game/save/save.cpp` is the only file here that
-includes it.
+account. Both the game and the level editor use it — `game/save/save.cpp`
+(writing the save file), `game/config/locale.cpp`,
+`game/config/paint_fill_json.h`, `game/objects/level_loaded_info.cpp`,
+`game/debug/tune/json_spans.cpp`, and the editor JSON files under `editor/`.
 
 ### Microsoft content tools (MIT)
 
@@ -66,8 +65,8 @@ https://github.com/microsoft/DirectXTex
 
 `game/audio/paint_exe/` retains the replacement recordings, editable
 scores/recipes and exported WAVs for POL#22. The game and Release ZIP use the
-derived `game/content/sounds/paint_exe.xwb`, containing 106 accepted masters
-and four umbrella cues awaiting attended listening.
+derived `game/content/sounds/paint_exe.xwb`, containing 115 WAV masters (99
+unchanged accepted masters and 16 pending attended listening).
 Source files remain in the repository and are excluded from the ZIP. Exact per-file creators,
 source URLs, licence evidence, modifications and hashes are recorded in
 `game/audio/paint_exe/sources.json` and `game/audio/paint_exe/PROVENANCE.md`.
@@ -81,9 +80,10 @@ repository's MIT licence; the source recordings retain their CC0 terms.
 
 The author accepted this production set on 2026-10-14. The 2026-10-15 runtime
 migration replaces the legacy game bindings and includes the replacement bank,
-provenance and CC0 terms in the release. Further new cue hooks and in-game mix
-acceptance remain open. If the optional bank is absent, the loader still
-substitutes a silent bank, reports it once and lets the game continue.
+provenance and CC0 terms in the release. On 2026-11-05 the author accepted the
+hooks and gameplay mix as they stand (`POL#23`); attended listening for the
+umbrella and `WOW-AUDIO` cues remains open. If the optional bank is absent, the
+loader still substitutes a silent bank, reports it once and lets the game continue.
 
 ## Content that is deliberately not distributed
 
@@ -119,10 +119,9 @@ them with software. They are not ColourWars' to license under MIT.
 Three images in this repository are original artwork generated for ColourWars
 using OpenAI image generation; each carries a C2PA provenance record saying so.
 
-- `game/art/sources/textures/menu_paint.png` - the menu artwork. An identical
-  copy is the runtime texture in `game/content/textures/`, and
-  `menu_paint.json` defines its sprite frame. The release includes that PNG,
-  with its provenance record, and the frame definition.
+- `game/art/sources/textures/menu_paint.png` - retained as authoring/historical
+  material. It is no longer staged in `game/content/textures/` or shipped in the
+  Release ZIP.
 - `game/art/weapon_paint_source.png` - the first weapon drawing, retained as
   historical authoring material with `weapon_paint_prompt.txt`. The runtime
   weapon sheet is built from the hand-authored vector source instead

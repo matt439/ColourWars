@@ -390,7 +390,9 @@ namespace colourwars_editor
         EnableMenuItem(menu_, edit_undo, MF_BYCOMMAND | (document_.can_undo() ? MF_ENABLED : MF_GRAYED));
         EnableMenuItem(menu_, edit_redo, MF_BYCOMMAND | (document_.can_redo() ? MF_ENABLED : MF_GRAYED));
         for (const int id : {edit_duplicate, edit_delete})
-            EnableMenuItem(menu_, id, MF_BYCOMMAND | (group_.empty() ? MF_ENABLED : MF_GRAYED));
+            EnableMenuItem(menu_, id, MF_BYCOMMAND |
+                (group_.empty() && selection_ && selection_->kind != EntryKind::level &&
+                    selection_->kind != EntryKind::bounds ? MF_ENABLED : MF_GRAYED));
         EnableMenuItem(menu_, edit_align_origin, MF_BYCOMMAND |
             (group_.empty() && selection_ && selection_->kind != EntryKind::level ? MF_ENABLED : MF_GRAYED));
         EnableMenuItem(menu_, edit_mirror, MF_BYCOMMAND | (group_.empty() && selection_ && selection_->kind != EntryKind::level &&
@@ -761,8 +763,8 @@ namespace colourwars_editor
         {
         case edit_undo:
         case edit_redo:
-            if (!group_.empty()) { group_.clear(); selection_.reset(); }
             if (id == edit_undo) document_.undo(); else document_.redo();
+            if (!group_.empty()) { group_.clear(); selection_.reset(); }
             refresh(true); break;
         case apply_property: break;
         case edit_align_origin: document_.align_origin(*selection_, snap_); refresh(true); break;
@@ -938,7 +940,11 @@ namespace colourwars_editor
     {
         create_window(show, initial_path);
         MSG message_data{};
-        while (GetMessageW(&message_data, nullptr, 0, 0) > 0) { dispatch(message_data); }
+        while (GetMessageW(&message_data, nullptr, 0, 0) > 0)
+        {
+            try { dispatch(message_data); }
+            catch (const std::exception& exception) { error(exception); }
+        }
         return static_cast<int>(message_data.wParam);
     }
 
@@ -1024,7 +1030,7 @@ namespace colourwars_editor
             GlobalFree(memory);
             throw std::runtime_error("Could not put the object on the clipboard.");
         }
-        set_status(L"Copied " + wide(selection_->label) + L" to the clipboard.");
+        set_status(L"Copied " + visible_text(selection_->label) + L" to the clipboard.");
     }
 
     void Editor::paste_from_clipboard()
@@ -1036,10 +1042,14 @@ namespace colourwars_editor
             if (!data) { throw std::runtime_error("The clipboard holds no text to paste. Copy an object with Edit > Copy first."); }
             const auto* locked = static_cast<const wchar_t*>(GlobalLock(data));
             if (!locked) { throw std::runtime_error("Could not read the clipboard text."); }
+            struct GlobalUnlocker
+            {
+                HANDLE handle;
+                ~GlobalUnlocker() { GlobalUnlock(handle); }
+            } unlocker{ data };
             // CF_UNICODETEXT is NUL-terminated, but never read past its block.
             const std::size_t limit = GlobalSize(data) / sizeof(wchar_t);
             text.assign(locked, std::find(locked, locked + limit, wchar_t{}));
-            GlobalUnlock(data);
         }
         selection_ = document_.paste_text(narrow(text));
         group_.clear();

@@ -41,7 +41,6 @@ public:
 	// Act-3 escalation (<= 30s remaining): switches cleanly from the stage's
 	// track to the hurry-up loop while keeping fade/duck/recovery state intact.
 	void enter_hurry_up();
-	bool hurry_up_active() const { return this->hurry_up_active_; }
 	// Time up: fades the loop out, after which update_music stops it.
 	void end_music();
 	void play_end_sting();
@@ -89,7 +88,6 @@ private:
 	};
 
 	MusicVoice& active_music();
-	const MusicVoice& active_music() const;
 	bool restart_lost_music();
 	// The arena loop's gain: the stage's volume through the fade and the duck.
 	float music_gain() const;

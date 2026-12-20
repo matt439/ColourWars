@@ -10,15 +10,14 @@ enum class MatchBotFooting { none, own, enemy };
 struct MatchBotGroundRates
 {
 	float initial = 0.0f;
-	float acceleration = 0.0f;
 	float braking = 0.0f;
 	float top = 0.0f;
 };
 
 // The bot's model of its own movement under paint underfoot. It mirrors
-// the player: the underfoot multipliers scale the four ground rates only on a
-// support's paint, and every airborne step uses the base rates. Every number comes from tuning; with paint underfoot off each
-// footing answers the base rates.
+// the player: the underfoot multipliers scale the ground rates only on a
+// support's paint, and every airborne step uses the base rates. Every number
+// comes from tuning; with paint underfoot off each footing answers the base rates.
 class MatchBotLocomotion
 {
 public:

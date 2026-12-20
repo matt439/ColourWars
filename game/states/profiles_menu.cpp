@@ -18,7 +18,7 @@ void ProfilesMenu::init()
 	if (this->profile_ < 0 && !this->save()->profiles().list.empty()) { this->profile_ = 0; }
 	const ControlsSettingsPresentation& look = this->panel_look();
 	const MenuStyle style = this->panel_style();
-	this->focus_.set_style({ look.art.focus_ink, look.art.ink, style.disabled });
+	this->focus_.set_style({ look.art.focus_ink, look.art.ink, look.art.disabled_ink });
 	this->set_prompts(MenuPrompt::profiles);
 	this->build_panel(style);
 	const ProfilesMenuText& copy = this->text().profiles;
@@ -132,7 +132,9 @@ void ProfilesMenu::change_profile(Direction direction)
 {
 	const int count = static_cast<int>(this->save()->profiles().list.size());
 	if (count == 0) { return; }
-	this->profile_ = std::clamp(this->profile_ + (direction == Direction::right ? 1 : -1), 0, count - 1);
+	const int next = std::clamp(this->profile_ + (direction == Direction::right ? 1 : -1), 0, count - 1);
+	if (next == this->profile_) { return; }
+	this->profile_ = next;
 	this->delete_armed_ = false;
 	this->refresh_values();
 	this->set_status(this->text().profiles.idle_status);
@@ -141,8 +143,10 @@ void ProfilesMenu::change_profile(Direction direction)
 void ProfilesMenu::change_boost(Direction direction)
 {
 	if (this->profile_ < 0) { return; }
-	const int boost = std::clamp(this->save()->profiles().list[static_cast<size_t>(this->profile_)].boost +
+	const int current = this->save()->profiles().list[static_cast<size_t>(this->profile_)].boost;
+	const int boost = std::clamp(current +
 		(direction == Direction::right ? 1 : -1), 0, handicaps::count - 1);
+	if (boost == current) { return; }
 	this->report_save(this->save()->set_profile_boost_and_save(this->profile_, boost),
 		this->text().profiles.saved_status);
 	this->refresh_values();
@@ -179,9 +183,10 @@ void ProfilesMenu::add_profile()
 		this->pressing_slot_, saved);
 	this->refresh_values();
 	this->report_save(saved, this->text().profiles.saved_status);
-	// A new profile is named straight away.
+	// A new profile is named straight away; keep a failed save warning visible.
 	this->focus_.set_focused(0, this->name_row_.get());
 	this->begin_name_edit();
+	if (!saved) { this->set_status(this->text().status.active_save_failed, true); }
 }
 
 void ProfilesMenu::delete_profile()
@@ -302,7 +307,7 @@ void ProfilesMenu::update_page(float /*dt*/)
 		if (this->name_edit_)
 		{
 			this->update_name_edit(input);
-			continue;
+			break;
 		}
 		if (input.action == MenuInputAction::back) { this->pop_page(); return; }
 		if (input.action == MenuInputAction::proceed)
@@ -315,9 +320,13 @@ void ProfilesMenu::update_page(float /*dt*/)
 			const OptionRow* option = dynamic_cast<const OptionRow*>(this->focus_.focused(0));
 			if (option != nullptr && this->focus_.enabled(option) && option != this->name_row_.get())
 			{
+				const std::wstring before(option->value());
 				option->adjust(input.direction);
-				this->press_focus();
-				this->play_wave(this->direction_sound_);
+				if (option->value() != before)
+				{
+					this->press_focus();
+					this->play_wave(this->direction_sound_);
+				}
 			}
 		}
 		else if (this->focus_.move(0, input.direction))

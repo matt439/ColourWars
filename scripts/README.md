@@ -6,8 +6,8 @@ Developer shell when they compile or build; `build.ps1` sets that environment
 up itself. They run under Windows PowerShell 5.1 and pwsh, except the four
 `build-*-art.ps1` scripts, which require Windows PowerShell 5.1. Relative
 `-OutputDirectory` paths follow the caller's PowerShell location in the check
-scripts, acceptance runner and Study B capture; `run-balance.ps1` resolves its
-paths against the repository root. [AGENTS.md](../AGENTS.md#tests) and
+scripts, acceptance runner, Study B capture and `run-balance.ps1`.
+[AGENTS.md](../AGENTS.md#tests) and
 [the development guide](../docs/development.md#consumer-acceptance) describe the acceptance rules in
 full.
 
@@ -94,9 +94,9 @@ to `cases.psd1`.
 | [check-finish-details.ps1](check-finish-details.ps1) | runs the `review_finish_details` console script and requires equal checksums across its variants |
 | [check-shader-playground.ps1](check-shader-playground.ps1) | runs the Debug [shader playground checks](../docs/shader-playground.md#repeatable-shader-checks-dbg20) in hidden games on D3D11 hardware and retains RGB comparisons and paused checksums for one and four panes |
 | [check-movement-feedback.ps1](check-movement-feedback.ps1) | renders and checks movement-feedback frames ([polish-feedback.md](../docs/polish-feedback.md)); hardware-only by default; `-HostedSoftwareFunctional` requires software classification and runs the same assertions without hardware/performance claims (see [adapter evidence policy](../docs/crt-trial.md#adapter-evidence-policy)) |
-| [check-paint-fx.ps1](check-paint-fx.ps1) | renders and checks projectile and fresh-paint frames ([polish-paint-effects.md](../docs/polish-paint-effects.md)); `-CompileOnly` builds the probe without a window, as CI does |
+| [check-paint-fx.ps1](check-paint-fx.ps1) | renders and checks projectile and fresh-paint frames ([polish-paint-effects.md](../docs/polish-paint-effects.md)); CI runs it with `-HostedSoftwareFunctional`; `-CompileOnly` builds the probe without a window |
 | [check-painter.ps1](check-painter.ps1), [check-painter/](check-painter/) | the painter visual probe and its focused leaves, evidence records and contact sheets; a passing run deletes the probe it compiled and records that in `result.json` (`removed_after_pass`), a failed one keeps it |
-| [compare-crt-captures.py](compare-crt-captures.py) | compares focused CRT off/on captures for neutral gameplay and Reduce effects, glass containment and unchanged score interiors; requires Pillow/numpy; run from the repository root (see [CRT validation](../docs/crt-trial.md#reproduction)) |
+| [compare-crt-captures.py](compare-crt-captures.py) | compares focused CRT off/on captures for neutral gameplay and Reduce effects, glass containment and unchanged score interiors; requires Pillow/numpy (see [CRT validation](../docs/crt-trial.md#reproduction)) |
 | [check-painter-sweep.ps1](check-painter-sweep.ps1) | runs the focused painter leaves supported by the preset, optionally one shard at a time. The three private `-TrialPath` leaves need individual runs. Debug includes three extra leaves, which `-DebugOnlyLeaves` selects on their own. Run the plain matrix with `check-painter.ps1`. [nightly.yml](../.github/workflows/nightly.yml) passes [check-painter/hosted-known-failures.txt](check-painter/hosted-known-failures.txt). |
 | [check-painter-selection.ps1](check-painter-selection.ps1) | checks the painter probe's selectors and routing without a compiler or GPU |
 | [check-painter-evidence.ps1](check-painter-evidence.ps1) | checks the shared painter PPM, finite-number, key-set, CSV, save and PNG evidence helpers without the game or a GPU |
@@ -171,7 +171,8 @@ scripts/clean-validation.ps1 -Keep 2 -Apply
 
 ### Hosted visual evidence
 
-`check-painter.ps1`, `check-painter-sweep.ps1` and `check-paint-fx.ps1` take
+`check-painter.ps1`, `check-painter-sweep.ps1`, `check-paint-fx.ps1` and
+`check-movement-feedback.ps1` take
 `-HostedSoftwareFunctional` for the scheduled runner's D3D11 software adapter.
 This is a separate evidence lane, not an automatic fallback: hardware, null and
 unknown devices are refused there. Without the switch the default remains

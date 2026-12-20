@@ -22,7 +22,7 @@ void KeyboardKeysMenu::init()
 	this->selection_ = this->settings_session()->input_bindings();
 	const ControlsSettingsPresentation& look = this->panel_look();
 	const MenuStyle style = this->panel_style();
-	this->focus_.set_style({ look.art.focus_ink, look.art.ink, style.disabled });
+	this->focus_.set_style({ look.art.focus_ink, look.art.ink, look.art.disabled_ink });
 	this->status_ink_ = look.art.focus_ink;
 	this->warning_ink_ = this->presentation().main_menu().options_warning_colour;
 	this->set_prompts(MenuPrompt::select_back);

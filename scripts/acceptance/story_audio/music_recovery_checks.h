@@ -177,6 +177,24 @@
 			"An ending arena loop stopped from outside was replayed");
 		world.level.reset();
 
+		// stop_arena() must permanently stop arena and hurry-up loops (never restarting on update_music()).
+		{
+			const LevelLoadedInfo* info = world.levels.get("close_quarters");
+			const StageAudio stage_audio{ info->sound_bank_name(), info->music_name(),
+				info->music_volume(), info->end_sting_name(), info->end_sting_volume() };
+			world.begin = recorded_sounds(world.device).size();
+			MatchAudio direct(stage_audio, &world.audio, &world.tuning.match(), &world.presentation);
+			direct.start_music();
+			direct.update_music(mix.fade_in);
+			direct.enter_hurry_up();
+			direct.update_music(1.0f / 60.0f);
+			const int plays_before_stop = looping_plays(world, music);
+			direct.stop_arena();
+			for (int tick = 0; tick < 6; ++tick) { direct.update_music(mix.fade_in); }
+			require(looping_plays(world, music) == plays_before_stop && world.state(music) == SoundState::stopped,
+				"MatchAudio::stop_arena() allowed arena or hurry-up music to restart on update_music()");
+		}
+
 		// Movement Course has no music; the silent bank has no voice.
 		world.build(OpeningMode::off, 4, 0.25f, "movement_course");
 		world.level->update(world.idle, 0.001f);

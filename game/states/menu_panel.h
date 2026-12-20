@@ -3,6 +3,26 @@
 #include "engine/ui/widget.h"
 #include "engine/ui/focus.h"
 #include "game/config/presentation/presentation.h"
+#include <algorithm>
+
+inline constexpr labrador::Colour menu_accent_blue(0.024f, 0.204f, 0.800f, 1.0f);
+inline constexpr labrador::Colour menu_accent_orange(1.000f, 0.498f, 0.000f, 1.0f);
+
+// Draws one keylined Paint.exe vertical drip hanging from `top` at `cx`.
+template <typename Fill>
+void draw_menu_paint_drip(const Fill& fill, float cx, float top, float width, float length,
+	float stem_inset, const labrador::Colour& ink, const labrador::Colour& colour)
+{
+	const float stem_w = std::max(5.0f, width - stem_inset);
+	const float bulb_h = width;
+	const float bulb_top = top + length - bulb_h;
+	fill(labrador::RectangleF(cx - stem_w * 0.5f - 2.0f, top, stem_w + 4.0f, length - bulb_h + 4.0f), ink);
+	fill(labrador::RectangleF(cx - width * 0.5f - 2.0f, bulb_top + 2.0f, width + 4.0f, bulb_h - 2.0f), ink);
+	fill(labrador::RectangleF(cx - width * 0.5f, bulb_top, width, bulb_h + 2.0f), ink);
+	fill(labrador::RectangleF(cx - stem_w * 0.5f, top - 3.0f, stem_w, length - bulb_h + 5.0f), colour);
+	fill(labrador::RectangleF(cx - width * 0.5f, bulb_top + 2.0f, width, bulb_h - 2.0f), colour);
+	fill(labrador::RectangleF(cx - width * 0.5f + 2.0f, bulb_top, std::max(2.0f, width - 4.0f), bulb_h), colour);
+}
 
 class MenuFocusMotion;
 struct PlaySettings;

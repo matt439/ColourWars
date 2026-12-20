@@ -91,7 +91,7 @@ namespace level_editor_acceptance
                 catalog.stage_names.at(stage) == level["display_name"].GetString(),
                 "menu_text.stage_names disagrees with the display_name of " + stage);
         }
-        for (const char* sheet : { "sprite_sheet_1", "painter", "menu_paint", "weapon_paint", "paint_fx", "terrain" })
+        for (const char* sheet : { "sprite_sheet_1", "painter", "weapon_paint", "paint_fx", "terrain" })
             require(catalog.sprite_frames.contains(sheet) && catalog.sprite_frames.at(sheet).has_value(),
                 std::string("Catalog lacks manifest sprite sheet ") + sheet);
         const std::set<std::string>& sheet_1 = *catalog.sprite_frames.at("sprite_sheet_1");
@@ -196,8 +196,8 @@ namespace level_editor_acceptance
             "{ \"waves\": [\"a\", \"b\"], \"create_effect_instance_for_each_wave\": false,"
             " \"sound_effect_instances\": [{ \"name\": \"c\", \"wave\": \"a\" }] }");
         const ContentCatalog partial_catalog = load_content_catalog(partial);
-        // painter is invalid; menu_paint, weapon_paint, paint_fx and terrain are absent.
-        require(partial_catalog.manifest_read && partial_catalog.problems.size() == 5,
+        // painter is invalid; weapon_paint, paint_fx and terrain are absent.
+        require(partial_catalog.manifest_read && partial_catalog.problems.size() == 4,
             "Each unreadable sheet must be one problem");
         require(!partial_catalog.sprite_frames.at("painter") &&
             partial_catalog.problems.front().find("painter.json") != std::string::npos,

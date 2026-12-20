@@ -75,7 +75,8 @@ namespace
 	// that leaves room inside the plaque, and ink and paper that read apart
 	// in monochrome.
 	void check_plaque(const JsonValue& json, const Colour& ink, const Colour& paper,
-		const Vector2F& size, float keyline_width)
+		const Vector2F& size, float keyline_width,
+		const char* size_key = "size", const char* width_key = "keyline_width")
 	{
 		const auto brightness = [](const Colour& colour)
 		{
@@ -85,8 +86,8 @@ namespace
 			ink.a != 1.0f || paper.a != 1.0f ||
 			std::abs(brightness(ink) - brightness(paper)) < 0.5f)
 		{
-			throw std::runtime_error(json.where() +
-				": keyline_width must leave glyph room within size; ink and paper must be opaque "
+			throw std::runtime_error(json.where() + ": " + width_key +
+				" must leave glyph room within " + size_key + "; ink and paper must be opaque "
 				"with at least 0.5 monochrome brightness separation.");
 		}
 	}
@@ -422,7 +423,8 @@ namespace presentation_read
 		cue.paper = read_colour(json, "paper");
 		cue.mark_size = read_positive(json, "mark_size");
 		cue.sweep_seconds = read_positive(json, "sweep_seconds");
-		check_plaque(json, cue.ink, cue.paper, { cue.mark_size, cue.mark_size }, cue.mark_size / 9.0f);
+		check_plaque(json, cue.ink, cue.paper, { cue.mark_size, cue.mark_size }, cue.mark_size / 9.0f,
+			"mark_size", "mark_size / 9");
 		return cue;
 	}
 
@@ -714,6 +716,12 @@ namespace presentation_read
 	OpeningPresentation read_opening(const JsonValue& root)
 	{
 		const JsonValue json = root.object("opening");
+		require_known_keys(json, { "sprite_sheet", "fill_frame", "bezel_shades", "bezel_shadow",
+			"crt_trial", "monitor_art", "glass", "glass_colour", "program_colour", "desktop_colour",
+			"palette_height", "palette_sheet", "palette_frames", "slot_outline", "sticky_notes",
+			"stickers", "scribble", "coffee", "crack", "silhouette", "silhouette_art", "cursor_art",
+			"adult_height", "child_height", "cursor_size", "preview_strength", "figure_grey",
+			"percent_font", "percent_height", "reveal_art", "acting" });
 
 		OpeningPresentation opening;
 		opening.sprite_sheet = json.identifier("sprite_sheet");
@@ -732,6 +740,8 @@ namespace presentation_read
             opening.crt_trial.brightness = read_non_negative(crt, "brightness");
         }
 		const JsonValue art = json.object("monitor_art");
+		require_known_keys(art, { "ink", "highlight", "power_light", "pen_width", "corner_step",
+			"shadow_width", "vent_count", "vent_area", "power_button", "power_indicator" });
 		MonitorArtPresentation& monitor = opening.monitor_art;
 		monitor.ink = read_colour(art, "ink");
 		monitor.highlight = read_colour(art, "highlight");
@@ -765,6 +775,7 @@ namespace presentation_read
 		monitor.power_button = read_monitor_rectangle("power_button");
 		monitor.power_indicator = read_monitor_rectangle("power_indicator");
 		const JsonValue glass = json.object("glass");
+		require_known_keys(glass, { "x", "y", "width", "height" });
 		opening.glass = RectangleF(read_unit(glass, "x"), read_unit(glass, "y"),
 			read_unit(glass, "width"), read_unit(glass, "height"));
 		if (opening.glass.width <= 0.0f || opening.glass.height <= 0.0f ||
@@ -809,6 +820,7 @@ namespace presentation_read
 		opening.crack = read_colour(json, "crack");
 		opening.silhouette = read_colour(json, "silhouette");
 		const JsonValue person_art = json.object("silhouette_art");
+		require_known_keys(person_art, { "ink", "rim", "shade", "pen_width", "shade_width" });
 		SilhouetteArtPresentation& person = opening.silhouette_art;
 		person.ink = read_colour(person_art, "ink");
 		person.rim = read_colour(person_art, "rim");
@@ -822,6 +834,8 @@ namespace presentation_read
 				": silhouette pen and shade widths must fit its coarse contour.");
 		}
 		const JsonValue cursor_art = json.object("cursor_art");
+		require_known_keys(cursor_art, { "ink", "fill", "shade", "shadow", "shadow_offset",
+			"click_duration", "click_reach" });
 		CursorArtPresentation& cursor = opening.cursor_art;
 		cursor.ink = read_colour(cursor_art, "ink");
 		cursor.fill = read_colour(cursor_art, "fill");
@@ -844,6 +858,8 @@ namespace presentation_read
 		opening.percent_font = json.identifier("percent_font");
 		opening.percent_height = read_unit(json, "percent_height");
 		const JsonValue reveal_art = json.object("reveal_art");
+		require_known_keys(reveal_art, { "ink", "paper", "shade", "keyline_width", "padding",
+			"shadow_offset", "tick_length", "beat_duration" });
 		RevealArtPresentation& reveal = opening.reveal_art;
 		reveal.ink = read_colour(reveal_art, "ink");
 		reveal.paper = read_colour(reveal_art, "paper");
@@ -861,6 +877,7 @@ namespace presentation_read
 				"shadow_offset in [0, 0.1], tick_length in [0, 0.2] and beat_duration in (0, 0.5].");
 		}
 		const JsonValue acting = json.object("acting");
+		require_known_keys(acting, { "face", "sweat", "hop", "shake", "slump" });
 		opening.face = read_colour(acting, "face");
 		opening.sweat = read_colour(acting, "sweat");
 		opening.hop = read_unit(acting, "hop");

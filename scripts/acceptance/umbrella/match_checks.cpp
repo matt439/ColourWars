@@ -62,8 +62,9 @@ namespace umbrella_acceptance
         require(level->kill_player(0), "Cannot eliminate the canopy holder");
         step();
         require(holder.state() == PlayerState::dead && !holder.canopy(), "An eliminated player's canopy stayed live");
-        require(level->respawn_player(0) && !holder.canopy() && hits() == full,
-            "Respawn did not clear and repair the canopy");
+        require(level->respawn_player(0) && !holder.canopy() && hits() == full &&
+            holder.primary_weapon().ready_to_shoot(),
+            "Respawn did not clear shoot_timer_ and repair the canopy");
 
         // Compare held and released versions of the same opening run using the same
         // roster, spawn and seed. Drawing/opening the canopy changes no speed.

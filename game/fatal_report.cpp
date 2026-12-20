@@ -7,7 +7,6 @@
 #include "engine/render/device_unavailable.h"
 #include "engine/render/text_encoding.h"
 #include <cstring>
-#include <limits>
 #include <new>
 #include <system_error>
 

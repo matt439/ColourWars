@@ -498,14 +498,16 @@ namespace debug_console_acceptance
                 read_text(scratch.source / L"presentation.json") == recording_source &&
                 read_text(scratch.staged / L"presentation.json") == recording_staged,
 				"HUD clock/label and captured preview colours permit inspection but refuse writes/reset/save during playing without changing presentation bytes");
+			const RoundShotShape shape_before = round_shot_shape();
+			require(!impl.execute("shots.round circle").ok && round_shot_shape() == shape_before,
+				"shots.round refuses writes while replaying");
 		}
 		// A script runs under a replay exactly as typed lines do: wait and echo
 		// pass, a command that would change the simulation is refused, and that
 		// refusal stops the script at its line.
 		{
-			const std::filesystem::path scripts = std::filesystem::temp_directory_path() /
-				(L"colourwars_replay_scripts_" + std::to_wstring(_getpid()));
-			std::filesystem::create_directories(scripts);
+			const acceptance::ScratchDirectory script_scratch(L"replay-scripts");
+			const std::filesystem::path& scripts = script_scratch.root();
 			write_text(scripts / L"under_replay.cfg", "echo under-replay-1\nwait 3\necho under-replay-2\n"
 				"god on\necho under-replay-3\n");
 			impl.set_script_directories({ scripts });
@@ -518,8 +520,6 @@ namespace debug_console_acceptance
 					DebugSeverity::error) && impl.playing(),
 				"Under a replay, wait and echo run and god stops the script at its line");
 			impl.set_script_directories({});
-			std::error_code ignored;
-			std::filesystem::remove_all(scripts, ignored);
 		}
 		require(director.drives_slot(input_slots::keyboard_and_mouse), "A replay drives every recorded slot");
 		match.suspend();
@@ -656,6 +656,22 @@ namespace debug_console_acceptance
 		require(log_contains(log, "replay " + unseeded_name + ": MATCH (120 updates", DebugSeverity::info),
 			"An unseeded recording did not replay from its own round seed");
 		require(impl.execute("play stop").ok, "Cannot stop the unseeded replay");
+		// 0-update Umbrella recording saves cleanly without throwing in validate_canopies.
+		{
+			const std::string zero_name = "zero_umbrella_" + std::to_string(_getpid());
+			require(impl.execute("seed 7").ok && impl.execute("stage close_quarters").ok &&
+				impl.execute("players 1").ok && impl.execute("weapon 1 umbrella").ok &&
+				impl.execute("record " + zero_name + " 60").ok &&
+				director.before_match_update(fresh, dt) && impl.recording() &&
+				impl.level_updates() == 0 && impl.execute("record stop").ok && !impl.recording(),
+				"Cannot record and stop a 0-update Umbrella match");
+			const std::filesystem::path zero_path = std::filesystem::path(labrador::widen(
+				directory_consts::replay_directory())) / labrador::path_from_utf8(zero_name + ".json");
+			const ReplayFile zero_file = ReplayFile::read(zero_path);
+			require(zero_file.updates == 0, "0-update Umbrella replay did not reload cleanly");
+			std::error_code ignored_zero;
+			std::filesystem::remove(zero_path, ignored_zero);
+		}
 		fresh.drawn_seed = 0;
 		{ std::error_code ignored_unseeded; std::filesystem::remove(unseeded_path, ignored_unseeded); }
 		director.detach_match(fresh);

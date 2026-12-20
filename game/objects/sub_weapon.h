@@ -145,8 +145,8 @@ protected:
 private:
 	labrador::RenderResources::SheetStrip body_strip_;
 	labrador::RenderResources::SheetStrip spray_strip_;
-	// The player's height, so the wall's foot starts level with theirs.
-	float player_height_ = 0.0f;
+	// Borrowed tuning read live so size changes apply to later placements.
+	const PlayerTuning* player_tuning_ = nullptr;
 };
 
 // Builds the sub of a type; throws std::invalid_argument for any other value.

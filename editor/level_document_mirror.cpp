@@ -1,6 +1,5 @@
 #include "editor/level_document_impl.h"
 
-#include "editor/motion_authoring.h"
 #include "game/contracts/fixed_slab_paint_geometry.h"
 #include "game/contracts/level_format.h"
 
@@ -154,7 +153,7 @@ namespace colourwars_editor
             if (!object.IsObject() || !object.HasMember(key::motion) || !object[key::motion].IsObject()) { return false; }
             const Json& motion = object[key::motion];
             return motion.HasMember("drive") && motion["drive"].IsString() &&
-                std::string_view(motion["drive"].GetString()) == "paint";
+                std::string_view(motion["drive"].GetString(), motion["drive"].GetStringLength()) == "paint";
         }
 
         // Names are labels, not shape: a centred object reflects onto itself

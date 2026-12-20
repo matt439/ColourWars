@@ -125,6 +125,9 @@ private:
 	labrador::RectangleF ruler_rectangle_ = labrador::RectangleF::zero;
 	bool miniature_ruler_ = false;
 	bool ruler_vertical_ = false;
+
+	template <typename Emit>
+	void emit_miniature_quads(const labrador::Camera& camera, Emit&& emit) const;
 };
 
 // Drawn in a frame along the rectangle's long axis: `along` runs left to right

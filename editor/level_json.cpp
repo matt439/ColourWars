@@ -571,7 +571,8 @@ namespace colourwars_editor
             }
             validate_slab_pairs(document);
             validate_motion_geometry(document, motion_tuning);
-            (void)paint_fill_json::decode(document);
+            try { (void)paint_fill_json::decode(document); }
+            catch (const std::exception& error) { fail(error.what()); }
             validate_gate_spawns(document, motion_tuning);
             validate_stations(document, arena);
         }
@@ -580,7 +581,7 @@ namespace colourwars_editor
         {
             if (text.starts_with("\xEF\xBB\xBF")) { text.remove_prefix(3); }
             Document document;
-            document.Parse<rapidjson::kParseValidateEncodingFlag>(text.data(), text.size());
+            document.Parse<rapidjson::kParseIterativeFlag | rapidjson::kParseValidateEncodingFlag>(text.data(), text.size());
             if (document.HasParseError())
             {
                 fail("Invalid JSON at byte " + std::to_string(document.GetErrorOffset()) + ": " +

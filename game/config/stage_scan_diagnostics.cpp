@@ -67,10 +67,9 @@ stage_scan_diagnostics::Layout stage_scan_diagnostics::layout(const StageScanPre
 	{ throw std::invalid_argument("stage_scan needs positive scales/geometry and a paper inside the menu chrome."); }
 	Layout result;
 	result.paper = menu_geometry::footer_paper(look.box_size, content_height);
-	const float edge = art.keyline_width * 3.0f;
-	const Vector2F padding = look.padding + Vector2F(edge);
-	const Vector2F top = result.paper.position() + padding;
-	const Vector2F bottom = result.paper.bottom_right() - padding - Vector2F(art.shadow_offset);
+	const RectangleF interior = menu_geometry::paper_interior(result.paper, art);
+	const Vector2F top = interior.position() + look.padding;
+	const Vector2F bottom = interior.bottom_right() - look.padding;
 	const float width = bottom.x - top.x;
 	const float line_height = font.measure(alphabet()).y * look.text_scale;
 	result.heading = RectangleF(top, Vector2F(width, font.measure(copy.heading).y * look.heading_scale));

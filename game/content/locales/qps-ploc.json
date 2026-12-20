@@ -232,7 +232,7 @@
       "connection": {
         "join_reconnect_suffix": "[ - Reconnect]",
         "join_ready": "[Everyone joined. Player 1 can continue.]",
-        "join_waiting": "[A / Enter joins. Reconnect reserved pads. Add Xbox pads or bots.]",
+        "join_waiting": "[A / Enter joins. Reconnect reserved pads. Add controllers or bots.]",
         "pause_title": "[Pause Menu]",
         "pause_player_title": "[Pause Menu P{player}]",
         "controller_lost": "[Controller lost]",
@@ -427,7 +427,7 @@
         }
       },
       "credits": {
-        "text": "[ColourWars - Matt Harding]\n[Built with the Labrador engine (MIT).]\n[Microsoft - DirectX Tool Kit, DirectXTex, DirectXMath (MIT); XAudio2Redist (Microsoft licence).]\n[Microsoft content tools - XWBTool, MakeSpriteFont and texconv (MIT).]\n[RapidJSON - THL A29 Limited, a Tencent company, and Milo Yip (MIT).]\n[Collision routines - Christer Ericson, Real-Time Collision Detection (2005).]\n[Fonts - Lato, Bowlby One and Courier Prime (SIL Open Font License 1.1).]\n[Menu artwork - generated for ColourWars with OpenAI image generation.]\n\n[Accepted replacement audio sources (CC0):]\n[Joseph SARDIN / BigSoundBank; OwlishMedia / owlstorm; unkleceeg;]\n[Mateusz Dabrowski / FreePats; Versilian Studios LLC / VCSL.]\n[Original audio arrangements and production code - authored with Codex (MIT).]\n[Full notices, source credits and licence terms: NOTICE, LICENSE and licenses/]\n[inside the release folder. Legacy commercial audio is not distributed.]"
+        "text": "[ColourWars - Matt Harding]\n[Built with the Labrador engine (MIT).]\n[Libraries - SDL3 (zlib), stb (MIT / public domain), lodepng (zlib).]\n[Microsoft content tools - XWBTool, MakeSpriteFont and texconv (MIT).]\n[RapidJSON - THL A29 Limited, a Tencent company, and Milo Yip (MIT).]\n[Collision routines - Christer Ericson, Real-Time Collision Detection (2005).]\n[Fonts - Lato, Bowlby One and Courier Prime (SIL Open Font License 1.1).]\n\n[Accepted replacement audio sources (CC0):]\n[Joseph SARDIN / BigSoundBank; OwlishMedia / owlstorm; unkleceeg;]\n[Mateusz Dabrowski / FreePats; Versilian Studios LLC / VCSL.]\n[Original audio arrangements and production code - authored with Codex (MIT).]\n[Full notices, source credits and licence terms: NOTICE, LICENSE and licenses/]\n[inside the release folder. Legacy commercial audio is not distributed.]"
       }
     },
     "team_palette": {

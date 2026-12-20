@@ -22,6 +22,7 @@ namespace colourwars_editor
             std::ifstream stream(path, std::ios::binary);
             if (!stream) throw std::runtime_error("Cannot read editor aid data: " + path_text(path));
             const std::string text{std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
+            if (stream.bad()) throw std::runtime_error("Cannot read editor aid data: " + path_text(path));
             return level_json::parse(text);
         }
 

@@ -278,8 +278,8 @@ void team_focus_matrix(Application& app, Registry<LevelLoadedInfo>& levels, cons
     open(4); tap(0, GamepadButton::a); ready[0] = true; tick(settle);
     Presentation alternate = original;
     auto& alternate_look = const_cast<MainMenuPresentation&>(alternate.main_menu());
-    alternate_look.team_select_sheet = "menu_paint"; alternate_look.team_select_frames.fill("backdrop");
-    alternate_look.team_select_selected_frames.fill("backdrop");
+    alternate_look.team_select_sheet = "terrain"; alternate_look.team_select_frames.fill("sun");
+    alternate_look.team_select_selected_frames.fill("sun");
     alternate_look.team_select.selected = Colour(1.0f, 0.30f, 0.20f);
     alternate_look.team_select.unselected = Colour(0.70f, 0.80f, 1.0f);
     auto& alternate_style = const_cast<MenuStyle&>(alternate.menu());

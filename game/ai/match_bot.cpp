@@ -12,6 +12,11 @@ namespace
 {
 	constexpr int visited_expiry_steps = 14 * simulation::simulation_hz;
 
+	float top_up_threshold(BotDifficulty difficulty) noexcept
+	{
+		return difficulty == BotDifficulty::hard ? 0.88f : 0.76f;
+	}
+
 	// The driver qualified a shot onto this support's own unpainted top.
 	bool ride_target(const MatchBotObservation& view, const MatchBotSupport& support)
 	{
@@ -180,7 +185,7 @@ void MatchBot::open_finish(const MatchBotObservation& view, const MatchBotSuppor
 	const double budget = refill + std::ceil(static_cast<double>(
 		this->tuning_->weapon(view.weapon).details.shoot_interval) * simulation::simulation_hz) + policy.finish_dwell_steps;
 	this->finish_support_ = support;
-	this->finish_left_ = static_cast<int>(std::min(budget, 3600.0));
+	this->finish_left_ = static_cast<int>(std::min(budget, 60.0 * simulation::simulation_hz));
 	// A ride's hold is bounded, even while unpainted top remains in sight.
 	if (support.moving && same_support(support, this->ride_support_))
 	{ this->finish_left_ = std::min(this->finish_left_, this->ride_hold_left_); }
@@ -285,6 +290,7 @@ bool MatchBot::obstacle_in_direction(const MatchBotObservation& view, float dire
 	const float feet = view.center.y + view.size.y * 0.4f;
 	for (const RectangleF& obstacle : view.obstacles)
 	{
+		if (is_one_way_obstacle(view.supports, obstacle)) { continue; }
 		if (front >= obstacle.left() && front <= obstacle.right() &&
 			obstacle.top() < feet && obstacle.bottom() > head) { return true; }
 	}
@@ -396,13 +402,18 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	const MatchBotObservation::Enemy* enemy = nullptr;
 	float nearest = std::numeric_limits<float>::max();
 	float best_score = std::numeric_limits<float>::max();
+	bool best_in_range = false;
+	const float engage_sq = view.engage_distance * view.engage_distance;
 	for (const MatchBotObservation::Enemy& candidate : view.enemies)
 	{
 		const float distance = Vector2F::distance_squared(candidate.center, view.center);
+		const bool in_range = distance <= engage_sq;
+		// Prefer enemies inside firing range before out-of-range wounded foes;
 		// Normal/Hard focus wounded opponents in 2v2 to secure elimination paint bursts.
 		const float score = this->difficulty_ == BotDifficulty::easy ? distance :
 			distance * (0.55f + 0.45f * std::clamp(candidate.health, 0.0f, 1.0f));
-		if (score < best_score) { best_score = score; nearest = distance; enemy = &candidate; }
+		if ((in_range && !best_in_range) || (in_range == best_in_range && score < best_score))
+		{ best_in_range = in_range; best_score = score; nearest = distance; enemy = &candidate; }
 	}
 	// Landing can happen between territory replans. Check the newly available
 	// one-way escape before a fallback obstacle jump sends us back into a loop.
@@ -579,6 +590,10 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 		case WeaponType::umbrella:
 			min_range = view.canopy_broken ? view.engage_distance * 0.55f : view.engage_distance * 0.24f;
 			max_range = view.engage_distance * (this->difficulty_ == BotDifficulty::hard ? 0.50f : 0.66f);
+			if (view.canopy_broken)
+			{
+				max_range = std::max(max_range, min_range + view.engage_distance * 0.16f);
+			}
 			break;
 		default:
 			break;
@@ -602,9 +617,9 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 			movement = (this->obstacle_in_direction(view, away) || this->ledge_in_direction(view, away)) ?
 				to_enemy : away;
 		}
-		else if (view.weapon == WeaponType::roller)
+		else if (view.weapon == WeaponType::roller && abs_dx >= view.size.x * 0.8f)
 		{
-			movement = abs_dx < view.size.x * 0.8f ? this->strafe_dir_ : to_enemy;
+			movement = to_enemy;
 		}
 		else
 		{
@@ -650,7 +665,7 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 		if (wounded_disengaging)
 		{
 			combat_jump = this->random_unit() < 0.40f;
-			if (combat_jump) { this->combat_jump_cooldown_ = 60; }
+			if (combat_jump) { this->combat_jump_cooldown_ = simulation::simulation_hz; }
 		}
 		else if (engaging && !retreating && !this->deliberate(view.weapon))
 		{
@@ -659,7 +674,8 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 			combat_jump = this->random_unit() < chance;
 			if (combat_jump)
 			{
-				this->combat_jump_cooldown_ = this->difficulty_ == BotDifficulty::hard ? 75 : 95;
+				this->combat_jump_cooldown_ = this->difficulty_ == BotDifficulty::hard ?
+					simulation::simulation_hz * 5 / 4 : simulation::simulation_hz * 19 / 12;
 			}
 		}
 	}
@@ -719,7 +735,7 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	const bool own_roam = view.refill_enabled && !engaging && enemy == nullptr && sprinkler == nullptr &&
 		!finishing && !seek_fill && view.underfoot && view.footing == MatchBotFooting::own &&
 		!view.support_open && !this->obstacle_ahead(view);
-	const float top_up_goal = this->difficulty_ == BotDifficulty::hard ? 0.88f : 0.76f;
+	const float top_up_goal = top_up_threshold(this->difficulty_);
 	if (!own_roam || view.ammo >= top_up_goal)
 	{
 		this->topping_up_ = false;
@@ -805,7 +821,7 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 	const bool final_stretch = view.match_time_remaining >= 0.0f && view.match_time_remaining <= 30.0f;
 	const float resume_threshold = (final_stretch && this->difficulty_ != BotDifficulty::easy) ?
 		std::min(policy.reserve_resume, 0.32f) : policy.reserve_resume;
-	const float top_up_release = this->difficulty_ == BotDifficulty::hard ? 0.88f : 0.76f;
+	const float top_up_release = top_up_threshold(this->difficulty_);
 	if (this->topping_up_ && (!view.refill_enabled || !view.enemies.empty() || !view.underfoot ||
 		view.footing != MatchBotFooting::own || view.ammo >= top_up_release))
 	{
@@ -928,8 +944,8 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 	// spend it only on an angle that lands. A climb's pose changes faster than
 	// that shot recovers, so mid-chain it is spent on nothing else.
 	// Before this life's first decision there is no drawn error to reuse.
-	const bool slow = view.enemies.empty() && this->deliberate(view.weapon) &&
-		this->decision_.shoot_direction_requested;
+	const bool slow = view.enemies.empty() && view.enemy_sprinklers.empty() && !input.sub_pressed &&
+		this->deliberate(view.weapon) && this->decision_.shoot_direction_requested;
 	if (slow && view.support_paint)
 	{
 		const float angle = (*view.support_paint - view.center).angle() + this->aim_error_;

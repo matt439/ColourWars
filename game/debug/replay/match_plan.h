@@ -87,7 +87,7 @@ public:
 	// roster's humans and sets the layout.
 	static void claim_devices(MatchSetup& settings, const ConnectedPads& pads);
 
-	// Weapon names accepted by "weapon": the five primaries and random.
+	// Weapon names accepted by "weapon": the six primaries and random.
 	static std::vector<std::string> weapon_names();
 	static bool weapon_from_name(const std::string& name, WeaponType& weapon);
 	static const char* weapon_name(WeaponType weapon);

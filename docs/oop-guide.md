@@ -64,8 +64,8 @@ The principal ownership chain is:
 ```text
 Application owns the state stack
   GameLevel owns Level
-    Level owns PaintAudio, BlockedShotFeedback, MatchAudio (which owns
-      MatchVoices) and Scene
+    Level owns PaintAudio, GrenadeBurstAudio, BlockedShotFeedback, MatchAudio
+      (which owns MatchVoices), an optional PaintFill, and Scene
       Scene owns Players, Structures and Projectiles
         Player owns Weapon, SubWeapon and FigureAttachments
         StructurePaintable (and its gate/translating leaves) owns PaintTiles
@@ -112,8 +112,10 @@ widgets owned by pages or compound widgets such as `OptionRow`.
 
 Sound has one idiom. Anything that makes a noise reaches its bank by
 inheriting the carried
-[SoundBankObject](../game/carried/sound_bank_object.h) - Level, MatchOpening,
-Player, Weapon, SubWeapon, MovementAudio, PaintAudio and the menu pages alike - and
+[SoundBankObject](../game/carried/sound_bank_object.h) - Level,
+GrenadeBurstAudio, MatchOpening, MatchVoice, Player, Weapon, SubWeapon,
+MovementAudio, PaintAudio, MenuPage, ConnectionAudio, ResumeAudio and
+ScreenMusic alike - and
 resolves its handles once, at construction. Level plays nothing through its
 base any more; it keeps it because resolving the stage's bank there is the
 first check a Level makes, before its roster checks. A sound that keeps playing and has to stop is a
@@ -308,7 +310,8 @@ relative-velocity base and overrides `shoot` to build a fan from one paid
 shot. The weapon owns canopy durability and recovery. Level prepares canopy
 poses before resolving projectiles, so an incoming shot sees this step's
 aim and Shoot input. Later shots in the same step see a canopy that an
-earlier shot has broken. [Projectile contacts](../game/objects/projectile_contacts.cpp)
+earlier shot has broken; see
+[projectile contacts](../game/objects/projectile_contacts.cpp).
 
 For a new selectable primary weapon, keep these registrations together:
 
@@ -441,7 +444,8 @@ below are what the sprinkler and the wall needed after the grenade.
    `for_each_sub`, so the name makes the record required, and it refuses a
    member it does not know. Every sub has `cost`, `cooldown`, `throw_speed`,
    `burst_count`, `burst_speed`, the `body` and `burst` projectile records
-   (both read as paint balls), `sound_bank`, `throw_sound` and `empty_sound`.
+   (both read as paint balls), `sound_bank`, `throw_sound` and `empty_sound`
+   (and `burst_sound` for the grenade).
    `read_sub` decides by type which subs also read `interval`, `lifetime` and
    `hits` (the planted ones) and which reads `reach` (the wall), so a sub that
    plants is added to that test. `validate_resources` and `sound_references`

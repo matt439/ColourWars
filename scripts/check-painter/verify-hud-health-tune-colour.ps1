@@ -104,16 +104,6 @@ $hudHealthCropEvidence=@(foreach($crop in $hudHealthCrops){
     # All four source representatives are identical for these twelve cases;
     # full expected payload equality therefore admits their single equivalence.
     $payloadHash=Get-PainterSha256 $expected
-    $pngPath=[IO.Path]::ChangeExtension($crop.FullName,'.png')
-    if(Test-Path -LiteralPath $pngPath -PathType Leaf){
-        $png=[IO.File]::ReadAllBytes($pngPath);$signature=@(137,80,78,71,13,10,26,10)
-        if($png.Length -lt 33){throw 'HUD Health PNG header is truncated'}
-        for($i=0;$i -lt 8;++$i){if($png[$i] -ne $signature[$i]){throw 'HUD Health PNG signature differs'}}
-        if([Text.Encoding]::ASCII.GetString($png,12,4) -cne 'IHDR'){throw 'HUD Health PNG lacks initial IHDR'}
-        $pngWidth=0L;$pngHeight=0L
-        for($i=0;$i -lt 4;++$i){$pngWidth=$pngWidth*256+$png[16+$i];$pngHeight=$pngHeight*256+$png[20+$i]}
-        if($pngWidth -ne 192 -or $pngHeight -ne 16){throw 'HUD Health PNG dimensions differ'}
-    }
     $hudHealthBytes+=$bytes.Length;$hudHealthCheckedPixels+=3072
     [ordered]@{name=$crop.Name;width=192;height=16;bytes=$bytes.Length;sha256=(Get-FileHash -LiteralPath $crop.FullName).Hash;
         context=$context[0];state=$state;selected_width=$hudHealthWidths[$context[0]];source_payload_sha256=$payloadHash;

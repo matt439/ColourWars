@@ -2,7 +2,6 @@
 
 #include "engine/ui/widget.h"
 #include "engine/ui/focus.h"
-#include "engine/render/text_encoding.h"
 #include "game/objects/player_team.h"
 #include "game/states/confirmation_state.h"
 #include "game/states/loadout_choice.h"
@@ -28,8 +27,7 @@ enum class MainMenuScreen
 	title,
 	home,
 	how_to_play,
-    quick_match,
-    quick_join,
+	quick_match,
 	options,
 	credits,
 	mode_select,

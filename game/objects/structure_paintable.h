@@ -5,9 +5,7 @@
 #include "game/objects/paintable_object.h"
 #include "game/objects/structure.h"
 #include "game/objects/paint_tile.h"
-#include "engine/audio/audio_resources.h"
 #include "game/objects/team_colour.h"
-#include "engine/audio/sound_bank.h"
 #include "engine/render/colour.h"
 #include "game/config/tuning.h"
 #include "game/contracts/paint_polygon_geometry.h"
@@ -81,7 +79,7 @@ public:
 	PaintableObject* paintable() override { return this; }
 	const PaintableObject* paintable() const override { return this; }
 	PaintTotal paint_total() const override;
-	// Ordinary projectile contacts report each colour change in scoring-tile order.
+	// Ordinary projectile contacts report each painted tile in scoring-tile order.
 	using PaintContactObserver = std::function<void(PaintSurfaceFace, PlayerTeam before,
 		PlayerTeam after, int owner, float scored_area)>;
 	void set_paint_contact_observer(PaintContactObserver observer);
@@ -162,5 +160,7 @@ private:
 		std::span<const labrador::RectangleF> paint_obstacles,
 		std::span<const PaintPolygon> paint_polygons);
 
-
+	bool active_splashes_ = false;
+	mutable labrador::RectangleF cached_cull_bounds_ = labrador::RectangleF::zero;
+	mutable bool cull_bounds_dirty_ = true;
 };

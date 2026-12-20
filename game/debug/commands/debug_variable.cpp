@@ -19,11 +19,6 @@ std::string DebugVariable::step_word(int direction) const
 	return direction >= 0 ? "next" : "prev";
 }
 
-DebugStatus DebugVariable::step(int direction)
-{
-	return this->assign(this->step_word(direction));
-}
-
 const std::string& DebugVariable::default_text() const
 {
 	return this->default_text_;

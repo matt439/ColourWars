@@ -22,7 +22,7 @@ enum class SeriesStageRule
 };
 
 // Every rule, in the order the Mode page cycles through them.
-constexpr std::array<SeriesStageRule, 3> series_stage_rules{
+inline constexpr std::array<SeriesStageRule, 3> series_stage_rules{
 	SeriesStageRule::same, SeriesStageRule::rotate, SeriesStageRule::losers_pick };
 
 constexpr bool valid_series_stage_rule(SeriesStageRule rule)

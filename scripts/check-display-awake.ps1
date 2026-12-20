@@ -15,17 +15,7 @@ $run=Join-Path (Join-Path (Resolve-CheckFileSystemPath $OutputDirectory) $Preset
 $working=Join-Path $run 'working';$profile=Join-Path $run 'profile';$evidence=Join-Path $run 'evidence'
 foreach($directory in @($run,$working,$profile,$evidence,(Join-Path $profile 'ColourWars'))) { [IO.Directory]::CreateDirectory($directory)|Out-Null }
 $save=Join-Path $profile 'ColourWars/save_data.json'
-[IO.File]::WriteAllText($save,'{"aim_marker":false}',[Text.UTF8Encoding]::new($false));$saveHash=(Get-FileHash $save).Hash
-function Quote-LiteralPath([string]$Path) {
-    if($Path.Contains('"') -or $Path.Contains("`r") -or $Path.Contains("`n")){throw 'Unsupported quote/newline in path'}
-    return '"'+[IO.Path]::GetFullPath($Path)+'"'
-}
-function Invoke-NativeLogged([string]$Command,[string[]]$Arguments,[string]$Log) {
-    $savedPreference=$ErrorActionPreference;$ErrorActionPreference='Continue'
-    try {$output=& $Command @Arguments 2>&1;$code=$LASTEXITCODE;$output|Out-File -LiteralPath $Log -Encoding utf8}
-    finally {$ErrorActionPreference=$savedPreference}
-    if($code -ne 0){throw "$Command exited $code; see $Log"}
-}
+[IO.File]::WriteAllText($save,'{"aim_marker":false}',[Text.UTF8Encoding]::new($false));$saveHash=(Get-FileHash -LiteralPath $save).Hash
 function Assert-ExactKeys($Object,[string[]]$Keys) {
     if($Object -isnot [pscustomobject] -or (($Object.PSObject.Properties.Name|Sort-Object)-join'|') -cne (($Keys|Sort-Object)-join'|')){throw 'Probe summary schema differs'}
 }
@@ -40,7 +30,7 @@ try {
     $result.base_revision=(git -C $repo rev-parse HEAD).Trim()
     Push-Location -LiteralPath $repo
     try {
-        if(!$SkipBuild){Invoke-NativeLogged 'cmake' @('--preset',$Preset) (Join-Path $run 'configure.log');Invoke-NativeLogged 'cmake' @('--build','--preset',$Preset,'--parallel','1') (Join-Path $run 'build.log')}
+        if(!$SkipBuild){Invoke-ProbeLogged 'cmake' @('--preset',$Preset) (Join-Path $run 'configure.log');Invoke-ProbeLogged 'cmake' @('--build','--preset',$Preset,'--parallel','1') (Join-Path $run 'build.log')}
         $build=Join-Path $repo "out/build/$Preset"
         $probeBuild=Get-ProbeBuild -Repo $repo -Preset $Preset -Adapters @()
         $cache=$probeBuild.Cache;$debug=$probeBuild.Debug;$game=$probeBuild.GameDirectory
@@ -50,25 +40,25 @@ try {
         $members=@(& lib /nologo /list $gameLibrary);if($LASTEXITCODE -ne 0){throw 'Could not list the game library'}
         if(@($members|Where-Object{$_ -match '(^|[\\/])states[\\/]game_states\.cpp\.obj$'}).Count -ne 1){throw 'Actual GameLevel object is absent from the game library'}
         if(@($members|Where-Object{$_ -match '(^|[\\/])(main|display_awake|rumble_gamepads)\.cpp\.obj$'}).Count -ne 0){throw 'The game library carries the entrypoint or a platform adapter'}
-        $result.library_partition=[ordered]@{linked_game_library=[ordered]@{path=$gameLibrary;sha256=(Get-FileHash $gameLibrary).Hash;member_count=$members.Count};entrypoint='game/main.cpp is built only into ColourWars.exe';display_request_adapter_omission=[ordered]@{path=$platform;sha256=(Get-FileHash $platform).Hash;source='game/display_awake.cpp';source_sha256=(Get-FileHash (Join-Path $repo 'game/display_awake.cpp')).Hash};motor_adapter_omission=[ordered]@{path=$motors;sha256=(Get-FileHash $motors).Hash;source='game/input/rumble_gamepads.cpp';replacement='recording default factory; no native motor call'}}
+        $result.library_partition=[ordered]@{linked_game_library=[ordered]@{path=$gameLibrary;sha256=(Get-FileHash -LiteralPath $gameLibrary).Hash;member_count=$members.Count};entrypoint='game/main.cpp is built only into ColourWars.exe';display_request_adapter_omission=[ordered]@{path=$platform;sha256=(Get-FileHash -LiteralPath $platform).Hash;source='game/display_awake.cpp';source_sha256=(Get-FileHash -LiteralPath (Join-Path $repo 'game/display_awake.cpp')).Hash};motor_adapter_omission=[ordered]@{path=$motors;sha256=(Get-FileHash -LiteralPath $motors).Hash;source='game/input/rumble_gamepads.cpp';replacement='recording default factory; no native motor call'}}
         $libraries=@($probeBuild.Libraries | Where-Object { $_ -ne $gameLibrary })
         $source=Join-Path $PSScriptRoot 'acceptance/display_awake_lifecycle.cpp';$exe=Join-Path $run 'display_awake_lifecycle.exe';$rsp=Join-Path $run 'compile.rsp'
         $sourcePaths=@('game/display_awake.h','game/display_awake.cpp','game/input/rumble_sink.h','game/input/rumble_gamepads.cpp','game/states/game_states.h','game/states/game_states.cpp','scripts/acceptance/display_awake_lifecycle.cpp','scripts/acceptance/painter_visual/rumble_sink_fixture.h','scripts/check-display-awake.ps1')
-        $result.source_hashes=@(foreach($path in $sourcePaths){[ordered]@{path=$path;sha256=(Get-FileHash (Join-Path $repo $path)).Hash}})
-        $result.library_hashes=@(foreach($path in $libraries){[ordered]@{path=$path;sha256=(Get-FileHash $path).Hash}})
+        $result.source_hashes=@(foreach($path in $sourcePaths){[ordered]@{path=$path;sha256=(Get-FileHash -LiteralPath (Join-Path $repo $path)).Hash}})
+        $result.library_hashes=@(foreach($path in $libraries){[ordered]@{path=$path;sha256=(Get-FileHash -LiteralPath $path).Hash}})
         $contentPaths=@('manifest.json','tuning.json','presentation.json','levels/movement_course.json')
-        $result.content_hashes=@(foreach($path in $contentPaths){[ordered]@{path=$path;sha256=(Get-FileHash (Join-Path $game $path)).Hash}})
+        $result.content_hashes=@(foreach($path in $contentPaths){[ordered]@{path=$path;sha256=(Get-FileHash -LiteralPath (Join-Path $game $path)).Hash}})
         $arguments=@($probeBuild.CompileArguments)
-        $arguments+=@((Quote-LiteralPath $source),('/Fe:'+(Quote-LiteralPath $exe)),('/Fo:'+(Quote-LiteralPath (Join-Path $run 'display_awake_lifecycle.obj'))))
-        $arguments+=Quote-LiteralPath $gameLibrary;$arguments+=@($libraries|ForEach-Object{Quote-LiteralPath $_})
+        $arguments+=@((ConvertTo-ProbeResponsePath $source),('/Fe:'+(ConvertTo-ProbeResponsePath $exe)),('/Fo:'+(ConvertTo-ProbeResponsePath (Join-Path $run 'display_awake_lifecycle.obj'))))
+        $arguments+=ConvertTo-ProbeResponsePath $gameLibrary;$arguments+=@($libraries|ForEach-Object{ConvertTo-ProbeResponsePath $_})
         $arguments+=$probeBuild.WindowsLibraries
         $arguments|Out-File -LiteralPath $rsp -Encoding unicode
-        Invoke-NativeLogged $cache.CMAKE_CXX_COMPILER @("@$rsp") (Join-Path $run 'compile.log')
-        Invoke-NativeLogged 'dumpbin' @('/nologo','/imports',$exe) (Join-Path $run 'imports.log')
+        Invoke-ProbeLogged $cache.CMAKE_CXX_COMPILER @("@$rsp") (Join-Path $run 'compile.log')
+        Invoke-ProbeLogged 'dumpbin' @('/nologo','/imports',$exe) (Join-Path $run 'imports.log')
         if(Select-String -LiteralPath (Join-Path $run 'imports.log') -Pattern '\bSetThreadExecutionState\b' -Quiet){throw 'Recording probe unexpectedly imports the real display-idle API'}
-        $result.real_idle_import_absent=$true;$result.probe_sha256=(Get-FileHash $exe).Hash;$result.response_file_sha256=(Get-FileHash $rsp).Hash
+        $result.real_idle_import_absent=$true;$result.probe_sha256=(Get-FileHash -LiteralPath $exe).Hash;$result.response_file_sha256=(Get-FileHash -LiteralPath $rsp).Hash
         $env:PATH="$game;$previousPath";$env:LOCALAPPDATA=$profile;$previousQuietGame=Enter-QuietGame
-        try {$process=Start-Process -FilePath $exe -WindowStyle Hidden -PassThru -WorkingDirectory $working -ArgumentList @((Quote-LiteralPath $game),(Quote-LiteralPath $evidence)) -RedirectStandardOutput (Join-Path $run 'run.log') -RedirectStandardError (Join-Path $run 'run.err');$null=$process.Handle;$result.process_id=$process.Id;$result.probe_executable=$exe;$result.process_started_utc=[DateTime]::UtcNow.ToString('o');Save-LifecycleResult}
+        try {$process=Start-Process -FilePath $exe -WindowStyle Hidden -PassThru -WorkingDirectory $working -ArgumentList @((ConvertTo-ProbeResponsePath $game),(ConvertTo-ProbeResponsePath $evidence)) -RedirectStandardOutput (Join-Path $run 'run.log') -RedirectStandardError (Join-Path $run 'run.err');$null=$process.Handle;$result.process_id=$process.Id;$result.probe_executable=$exe;$result.process_started_utc=[DateTime]::UtcNow.ToString('o');Save-LifecycleResult}
         finally {$env:PATH=$previousPath;$env:LOCALAPPDATA=$previousProfile;Exit-QuietGame $previousQuietGame}
         $timer=[Diagnostics.Stopwatch]::StartNew()
         while(!$process.WaitForExit(1000)){if($timer.Elapsed.TotalSeconds -gt 180){throw 'Owned lifecycle probe exceeded 180 seconds'}}
@@ -87,12 +77,12 @@ try {
         $keeps=@($true,$false,$true,$false,$true,$true,$false,$true,$false,$true,$false,$true,$false,$true,$false);$owned=$false
         for($i=0;$i -lt 15;++$i){$row=$events[$i];$success=$i -notin @(4,6);$caseIndex=if($i -lt 2){1}elseif($i -lt 4){2}elseif($i -lt 5){3}elseif($i -lt 7){4}elseif($i -lt 9){5}elseif($i -lt 11){6}elseif($i -lt 13){7}else{8};if($keeps[$i]){$owned=$success}else{$owned=$false}
             if($row.ordinal -cne [string]($i+1) -or $row.case -cne $names[$caseIndex] -or $row.keep -cne $keeps[$i].ToString().ToLowerInvariant() -or $row.returned -cne $success.ToString().ToLowerInvariant() -or $row.thread_id -cne [string]$summary.ui_thread -or $row.client_owned_after -cne $owned.ToString().ToLowerInvariant()){throw 'Exact recorded bool/result/UI-thread/order differs'}}
-        if((Get-FileHash $save).Hash -cne $saveHash){throw 'Lifecycle probe changed the isolated save'}
-        foreach($pin in $result.source_hashes){if((Get-FileHash (Join-Path $repo $pin.path)).Hash -cne $pin.sha256){throw 'Source changed during lifecycle probe'}}
-        foreach($pin in $result.content_hashes){if((Get-FileHash (Join-Path $game $pin.path)).Hash -cne $pin.sha256){throw 'Staged content changed during lifecycle probe'}}
+        if((Get-FileHash -LiteralPath $save).Hash -cne $saveHash){throw 'Lifecycle probe changed the isolated save'}
+        foreach($pin in $result.source_hashes){if((Get-FileHash -LiteralPath (Join-Path $repo $pin.path)).Hash -cne $pin.sha256){throw 'Source changed during lifecycle probe'}}
+        foreach($pin in $result.content_hashes){if((Get-FileHash -LiteralPath (Join-Path $game $pin.path)).Hash -cne $pin.sha256){throw 'Staged content changed during lifecycle probe'}}
         if(@(Get-ChildItem -LiteralPath $evidence -File|Where-Object{$_.Extension -in @('.ppm','.png','.rgba')}).Count){throw 'Zero-raster lifecycle probe emitted raster artifacts'}
         if(Select-String -LiteralPath (Join-Path $run 'run.log'),(Join-Path $run 'run.err') -Pattern 'Saving\.\.\.$','^Save was successful\.$','^save failure:','^display idle:' -Quiet){throw 'Unexpected game Save or real adapter diagnostic'}
-        $result.observed=$summary;$result.evidence_hashes=@(Get-ChildItem -LiteralPath $evidence -File|ForEach-Object{[ordered]@{name=$_.Name;sha256=(Get-FileHash $_.FullName).Hash}});$result.outcome='passed'
+        $result.observed=$summary;$result.evidence_hashes=@(Get-ChildItem -LiteralPath $evidence -File|ForEach-Object{[ordered]@{name=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}});$result.outcome='passed'
     } finally {Pop-Location}
 } catch {$originalFailure=$_;$result.outcome='failed';$result.diagnostic=$_.Exception.Message;throw}
 finally {

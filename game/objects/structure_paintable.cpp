@@ -83,10 +83,17 @@ StructurePaintable::StructurePaintable(
 
 void StructurePaintable::update(float dt)
 {
+	bool any_splash = false;
 	for (auto& paint_tile : this->paint_tiles_)
 	{
 		paint_tile.update(dt);
+		any_splash |= paint_tile.splash_active();
 	}
+	if (this->active_splashes_ && !any_splash)
+	{
+		this->cull_bounds_dirty_ = true;
+	}
+	this->active_splashes_ = any_splash;
 	if (!(dt > 0.0f)) { return; }
 	for (PaintStrip& strip : this->paint_strips_)
 	{
@@ -348,47 +355,53 @@ void StructurePaintable::draw_paint_overhang(DrawList& draw_list) const
 
 RectangleF StructurePaintable::cull_bounds(float units_per_pixel) const
 {
-	RectangleF result = Structure::bounds();
-	for (const PaintTile& tile : this->paint_tiles_)
+	if (this->cull_bounds_dirty_)
 	{
-		result = RectangleF::union_of(result, tile.visual_bounds());
-	}
-	for (const PaintStrip& strip : this->paint_strips_)
-	{
-		bool painted = false;
-		for (int i = 0; i < strip.count; ++i)
+		RectangleF result = Structure::bounds();
+		for (const PaintTile& tile : this->paint_tiles_)
 		{
-			if (this->paint_tiles_[static_cast<size_t>(strip.begin + i)].team() != PlayerTeam::none)
+			result = RectangleF::union_of(result, tile.visual_bounds());
+		}
+		for (const PaintStrip& strip : this->paint_strips_)
+		{
+			bool painted = false;
+			for (int i = 0; i < strip.count; ++i)
 			{
-				painted = true;
-				break;
+				if (this->paint_tiles_[static_cast<size_t>(strip.begin + i)].team() != PlayerTeam::none)
+				{
+					painted = true;
+					break;
+				}
 			}
+			if (!painted) { continue; }
+			const RectangleF first = this->paint_tiles_[static_cast<size_t>(strip.begin)].bounds();
+			const RectangleF last = this->paint_tiles_[static_cast<size_t>(strip.begin + strip.count - 1)].bounds();
+			RectangleF extent = RectangleF::union_of(first, last);
+			if (strip.top)
+			{
+				const float up = top_bulge_max + overhang_pen;
+				const float down = drip_length_max + overhang_pen;
+				extent = RectangleF(extent.x - overhang_pen, extent.y - up,
+					extent.width + overhang_pen * 2.0f, extent.height + up + down);
+			}
+			else if (strip.along_x)
+			{
+				const float down = side_bulge_max + overhang_pen;
+				extent = RectangleF(extent.x - overhang_pen, extent.y,
+					extent.width + overhang_pen * 2.0f, extent.height + down);
+			}
+			else
+			{
+				const float out = side_bulge_max + overhang_pen;
+				extent = RectangleF(strip.leading ? extent.x - out : extent.x,
+					extent.y - overhang_pen, extent.width + out, extent.height + overhang_pen * 2.0f);
+			}
+			result = RectangleF::union_of(result, extent);
 		}
-		if (!painted) { continue; }
-		const RectangleF first = this->paint_tiles_[static_cast<size_t>(strip.begin)].bounds();
-		const RectangleF last = this->paint_tiles_[static_cast<size_t>(strip.begin + strip.count - 1)].bounds();
-		RectangleF extent = RectangleF::union_of(first, last);
-		if (strip.top)
-		{
-			const float up = top_bulge_max + overhang_pen;
-			const float down = drip_length_max + overhang_pen;
-			extent = RectangleF(extent.x - overhang_pen, extent.y - up,
-				extent.width + overhang_pen * 2.0f, extent.height + up + down);
-		}
-		else if (strip.along_x)
-		{
-			const float down = side_bulge_max + overhang_pen;
-			extent = RectangleF(extent.x - overhang_pen, extent.y,
-				extent.width + overhang_pen * 2.0f, extent.height + down);
-		}
-		else
-		{
-			const float out = side_bulge_max + overhang_pen;
-			extent = RectangleF(strip.leading ? extent.x - out : extent.x,
-				extent.y - overhang_pen, extent.width + out, extent.height + overhang_pen * 2.0f);
-		}
-		result = RectangleF::union_of(result, extent);
+		this->cached_cull_bounds_ = result;
+		this->cull_bounds_dirty_ = false;
 	}
+	RectangleF result = this->cached_cull_bounds_;
 	// Cardinally rotated impact edges can cover a final quantized view pixel.
 	result.inflate(units_per_pixel);
 	return result;
@@ -418,6 +431,7 @@ void StructurePaintable::fill_paint_face(PaintSurfaceFace face, PlayerTeam team,
 			if (before == team) { continue; }
 			tile.fill(team, owner);
 			this->credit_.add(owner, before, team, tile.area());
+			this->cull_bounds_dirty_ = true;
 		}
 	}
 }
@@ -472,13 +486,18 @@ void StructurePaintable::paint_from_projectile(Projectile& projectile,
 			tile_captured |= before != team;
 			paint_tile.paint(team, projectile.player_num(), projectile.projectile_type());
 			this->credit_.add(projectile.player_num(), before, team, paint_tile.area());
-			if (before != team && this->paint_contact_observer_)
+			if (this->paint_contact_observer_)
 			{
 				this->paint_contact_observer_(strip.face(), before, team, projectile.player_num(), paint_tile.area());
 			}
 			tile_painted = true;
 			if (first_painted < 0) { first_painted = i; }
 			last_painted = i;
+		}
+		if (first_painted >= 0)
+		{
+			this->cull_bounds_dirty_ = true;
+			this->active_splashes_ = true;
 		}
 		if (!strip.along_x && first_painted >= 0)
 		{
@@ -742,7 +761,7 @@ PaintTotal StructurePaintable::paint_total() const
 			break;
 		default:
 			break;
-		};
+		}
 	}
 	return total;
 }

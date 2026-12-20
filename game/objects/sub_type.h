@@ -7,7 +7,7 @@
 
 // The sub weapons (ROAD#11, docs/feature-roadmap.md#sub-weapons-road11): a
 // second, paint-hungry tool every player carries beside the one they chose,
-// fired with its own button. A separate list from WeaponType, so the five
+// fired with its own button. A separate list from WeaponType, so the six
 // tools and the subs never stand in for each other.
 enum class SubType
 {

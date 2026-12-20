@@ -57,19 +57,19 @@ struct BotPlantedSub
 // Visible face points only. A scoring tile's paint owner is private to the match.
 struct BotFillTile
 {
-	labrador::Vector2F point;
-	PlayerTeam team;
-	float area;
+	labrador::Vector2F point = labrador::Vector2F::zero;
+	PlayerTeam team = PlayerTeam::none;
 };
 
 struct BotFillObservation
 {
 	std::vector<BotFillTile> trigger_tiles;
 	std::vector<BotFillTile> target_tiles;
-	PlayerTeam leader;
-	PlayerTeam last_team;
-	float own_trigger_share;
-	bool ready;
+	PlayerTeam leader = PlayerTeam::none;
+	PlayerTeam last_team = PlayerTeam::none;
+	float own_trigger_share = 0.0f;
+	bool ready = false;
+	bool needs_trigger_tap = false;
 };
 
 // What the shipping bots may ask of a running match (HYG#40). Nothing here

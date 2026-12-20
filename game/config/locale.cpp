@@ -10,6 +10,7 @@
 #include <rapidjson/stringbuffer.h>
 #include <rapidjson/writer.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -34,13 +35,16 @@ namespace
 		return { "en", "English", "", false };
 	}
 
-	// Full precision, so a number written back out spells the literal it was
-	// read from and the engine's own parse of the composed text reads the
-	// same float the base file gives it.
-	constexpr unsigned parse_flags = rapidjson::kParseFullPrecisionFlag;
+	// Full precision, iterative nesting, and strict UTF-8 validation.
+	constexpr unsigned parse_flags = rapidjson::kParseFullPrecisionFlag |
+		rapidjson::kParseIterativeFlag | rapidjson::kParseValidateEncodingFlag;
 
 	rapidjson::Document parse(std::string_view text, const std::string& source)
 	{
+		if (text.find('\0') != std::string_view::npos)
+		{
+			throw std::runtime_error("'" + source + "' contains an embedded NUL byte.");
+		}
 		rapidjson::Document document;
 		document.Parse<parse_flags>(text.data(), text.size());
 		if (document.HasParseError())
@@ -50,6 +54,57 @@ namespace
 				" (offset " + std::to_string(document.GetErrorOffset()) + ")");
 		}
 		return document;
+	}
+
+	bool same_tag_ci(std::string_view left, std::string_view right)
+	{
+		if (left.size() != right.size()) { return false; }
+		for (size_t index = 0; index < left.size(); ++index)
+		{
+			const unsigned char a = static_cast<unsigned char>(left[index]);
+			const unsigned char b = static_cast<unsigned char>(right[index]);
+			const int la = (a >= 'A' && a <= 'Z') ? a - 'A' + 'a' : a;
+			const int lb = (b >= 'A' && b <= 'Z') ? b - 'A' + 'a' : b;
+			if (la != lb) { return false; }
+		}
+		return true;
+	}
+
+	bool is_comment(std::string_view key)
+	{
+		return !key.empty() && key.front() == '_';
+	}
+
+	void require_known_keys(const rapidjson::Value& object, const std::string& where,
+		std::initializer_list<std::string_view> allowed)
+	{
+		for (auto member = object.MemberBegin(); member != object.MemberEnd(); ++member)
+		{
+			const std::string_view key(member->name.GetString(), member->name.GetStringLength());
+			if (is_comment(key)) { continue; }
+			bool ok = false;
+			for (const std::string_view candidate : allowed)
+			{
+				if (key == candidate) { ok = true; break; }
+			}
+			if (!ok)
+			{
+				throw std::runtime_error(where + " has unknown key '" + std::string(key) + "'.");
+			}
+		}
+	}
+
+	void require_unique_keys(const rapidjson::Value& object, const std::string& where)
+	{
+		std::set<std::string_view> seen;
+		for (auto member = object.MemberBegin(); member != object.MemberEnd(); ++member)
+		{
+			const std::string_view key(member->name.GetString(), member->name.GetStringLength());
+			if (!seen.insert(key).second)
+			{
+				throw std::runtime_error(where + " repeats key '" + std::string(key) + "'.");
+			}
+		}
 	}
 
 	bool starts_with(std::string_view text, std::string_view prefix)
@@ -81,11 +136,6 @@ namespace
 	bool ends_with(std::string_view text, std::string_view suffix)
 	{
 		return text.size() >= suffix.size() && text.substr(text.size() - suffix.size()) == suffix;
-	}
-
-	bool is_comment(std::string_view key)
-	{
-		return starts_with(key, "_");
 	}
 
 	// BCP 47 in the shape this game needs: a two- or three-letter language,
@@ -260,6 +310,7 @@ namespace
 				throw std::runtime_error(where + " is an object, but presentation.json has " +
 					type_name(base) + " there.");
 			}
+			require_unique_keys(over, where);
 			for (auto member = over.MemberBegin(); member != over.MemberEnd(); ++member)
 			{
 				const std::string key(member->name.GetString(), member->name.GetStringLength());
@@ -342,6 +393,7 @@ namespace
 			{
 				throw std::runtime_error("'" + file.source + "': fonts must be an object.");
 			}
+			require_unique_keys(fonts->value, "'" + file.source + "': fonts");
 			for (auto font = fonts->value.MemberBegin(); font != fonts->value.MemberEnd(); ++font)
 			{
 				const std::string from(font->name.GetString(), font->name.GetStringLength());
@@ -374,6 +426,7 @@ namespace
 		{
 			throw std::runtime_error(where + " must be an object.");
 		}
+		require_unique_keys(value, where);
 		LocaleEntry entry;
 		entry.tag = required_string(value, "tag", where);
 		if (!is_tag(entry.tag))
@@ -396,8 +449,10 @@ namespace
 				throw std::runtime_error(where + " is presentation.json itself; it has no "
 					"fallback and is not a test locale.");
 			}
+			require_known_keys(value, where, { "tag", "name" });
 			return entry;
 		}
+		require_known_keys(value, where, { "tag", "name", "fallback", "test" });
 		if (fallback != value.MemberEnd())
 		{
 			if (!fallback->value.IsString())
@@ -440,7 +495,12 @@ Locales Locales::read(const std::string& directory)
 	const std::filesystem::path folder = path_from_utf8(directory);
 	const std::filesystem::path index_path = folder / index_file;
 	std::error_code error;
-	if (!std::filesystem::exists(index_path, error))
+	const bool exists = std::filesystem::exists(index_path, error);
+	if (error)
+	{
+		throw std::runtime_error("'" + path_to_utf8(index_path) + "' could not be checked: " + error.message());
+	}
+	if (!exists)
 	{
 		return Locales();
 	}
@@ -452,6 +512,8 @@ Locales Locales::read(const std::string& directory)
 	{
 		throw std::runtime_error("'" + source + "' must be a JSON object.");
 	}
+	require_unique_keys(index, where);
+	require_known_keys(index, where, { "base", "locales" });
 	const auto base = index.FindMember("base");
 	const auto list = index.FindMember("locales");
 	if (base == index.MemberEnd())
@@ -474,7 +536,9 @@ Locales Locales::read(const std::string& directory)
 	{
 		const std::string at = where + "locales[" + std::to_string(index_number) + "]";
 		LocaleEntry entry = read_entry(list->value[index_number], at, false);
-		if (result.find(entry.tag) != nullptr)
+		const bool duplicate = std::any_of(impl.entries.begin(), impl.entries.end(),
+			[&](const LocaleEntry& existing) { return same_tag_ci(existing.tag, entry.tag); });
+		if (duplicate)
 		{
 			throw std::runtime_error(at + ".tag '" + entry.tag + "' is listed twice.");
 		}

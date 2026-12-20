@@ -68,6 +68,18 @@ struct ShooterHitEvent
     bool fatal = false;
 };
 
+// Launch-obstructed grenade/ball event forwarded to Level for burst SFX & splats.
+struct LaunchBurstEvent
+{
+    ProjectileType type = ProjectileType::spray;
+    PlayerTeam team = PlayerTeam::none;
+    int owner = -1;
+    labrador::Vector2F center = labrador::Vector2F::zero;
+    float width = 0.0f;
+    bool is_grenade = false;
+    bool has_burst = false;
+};
+
 // Owned values only: contact pointers never escape their completed phase.
 struct PlayerPaintUnderfootState
 {
@@ -179,7 +191,8 @@ public:
         update_weapon_and_get_projectiles(float dt,
         std::span<labrador::CollisionObject* const> objects,
         std::optional<ProjectileTargetFlags> known = std::nullopt,
-        std::span<Player* const> canopy_holders = {});
+        std::span<Player* const> canopy_holders = {},
+        std::span<Projectile* const> planted_breakables = {});
     // Borrowed from the owning Level; launch hits are flushed before retired
     // shots leave this function, rather than disappearing before Scene sees them.
     void set_paint_audio(PaintAudio* audio);
@@ -265,6 +278,8 @@ public:
 	PlayerMoveState move_state() const;
     // supported(move_state()): the move state says the feet are on something.
     bool grounded() const;
+    // Alive with health left: the body still moves, paints and takes contacts.
+    bool can_act() const;
     // Stable human input slot, or -1 for a device-less player; not a roster
     // participant or human-pane index. Pad reassignment leaves it unchanged.
     int player_num() const;
@@ -275,6 +290,7 @@ public:
     // Shooter-side hit/kill confirmation routed by Level from enemy contacts.
     void on_enemy_hit(bool fatal);
     std::vector<ShooterHitEvent> take_shooter_hit_events();
+    std::vector<LaunchBurstEvent> take_launch_burst_events();
     std::optional<EliminationBurst> take_elimination_burst() noexcept;
 
 	bool showing_debug() const;
@@ -553,6 +569,7 @@ private:
     std::optional<EliminationBurst> fatal_attacker_;
     std::optional<EliminationBurst> pending_elimination_burst_;
     std::vector<ShooterHitEvent> pending_shooter_hits_;
+    std::vector<LaunchBurstEvent> pending_launch_bursts_;
 
 
     float health_regen_timer_ = 0.0f;
@@ -565,6 +582,7 @@ private:
 	// every contact phase. Sideways and ignored platform contacts set neither.
 	bool supported_this_tick_ = false;
 	bool hit_ceiling_this_tick_ = false;
+	bool knockback_lifted_this_tick_ = false;
 
 	void touch(Collider& receiver,
 		const labrador::Vector2F& normal, float penetration) override;
@@ -618,8 +636,6 @@ private:
     // On flat ground or a drop-through platform, not a ramp.
     bool on_flat_ground() const;
     bool is_on_ramp() const;
-    // Alive with health left: the body still moves, paints and takes contacts.
-    bool can_act() const;
     PlayerLethalProjectiles lethal_projectiles_{};
     ShotRetirements launch_retirements_;
     float flight_time_ = 0.0f;

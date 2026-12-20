@@ -9,11 +9,8 @@
 #include "engine/audio/sound_bank.h"
 #include "engine/render/colour.h"
 
-// Attribute paint to one authored face through the tiles the surface scores.
-// Load its dependencies first so this does not change any other declaration.
-#define private public
 #include "game/objects/structure_paintable.h"
-#undef private
+#include "scripts/acceptance/support/paint_samples.h"
 
 #include "scripts/acceptance/movement_course/fixtures.h"
 
@@ -135,17 +132,13 @@ namespace movement_course_acceptance
 
     namespace
     {
-    float face_paint(const StructurePaintable& surface, bool underside, float thickness)
+    float face_paint(const StructurePaintable& surface, bool underside)
     {
-        const RectangleF r = surface.bounds();
+        const PaintSurfaceFace wanted = underside ? PaintSurfaceFace::bottom : PaintSurfaceFace::left;
         float area = 0.0f;
-        for (const PaintTile& tile : surface.paint_tiles_)
+        for (const PaintSurfaceSample& sample : acceptance::snapshot(surface))
         {
-            const RectangleF b = tile.bounds();
-            const bool on_face = underside
-                ? std::fabs(b.height - thickness) < 0.01f && std::fabs(b.bottom() - r.bottom()) < 0.01f
-                : std::fabs(b.width - thickness) < 0.01f && std::fabs(b.left() - r.left()) < 0.01f;
-            if (on_face && tile.team() == PlayerTeam::a) { area += tile.area(); }
+            if (sample.face == wanted && sample.team == PlayerTeam::a) { area += sample.scored_area; }
         }
         return area;
     }
@@ -156,7 +149,6 @@ namespace movement_course_acceptance
         const Surface& floor = s.course.named("running_landing");
         const Surface& block = s.course.named("low_ceiling");
         const Surface& step = s.course.named("short_step");
-        const float thickness = s.tuning.paint().thickness;
         for (const WeaponType type : { WeaponType::sprayer, WeaponType::roller, WeaponType::sniper,
             WeaponType::mister, WeaponType::bucket })
         {
@@ -179,8 +171,8 @@ namespace movement_course_acceptance
             {
                 Run run(s, top_left, Vector2F::zero, type);
                 run.settle(5);
-                run.watched_paint = [&run, &target, underside, thickness]
-                    { return face_paint(run.paintable(target.name), underside, thickness); };
+                run.watched_paint = [&run, &target, underside]
+                    { return face_paint(run.paintable(target.name), underside); };
                 for (int tick = 0; tick < 240; ++tick)
                 {
                     const float angle = first + (last - first) * static_cast<float>(std::min(tick, 89)) / 89.0f;

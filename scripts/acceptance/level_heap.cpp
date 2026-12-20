@@ -12,6 +12,7 @@
 #include "game/config/presentation/presentation.h"
 #include "scripts/acceptance/support/content_world.h"
 #include "scripts/acceptance/support/probe.h"
+#include "scripts/acceptance/support/slot_seats.h"
 #include "scripts/acceptance/support/stage_catalog.h"
 
 #include <crtdbg.h>
@@ -88,7 +89,7 @@ namespace
             for (int seat = 0; seat < 4; ++seat)
             {
                 settings.set_player_team(seat, seat % 2 == 0 ? PlayerTeam::a : PlayerTeam::b);
-                settings.set_player_weapon(seat, static_cast<WeaponType>((seat + round) % 5));
+                settings.set_player_weapon(seat, static_cast<WeaponType>((seat + round) % tuned_weapon_count));
             }
             return settings;
         }
@@ -104,7 +105,7 @@ namespace
             level->start_without_countdown();
             for (int step = 0; step < steps_per_round; ++step)
             {
-                level->update(inputs, simulation::seconds_per_step);
+                level->update(acceptance::slot_seats(*level, inputs), simulation::seconds_per_step);
             }
         }
 

@@ -4,9 +4,8 @@
 #include "game/states/option_row.h"
 #include "game/input/input_bindings.h"
 #include "game/input/input_slots.h"
-#include <optional>
 
-// Per-XInput-slot gameplay Jump, Shoot, Pause and Sub controls, the first
+// Per-gamepad-slot gameplay Jump, Shoot, Pause and Sub controls, the first
 // three each with an optional alternate. Choosing skips controls another entry of the same pad
 // already uses, so a pending profile is always valid. Only edited pad slots are
 // merged on Apply; keyboard bindings and other pages' preferences stay independent.

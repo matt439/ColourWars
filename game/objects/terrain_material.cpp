@@ -146,45 +146,13 @@ void TerrainMaterial::paint(DrawList& draw_list) const
 	}
 }
 
-void TerrainMaterial::paint_miniature(DrawList& draw_list) const
+template <typename Emit>
+void TerrainMaterial::emit_miniature_quads(const Camera& camera, Emit&& emit) const
 {
-	// A copy: the reference is the list's own state, which set_camera below
-	// overwrites.
-	const Camera camera = draw_list.camera();
-	validate_miniature_camera(camera);
-	if (camera.scale >= 1.0f / cell)
-	{
-		this->paint(draw_list);
-		return;
-	}
-	const std::vector<TerrainQuad> projected = this->projected_miniature_quads(camera);
-	draw_list.set_camera(Camera::default_camera);
-	try
-	{
-		for (const TerrainQuad& quad : projected)
-		{
-			this->draw_with(draw_list, quad.rectangle,
-				this->swatches_[static_cast<size_t>(quad.role)], Colour::white,
-				Vector2F::zero, SpriteFlip::none, 0.0f);
-		}
-	}
-	catch (...)
-	{
-		draw_list.set_camera(camera);
-		throw;
-	}
-	draw_list.set_camera(camera);
-}
-
-std::vector<TerrainQuad> TerrainMaterial::projected_miniature_quads(const Camera& camera) const
-{
-	validate_miniature_camera(camera);
 	const bool miniature = camera.scale < 1.0f / cell;
 	const RectangleF ruler = this->miniature_ruler_
 		? projected_pixels(this->ruler_rectangle_, camera) : RectangleF::zero;
 	const float ruler_thickness = this->ruler_vertical_ ? ruler.width : ruler.height;
-	std::vector<TerrainQuad> result;
-	result.reserve(this->quads_.size());
 	for (size_t index = 0; index < this->quads_.size(); ++index)
 	{
 		const TerrainQuad& quad = this->quads_[index];
@@ -249,9 +217,49 @@ std::vector<TerrainQuad> TerrainMaterial::projected_miniature_quads(const Camera
 		}
 		if (rectangle.width > 0.0f && rectangle.height > 0.0f)
 		{
-			result.push_back({ rectangle, quad.role });
+			emit(TerrainQuad{ rectangle, quad.role });
 		}
 	}
+}
+
+void TerrainMaterial::paint_miniature(DrawList& draw_list) const
+{
+	// A copy: the reference is the list's own state, which set_camera below
+	// overwrites.
+	const Camera camera = draw_list.camera();
+	validate_miniature_camera(camera);
+	if (camera.scale >= 1.0f / cell)
+	{
+		this->paint(draw_list);
+		return;
+	}
+	draw_list.set_camera(Camera::default_camera);
+	try
+	{
+		this->emit_miniature_quads(camera, [&](const TerrainQuad& quad)
+		{
+			this->draw_with(draw_list, quad.rectangle,
+				this->swatches_[static_cast<size_t>(quad.role)], Colour::white,
+				Vector2F::zero, SpriteFlip::none, 0.0f);
+		});
+	}
+	catch (...)
+	{
+		draw_list.set_camera(camera);
+		throw;
+	}
+	draw_list.set_camera(camera);
+}
+
+std::vector<TerrainQuad> TerrainMaterial::projected_miniature_quads(const Camera& camera) const
+{
+	validate_miniature_camera(camera);
+	std::vector<TerrainQuad> result;
+	result.reserve(this->quads_.size());
+	this->emit_miniature_quads(camera, [&](const TerrainQuad& quad)
+	{
+		result.push_back(quad);
+	});
 	return result;
 }
 

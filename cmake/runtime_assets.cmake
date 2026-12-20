@@ -18,8 +18,6 @@ set(COLOURWARS_RUNTIME_ASSETS
     textures/sprite_sheet_1.json
     textures/painter.png
     textures/painter.json
-    textures/menu_paint.png
-    textures/menu_paint.json
     textures/weapon_paint.png
     textures/weapon_paint.json
     textures/paint_fx.png

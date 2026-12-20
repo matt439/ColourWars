@@ -271,9 +271,9 @@ cue fails only on a machine that has the real bank.
    and `Level::pause_audio` (`level_audio.cpp`, through `MatchAudio`) pauses the music, the
    time-up cue and the weapon loops, but not fire-and-forget waves.
 9. **Weapon loops call play every tick.** They call `play_effect` on every
-   held tick (`weapon.cpp:286-291`), which reaches `SoundEffectInstance::Play`
-   (`external/labrador/engine/audio/xaudio2/audio_device.cpp:179-187`), and
-   rely on DirectXTK treating Play on a playing instance as a no-op. That has not been verified here. Every stop is
+   held tick (`weapon.cpp:286-291`), relying on the audio backend treating
+   `play` on an already-playing instance as a no-op (under `v0.5.0`'s SDL3
+   backend). That has not been verified here. Every stop is
    a hard `stop_effect(..., true)`, so a loop's tail is cut off.
 10. **Nothing limits voices.** The engine now mixes named sound-group volumes
     (this game's Music and SFX, `game/config/sound_groups.h`), but it still has no
@@ -359,7 +359,7 @@ detection logic is needed. Every new slot must be added to startup validation
 | `player.respawn` | Back in play (`Player::respawn`, `player.cpp`) | no | exists | 1 | `ThunderCrack` |
 | `player.step_painted` | Step or landing on painted tiles | no | add: needs a support-tile ownership query | 2 | — |
 | `player.bonk`, `player.drop` | Ceiling hit (`Player::on_structure_contact`, `player.cpp`); drop-through (`Player::update_movement`, `player.cpp`) | no | slot | 3 | — |
-| `player.hit_confirm` | The shooter's projectile hurt someone | no | add: there is no shooter-side event. Shared speakers make it ambiguous | 3 | — |
+| `player.hit_confirm` | The shooter's projectile hurt someone | no | exists (`player.cpp`, wired in `WOW-AUDIO`; re-authored master pending listening) | 3 | — |
 
 ### 4.4 Weapons and paint
 
@@ -412,8 +412,9 @@ A desk audit for [`POL#47`](polish-plan.md#muted-play-cue-audit-pol47),
 2026-11-12, from the code at `220d4809`. It maps every cue the game plays
 today to what a player with the sound off sees instead. It closes no human
 gate: nobody has played muted, and the `POL#24` review that would have was
-waived. Cues not hooked (`player.hit_confirm`, declined under `POL#23`) are
-out of scope. Lines are in `game/`.
+waived. At that date `player.hit_confirm` was unhooked (declined under
+`POL#23`); it was subsequently wired in the `WOW-AUDIO` pass. Lines are in
+`game/`.
 
 **State cues**, where the sound carries information:
 
@@ -527,12 +528,12 @@ decorative detail. Decorative cues default to off or nearly off.
 | Target | Proposal | Grounds |
 |---|---|---|
 | Container | One `.xwb` built by XWBTool with entry names (`-f`) | `resolve_wave` needs the names; `build_wave_bank.cmake:91` |
-| Encoding | **MS-ADPCM** for the music. PCM or MS-ADPCM for short effects. **Not xWMA** | The game's `xaudio2` backend keeps DirectXTK's reader, which plays ADPCM and xWMA (`external/labrador/engine/audio/xaudio2/audio_device.cpp:25-30`). The engine's own reader, used by `webaudio`, decodes PCM and MS-ADPCM and refuses xWMA and XMA by name (`external/labrador/engine/audio/xwb_file.cpp:228-237`). ADPCM keeps a browser build of the game possible. XWBTool packs the waves it is given, so encoding happens earlier in the pipeline; confirm the encoder in `POL#22` |
+| Encoding | **MS-ADPCM** for the music. PCM or MS-ADPCM for short effects. **Not xWMA** | The game's `sdl3` backend (adopted at `v0.5.0`) uses the engine's own `xwb_file` reader, which decodes PCM and MS-ADPCM and refuses xWMA and XMA by name (`external/labrador/engine/audio/xwb_file.cpp`). That keeps the same decoder across desktop and browser builds. XWBTool packs the waves it is given, so encoding happens earlier in the pipeline; confirm the encoder in `POL#22` |
 | Sample rate | One rate for every wave. Proposal: 44.1 kHz | 23 of the 24 legacy waves use it; `Whoosh2` was the outlier |
 | Channels | Mono for effects unless the stereo image matters; stereo for music and room tone | Effects are not panned today (no game call passes pan) |
 | Size | Music loops of 60-120 s. Whole bank under about 40 MB | The legacy bank is 154 MB, 147 MB of it songs, which is past GitHub's per-file limit (NOTICE:51-52). MS-ADPCM is about a quarter of 16-bit PCM |
 | Silence | Under 10 ms before the onset. Tails end on their own decay, with no padding | Legacy waves carry up to 717 ms of trailing padding below -60 dBFS (`caramelldansen`) |
-| Loops | Author a loop region (`smpl` chunk) in every looping source, and check that the first and last samples join without a click | No legacy wave has one; the mister wave's first and last samples are about 700 (left) and 2,400 (right) steps apart, so it clicks when it loops. The engine reader reads the XWB loop region (`xwb_file.cpp:462-463`) and the `webaudio` backend loops on it (`webaudio/audio_device.cpp:115-117`). DirectXTK's handling is still to be confirmed |
+| Loops | Author a loop region (`smpl` chunk) in every looping source, and check that the first and last samples join without a click | No legacy wave has one; the mister wave's first and last samples are about 700 (left) and 2,400 (right) steps apart, so it clicks when it loops. The engine reader reads the XWB loop region (`xwb_file.cpp`), which both the `sdl3` and `webaudio` backends loop on |
 | Peaks and loudness | Peaks no higher than -1 dBFS. Master each class to one reference so the data volumes sit near 1.0 and only shape the mix | Legacy peaks range from -23 to 0 dBFS, made up for by volumes of 0.03 to 1.0. Menu sounds have no volume field at all (trap 6) |
 | Variation | 4-6 variants for steps, landings and splashes; pitch jitter where it helps | `play_wave` takes pitch (`sound_bank.h:125-126`); `POL#13` |
 | Length to fit | The time-up cue at 2.0 s or less, or allowed to ring out. Countdown beats as separate cues | `tuning.json:4-5`; traps 2 and 3 |

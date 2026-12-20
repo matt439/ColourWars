@@ -233,8 +233,8 @@ void weapon_paper_matrix(Application& app, Registry<LevelLoadedInfo>& levels, co
     auto& next_style = const_cast<MenuStyle&>(next.menu()); next_style.heading_font = "lato_black_48"; next_style.detail_font = "lato_black_24";
     auto& next_look = const_cast<MainMenuPresentation&>(next.main_menu()); next_look.weapon_description_font = "courier_prime_bold_16"; next_look.art.paper = Colour(0.90f, 0.95f, 0.98f); next_look.art.ink = Colour(0.04f, 0.09f, 0.17f); next_look.art.focus_ink = Colour(0.02f, 0.05f, 0.10f);
     next_look.weapon_description_colour = next_look.art.ink; next_look.weapon_select.unselected = Colour(0.8f, 0.9f, 1.0f); next_look.weapon_select.selected = Colour(0.7f, 1.0f, 0.8f);
-    next_look.weapon_select_art.sheet = "menu_paint"; next_look.weapon_select_art.fill_frame = "backdrop";
-    for (auto& choice : next_look.weapon_select_art.choices) { choice = { L"Study", "backdrop", "", "" }; } next_look.weapon_descriptions.fill(L"Edited tool description");
+    next_look.weapon_select_art.sheet = "terrain"; next_look.weapon_select_art.fill_frame = "sun";
+    for (auto& choice : next_look.weapon_select_art.choices) { choice = { L"Study", "sun", "", "" }; } next_look.weapon_descriptions.fill(L"Edited tool description");
     old.validate_resources(*app.render_resources(), *app.audio_resources()); next.validate_resources(*app.render_resources(), *app.audio_resources());
     presentation = old; open(3, 0, TeamColourPair::blue_orange); compare("old-art-font-catalog", old, L"Tools~"); presentation = next;
     require(preferences.set_display_settings_and_save(preferences.resolution(), false, TeamColourPair::pink_green), "Isolated Weapon palette replacement failed");

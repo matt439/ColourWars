@@ -4,7 +4,6 @@
 #include "game/config/presentation/presentation.h"
 #include "game/debug/debug_overlay_draw.h"
 #include "game/input/input_slots.h"
-#include "game/objects/crude_drawing.h"
 #include "game/objects/teammate_markers.h"
 #include "game/objects/player_identity_hud.h"
 #include "game/objects/match_opening.h"
@@ -157,7 +156,7 @@ void Level::draw_player_overlay(int view_index, DrawList& list) const
 		this->state_ == LevelState::active,
 		// The weapon stops updating while its player is dead, which would
 		// freeze the blink mid-phase until the respawn refill.
-		player->state() == PlayerState::alive && player->primary_weapon().low_paint(),
+		player->can_act() && player->primary_weapon().low_paint(),
 		player->primary_weapon().low_paint_elapsed(),
 		// The stage title's card sits over the top of the window, where the
 		// clock is; the clock is frozen until GO, so it waits for the card to go.
@@ -244,6 +243,7 @@ RectangleF Level::player_identity_bounds(int participant) const
 
 RectangleF Level::player_identity_bounds_for(int participant, int viewer_slot) const
 {
+	if (participant < 0 || participant >= this->player_count()) { return RectangleF::zero; }
 	return this->identity_->bounds(static_cast<std::size_t>(participant), this->player(participant),
 		this->identity_showing(), viewer_slot);
 }

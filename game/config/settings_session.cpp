@@ -117,8 +117,9 @@ int SettingsSession::worn_profile(int slot) const
 std::string_view SettingsSession::worn_profile_name(int slot) const
 {
     const int profile = this->worn_profile(slot);
-    return profile < 0 ? std::string_view() :
-        std::string_view(this->save_->profiles().list[static_cast<size_t>(profile)].name);
+    const auto& list = this->save_->profiles().list;
+    return profile < 0 || static_cast<size_t>(profile) >= list.size() ? std::string_view() :
+        std::string_view(list[static_cast<size_t>(profile)].name);
 }
 
 int SettingsSession::profile_wearer(int profile) const
@@ -195,7 +196,9 @@ bool SettingsSession::remember_profile_boosts_and_save(const std::array<int, inp
     {
         if (this->worn_[slot] < 0 || !handicaps::valid(boosts[slot])) { continue; }
         const int profile = this->worn_[slot];
-        const int boost = this->save_->profiles().list[static_cast<size_t>(profile)].boost;
+        const auto& list = this->save_->profiles().list;
+        if (static_cast<size_t>(profile) >= list.size()) { continue; }
+        const int boost = list[static_cast<size_t>(profile)].boost;
         changed = changed || boost != boosts[slot];
         this->save_->set_profile_boost(profile, boosts[slot]);
     }

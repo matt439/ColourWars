@@ -36,6 +36,7 @@ void GameLevel::start_replay()
 	this->resume_audio_->stop();
 	// As build_and_enter_level: the old level's destructor stops the shared
 	// bank's music, so it goes before the replay's starts.
+	this->post_match_finished_level_.reset();
 	this->level_.reset();
 	// The hidden steps start voices too; nothing is heard until the shown ones.
 	PlaySettings silent = this->data()->settings_session()->play_settings();
@@ -75,7 +76,13 @@ void GameLevel::start_post_match_timelapse()
 	this->results_audio_.reset();
 	this->suspension_.countdown().cancel();
 	this->resume_audio_->stop();
-	this->level_.reset();
+	// Preserve the completed level so skipping the timelapse restores its exact
+	// final state without discarding finished paint or simulation data.
+	if (this->level_ != nullptr)
+	{
+		this->level_->pause_audio();
+		this->post_match_finished_level_ = std::move(this->level_);
+	}
 
 	PlaySettings silent = this->data()->settings_session()->play_settings();
 	silent.music_volume = 0;
@@ -110,18 +117,31 @@ void GameLevel::start_post_match_timelapse()
 
 void GameLevel::finish_post_match_timelapse(bool skipped)
 {
-	this->end_replay();
-	this->menu_input_->reset_actions();
 	if (skipped)
 	{
-		if (this->level_ != nullptr) { this->level_->finish_immediately(); }
+		// Destroy the timelapse level and silence the restored finished level
+		// before end_replay() unmutes sound groups.
+		this->level_.reset();
+		if (this->post_match_finished_level_ != nullptr)
+		{
+			this->level_ = std::move(this->post_match_finished_level_);
+			this->level_->refresh_layout();
+			this->level_->finish_immediately();
+		}
+		this->end_replay();
+		this->menu_input_->reset_actions();
 		this->open_results_menu_with(this->post_match_end_info_, this->post_match_revealed_);
 		return;
 	}
+	// Destroy the saved round and silence timelapse voices before end_replay()
+	// clears arena_view and unmutes sound groups.
+	this->post_match_finished_level_.reset();
 	if (this->level_ != nullptr)
 	{
 		this->level_->enter_reveal_now(this->post_match_end_info_);
 	}
+	this->end_replay();
+	this->menu_input_->reset_actions();
 }
 
 bool GameLevel::update_replay(float dt, const SuspensionGate& gate)

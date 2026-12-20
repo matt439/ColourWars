@@ -33,10 +33,7 @@ bool MatchBot::clear_route(const MatchBotObservation& view, Vector2F from, Vecto
 	const Vector2F half = view.size * 0.5f;
 	for (const RectangleF& barrier : view.obstacles)
 	{
-		bool one_way = false;
-		for (const MatchBotSupport& platform : view.supports)
-		{ one_way = one_way || (platform.one_way && barrier == platform.bounds); }
-		if (one_way) { continue; }
+		if (is_one_way_obstacle(view.supports, barrier)) { continue; }
 		// Sweep the body, retaining ramp/slab AABBs as conservative barriers.
 		// Positive interiors only: feet moving along a support top or ending
 		// exactly on it remain clear. Clip in double rather than perturbing a
@@ -51,6 +48,7 @@ bool MatchBot::clear_standing(const MatchBotObservation& view, Vector2F center) 
 	const Vector2F half = view.size * 0.5f;
 	for (const RectangleF& obstacle : view.obstacles)
 	{
+		if (is_one_way_obstacle(view.supports, obstacle)) { continue; }
 		// Positive interiors only: feet touching the support top are valid.
 		if (center.x + half.x > obstacle.left() && center.x - half.x < obstacle.right() &&
 			center.y + half.y > obstacle.top() && center.y - half.y < obstacle.bottom()) { return false; }
@@ -60,10 +58,7 @@ bool MatchBot::clear_standing(const MatchBotObservation& view, Vector2F center) 
 
 bool MatchBot::standing_goal(const MatchBotObservation& view, Vector2F aim, Vector2F& standing) const
 {
-	const PlayerTuning& movement = this->tuning_->player();
-	const float gravity = std::max(movement.gravity, 1.0f);
-	const float rise = movement.jump_launch_velocity * movement.jump_launch_velocity / (2.0f * gravity) +
-		std::fabs(movement.jump_acceleration) * movement.jump_max_time * movement.jump_max_time;
+	const float rise = this->locomotion_.jump(0.0f).rise;
 	float best = std::numeric_limits<float>::max();
 	bool found = false;
 	for (const MatchBotSupport& support : view.supports)

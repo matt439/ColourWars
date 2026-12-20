@@ -211,16 +211,16 @@ void weapon_catalog_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
 
     // This deliberately sparse atlas has no weapon/paint/strip names. Empty
     // optional layers must permit a completely different artwork vocabulary.
-    catalog.sheet = "menu_paint"; catalog.fill_frame = "backdrop";
-    for (auto& choice : catalog.choices) { choice = { L"Sparse Study", "backdrop", "", "" }; }
+    catalog.sheet = "terrain"; catalog.fill_frame = "sun";
+    for (auto& choice : catalog.choices) { choice = { L"Sparse Study", "sun", "", "" }; }
     presentation.validate_resources(*app.render_resources(), *app.audio_resources());
     open(); const Frame sparse = compare("sparse-atlas", 0,
-        WeaponChoicePresentation{ L"Sparse Study", "backdrop", "", "" }, "menu_paint", "backdrop");
+        WeaponChoicePresentation{ L"Sparse Study", "sun", "", "" }, "terrain", "sun");
     require(sparse.pixels != baseline.pixels, "Reopened Weapon Select ignored the replacement atlas/fill");
     catalog = original; tick();
     require(frame().pixels == sparse.pixels, "Existing page replaced its cached sparse atlas on live restore");
     tap(Key::right); compare("sparse-page-after-restore", 1,
-        WeaponChoicePresentation{ L"Sparse Study", "backdrop", "", "" }, "menu_paint", "backdrop");
+        WeaponChoicePresentation{ L"Sparse Study", "sun", "", "" }, "terrain", "sun");
     open(); require(frame().pixels == baseline.pixels, "Reopened default catalog did not restore the exact baseline raster");
 
     for (size_t choice = 0; choice < shipped.size(); ++choice)

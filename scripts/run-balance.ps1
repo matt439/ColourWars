@@ -22,6 +22,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'check-path.ps1')
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 function Get-BalanceAttributes([string] $Path) {
     try { return [IO.File]::GetAttributes($Path) } catch {
@@ -57,7 +58,7 @@ function Resolve-BalancePath([string] $Value) {
         }
     }
     Assert-NewBalanceComponent $preferred
-    $raw=if ([IO.Path]::IsPathRooted($preferred)) { $preferred } else { [IO.Path]::Combine($repo,$preferred) }
+    $raw=if ([IO.Path]::IsPathRooted($preferred)) { $preferred } else { [IO.Path]::Combine((Resolve-CheckFileSystemPath '.'), $preferred) }
     # Inspect raw absent parent components before GetFullPath can trim aliases.
     $parent=[IO.Path]::GetDirectoryName($raw)
     while (-not [string]::IsNullOrEmpty($parent)) {
@@ -196,7 +197,7 @@ Save-Result
 $previousPath = $env:PATH
 $previousNativeEncoding = [Console]::OutputEncoding
 try {
-    if (-not $RunnerExecutable) { & (Join-Path $PSScriptRoot 'run-acceptance.ps1') -Preset $Preset -SkipBuild:$SkipBuild -Cases @('balance_runner') -CompileOnly -OutputDirectory $compile *> (Join-Path $run 'compile.log') }
+    if (-not $RunnerExecutable) { & (Join-Path $PSScriptRoot 'run-acceptance.ps1') -Preset $Preset -SkipBuild:$SkipBuild -Cases @('balance_runner') -CompileOnly -OutputDirectory $compile 2>&1 | Out-File -LiteralPath (Join-Path $run 'compile.log') -Encoding utf8 }
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Balance executable was not produced.' }
     $arguments = @($content)
     foreach ($id in $Stage) { $arguments += @('--stage',$id) }

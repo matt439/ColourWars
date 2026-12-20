@@ -399,8 +399,8 @@ namespace balance_runner
         swapped.difficulties = { BotDifficulty::hard, BotDifficulty::easy };
         require(csv_text(run_sweep(swapped)) != csv_text(shipped_first), "Swapping the difficulties changed nothing");
 
-        const auto patch_file = std::filesystem::temp_directory_path() /
-            (L"colourwars_balance_patch_" + std::to_wstring(_getpid()) + L"_" + std::to_wstring(GetTickCount64()) + L".json");
+        const acceptance::ScratchDirectory patch_scratch(L"balance-patch");
+        const auto patch_file = patch_scratch.root() / L"patch.json";
         fresh_bytes(patch_file, "{}");
         Options empty_patch = shipped; empty_patch.tuning_patch = patch_file;
         require(csv_text(run_sweep(empty_patch)) == csv_text(shipped_first), "Empty in-memory patch changed row bytes");

@@ -1,20 +1,14 @@
 #pragma once
 
-#include "game/config/play_settings.h"
-
-#include "game/objects/weapon_sniper.h"
-#include "game/objects/weapon_bucket.h"
-#include "game/objects/weapon_roller.h"
-#include "game/config/tuning.h"
-#include "engine/render/colour.h"
+#include "game/objects/weapon.h"
 
 class WeaponBuilder
 {
 public:
 	WeaponBuilder() = default;
 
-	// Sprayer and mister use RelativeVelocityWeapon directly. Sniper and bucket
-	// override firing sound; roller overrides aim and tint.
+	// Sprayer and mister use RelativeVelocityWeapon directly. Sniper, bucket and
+	// umbrella override firing sound/behaviour; roller overrides aim and tint.
 	// player_num is the projectile's paint owner, not necessarily a device slot.
 	static std::unique_ptr<Weapon> build_weapon(
 		const GameTuning* tuning,

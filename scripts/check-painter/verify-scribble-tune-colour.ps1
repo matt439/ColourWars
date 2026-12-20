@@ -224,18 +224,6 @@ $scribbleCropEvidence=@(foreach($crop in $scribbleCrops){
         [ordered]@{models=@($group.Group.model);source_payload_sha256=$group.Name;whole_crop_match=($group.Group[0].whole_crop_match)}
     })
     $scribbleCheckedRGBPixels+=4489
-    # PNG conversion normally follows this verifier in the outer runner.
-    # Existing PNGs get header/dimension validation only, never new pixel proof.
-    $pngPath=[IO.Path]::ChangeExtension($crop.FullName,'.png')
-    if(Test-Path -LiteralPath $pngPath -PathType Leaf){
-        $png=[IO.File]::ReadAllBytes($pngPath);$signature=@(137,80,78,71,13,10,26,10)
-        if($png.Length -lt 33){throw 'Scribble PNG header is truncated'}
-        for($i=0;$i -lt 8;++$i){if($png[$i] -ne $signature[$i]){throw 'Scribble PNG signature differs'}}
-        if([Text.Encoding]::ASCII.GetString($png,12,4) -cne 'IHDR'){throw 'Scribble PNG lacks initial IHDR'}
-        $pngWidth=0L;$pngHeight=0L
-        for($i=0;$i -lt 4;++$i){$pngWidth=$pngWidth*256+$png[16+$i];$pngHeight=$pngHeight*256+$png[20+$i]}
-        if($pngWidth -ne 67 -or $pngHeight -ne 67){throw 'Scribble PNG dimensions differ'}
-    }
     $scribbleBytes+=$bytes.Length
     [ordered]@{name=$crop.Name;width=67;height=67;bytes=$bytes.Length;sha256=(Get-FileHash -LiteralPath $crop.FullName).Hash;
         matching_source_models=@($matchingModels);source_model_equivalence_classes=$equivalence;

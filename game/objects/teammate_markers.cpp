@@ -41,8 +41,7 @@ std::vector<TeammateMarkerPlacement> TeammateMarkers::markers(int view, const st
 	for (int participant = 0; participant < player_count; ++participant)
 	{
 		const Player& mate = *players.at(static_cast<std::size_t>(participant));
-		if (participant == viewer || mate.team() != own.team() ||
-			mate.state() != PlayerState::alive || mate.health() <= 0.0f) { continue; }
+		if (participant == viewer || mate.team() != own.team() || !mate.can_act()) { continue; }
 		std::optional<TeammateMarkerPlacement> placed = TeammateMarker::place(
 			look, pane, own.camera(), mate.rectangle(), scale);
 		if (!placed) { continue; }
@@ -60,20 +59,29 @@ void TeammateMarkers::update(float dt, const std::vector<Player*>& players,
 	const std::vector<int>& view_participants)
 {
 	const TeammateMarkerPresentation& look = this->hud_->teammate_marker;
+	if (!look.enabled)
+	{
+		std::fill(this->age_.begin(), this->age_.end(), 0.0f);
+		return;
+	}
 	const int count = static_cast<int>(players.size());
 	const int view_count = static_cast<int>(view_participants.size());
 	for (int view = 0; view < view_count; ++view)
 	{
-		const Player& own = *players.at(static_cast<std::size_t>(
-			view_participants.at(static_cast<std::size_t>(view))));
+		const int viewer = view_participants.at(static_cast<std::size_t>(view));
+		const Player& own = *players.at(static_cast<std::size_t>(viewer));
 		const Vector2F pane = Viewport(this->viewport_manager_->player_viewport(view).pixel_rect()).size();
 		const float scale = this->hud_scale(view);
 		for (int participant = 0; participant < count; ++participant)
 		{
 			float& age = this->age_[static_cast<std::size_t>(view * count + participant)];
 			const Player& mate = *players.at(static_cast<std::size_t>(participant));
-			const bool away = mate.state() == PlayerState::alive && mate.health() > 0.0f &&
-				TeammateMarker::place(look, pane, own.camera(), mate.rectangle(), scale).has_value();
+			if (participant == viewer || mate.team() != own.team() || !mate.can_act())
+			{
+				age = 0.0f;
+				continue;
+			}
+			const bool away = TeammateMarker::place(look, pane, own.camera(), mate.rectangle(), scale).has_value();
 			// Held at the fade's end so a long absence never grows without bound.
 			age = away ? std::min(age + std::max(0.0f, dt), std::max(look.fade_in, 0.0f)) : 0.0f;
 		}

@@ -2,7 +2,6 @@
 
 #include "game/debug/tune/json_spans.h"
 #include <cstdint>
-#include <filesystem>
 #include <map>
 #include <string>
 #include <vector>

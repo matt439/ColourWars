@@ -1,7 +1,6 @@
 #pragma once
 
 #include "game/objects/player_input_data.h"
-#include "game/objects/player_team.h"
 #include "game/objects/sub_type.h"
 #include "game/objects/weapon_type.h"
 #include "game/config/tuning.h"
@@ -45,7 +44,7 @@ struct MatchBotObservation
 	std::optional<labrador::Vector2F> fill_beacon;
 	// Endless paint ignores reserve and full-shot affordability observations.
 	bool refill_enabled = true;
-	// The seat's handicap refill boost. MatchBotLocomotion adds the footing's.
+	// The seat's handicap refill multiplier; footing scaling comes from player state.
 	float paint_refill = 1.0f;
 	// Paint underfoot is on. footing is the support top under the body this
 	// step, as the player's movement and refill read it. The rest are read
@@ -75,7 +74,7 @@ struct MatchBotObservation
 	std::vector<labrador::Vector2F> fill_triggers;
 	// Sampled visible non-team scoring tiles, refreshed only for a replan.
 	std::vector<labrador::Vector2F> territory;
-	// Subset of sampled visible tiles owned by the opposing team (2x swing).
+	// Subset of sampled visible (or gate-routed) tiles owned by the opposing team (2x swing).
 	std::vector<labrador::Vector2F> enemy_territory;
 	// Non-team paint beyond a permitted gate: useful route destinations, but
 	// occluded by projectile cover and never offered as paint aim targets.
@@ -208,8 +207,8 @@ private:
 	bool clear_standing(const MatchBotObservation& view, labrador::Vector2F center) const;
 	bool clear_route(const MatchBotObservation& view, labrador::Vector2F center) const;
 	bool clear_route(const MatchBotObservation& view, labrador::Vector2F from, labrador::Vector2F to) const;
-	// The body (half-extents half) swept from rom to 	o enters the
-	// positive interior of ounds. Clipped in double, so touching an edge
+	// The body (half-extents half) swept from `from` to `to` enters the
+	// positive interior of `bounds`. Clipped in double, so touching an edge
 	// or ending on it is clear.
 	static bool crosses_interior(labrador::Vector2F from, labrador::Vector2F to,
 		const labrador::RectangleF& bounds, labrador::Vector2F half);
@@ -236,10 +235,10 @@ private:
 	// using it leaves the reserve above its low mark (and a grenade thrown at
 	// an enemy beyond the tool's reach at least bots.sub_reserve), and its own
 	// rule holds.
-	// A grenade's flight passes within bots.sub_throw_miss of the nearest
+	// A grenade's flight passes within bots.sub_throw_miss of the selected
 	// visible enemy; a sprinkler's lands that close to unowned scoring floor
 	// ahead while no enemy is engaged; a wall stands between the bot and the
-	// nearest visible enemy whose tool reaches it, in the wall's height.
+	// selected visible enemy whose tool reaches it, in the wall's height.
 	std::optional<float> sub_use(const MatchBotObservation& view,
 		const MatchBotObservation::Enemy* enemy, bool engaging, float movement) const;
 	// The roller's fixed throw angle on the side it faces; empty for any other tool.

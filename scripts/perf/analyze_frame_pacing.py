@@ -101,6 +101,8 @@ def summarize(capture, rows, metadata):
             raise ValueError("Raw frames must use the exact columns and chronological sequence")
         frame = {name: integer(row[name], name) for name in ("updates", "objects", "projectiles")}
         for name in ("frame_ms", "update_ms", "draw_ms"):
+            if isinstance(row[name], bool):
+                raise ValueError(f"{name} must be finite and {'positive' if name == 'frame_ms' else 'nonnegative'}")
             number = float(row[name])
             if not math.isfinite(number) or number < 0 or (name == "frame_ms" and number == 0):
                 raise ValueError(f"{name} must be finite and {'positive' if name == 'frame_ms' else 'nonnegative'}")

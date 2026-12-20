@@ -2,8 +2,8 @@
 #include "scripts/acceptance/moving_structure/fixtures.h"
 #include "game/objects/level_object_builder.h"
 #include "scripts/acceptance/moving_structure/loader_fixture.h"
+#include "scripts/acceptance/support/scratch.h"
 #include <iostream>
-#include <process.h>
 
 namespace moving_structure_acceptance
 {
@@ -96,10 +96,8 @@ namespace moving_structure_acceptance
 
         std::cout << "PASS runtime-built horizontal movers: authored phase/rebuild, admission, live shadow and static occlusion\n";
 
-        const auto directory = std::filesystem::temp_directory_path() /
-            (L"colourwars_public_loader_" + std::to_wstring(_getpid()));
-        require(!std::filesystem::exists(directory), "Refusing to overwrite an earlier public-loader receipt directory");
-        std::filesystem::create_directories(directory);
+        const acceptance::ScratchDirectory scratch(L"public-loader");
+        const auto& directory = scratch.root();
         const auto stage = directory / L"public_moving_fixture.json";
         const auto unsafe_stage = directory / L"unsafe_moving_fixture.json";
         write_loaded_stage(stage);

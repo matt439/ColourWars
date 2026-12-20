@@ -176,9 +176,14 @@ namespace presentation_read
         content_value::require_known_keys(quick, {"title", "body", "start", "customise"});
         text.quick_title = read_menu_line(quick, "title");
         text.quick_body = read_menu_block(quick, "body");
-        const auto duration_token=text.quick_body.find(L"{duration}");
-        if(duration_token==std::wstring::npos || text.quick_body.find(L"{duration}",duration_token+10)!=std::wstring::npos)
-            throw std::runtime_error(quick.where()+": body requires exactly one {duration} token");
+        try
+        {
+            std::ignore = format_label_template(text.quick_body, { { L"{duration}", L"1" } }, true);
+        }
+        catch (const std::invalid_argument& error)
+        {
+            throw std::runtime_error(quick.where() + ": body: " + error.what());
+        }
         text.quick_start = read_menu_line(quick, "start");
         text.quick_customise = read_menu_line(quick, "customise");
         const JsonValue learn = json.object("learn");
@@ -844,6 +849,12 @@ std::wstring MenuText::setting_duration(float seconds, bool use_default) const
 		{ { L"{value}", number.str() } });
 	return use_default ? format_label_template(this->values.duration_default,
 		{ { L"{value}", minutes } }) : minutes;
+}
+
+std::wstring MenuText::quick_body_text(float duration_seconds) const
+{
+	return format_label_template(this->quick_body,
+		{ { L"{duration}", this->setting_duration(duration_seconds, false) } }, true);
 }
 
 std::wstring MenuText::setting_shared(bool value) const

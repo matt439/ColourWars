@@ -26,7 +26,6 @@ public:
 	// One step of the debug menu's Left/Right: the word assign() is given,
 	// so the menu can run it as a console line ("feedback toggle").
 	virtual std::string step_word(int direction) const;
-	DebugStatus step(int direction);
 
 protected:
 	DebugVariable(std::string name, std::string help, std::string default_text);

@@ -13,8 +13,6 @@
 #include "game/config/presentation/presentation.h"
 #include "game/save/atomic_file.h"
 #include "game/source_paths.h"
-#include <cmath>
-#include <fstream>
 
 // tune, tune.diff, tune.reset, tune.save and tune.find: live edits of the
 // numbers, booleans and audited presentation colours, validated by the
@@ -672,6 +670,14 @@ void DebugDirectorImpl::register_tune_commands()
 		{ { "tuning|presentation", true, files } },
 		[this](Args args, DebugLog& log)
 		{
+			if (args.has(1))
+			{
+				return DebugStatus::failure("usage: tune.diff [all|tuning|presentation]");
+			}
+			if (args.has(0) && args.text(0) != "all" && args.text(0) != "tuning" && args.text(0) != "presentation")
+			{
+				return DebugStatus::failure("tune.diff: expected all, tuning or presentation");
+			}
 			const std::vector<std::string> lines = this->tune_diff_lines(
 				args.has(0) ? args.text(0) : std::string());
 			for (const std::string& line : lines)
@@ -709,9 +715,31 @@ void DebugDirectorImpl::register_tune_commands()
 			{ "force", true, [] { return std::vector<std::string>{ "force" }; } } },
 		[this](Args args, DebugLog&)
 		{
-			const bool force = (args.has(0) && args.text(0) == "force") ||
-				(args.has(1) && args.text(1) == "force");
-			const std::string which = args.has(0) && args.text(0) != "force" ? args.text(0) : "all";
+			if (args.has(2))
+			{
+				return DebugStatus::failure("usage: tune.save [all|tuning|presentation] [force]");
+			}
+			const auto is_target = [](const std::string& word)
+			{
+				return word == "all" || word == "tuning" || word == "presentation";
+			};
+			bool force = false;
+			std::string which = "all";
+			if (args.has(0) && !args.has(1))
+			{
+				const std::string& first = args.text(0);
+				if (first == "force") { force = true; }
+				else if (is_target(first)) { which = first; }
+				else { return DebugStatus::failure("usage: tune.save [all|tuning|presentation] [force]"); }
+			}
+			else if (args.has(0) && args.has(1))
+			{
+				const std::string& first = args.text(0);
+				const std::string& second = args.text(1);
+				if (second == "force" && is_target(first)) { which = first; force = true; }
+				else if (first == "force" && is_target(second)) { which = second; force = true; }
+				else { return DebugStatus::failure("usage: tune.save [all|tuning|presentation] [force]"); }
+			}
 			return this->tune_save(which, force);
 		}, DebugMenuTraits::of("tuning", DebugMenuTraits::Form::run));
 

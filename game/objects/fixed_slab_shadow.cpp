@@ -1,7 +1,6 @@
 #include "game/pch.h"
 #include "game/objects/fixed_slab_shadow.h"
 #include "game/objects/terrain_material.h"
-#include <cmath>
 
 using namespace labrador;
 

@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/ai/bot_random.h"
+#include <utility>
 
 BotRandom::BotRandom(std::uint64_t seed) : state_(seed)
 {
@@ -21,7 +22,8 @@ float BotRandom::unit()
 
 int BotRandom::between(int low, int high)
 {
-	const std::uint64_t span = static_cast<std::uint64_t>(high - low) + 1;
+	if (high < low) { std::swap(low, high); }
+	const std::uint64_t span = static_cast<std::uint64_t>(static_cast<std::int64_t>(high) - low) + 1;
 	return low + static_cast<int>(this->next() % span);
 }
 

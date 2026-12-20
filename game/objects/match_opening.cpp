@@ -116,7 +116,7 @@ MatchOpening::MatchOpening(const LevelServices& services, const std::string& sou
 	resolution_manager_(services.resolution_manager),
 	viewport_manager_(services.viewport_manager),
 	preferences_(services.preferences),
-    crt_runtime_(services.crt_runtime),
+	crt_runtime_(services.crt_runtime),
 	team_colours_(team_colours),
 	audio_(audio)
 {
@@ -169,7 +169,7 @@ MatchOpening::OpeningBeat MatchOpening::opening_beat() const
 
 	// The sigh, then out of the chair, then out of the room.
 	const float leaving = through(time, leave, timing.leave);
-	beat.pose.sigh = std::sin(std::clamp(leaving / opening_stand, 0.0f, 1.0f) * 3.14159265f);
+	beat.pose.sigh = std::sin(std::clamp(leaving / opening_stand, 0.0f, 1.0f) * pi);
 	beat.pose.stand = smooth((leaving - opening_stand) / 0.25f);
 	beat.pose.leave = smooth((leaving - 0.6f) / 0.4f);
 	return beat;
@@ -340,16 +340,16 @@ void MatchOpening::draw(Renderer& renderer, const Scene& scene, const OpeningClo
 	scene.draw(renderer,
 		[this, &players](int /*view*/, DrawList& list) { this->draw_acting(list, players); });
 
-    if (crt_trial::enabled(this->crt_runtime_) && !this->preferences_->reduce_effects)
-    {
-        const auto glass = this->monitor_->glass(screen);
-        renderer.set_post_values(PostEffect::crt,
-            crt_values(crt_trial::settings(this->presentation_->opening().crt_trial, glass),
-                renderer.back_buffer_size()));
-        // Physical foreground and authored UI stay sharp. The film affects
-        // only the monitor's already-drawn picture, not the person or menus.
-        renderer.begin_overlay();
-    }
+	if (crt_trial::enabled(this->crt_runtime_) && !this->preferences_->reduce_effects)
+	{
+		const auto glass = this->monitor_->glass(screen);
+		renderer.set_post_values(PostEffect::crt,
+			crt_values(crt_trial::settings(this->presentation_->opening().crt_trial, glass),
+				renderer.back_buffer_size()));
+		// Physical foreground and authored UI stay sharp. The film affects
+		// only the monitor's already-drawn picture, not the person or menus.
+		renderer.begin_overlay();
+	}
 
 	// In front: the last view executes after every other.
 	DrawList front = renderer.view(renderer.view_count() - 1);
@@ -688,7 +688,7 @@ void MatchOpening::update_acting(float dt, const OpeningClock& clock,
 	else if (clock.state == LevelState::overview || clock.state == LevelState::finished)
 	{
 		const RevealTuning& timing = this->match_->reveal;
-		const bool alone = this->reveal_time_ >= this->reveal_length() - timing.react;
+		const bool alone = this->reveal_time_ >= reveal_times(timing).gone;
 		// A draw is nobody's to celebrate.
 		act = !alone ? FigureAct::cheat :
 			this->winner_ != PlayerTeam::none ? FigureAct::celebrate : FigureAct::none;
@@ -726,7 +726,7 @@ void MatchOpening::update_acting(float dt, const OpeningClock& clock,
 		case FigureAct::celebrate:
 			// Landed once the results are up.
 			pose.offset.y = clock.state == LevelState::finished ? 0.0f :
-				-std::abs(std::sin(time * 3.14159265f * 2.2f)) * look.hop * height;
+				-std::abs(std::sin(time * pi * 2.2f)) * look.hop * height;
 			pose.tool = false;
 			break;
 		case FigureAct::slump:
@@ -759,23 +759,27 @@ void MatchOpening::draw_acting(DrawList& list, const std::vector<Player*>& playe
 		const float time = this->act_time_ + static_cast<float>(index) * 0.37f;
 		const float across = player->team() == PlayerTeam::a ? 1.0f : -1.0f;
 		// The eyes sit where the match's person drew them (FigurePerson).
-		const std::vector<RespawnStroke> strokes = player->drawn_strokes();
+		// Skip the stroke allocation when celebrating (eyes are not drawn).
 		switch (act)
 		{
 		case FigureAct::look_at_hands:
-			this->acting_->draw_eyes(list, figure, right, Vector2F(right ? 0.6f : -0.6f, 1.0f), strokes);
+			this->acting_->draw_eyes(list, figure, right, Vector2F(right ? 0.6f : -0.6f, 1.0f),
+				player->drawn_strokes());
 			break;
 		case FigureAct::look_across:
-			this->acting_->draw_eyes(list, figure, right, Vector2F(across, 0.0f), strokes);
+			this->acting_->draw_eyes(list, figure, right, Vector2F(across, 0.0f),
+				player->drawn_strokes());
 			break;
 		case FigureAct::cheat:
 			// Darting: one side, then the other, never at the person.
 			this->acting_->draw_eyes(list, figure, right,
-				Vector2F(std::sin(time * 4.3f) > 0.0f ? 1.0f : -1.0f, -0.2f), strokes);
+				Vector2F(std::sin(time * 4.3f) > 0.0f ? 1.0f : -1.0f, -0.2f),
+				player->drawn_strokes());
 			this->acting_->draw_sweat(list, figure, right, time);
 			break;
 		case FigureAct::slump:
-			this->acting_->draw_eyes(list, figure, right, Vector2F(0.0f, 1.0f), strokes);
+			this->acting_->draw_eyes(list, figure, right, Vector2F(0.0f, 1.0f),
+				player->drawn_strokes());
 			break;
 		default:
 			break;

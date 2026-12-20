@@ -67,6 +67,19 @@ CrossfeedGagsLayer::CrossfeedGagsLayer(const RectangleF& canvas_bounds,
 	gags_(gags),
 	font_(render_resources->resolve_sprite_font(font_name))
 {
+	if (this->gags_ != nullptr)
+	{
+		const auto measure = [this](const std::wstring& text, float scale) -> Vector2F
+		{
+			return text.empty() ? Vector2F::zero
+				: this->render_resources()->measure_text(this->font_, text) * scale;
+		};
+		this->cloud_marquee_size_ = measure(this->gags_->cloud_marquee, 1.25f);
+		this->sun_label_size_ = measure(this->gags_->sun_label, 1.12f);
+		this->ctrl_z_size_ = measure(this->gags_->ctrl_z_sign, 1.2f);
+		this->drafts_size_ = measure(this->gags_->drafts_label, 1.2f);
+		this->untitled_size_ = measure(this->gags_->untitled_bar, 1.2f);
+	}
 }
 
 void CrossfeedGagsLayer::update(float /*dt*/)
@@ -117,9 +130,7 @@ void CrossfeedGagsLayer::draw_caption(DrawList& draw_list, const std::wstring& t
 	const Vector2F& pos, float scale, const Colour& colour) const
 {
 	if (text.empty()) { return; }
-	draw_list.set_filter(TextureFilter::linear);
 	draw_list.draw_text(this->font_, text, pos, premultiplied(colour), scale, 0.0f, Vector2F::zero, 0.0f);
-	draw_list.set_filter(TextureFilter::point);
 }
 
 void CrossfeedGagsLayer::draw(DrawList& draw_list) const
@@ -130,91 +141,65 @@ void CrossfeedGagsLayer::draw(DrawList& draw_list) const
 	const Colour ink = premultiplied(gag_ink);
 	const Colour muted = premultiplied(gag_muted);
 	const Colour sketch = premultiplied(sketch_grey);
-	const auto measure = [&](const std::wstring& text, float scale) -> Vector2F
-	{
-		return this->render_resources()->measure_text(this->font_, text) * scale;
-	};
 
 	// Gag 1: Dashed MS-Paint selection marquee + 8 resize handles around cloud_a
 	// (crossfeed.json: x=400, y=640, w=384, h=128) + "^ DO NOT MOVE THIS CLOUD".
 	this->draw_dashed_marquee(draw_list, RectangleF(392.0f, 632.0f, 400.0f, 144.0f), true);
-	{
-		const float scale = 1.25f;
-		const float w = measure(this->gags_->cloud_marquee, scale).x;
-		this->draw_caption(draw_list, this->gags_->cloud_marquee,
-			Vector2F(592.0f - w * 0.5f, 788.0f), scale, gag_ink);
-	}
 
 	// Gag 2: Upper-left-mid MS-Paint 16-swatch greyscale palette with dashed Slot 16
 	// + "SLOT 16: VACANT SINCE 1998" (positioned clear of the top-left HUD card).
+	constexpr float px = 880.0f;
+	constexpr float py = 530.0f;
+	constexpr float sw = 20.0f;
+	constexpr float gap = 4.0f;
+	constexpr float bar_w = 16.0f * sw + 15.0f * gap + 12.0f;
+	constexpr float bar_h = sw + 12.0f;
+	this->fill(draw_list, RectangleF(px + 4.0f, py + 4.0f, bar_w, bar_h), premultiplied(sign_shade));
+	this->fill(draw_list, RectangleF(px, py, bar_w, bar_h), ink);
+	this->fill(draw_list, RectangleF(px + 2.0f, py + 2.0f, bar_w - 4.0f, bar_h - 4.0f), sign_paper);
+	for (int slot = 0; slot < 16; ++slot)
 	{
-		const float px = 880.0f;
-		const float py = 530.0f;
-		const float sw = 20.0f;
-		const float gap = 4.0f;
-		const float bar_w = 16.0f * sw + 15.0f * gap + 12.0f;
-		const float bar_h = sw + 12.0f;
-		this->fill(draw_list, RectangleF(px + 4.0f, py + 4.0f, bar_w, bar_h), premultiplied(sign_shade));
-		this->fill(draw_list, RectangleF(px, py, bar_w, bar_h), ink);
-		this->fill(draw_list, RectangleF(px + 2.0f, py + 2.0f, bar_w - 4.0f, bar_h - 4.0f), sign_paper);
-		for (int slot = 0; slot < 16; ++slot)
+		const float sx = px + 6.0f + static_cast<float>(slot) * (sw + gap);
+		const float sy = py + 6.0f;
+		if (slot < 15)
 		{
-			const float sx = px + 6.0f + static_cast<float>(slot) * (sw + gap);
-			const float sy = py + 6.0f;
-			if (slot < 15)
-			{
-				const float lum = 0.18f + (static_cast<float>(slot) / 14.0f) * 0.66f;
-				this->fill(draw_list, RectangleF(sx, sy, sw, sw), ink);
-				this->fill(draw_list, RectangleF(sx + 2.0f, sy + 2.0f, sw - 4.0f, sw - 4.0f),
-					Colour(lum, lum, lum * 0.98f, 1.0f));
-			}
-			else
-			{
-				// Slot 16: vacant dashed box!
-				this->draw_dashed_marquee(draw_list, RectangleF(sx, sy, sw, sw), false);
-			}
+			const float lum = 0.18f + (static_cast<float>(slot) / 14.0f) * 0.66f;
+			this->fill(draw_list, RectangleF(sx, sy, sw, sw), ink);
+			this->fill(draw_list, RectangleF(sx + 2.0f, sy + 2.0f, sw - 4.0f, sw - 4.0f),
+				Colour(lum, lum, lum * 0.98f, 1.0f));
 		}
-		this->draw_caption(draw_list, this->gags_->slot_sixteen, Vector2F(px, py + bar_h + 10.0f), 1.2f, gag_ink);
+		else
+		{
+			// Slot 16: vacant dashed box!
+			this->draw_dashed_marquee(draw_list, RectangleF(sx, sy, sw, sw), false);
+		}
 	}
 
 	// Gag 3: Smiling sun (x=2800, y=612, 160x160) with subtle dashed marquee
 	// + "ART. 1: SUN (YELLOW IS TAKEN)" centred cleanly beneath the sun.
 	this->draw_dashed_marquee(draw_list, RectangleF(2792.0f, 604.0f, 176.0f, 176.0f), false);
-	{
-		const float scale = 1.12f;
-		const float w = measure(this->gags_->sun_label, scale).x;
-		this->draw_caption(draw_list, this->gags_->sun_label,
-			Vector2F(std::min(2880.0f - w * 0.5f, 3106.0f - w), 790.0f), scale, gag_ink);
-	}
 
 	// Gag 4: Hand-drawn Paint.exe wooden signboard behind the central arena
 	// ("CTRL+Z (DO NOT SAY IT ALOUD)") auto-sized to its measured caption width.
+	const float board_w = std::max(360.0f, this->ctrl_z_size_.x + 48.0f);
+	const float board_h = std::max(58.0f, this->ctrl_z_size_.y + 30.0f);
+	const RectangleF board(1330.0f - board_w * 0.5f, 766.0f, board_w, board_h);
+	// Wooden post running down behind the platforms.
+	this->fill(draw_list, RectangleF(board.center().x - 10.0f, board.bottom() - 2.0f, 20.0f, 118.0f), ink);
+	this->fill(draw_list, RectangleF(board.center().x - 7.0f, board.bottom(), 14.0f, 112.0f), sign_wood);
+	// Stepped paper/wood signboard card.
+	this->fill(draw_list, RectangleF(board.x + 5.0f, board.y + 5.0f, board.width, board.height),
+		premultiplied(sign_shade));
+	this->fill(draw_list, board, ink);
+	this->fill(draw_list, RectangleF(board.x + 4.0f, board.y + 4.0f,
+		board.width - 8.0f, board.height - 8.0f), sign_paper);
+	// Tiny nail dots at the board corners.
+	for (const Vector2F& nail : { Vector2F(board.x + 12.0f, board.y + 12.0f),
+		Vector2F(board.right() - 16.0f, board.y + 12.0f),
+		Vector2F(board.x + 12.0f, board.bottom() - 16.0f),
+		Vector2F(board.right() - 16.0f, board.bottom() - 16.0f) })
 	{
-		const float scale = 1.2f;
-		const Vector2F text_size = measure(this->gags_->ctrl_z_sign, scale);
-		const float board_w = std::max(360.0f, text_size.x + 48.0f);
-		const float board_h = std::max(58.0f, text_size.y + 30.0f);
-		const RectangleF board(1330.0f - board_w * 0.5f, 766.0f, board_w, board_h);
-		// Wooden post running down behind the platforms.
-		this->fill(draw_list, RectangleF(board.center().x - 10.0f, board.bottom() - 2.0f, 20.0f, 118.0f), ink);
-		this->fill(draw_list, RectangleF(board.center().x - 7.0f, board.bottom(), 14.0f, 112.0f), sign_wood);
-		// Stepped paper/wood signboard card.
-		this->fill(draw_list, RectangleF(board.x + 5.0f, board.y + 5.0f, board.width, board.height),
-			premultiplied(sign_shade));
-		this->fill(draw_list, board, ink);
-		this->fill(draw_list, RectangleF(board.x + 4.0f, board.y + 4.0f,
-			board.width - 8.0f, board.height - 8.0f), sign_paper);
-		// Tiny nail dots at the board corners.
-		for (const Vector2F& nail : { Vector2F(board.x + 12.0f, board.y + 12.0f),
-			Vector2F(board.right() - 16.0f, board.y + 12.0f),
-			Vector2F(board.x + 12.0f, board.bottom() - 16.0f),
-			Vector2F(board.right() - 16.0f, board.bottom() - 16.0f) })
-		{
-			this->fill(draw_list, RectangleF(nail.x, nail.y, 4.0f, 4.0f), muted);
-		}
-		this->draw_caption(draw_list, this->gags_->ctrl_z_sign,
-			Vector2F(board.center().x - text_size.x * 0.5f, board.center().y - text_size.y * 0.5f),
-			scale, gag_ink);
+		this->fill(draw_list, RectangleF(nail.x, nail.y, 4.0f, 4.0f), muted);
 	}
 
 	// Gag 5: Three sketchy light-grey box-head draft figures standing in the
@@ -238,35 +223,43 @@ void CrossfeedGagsLayer::draw(DrawList& draw_list) const
 			this->fill(draw_list, RectangleF(fx - 2.0f, fy - 20.0f, 8.0f, 3.0f), sketch);
 			this->fill(draw_list, RectangleF(fx + 26.0f, fy - 20.0f, 8.0f, 3.0f), sketch);
 		}
-		const float scale = 1.2f;
-		const float w = measure(this->gags_->drafts_label, scale).x;
-		this->draw_caption(draw_list, this->gags_->drafts_label,
-			Vector2F(2124.0f - w * 0.5f, 788.0f), scale, gag_muted);
 	}
 
 	// Gag 6: Paint.exe file/window badge ("UNTITLED.BMP (NOT SAVED)") positioned
 	// in open upper-right sky clear of the HUD, auto-sized to its caption width,
 	// plus subtle MS-Paint dashed selection handles around cf_palette (3136, 712).
-	{
-		const float scale = 1.2f;
-		const Vector2F text_size = measure(this->gags_->untitled_bar, scale);
-		const float badge_w = std::max(360.0f, text_size.x + 64.0f);
-		const float badge_h = std::max(44.0f, text_size.y + 18.0f);
-		const RectangleF badge(2160.0f, 528.0f, badge_w, badge_h);
-		this->fill(draw_list, RectangleF(badge.x + 4.0f, badge.y + 4.0f, badge.width, badge.height),
-			premultiplied(sign_shade));
-		this->fill(draw_list, badge, ink);
-		this->fill(draw_list, RectangleF(badge.x + 3.0f, badge.y + 3.0f,
-			badge.width - 6.0f, badge.height - 6.0f), sign_paper);
-		// Tiny blue MS-Paint title-bar icon swatch on the left of the badge.
-		const float icon_y = badge.center().y - 12.0f;
-		this->fill(draw_list, RectangleF(badge.x + 10.0f, icon_y, 24.0f, 24.0f), ink);
-		this->fill(draw_list, RectangleF(badge.x + 12.0f, icon_y + 2.0f, 20.0f, 20.0f),
-			Colour(0.14f, 0.36f, 0.78f, 1.0f));
-		this->draw_caption(draw_list, this->gags_->untitled_bar,
-			Vector2F(badge.x + 46.0f, badge.center().y - text_size.y * 0.5f), scale, gag_ink);
-	}
+	const float badge_w = std::max(360.0f, this->untitled_size_.x + 64.0f);
+	const float badge_h = std::max(44.0f, this->untitled_size_.y + 18.0f);
+	const RectangleF badge(2160.0f, 528.0f, badge_w, badge_h);
+	this->fill(draw_list, RectangleF(badge.x + 4.0f, badge.y + 4.0f, badge.width, badge.height),
+		premultiplied(sign_shade));
+	this->fill(draw_list, badge, ink);
+	this->fill(draw_list, RectangleF(badge.x + 3.0f, badge.y + 3.0f,
+		badge.width - 6.0f, badge.height - 6.0f), sign_paper);
+	// Tiny blue MS-Paint title-bar icon swatch on the left of the badge.
+	const float icon_y = badge.center().y - 12.0f;
+	this->fill(draw_list, RectangleF(badge.x + 10.0f, icon_y, 24.0f, 24.0f), ink);
+	this->fill(draw_list, RectangleF(badge.x + 12.0f, icon_y + 2.0f, 20.0f, 20.0f),
+		Colour(0.14f, 0.36f, 0.78f, 1.0f));
 	this->draw_dashed_marquee(draw_list, RectangleF(3128.0f, 704.0f, 400.0f, 272.0f), true);
+
+	// Batch all caption draws under one linear filter switch.
+	draw_list.set_filter(TextureFilter::linear);
+	this->draw_caption(draw_list, this->gags_->cloud_marquee,
+		Vector2F(592.0f - this->cloud_marquee_size_.x * 0.5f, 788.0f), 1.25f, gag_ink);
+	this->draw_caption(draw_list, this->gags_->slot_sixteen,
+		Vector2F(px, py + bar_h + 10.0f), 1.2f, gag_ink);
+	this->draw_caption(draw_list, this->gags_->sun_label,
+		Vector2F(std::min(2880.0f - this->sun_label_size_.x * 0.5f,
+			3106.0f - this->sun_label_size_.x), 790.0f), 1.12f, gag_ink);
+	this->draw_caption(draw_list, this->gags_->ctrl_z_sign,
+		Vector2F(board.center().x - this->ctrl_z_size_.x * 0.5f,
+			board.center().y - this->ctrl_z_size_.y * 0.5f), 1.2f, gag_ink);
+	this->draw_caption(draw_list, this->gags_->drafts_label,
+		Vector2F(2124.0f - this->drafts_size_.x * 0.5f, 788.0f), 1.2f, gag_muted);
+	this->draw_caption(draw_list, this->gags_->untitled_bar,
+		Vector2F(badge.x + 46.0f, badge.center().y - this->untitled_size_.y * 0.5f), 1.2f, gag_ink);
+	draw_list.set_filter(TextureFilter::point);
 }
 
 RectangleF CrossfeedGagsLayer::bounds() const

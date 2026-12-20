@@ -70,7 +70,7 @@ function Read-Text([string]$Path) {
     # Get-Content -Raw gives nothing for an empty file, and a function that
     # returns [string] of nothing still returns $null.
     $text = $null
-    if (Test-Path -LiteralPath $Path -PathType Leaf) { $text = Get-Content -LiteralPath $Path -Raw }
+    if (Test-Path -LiteralPath $Path -PathType Leaf) { $text = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 }
     if ($null -eq $text) { return '' }
     return [string]$text
 }
@@ -195,7 +195,14 @@ namespace ColourWarsSandbox
             $refused = $true
             break
         }
-        if ($process.HasExited) { throw "The game exited during startup (code $($process.ExitCode))." }
+        if ($process.HasExited) {
+            $stderr = Read-Text $stderrPath
+            if ($stderr.Contains('startup failure:') -and (Test-RenderDeviceRefusal (Read-Text $recordPath) -AllowLegacyReason)) {
+                $refused = $true
+                break
+            }
+            throw "The game exited during startup (code $($process.ExitCode))."
+        }
         Start-Sleep -Milliseconds 250
     }
 

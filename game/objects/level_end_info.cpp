@@ -2,6 +2,8 @@
 #include "game/objects/level_end_info.h"
 #include "game/config/presentation/presentation_menu_text.h"
 #include <algorithm>
+#include <cmath>
+#include <limits>
 using namespace labrador;
 
 namespace
@@ -9,6 +11,7 @@ namespace
 	// One decimal place, truncated rather than rounded.
 	std::wstring one_decimal(float percentage)
 	{
+		if (!std::isfinite(percentage)) { return L"0.0"; }
 		std::wstring result = std::to_wstring(percentage);
 		size_t decimal_point = result.find(L'.');
 		if (decimal_point != std::wstring::npos)
@@ -26,6 +29,7 @@ std::wstring percentage_text(float percentage)
 
 int percentage_tenths(float percentage)
 {
+	if (!std::isfinite(percentage)) { return 0; }
 	std::wstring digits = one_decimal(percentage);
 	const size_t decimal_point = digits.find(L'.');
 	if (decimal_point != std::wstring::npos)
@@ -36,7 +40,9 @@ int percentage_tenths(float percentage)
 	{
 		digits += L'0';
 	}
-	return std::stoi(digits);
+	const long long parsed = std::stoll(digits);
+	return static_cast<int>(std::clamp<long long>(
+		parsed, std::numeric_limits<int>::min(), std::numeric_limits<int>::max()));
 }
 
 PlayerTeam LevelEndInfo::winning_team() const

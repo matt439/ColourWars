@@ -94,10 +94,7 @@ void MainMenuQuickMatch::init()
         menu_geometry::design_area(),this->render_resources(),CrudeDrawing::premultiplied(look.home_background_colour));
     this->heading_=std::make_unique<UiText>("heading",text.quick_title,style.heading_font,
         look.quick_heading_position,this->render_resources(),look.art.ink);
-    std::wstring body = text.quick_body;
-    const auto token = body.find(L"{duration}");
-    if(token != std::wstring::npos) body.replace(token, 10,
-        text.setting_duration(this->data()->tuning()->match().duration, false));
+    const std::wstring body = text.quick_body_text(this->data()->tuning()->match().duration);
     this->body_=std::make_unique<UiText>("body",body,style.detail_font,
         look.quick_body_position,this->render_resources(),look.art.ink);
     this->start_=std::make_unique<UiText>("start",text.quick_start,style.item_font,look.quick_start_position,this->render_resources(),look.art.ink);
@@ -111,9 +108,9 @@ void MainMenuQuickMatch::init()
     if(!std::isfinite(body_scale) || body_scale<0.85f)
         throw std::runtime_error("main_menu.quick_match: expanded duration/body must fit at least 85% of detail font");
     this->body_->set_scale(body_scale);
-    this->texture_container_=std::make_unique<UiContainer>("texture");
+    this->texture_container_=std::make_unique<UiContainer>("texture_container");
     this->texture_container_->add_child(this->background_.get()); this->texture_container_->add_child(this->paper_.get());
-    this->text_container_=std::make_unique<UiContainer>("text");
+    this->text_container_=std::make_unique<UiContainer>("text_container");
     for(auto* item:{this->heading_.get(),this->body_.get(),this->start_.get(),this->customise_.get(),this->back_.get()}) this->text_container_->add_child(item);
     this->focus_.add(this->start_.get(),[this]{this->accept(false);});
     this->focus_.add(this->customise_.get(),[this]{this->accept(true);});

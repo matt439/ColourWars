@@ -22,6 +22,8 @@ class PaintAudio;
 class ProjectilePlanted;
 class Projectile;
 class Player;
+class FixedSlabGeometry;
+struct FixedSlabSweep;
 struct ProjectileBreakableHit;
 
 // Borrowed only for the current sweep. Handles stay live so an earlier shot
@@ -144,7 +146,8 @@ public:
 	void resolve_launch_obstruction(const labrador::Vector2F& origin,
 		std::span<labrador::CollisionObject* const> objects,
 		std::optional<ProjectileTargetFlags> known = std::nullopt,
-		std::span<Player* const> canopy_holders = {});
+		std::span<Player* const> canopy_holders = {},
+		std::span<Projectile* const> planted_breakables = {});
 	// Resolve this tick's travel (resolve_travel) before the scene dispatches
 	// endpoint contacts in object-list order, once per actual update.
 	// breakables are the projectiles enemy shots can break (takes_hits, asked
@@ -173,6 +176,8 @@ public:
 	// Called once a tick, after its deletion is settled for the tick, by
 	// Level for a shot in flight and by Player for one its launch stopped;
 	// each child still needs its launch resolved from where it starts.
+	// True for a sub's paint grenade (which carries ProjectileType::ball).
+	virtual bool is_grenade() const noexcept { return false; }
 	virtual std::vector<std::unique_ptr<Projectile>> take_burst() { return {}; }
 protected:
 	virtual void set_rectangle(const labrador::RectangleF& rectangle) = 0;
@@ -241,6 +246,13 @@ private:
 	// fixed_slabs is whether objects holds a fixed slab, when the caller knows
 	// it for this exact list; the one-target calls inside the sweeps pass none,
 	// and no breakables, which have already lost to that target.
+	bool resolve_sweep_hit(const labrador::RectangleF& start,
+		const labrador::RectangleF& finish, labrador::CollisionObject* obstruction,
+		std::pair<float, float> interval, std::optional<float> radius);
+	bool resolve_slab_hit(const labrador::RectangleF& start,
+		const labrador::RectangleF& finish, labrador::CollisionObject* slab,
+		const FixedSlabGeometry& geometry, const FixedSlabSweep& hit,
+		std::optional<float> radius);
 	void resolve_sweep(const labrador::RectangleF& start,
 		const labrador::RectangleF& finish,
 		std::span<labrador::CollisionObject* const> objects, bool launch,

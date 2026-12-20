@@ -37,6 +37,7 @@
 //     [GameMenu, GameLevel, MainMenuWeaponSelect | MainMenuStageSelect]   (between rounds)
 //     [GameMenu, GameLevel, PauseMenuInitial, MainMenuOptions, ...]   (same Options pages)
 //
+// MainMenuHome also opens Play a bot (MainMenuQuickMatch) and How to play.
 // GameMenu is alone only during transitions. Its context and settings survive
 // matches; menu pages are rebuilt when returning from a match.
 
@@ -149,6 +150,7 @@ private:
 	// round's full tape in ~4 seconds between zoom_out and reveal, skipping
 	// cleanly on solo practice or confirm/Start/Space after a brief 0.35s guard.
 	OpeningMode round_opening_ = OpeningMode::off;
+	std::unique_ptr<Level> post_match_finished_level_;
 	bool post_match_timelapse_ = false;
 	bool post_match_timelapse_done_ = false;
 	float post_match_timelapse_elapsed_ = 0.0f;

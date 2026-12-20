@@ -395,7 +395,7 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
                     "Closing the developer menu failed to return to the Results page");
                 tick();
                 require(bank->effect_state(music) == SoundState::playing &&
-                    !bank->is_effect_looping(music) && frozen == resume_observation(game->level()),
+                    bank->is_effect_looping(music) && frozen == resume_observation(game->level()),
                     "The uncovered Results page failed to resume its existing coda with the finished world frozen");
                 record(round, "results-debug-menu-closed");
             }

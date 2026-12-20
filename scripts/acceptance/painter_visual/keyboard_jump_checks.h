@@ -147,7 +147,7 @@ void keyboard_jump_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
             std::string_view(name) == "moved-values";
         std::vector<std::unique_ptr<UiWidget>> actions;
         FocusGroup focus;
-        focus.set_style({ art.focus_ink, art.ink, style.disabled });
+        focus.set_style({ art.focus_ink, art.ink, art.disabled_ink });
         if (action_copy)
         {
             const auto& text = snapshot.menu_text();

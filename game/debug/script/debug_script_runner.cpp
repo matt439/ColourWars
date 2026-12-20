@@ -170,7 +170,8 @@ std::string DebugScriptRunner::waiting(const DebugWaitContext& context) const
 	{
 		const std::string hint = debug_wait_hint(context);
 		const std::string reason = context.in_match && !context.window_active &&
-			!context.background_running ? " inactive match" : " screenshot pending";
+			!context.background_running ? " inactive match" :
+			(context.perf_capture_pending ? " perf capture pending" : " screenshot pending");
 		return this->current_.where() + reason + (hint.empty() ? "" : "; " + hint);
 	}
 	return {};

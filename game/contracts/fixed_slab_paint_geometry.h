@@ -13,6 +13,7 @@
 inline constexpr float slab_span = 160.0f;
 inline constexpr float slab_rise = 80.0f;
 inline constexpr float slab_thickness = 24.0f;
+inline constexpr float slab_coordinate_limit = 65536.0f;
 
 inline PaintPolygon slab_paint_corners(float x0, float y0, float x1, float y1, float nx, float ny)
 {

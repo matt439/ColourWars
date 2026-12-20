@@ -12,6 +12,13 @@ public:
 	void fade_to(float gain, float duration)
 	{
 		if (gain == this->target_) { return; }
+		if (!(duration > 0.0f) || !std::isfinite(duration))
+		{
+			this->gain_ = this->start_ = this->target_ = gain;
+			this->duration_ = 0.0f;
+			this->elapsed_ = 0.0f;
+			return;
+		}
 		this->start_ = this->gain_;
 		this->target_ = gain;
 		this->duration_ = duration;

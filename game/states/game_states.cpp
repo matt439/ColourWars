@@ -147,6 +147,8 @@ GameLevel::~GameLevel()
 	// Stop before detaching callbacks or tearing down the Level. The borrowed
 	// sink remains alive through this reset and through member unwind.
 	this->rumble_.reset();
+	this->end_replay();
+	this->post_match_finished_level_.reset();
 	if (this->level_ != nullptr) { this->level_->clear_rumble_events(); }
 	// init()'s scopes, newest first, before any other member unwinds.
 	this->debug_attachment_.reset();
@@ -240,7 +242,9 @@ void GameLevel::build_and_enter_level()
 	this->resume_audio_.reset();
 	// Destroy the old level first: its destructor stops music in the shared bank
 	// and would otherwise stop the new level's track.
+	this->post_match_finished_level_.reset();
 	this->level_.reset();
+	this->end_replay();
 	// Every build - first, restart from a menu, or a debug rebuild - applies
 	// content `reload` validated and consumes a queued debug restart; a menu
 	// restart also adopts a queued debug plan, so settings_ may change here.
@@ -249,7 +253,6 @@ void GameLevel::build_and_enter_level()
 	// tape keeps it so it can build the same level again (ROAD#19). The build
 	// draws only from the MatchRandom made from it (HYG#39). The developer
 	// tools may fix it: `seed n`, or the seed a replay was recorded with.
-	this->end_replay();
 	// Two sequenced draws: the order of an expression's operands is unspecified.
 	const unsigned int high = static_cast<unsigned int>(std::rand());
 	const unsigned int low = static_cast<unsigned int>(std::rand());
@@ -839,6 +842,8 @@ void GameLevel::on_end_menu_closed(const EndMenuAction& action)
 void GameLevel::leave_match(EndMenuAction action)
 {
 	this->stop_rumble();
+	this->end_replay();
+	this->post_match_finished_level_.reset();
 	this->menu_context_->cancel_music_exit();
 	this->context()->pop(action);
 }

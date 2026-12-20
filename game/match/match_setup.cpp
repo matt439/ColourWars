@@ -49,6 +49,7 @@ void MatchSetup::set_player_count(int player_count)
 	}
 	// The vector is the count's single source of truth, including if growth throws.
 	this->player_settings_.resize(static_cast<size_t>(player_count));
+	this->reset_devices();
 }
 
 int MatchSetup::player_count() const

@@ -11,13 +11,11 @@
 #include "game/debug/replay/bot.h"
 #include "game/debug/debug_director_impl.h"
 #include "game/debug/capture/debug_screenshot.h"
+#include "game/debug/replay/bot_driver.h"
 #include "game/game_data.h"
 #include "game/config/sound_groups.h"
 #include "game/objects/round_shot_shape.h"
-#include <cstdio>
 #include <filesystem>
-#include <fstream>
-#include "game/debug/replay/bot_driver.h"
 
 using namespace labrador;
 
@@ -192,8 +190,12 @@ void DebugDirectorImpl::register_commands()
 		"rectangle", std::vector<std::string>{ "rectangle", "circle" },
 		std::vector<std::pair<std::string, std::string>>{},
 		[] { return std::string(round_shot_shape() == RoundShotShape::circle ? "circle" : "rectangle"); },
-		[](const std::string& choice)
+		[this](const std::string& choice)
 		{
+			if (const auto refused = this->refuse_while_replaying("shots.round"))
+			{
+				return *refused;
+			}
 			set_round_shot_shape(choice == "circle" ? RoundShotShape::circle : RoundShotShape::rectangle);
 			return DebugStatus::success("shots.round = " + choice + " (shots fired from now on)");
 		}), DebugMenuTraits::of("match", Form::variable));

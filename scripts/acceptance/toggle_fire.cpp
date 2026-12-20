@@ -11,7 +11,7 @@
 #include <string>
 
 // REV#31: a pad's Toggle fire turns Shoot into a latch. Scripted pad
-// snapshots through the real PlayerInput; no XInput, window or player save.
+// snapshots through the real PlayerInput; no SDL3 gamepad, window or player save.
 using namespace labrador;
 
 namespace

@@ -622,6 +622,7 @@ if (typeof document !== 'undefined') (function () {
   function onFolder(ev) {
     var status = document.getElementById('load-status');
     var list = Array.prototype.slice.call(ev.target.files || []);
+    Object.keys(urls).forEach(function (k) { URL.revokeObjectURL(urls[k]); });
     files = {}; urls = {}; manifestDoc = null; norm = null;
     if (regionsSource !== 'picked') { regionsDoc = null; regionsSource = ''; }
     document.getElementById('start').disabled = true;

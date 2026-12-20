@@ -202,7 +202,7 @@
                 "type": { "enum": ["horizontal", "vertical"] },
                 "travel_x": { "type": "number", "minimum": 0, "exclusiveMinimum": true },
                 "travel_y": { "type": "number", "minimum": 0, "exclusiveMinimum": true },
-                "period": { "type": "number", "minimum": 0.03333333333333333 },
+                "period": { "type": "number", "minimum": 0.0333332 },
                 "phase": { "type": "number", "minimum": 0, "maximum": 1, "exclusiveMaximum": true },
                 "drive": { "enum": ["cycle", "paint"] },
                 "team_a_heads": { "enum": ["right", "left", "up", "down"] },
@@ -380,7 +380,7 @@
                     "additionalProperties": true
                 },
                 "motion": { "not": {} }, "drift": { "not": {} },
-                "rotation": { "not": {} }, "rectangle": { "not": {} },
+                "gate": { "not": {} }, "rotation": { "not": {} }, "rectangle": { "not": {} },
                 "rectangle_tlbr": { "not": {} }, "triangle": { "not": {} }
             },
             "additionalProperties": true

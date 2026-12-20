@@ -193,6 +193,6 @@ void Weapon::draw_mist_tail(DrawList& draw_list) const
     const Vector2F origin(static_cast<float>(source.width) / 2.0f,
         static_cast<float>(source.height) / 2.0f);
     sheet->draw(draw_list, this->mist_frame_, RectangleF(position, size),
-        this->paint_override_.value_or(this->paint_colour()) * (fade * look.mist_tail_opacity),
+        this->displayed_paint_colour() * (fade * look.mist_tail_opacity),
         this->mist_release_rotation_, origin);
 }

@@ -50,7 +50,6 @@ class CountdownCards;
 class MatchOpening;
 struct OpeningClock;
 class Presentation;
-struct MenuResultsText;
 struct MatchBotSupport;
 struct MatchBotRamp;
 
@@ -69,8 +68,6 @@ struct CursorMarkerFrame
 // and supplies the views and game-specific overlays. Its MatchAudio owns the
 // match's voices: the level's own and every player's, paused, resumed and
 // stopped together.
-struct InputBindings;
-class TranslatingStructurePaintable;
 class TeamGateStructurePaintable;
 
 class Level : public colourwars::SoundBankObject
@@ -352,6 +349,8 @@ private:
 	std::unique_ptr<MatchBotDriver> bot_driver_;
 	// Scene-owned cosmetics, advanced after final player contacts and muzzle repair.
 	std::vector<IdleDrip*> idle_drips_;
+	// Reused scratch buffer for per-tick participant inputs.
+	std::vector<PlayerInputData> input_buffer_;
 	// Borrowed from scene_: the admitted shots in scene order, and those added
 	// this tick, which end_tick() admits after them. retire_projectiles() drops
 	// what the coming end_tick() retires, so neither holds a dead pointer.
@@ -519,6 +518,8 @@ private:
 	// that takes hits (a planted sprinkler or wall) is spent on it. Swept shots
 	// met those in resolve_projectile_movement(), along their path.
 	void strike_breakables();
+	// Drain a launch-obstructed grenade/ball event into audio and backdrop splats.
+	void handle_launch_burst(const LaunchBurstEvent& event);
 	// Each shot's swept travel against the targets and this tick's breakables_.
 	void resolve_projectile_movement();
 	// Every scene end_tick() in Level goes through end_scene_tick(), which keeps

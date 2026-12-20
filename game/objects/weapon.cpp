@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/carried/pitch_variation.h"
+#include "game/objects/pitch_variation.h"
 #include "game/objects/weapon.h"
 #include "game/objects/aim_facing.h"
 
@@ -483,13 +483,7 @@ LowPaintCue Weapon::low_paint_cue() const
 }
 bool Weapon::can_afford_shot() const
 {
-    if (this->endless_paint_) { return true; }
-    const float cost = this->ammo_usage();
-    // Bound the allowance to less than one millionth of a shot, even when
-    // authors choose a tiny cost. A tank-sized epsilon could buy those shots.
-    const float rounding = cost * (8.0f * std::numeric_limits<float>::epsilon());
-    return this->ammo() >= cost ||
-        (this->ammo() > 0.0f && cost - this->ammo() <= rounding);
+    return this->can_pay(this->ammo_usage());
 }
 void Weapon::handle_shoot_sound(bool fired_this_update, bool shooting_this_update)
 {
@@ -776,6 +770,8 @@ void Weapon::reset_ammo(bool reset_feedback)
 	this->low_elapsed_ = 0.0f;
 	if (reset_feedback)
 	{
+		this->shoot_timer_ = this->shoot_interval() + 1.0f;
+		this->shooting_this_update_ = false;
 		this->clear_rumble_events();
 		this->reset_motion();
 		this->empty_warned_ = false;

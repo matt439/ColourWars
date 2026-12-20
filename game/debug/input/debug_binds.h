@@ -38,7 +38,7 @@ public:
 	// `bind` for each key added or changed, in key order. Exec-able.
 	std::string save_text() const;
 
-	bool operator==(const DebugBinds& other) const { return this->table_ == other.table_; }
+	bool operator==(const DebugBinds& other) const = default;
 
 private:
 	Table table_;

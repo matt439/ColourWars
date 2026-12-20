@@ -32,8 +32,8 @@ public:
 
 	// Press edges seen on steps that ran no update are held and delivered on
 	// the next step that does, so a jump tapped in slow motion is not lost.
-	// Only jump_pressed, toggle_debug and skip_intro are latched: they are the
-	// only edges a step reads (the pause key is handled by GameLevel before the clock).
+	// Only jump_pressed, sub_pressed, toggle_debug and skip_intro are latched:
+	// they are the only edges a step reads (the pause key is handled by GameLevel before the clock).
 	std::vector<SlotInput> latch(const std::vector<SlotInput>& inputs, int runs);
 
 	// The inputs for the second and later runs of one engine step: the same

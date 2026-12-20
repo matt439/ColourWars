@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/objects/fixed_slab_geometry.h"
+#include "game/contracts/fixed_slab_paint_geometry.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -24,7 +25,7 @@ namespace
 
     RectangleRotated make_shape(const FixedSlabSpec& spec)
     {
-        if (!finite(spec.top_left) || std::abs(spec.top_left.x) > 65536.0f || std::abs(spec.top_left.y) > 65536.0f ||
+        if (!finite(spec.top_left) || std::abs(spec.top_left.x) > slab_coordinate_limit || std::abs(spec.top_left.y) > slab_coordinate_limit ||
             (spec.rise != FixedSlabRise::left && spec.rise != FixedSlabRise::right))
         { throw std::invalid_argument("Fixed slab requires a finite endpoint and a supported fixed rise."); }
         const float dy = spec.rise == FixedSlabRise::right
@@ -32,7 +33,7 @@ namespace
         const Vector2F end(spec.top_left.x + FixedSlabGeometry::horizontal_span, spec.top_left.y + dy);
         // At coordinates too large to retain this footprint the rounded box
         // could be narrower, flatter or degenerate despite finite input.
-        if (!finite(end) || std::abs(end.x) > 65536.0f || std::abs(end.y) > 65536.0f ||
+        if (!finite(end) || std::abs(end.x) > slab_coordinate_limit || std::abs(end.y) > slab_coordinate_limit ||
             end.x - spec.top_left.x != FixedSlabGeometry::horizontal_span ||
             end.y - spec.top_left.y != dy)
         { throw std::invalid_argument("Fixed slab endpoint precision cannot represent its fixed footprint."); }

@@ -2,7 +2,6 @@
 #include "game/states/stick_settings_menu.h"
 #include "game/match/match_setup.h"
 #include "game/objects/stick_response.h"
-#include "game/objects/crude_drawing.h"
 #include "game/config/presentation/menu_geometry.h"
 #include <algorithm>
 #include <cmath>
@@ -347,9 +346,13 @@ void StickSettingsMenu::update_page(float /*dt*/)
 			const OptionRow* option = dynamic_cast<const OptionRow*>(this->focus_.focused(0));
 			if (option != nullptr && this->focus_.enabled(option))
 			{
+				const std::wstring before(option->value());
 				option->adjust(input.direction);
-				this->press_focus();
-				this->play_wave(this->direction_sound_);
+				if (option->value() != before)
+				{
+					this->press_focus();
+					this->play_wave(this->direction_sound_);
+				}
 			}
 		}
 		else if (this->focus_.move(0, input.direction)) { this->play_wave(this->direction_sound_); }

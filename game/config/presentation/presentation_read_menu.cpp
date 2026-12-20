@@ -83,11 +83,13 @@ namespace presentation_read
 	TeamPalettePresentation read_team_palette(const JsonValue& root)
 	{
 		const JsonValue json = root.object("team_palette");
+		content_value::require_known_keys(json, { "colours", "pairs" });
 		TeamPalettePresentation palette;
 		const JsonValue colours = json.array("colours");
 		for (size_t index = 0; index < colours.size(); ++index)
 		{
 			const JsonValue entry = colours.at(index);
+			content_value::require_known_keys(entry, { "name", "colour" });
 			const std::string name = entry.identifier("name");
 			if (name.empty()) { throw std::runtime_error(entry.where() + ": team colour name must not be empty."); }
 			for (const NamedTeamColour& existing : palette.colours)
@@ -103,6 +105,7 @@ namespace presentation_read
 		for (size_t index = 0; index < pairs.size(); ++index)
 		{
 			const JsonValue entry = pairs.at(index);
+			content_value::require_known_keys(entry, { "key", "label", "team_a", "team_b", "in_random" });
 			const std::string key = entry.identifier("key");
 			if (key.empty()) { throw std::runtime_error(entry.where() + ": team pair key must not be empty."); }
 			if (key == "random")
@@ -125,7 +128,7 @@ namespace presentation_read
 				}
 				throw std::runtime_error(entry.where() + ": '" + field + "' names unknown team colour '" + name + "'.");
 			};
-			const std::wstring label = drawable_text::widen_drawable(entry.identifier("label"), entry.where() + ": label");
+			const std::wstring label = drawable_text::widen_drawable(entry.string("label"), entry.where() + ": label");
 			if (label.empty())
 			{
 				throw std::runtime_error(entry.where() + ": team pair label must not be empty.");
@@ -233,7 +236,6 @@ namespace presentation_read
 		style.focus_padding = read_vector_unchecked(chrome, "focus_padding");
 		style.accent_width = read_positive(chrome, "accent_width");
 		style.panel_edge_colour = read_colour(chrome, "panel_edge_colour");
-		style.panel_shadow_offset = read_vector_unchecked(chrome, "panel_shadow_offset");
 		style.scrim_colour = read_colour(chrome, "scrim_colour");
 		style.brand_position = read_vector_unchecked(chrome, "brand_position");
 		style.brand_font = chrome.string("brand_font");
@@ -460,7 +462,7 @@ namespace presentation_read
 			menu.options_spacing.x > design_resolution.x)
 		{
 			throw std::runtime_error(json.where() + ": options_heading_position, options_position, options_spacing and "
-				"options_status_position must order the heading, eight rows and status inside options_box_size.");
+				"options_status_position must order the heading, nine rows (0-8) and status inside options_box_size.");
 		}
 		inside_panel(menu.credits_heading_position, menu.credits_box_size, "heading_position", credits, menu.art);
 		inside_panel(menu.credits_position, menu.credits_box_size, "position", credits, menu.art);

@@ -9,7 +9,7 @@
 // structures (including jump-through structures) belong in the obstacle list.
 struct PaintFaceRectangle
 {
-    float left, top, right, bottom;
+    float left = 0.0f, top = 0.0f, right = 0.0f, bottom = 0.0f;
 };
 
 inline std::vector<std::pair<float, float>> exposed_paint_intervals(

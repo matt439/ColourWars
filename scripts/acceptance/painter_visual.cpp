@@ -95,7 +95,7 @@
 
 #if defined(COLOURWARS_PAINTER_SCRIPTED_PADS)
 // The focused fixture selects Labrador's supported scripted source. It
-// outlives the borrowing Application; normal painter binaries keep XInput.
+// outlives the borrowing Application; normal painter binaries keep SDL3 gamepads.
 // The authored snapshots remain convenient to edit between explicit polls.
 namespace painter_scripted_pads
 {

@@ -144,7 +144,8 @@ COLOURS = {".": PAPER, "W": PAPER, "K": INK, "T": GREY, "L": LIGHT_GREY}
 
 
 def figure_grid(legs="idle"):
-    source = json.load(open(os.path.join(REPO, "game/art/painter/painter.json"), encoding="utf-8"))
+    with open(os.path.join(REPO, "game/art/painter/painter.json"), encoding="utf-8") as handle:
+        source = json.load(handle)
     rows = list(source["torso"]) + list(source["legs"][legs])
     if len(rows) != source["height"] or any(len(r) != source["width"] for r in rows):
         raise ValueError(f"painter.json: {legs} figure is not width x height")
@@ -197,7 +198,8 @@ BRICK_CELLS = 32        # terrain_material_drawings.cpp: brick = 32 cells
 
 def check_brick_constants():
     path = os.path.join(REPO, "game/objects/terrain_material_drawings.cpp")
-    text = open(path, encoding="utf-8").read()
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
     for needle in ("constexpr float course = %d.0f * cell;" % COURSE_CELLS,
                    "constexpr float brick = %d.0f * cell;" % BRICK_CELLS,
                    "(index % 2 == 0) ? 0.0f : brick / 2.0f"):
@@ -233,9 +235,11 @@ def bricks_grid():
 
 
 def brushpot_grid():
-    atlas_json = json.load(open(os.path.join(REPO, "game/content/textures/terrain.json"), encoding="utf-8"))
+    with open(os.path.join(REPO, "game/content/textures/terrain.json"), encoding="utf-8") as handle:
+        atlas_json = json.load(handle)
     frame = next(f for f in atlas_json["sprite_frames"] if f["name"] == "brush_pot")
-    art = json.load(open(os.path.join(REPO, "game/art/terrain/terrain.json"), encoding="utf-8"))
+    with open(os.path.join(REPO, "game/art/terrain/terrain.json"), encoding="utf-8") as handle:
+        art = json.load(handle)
     cell = art["cell_size"]
     prop = next(p for p in art["props"] if p["name"] == "brush_pot")
     px, py = frame["position"]["x"], frame["position"]["y"]

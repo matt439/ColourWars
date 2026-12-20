@@ -47,26 +47,6 @@ function Write-Json {
     [IO.File]::WriteAllText($Path, ($Value | ConvertTo-Json -Depth 12), [Text.UTF8Encoding]::new($false))
 }
 
-function Quote-Path {
-    param([string] $Path)
-    if ($Path.Contains('"') -or $Path.Contains("`r") -or $Path.Contains("`n")) {
-        throw 'A path contains an unsupported quote or newline.'
-    }
-    return '"' + [IO.Path]::GetFullPath($Path) + '"'
-}
-
-function Invoke-Logged {
-    param([string] $Command, [string[]] $Arguments, [string] $LogPath)
-    $ErrorActionPreference = 'Continue'
-    $lines = & $Command @Arguments 2>&1
-    $code = $LASTEXITCODE
-    $lines | Out-File -LiteralPath $LogPath -Encoding utf8
-    if ($code -ne 0) {
-        $lines | ForEach-Object { Write-Host $_ }
-        throw "$Command exited with $code. See $LogPath"
-    }
-}
-
 function Get-MachineMetadata {
     $machine = [ordered]@{
         hostname = [Environment]::MachineName
@@ -134,8 +114,8 @@ try {
         throw 'This probe requires the x64 Visual Studio Developer environment.'
     }
     if (-not $SkipBuild) {
-        Invoke-Logged 'cmake' @('--preset', $Preset) (Join-Path $run 'configure.log')
-        Invoke-Logged 'cmake' @('--build', '--preset', $Preset, '--parallel', '1') (Join-Path $run 'build.log')
+        Invoke-ProbeLogged 'cmake' @('--preset', $Preset) (Join-Path $run 'configure.log')
+        Invoke-ProbeLogged 'cmake' @('--build', '--preset', $Preset, '--parallel', '1') (Join-Path $run 'build.log')
     }
     $probeBuild = Get-ProbeBuild -Repo $repo -Preset $Preset -Adapters @('display_awake')
     $cache = $probeBuild.Cache
@@ -147,12 +127,12 @@ try {
     $executable = Join-Path $run 'frame_pacing.exe'
     $responseFile = Join-Path $run 'compile.rsp'
     $arguments = @($probeBuild.CompileArguments)
-    $arguments += @((Quote-Path $source), ('/Fe:' + (Quote-Path $executable)),
-        ('/Fo:' + (Quote-Path (Join-Path $run 'frame_pacing.obj'))))
-    $arguments += @($libraries | ForEach-Object { Quote-Path $_ })
+    $arguments += @((ConvertTo-ProbeResponsePath $source), ('/Fe:' + (ConvertTo-ProbeResponsePath $executable)),
+        ('/Fo:' + (ConvertTo-ProbeResponsePath (Join-Path $run 'frame_pacing.obj'))))
+    $arguments += @($libraries | ForEach-Object { ConvertTo-ProbeResponsePath $_ })
     $arguments += $probeBuild.WindowsLibraries
     $arguments | Out-File -LiteralPath $responseFile -Encoding unicode
-    Invoke-Logged $cache.CMAKE_CXX_COMPILER @("@$responseFile") (Join-Path $run 'compile.log')
+    Invoke-ProbeLogged $cache.CMAKE_CXX_COMPILER @("@$responseFile") (Join-Path $run 'compile.log')
     $result.executable = $executable
     $result.executable_sha256 = (Get-FileHash -LiteralPath $executable).Hash
     if ($CompileOnly) {
@@ -174,7 +154,7 @@ try {
         # extension, without entering CMakeFiles or hashing compiler outputs.
         $contentFiles = @('manifest.json', 'tuning.json', 'presentation.json' |
             ForEach-Object { Get-Item -LiteralPath (Join-Path $gameDirectory $_) })
-        foreach ($directory in 'fonts', 'levels', 'sounds', 'textures') {
+        foreach ($directory in 'fonts', 'levels', 'locales', 'sounds', 'textures') {
             $contentFiles += @(Get-ChildItem -LiteralPath (Join-Path $gameDirectory $directory) -File -Recurse)
         }
         $contentHashes = @($contentFiles |
@@ -238,7 +218,7 @@ try {
             try {
                 $env:PATH = "$gameDirectory;$previousPath"
                 $env:LOCALAPPDATA = $profile
-                $probeArguments = @((Quote-Path $gameDirectory), (Quote-Path $captureDirectory),
+                $probeArguments = @((ConvertTo-ProbeResponsePath $gameDirectory), (ConvertTo-ProbeResponsePath $captureDirectory),
                     $count.ToString(), $Frames.ToString(), $WarmupUpdates.ToString(), $Resolution,
                     $MaxThreads.ToString(), $(if ($Visible) { '1' } else { '0' }))
                 $process = Start-Process -FilePath $executable -WindowStyle Hidden -PassThru `
@@ -265,7 +245,7 @@ try {
                 $capturePath = Join-Path $captureDirectory 'debug/perf/sample.json'
                 $framesPath = Join-Path $captureDirectory 'debug/perf/sample.csv'
                 $summaryPath = Join-Path $captureDirectory 'summary.json'
-                Invoke-Logged $Python @($analyzer, '--capture', $capturePath, '--frames', $framesPath,
+                Invoke-ProbeLogged $Python @($analyzer, '--capture', $capturePath, '--frames', $framesPath,
                     '--metadata', $metadataPath, '--output', $summaryPath) (Join-Path $captureDirectory 'analysis.log')
                 $summary = Get-Content -LiteralPath $summaryPath -Raw | ConvertFrom-Json
                 foreach ($inputFile in @(@('capture', $capturePath), @('frames', $framesPath), @('metadata', $metadataPath))) {

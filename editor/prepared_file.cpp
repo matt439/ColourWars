@@ -73,6 +73,7 @@ namespace colourwars_editor
     void PreparedFile::replace(const std::filesystem::path& destination)
     {
         replace_prepared_file(path_, destination);
+        keep_ = true;
     }
 
     void replace_prepared_file(const std::filesystem::path& prepared, const std::filesystem::path& destination)

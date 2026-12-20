@@ -79,7 +79,8 @@ std::string DebugShaderPlayground::status() const
 	{
 		return "shader playground disabled; restart Debug with COLOURWARS_SHADER_PLAYGROUND=1";
 	}
-	return "shader " + this->look_ + " strength " + std::to_string(this->strength_) +
+	if (this->look_ == "off") { return "shader off"; }
+	return "shader " + this->look_ + " strength " + NumberVariable::format(this->strength_) +
 		(this->look_ == "highcolour" ? " RGB565" : " detail " + std::to_string(this->detail_));
 }
 

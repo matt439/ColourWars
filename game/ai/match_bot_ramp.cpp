@@ -25,10 +25,8 @@ bool MatchBot::clear_ramp_path(const MatchBotObservation& view, Vector2F from,
 		// Only a path constructed along this known hypotenuse can disregard
 		// its AABB. All other ramp/slab bounds remain conservative barriers.
 		if (!skipped_ramp && obstacle == ramp.bounds) { skipped_ramp = true; continue; }
-		bool one_way = false;
-		for (const MatchBotSupport& support : view.supports)
-		{ one_way = one_way || (support.one_way && obstacle == support.bounds); }
-		if (!one_way && crosses_interior(from, to, obstacle, view.size * 0.5f)) { return false; }
+		if (!is_one_way_obstacle(view.supports, obstacle) &&
+			crosses_interior(from, to, obstacle, view.size * 0.5f)) { return false; }
 	}
 	return true;
 }

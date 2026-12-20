@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/carried/pitch_variation.h"
+#include "game/objects/pitch_variation.h"
 #include "game/objects/blocked_shot_feedback.h"
 #include "game/objects/player.h"
 #include "game/objects/projectile.h"
@@ -17,6 +17,21 @@ namespace
 {
     // The authored body is neutral; its matching clothing clip carries team colour.
     const Colour player_tint = Colour::white;
+
+    constexpr float default_hard_landing_speed = 800.0f;
+    constexpr float knockback_min_damage = 0.05f;
+    constexpr float knockback_lift_min_damage = 0.15f;
+    constexpr float knockback_damage_scale = 900.0f;
+    constexpr float knockback_min_strength = 70.0f;
+    constexpr float knockback_max_strength = 480.0f;
+    constexpr float knockback_vertical_scale = 0.45f;
+    constexpr float knockback_lift_scale = 0.32f;
+    constexpr float knockback_max_lift = 160.0f;
+    constexpr float hit_confirm_volume_pitch_cap = 0.25f;
+    constexpr float hit_confirm_combo_window = 0.45f;
+    constexpr int hit_confirm_combo_max = 8;
+    constexpr float hit_confirm_combo_step = 0.035f;
+    constexpr float hit_confirm_cooldown_time = 0.065f;
 
     bool coordinate_at(float actual, float expected, float extent)
     {
@@ -459,8 +474,8 @@ void Player::end_contacts(std::span<const Contact> contacts,
                     this->view_shake_.land(this->support_impact_speed_);
                 }
                 const float hard_landing_speed = this->view_shake_look_ != nullptr
-                    ? this->view_shake_look_->landing_min_speed : 800.0f;
-                if (this->support_impact_speed_ >= hard_landing_speed)
+                    ? this->view_shake_look_->landing_min_speed : default_hard_landing_speed;
+                if (this->support_impact_speed_ > hard_landing_speed)
                 {
                     this->pending_rumble_.hard_landing = true;
                 }
@@ -481,6 +496,19 @@ void Player::end_contacts(std::span<const Contact> contacts,
             !this->hit_ceiling_this_tick_))
     {
         this->set_move_state(PlayerMoveState::in_air);
+    }
+
+    // Sample underfoot support before any buffered takeoff so a bunny-hop on
+    // own paint carries momentum; refresh afterward if not launching so fatal
+    // contacts and spawn settling still reset history.
+    const bool acting_before_jump = this->can_act();
+    if (!this->player_tuning().paint_underfoot.enabled || !acting_before_jump)
+    {
+        this->underfoot_support_team_ = this->underfoot_step_team_ = PlayerTeam::none;
+    }
+    else if (this->movement_audio_dt_ > 0.0f)
+    {
+        this->underfoot_support_team_ = this->gameplay_support_team();
     }
 
     if (!this->can_act())
@@ -516,16 +544,6 @@ void Player::end_contacts(std::span<const Contact> contacts,
     // Ground-aware tool feedback sees the completed contact phase, including a
     // buffered jump. Fatal contacts and spawn settling silently reset history.
     const bool acting = this->can_act();
-    // Sample after every paint/separation callback and buffered takeoff. The
-    // prior step's frozen class has already served movement and ammunition.
-    if (!this->player_tuning().paint_underfoot.enabled || !acting)
-    {
-        this->underfoot_support_team_ = this->underfoot_step_team_ = PlayerTeam::none;
-    }
-    else if (this->movement_audio_dt_ > 0.0f)
-    {
-        this->underfoot_support_team_ = this->gameplay_support_team();
-    }
     if (!supports.empty()) { this->choose_carrier(contacts, supports); }
     // Static movement retains its exact original subtraction. Involuntary
     // carry changes world pose, never personal footsteps or tool locomotion.
@@ -574,6 +592,7 @@ void Player::end_contacts(std::span<const Contact> contacts,
 
     this->supported_this_tick_ = false;
     this->hit_ceiling_this_tick_ = false;
+    this->knockback_lifted_this_tick_ = false;
     this->support_impact_speed_ = 0.0f;
     this->paint_supports_.clear();
     this->resolved_flat_supports_.clear();
@@ -797,6 +816,7 @@ void Player::on_solid_contact(const Structure& other,
         {
             const bool rises_right = this->fixed_slab_support_->end.y < this->fixed_slab_support_->start.y;
             this->rectangle_ = this->prev_rectangle_;
+            this->projected_ramp_support_ = false;
             colourwars::MovingObject::set_velocity_x(0.0f);
             colourwars::MovingObject::set_velocity_y(0.0f);
             this->support_position_ = *support;
@@ -821,6 +841,7 @@ void Player::on_solid_contact(const Structure& other,
             support && feet_at(this->prev_rectangle_, support->y))
         {
             this->rectangle_ = this->prev_rectangle_;
+            this->projected_ramp_support_ = false;
             colourwars::MovingObject::set_velocity_x(0.0f);
             colourwars::MovingObject::set_velocity_y(0.0f);
             this->support_position_ = *support;
@@ -838,6 +859,11 @@ void Player::on_solid_contact(const Structure& other,
     {
         if (normal.y > 0.0f)
         {
+            if (this->knockback_lifted_this_tick_ && this->velocity().y < 0.0f)
+            {
+                // Keep upward knockback lift applied earlier this tick.
+                return;
+            }
             this->support_impact_speed_ = std::max(this->support_impact_speed_,
                 this->velocity().y);
             const RectangleF surface = other.shape()->bounding_box();
@@ -883,6 +909,7 @@ void Player::on_ramp_contact(const Structure& other,
     // the player downhill and prevent climbing.
     this->rectangle_.offset(
         separation_along(normal, penetration, Vector2F::direction_down));
+    if (this->knockback_lifted_this_tick_ && this->velocity().y < 0.0f) { return; }
 
     this->fixed_slab_support_.reset();
     this->projected_fixed_slab_support_ = false;
@@ -932,6 +959,7 @@ void Player::on_fixed_slab_contact(const Structure& slab, const FixedSlabGeometr
     }
 
     this->rectangle_.offset(separation_along(normal, penetration, Vector2F::direction_down));
+    if (this->knockback_lifted_this_tick_ && this->velocity().y < 0.0f) { return; }
     this->remember_fixed_slab_support(slab, geometry);
     const bool rises_right = end.y < start.y;
     this->set_move_state(rises_right ? PlayerMoveState::on_ramp_right : PlayerMoveState::on_ramp_left);
@@ -1049,32 +1077,48 @@ void Player::on_projectile_contact(Projectile& source,
 
     if (damage > 0.0f && this->can_act())
     {
-        if (from_enemy && source.player_num() >= 0)
+        const int owner = source.player_num();
+        if (from_enemy && owner >= 0 && owner < paint_owners::count)
         {
-            this->pending_shooter_hits_.push_back({ source.player_num(), false });
+            this->pending_shooter_hits_.push_back({ owner, false });
         }
         // Directional knockback for impactful hits (Sniper, Bucket, Umbrella pellets,
         // Roller, Grenade), clamped to player max_velocity so tunnelling bounds hold.
-        if (damage >= 0.05f)
+        if (damage >= knockback_min_damage)
         {
             const Vector2F shot_vel = source.shot_velocity();
             const float speed_sq = shot_vel.x * shot_vel.x + shot_vel.y * shot_vel.y;
+            Vector2F dir = Vector2F::zero;
             if (speed_sq > 1.0f)
             {
-                const Vector2F dir = shot_vel / std::sqrt(speed_sq);
-                const float strength = std::clamp(damage * 900.0f, 70.0f, 480.0f);
+                dir = shot_vel / std::sqrt(speed_sq);
+            }
+            else if (source.projectile_type() == ProjectileType::rolling)
+            {
+                dir = { this->center().x >= source.bounds().center().x ? 1.0f : -1.0f, 0.0f };
+            }
+            if (dir.x != 0.0f || dir.y != 0.0f)
+            {
+                const float strength = std::clamp(damage * knockback_damage_scale,
+                    knockback_min_strength, knockback_max_strength);
                 const Vector2F max_vel = this->player_tuning().max_velocity;
                 const float new_vx = std::clamp(
                     colourwars::MovingObject::velocity_x() + dir.x * strength,
                     -max_vel.x, max_vel.x);
-                const float lift = damage >= 0.15f ? -std::min(160.0f, strength * 0.32f) : 0.0f;
+                const float lift = damage >= knockback_lift_min_damage ?
+                    -std::min(knockback_max_lift, strength * knockback_lift_scale) : 0.0f;
                 const float new_vy = std::clamp(
-                    colourwars::MovingObject::velocity_y() + dir.y * strength * 0.45f + lift,
+                    colourwars::MovingObject::velocity_y() + dir.y * strength * knockback_vertical_scale + lift,
                     -max_vel.y, max_vel.y);
                 colourwars::MovingObject::set_velocity_x(new_vx);
                 colourwars::MovingObject::set_velocity_y(new_vy);
+                if (lift < 0.0f) { this->knockback_lifted_this_tick_ = true; }
                 if (lift < 0.0f && this->grounded())
                 {
+                    this->supported_this_tick_ = false;
+                    this->projected_ramp_support_ = false;
+                    this->projected_fixed_slab_support_ = false;
+                    this->clear_carrier();
                     this->ramp_support_.reset();
                     this->fixed_slab_support_.reset();
                     this->set_move_state(PlayerMoveState::in_air);
@@ -1085,17 +1129,16 @@ void Player::on_projectile_contact(Projectile& source,
         this->start_action(PlayerAnimationState::hurt);
         this->combat_feedback_.hurt();
         if (this->preferences_->view_shake_enabled(this->player_num_)) { this->view_shake_.hurt(); }
+        if (this->damage_sound_timer_ >= this->player_tuning().damage_sound_delay)
+        {
+            const float pitch = colourwars::deterministic_pitch_offset(
+                this->pitch_counter_, this->player_num_, 0.06f);
+            this->play_wave(this->damage_sound_, this->player_tuning().damage_sound.volume, pitch);
+            this->damage_sound_timer_ = 0.0f;
+        }
     }
 
     this->health_regen_timer_ = 0.0f;
-
-    if (this->damage_sound_timer_ >= this->player_tuning().damage_sound_delay)
-	{
-		const float pitch = colourwars::deterministic_pitch_offset(
-			this->pitch_counter_, this->player_num_, 0.06f);
-		this->play_wave(this->damage_sound_, this->player_tuning().damage_sound.volume, pitch);
-		this->damage_sound_timer_ = 0.0f;
-	}
 }
 
 void Player::update(float dt)
@@ -1114,7 +1157,7 @@ void Player::update(float dt)
         this->underfoot_step_team_ = on_paintable_ground ?
             this->underfoot_support_team_ : PlayerTeam::none;
         this->underfoot_support_team_ = PlayerTeam::none;
-        if (on_paintable_ground)
+        if (this->grounded())
         {
             this->air_own_paint_momentum_ = false;
         }
@@ -1163,6 +1206,7 @@ void Player::update(float dt)
         this->air_own_paint_momentum_ = false;
         this->hit_confirm_combo_timer_ = 0.0f;
         this->hit_confirm_combo_count_ = 0;
+        this->hit_confirm_cooldown_ = 0.0f;
         if (this->fatal_attacker_.has_value())
         {
             this->fatal_attacker_->origin = this->rectangle_.center();
@@ -1220,30 +1264,34 @@ void Player::update(float dt)
         this->showing_debug_ = !this->showing_debug_;
     }
 
-    // Regenerate up to the configured starting health. Paint underfoot can
-    // pause both the delay and the regeneration on enemy paint.
-    const PlayerTuning& tuning = this->player_tuning();
-    const bool regen_blocked = tuning.paint_underfoot.enabled &&
-        tuning.paint_underfoot.enemy_blocks_health_regen &&
-        this->underfoot_step_team_ != PlayerTeam::none && this->underfoot_step_team_ != this->team_;
-    if (!regen_blocked)
+    // Regenerate up to the configured starting health while alive. Paint
+    // underfoot can pause both the delay and the regeneration on enemy paint.
+    if (this->can_act())
     {
-        if (this->health_regen_timer_ >= tuning.health_regen_delay)
+        const PlayerTuning& tuning = this->player_tuning();
+        const bool regen_blocked = tuning.paint_underfoot.enabled &&
+            tuning.paint_underfoot.enemy_blocks_health_regen &&
+            this->underfoot_step_team_ != PlayerTeam::none && this->underfoot_step_team_ != this->team_;
+        if (!regen_blocked)
         {
-            this->health_ += tuning.health_regen_rate * dt;
-            if (this->health_ > tuning.starting_health)
+            if (this->health_regen_timer_ >= tuning.health_regen_delay)
             {
-                this->health_ = tuning.starting_health;
+                this->health_ += tuning.health_regen_rate * dt;
+                if (this->health_ > tuning.starting_health)
+                {
+                    this->health_ = tuning.starting_health;
+                }
             }
+            this->health_regen_timer_ += dt;
         }
-        this->health_regen_timer_ += dt;
     }
     this->update_redraw_sound(dt);
 }
 std::vector<std::unique_ptr<Projectile>>
     Player::update_weapon_and_get_projectiles(float dt,
     std::span<CollisionObject* const> objects,
-    std::optional<ProjectileTargetFlags> known, std::span<Player* const> canopy_holders)
+    std::optional<ProjectileTargetFlags> known, std::span<Player* const> canopy_holders,
+    std::span<Projectile* const> planted_breakables)
 {
     this->weapon_contact_dt_ = dt;
     // Moving projectile contacts can be fatal before this phase, while state_
@@ -1300,7 +1348,7 @@ std::vector<std::unique_ptr<Projectile>>
         Projectile& projectile = *projectiles[index];
         projectile.resolve_launch_obstruction(index < launched ?
             projectile.launch_origin(this->center()) : projectile.bounds().center(), objects,
-            known, canopy_holders);
+            known, canopy_holders, planted_breakables);
         if (this->paint_audio_ != nullptr)
         {
             projectile.flush_paint_audio(*this->paint_audio_);
@@ -1310,7 +1358,19 @@ std::vector<std::unique_ptr<Projectile>>
         {
             this->blocked_shot_feedback_->emit(*contact);
         }
-        for (auto& drop : projectile.take_burst())
+        auto burst = projectile.take_burst();
+        const bool has_burst = !burst.empty();
+        if (projectile.for_deletion() &&
+            ((projectile.is_grenade() && has_burst) ||
+             (!projectile.is_grenade() && projectile.projectile_type() == ProjectileType::ball &&
+              projectile.bounds().width >= 70.0f)))
+        {
+            this->pending_launch_bursts_.push_back({ projectile.projectile_type(),
+                projectile.team(), projectile.player_num(), projectile.bounds().center(),
+                projectile.bounds().width,
+                projectile.is_grenade(), has_burst });
+        }
+        for (auto& drop : burst)
         {
             projectiles.push_back(std::move(drop));
         }
@@ -1563,7 +1623,9 @@ void Player::do_jump(float dt)
 void Player::start_jump()
 {
     this->air_own_paint_momentum_ = this->player_tuning().paint_underfoot.enabled &&
-        this->underfoot_step_team_ == this->team_;
+        (this->underfoot_support_team_ == this->team_ ||
+         this->underfoot_step_team_ == this->team_);
+    this->underfoot_support_team_ = PlayerTeam::none;
     this->clear_carrier();
     this->ramp_support_.reset();
     this->fixed_slab_support_.reset();
@@ -1699,6 +1761,9 @@ const PlayerTuning& Player::player_tuning() const
 void Player::place_at(const Vector2F& top_left)
 {
     this->clear_rumble_events();
+    this->pending_shooter_hits_.clear();
+    this->pending_launch_bursts_.clear();
+    this->knockback_lifted_this_tick_ = false;
     this->clear_carrier();
     this->underfoot_support_team_ = this->underfoot_step_team_ = PlayerTeam::none;
     this->air_own_paint_momentum_ = false;
@@ -1748,36 +1813,45 @@ RumbleEvents Player::take_rumble_events() noexcept
 void Player::clear_rumble_events() noexcept
 {
     this->pending_rumble_ = {};
-    this->pending_shooter_hits_.clear();
     this->primary_->clear_rumble_events();
 }
 
 void Player::on_enemy_hit(bool fatal)
 {
+    const auto advance_combo = [this]()
+    {
+        this->hit_confirm_combo_timer_ = hit_confirm_combo_window;
+        this->hit_confirm_combo_count_ = std::min(this->hit_confirm_combo_count_ + 1,
+            hit_confirm_combo_max);
+        this->hit_confirm_cooldown_ = hit_confirm_cooldown_time;
+    };
+    const bool human = this->player_num_ >= 0;
     if (fatal)
     {
-        this->play_wave(this->hit_confirm_sound_,
-            this->player_tuning().hit_confirm_sound.volume, 0.25f);
+        if (human)
+        {
+            this->play_wave(this->hit_confirm_sound_,
+                this->player_tuning().hit_confirm_sound.volume, hit_confirm_volume_pitch_cap);
+        }
         this->pending_rumble_.kill_confirm = true;
         if (this->preferences_->view_shake_enabled(this->player_num_))
         {
             this->view_shake_.kill_confirm();
         }
-        this->hit_confirm_combo_timer_ = 0.45f;
-        this->hit_confirm_combo_count_ = std::min(this->hit_confirm_combo_count_ + 1, 8);
-        this->hit_confirm_cooldown_ = 0.065f;
+        advance_combo();
         return;
     }
     this->pending_rumble_.hit_confirm = true;
     if (this->hit_confirm_cooldown_ <= 0.0f)
     {
-        const float pitch = std::min(0.25f,
-            static_cast<float>(this->hit_confirm_combo_count_) * 0.035f);
-        this->play_wave(this->hit_confirm_sound_,
-            this->player_tuning().hit_confirm_sound.volume, pitch);
-        this->hit_confirm_combo_timer_ = 0.45f;
-        this->hit_confirm_combo_count_ = std::min(this->hit_confirm_combo_count_ + 1, 8);
-        this->hit_confirm_cooldown_ = 0.065f;
+        if (human)
+        {
+            const float pitch = std::min(hit_confirm_volume_pitch_cap,
+                static_cast<float>(this->hit_confirm_combo_count_) * hit_confirm_combo_step);
+            this->play_wave(this->hit_confirm_sound_,
+                this->player_tuning().hit_confirm_sound.volume, pitch);
+        }
+        advance_combo();
     }
 }
 
@@ -1785,6 +1859,13 @@ std::vector<ShooterHitEvent> Player::take_shooter_hit_events()
 {
     std::vector<ShooterHitEvent> events;
     events.swap(this->pending_shooter_hits_);
+    return events;
+}
+
+std::vector<LaunchBurstEvent> Player::take_launch_burst_events()
+{
+    std::vector<LaunchBurstEvent> events;
+    events.swap(this->pending_launch_bursts_);
     return events;
 }
 
@@ -1807,7 +1888,9 @@ void Player::kill()
     this->clear_carrier();
     this->fixed_slab_support_.reset();
     this->projected_fixed_slab_support_ = false;
+    this->knockback_lifted_this_tick_ = false;
     this->health_ = 0.0f;
+    this->health_regen_timer_ = 0.0f;
     this->underfoot_support_team_ = this->underfoot_step_team_ = PlayerTeam::none;
     this->air_own_paint_momentum_ = false;
     this->fatal_attacker_.reset();
@@ -1841,11 +1924,13 @@ void Player::respawn()
 {
     this->stop_redraw_sound();
     this->place_at(this->respawn_position_);
-	this->health_ = this->player_tuning().starting_health;
-	this->primary_->reset_ammo();
-	this->primary_->reset_canopy();
-	if (this->sub_ != nullptr) { this->sub_->reset(); }
-	this->state_ = PlayerState::alive;
+    this->health_ = this->player_tuning().starting_health;
+    this->health_regen_timer_ = 0.0f;
+    this->damage_sound_timer_ = this->player_tuning().damage_sound_delay;
+    this->primary_->reset_ammo();
+    this->primary_->reset_canopy();
+    if (this->sub_ != nullptr) { this->sub_->reset(); }
+    this->state_ = PlayerState::alive;
     this->play_wave(this->respawn_sound_, this->player_tuning().respawn_sound.volume);
 }
 void Player::stop_sounds()

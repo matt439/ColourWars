@@ -6,7 +6,6 @@
 #include "engine/core/state_context.h"
 #include "engine/render/text_encoding.h"
 #include "game/debug/debug_director_impl.h"
-#include "game/carried/ui_text_drop_shadow.h"
 #include "game/objects/primitive_frame.h"
 
 using namespace labrador;

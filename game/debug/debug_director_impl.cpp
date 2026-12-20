@@ -11,6 +11,7 @@
 #include "game/debug/console/debug_console_view.h"
 #include "game/debug/debug_director_impl.h"
 #include "game/debug/console/debug_menu_page.h"
+#include "game/debug/script/debug_files.h"
 #include "game/debug/script/debug_script.h"
 #include "game/debug/replay/replay.h"
 #include "game/debug/tune/tune_document.h"
@@ -21,7 +22,6 @@
 #include "game/states/menu_input.h"
 #include "game/match/match_setup.h"
 #include <filesystem>
-#include <fstream>
 #include <random>
 #include <utility>
 
@@ -148,21 +148,36 @@ void DebugDirectorImpl::run_launch_statements(const std::vector<std::string>& st
 		std::error_code ignored;
 		if (std::filesystem::is_regular_file(path, ignored))
 		{
-			std::ifstream stream(path, std::ios::binary);
-			const std::string text((std::istreambuf_iterator<char>(stream)),
-				std::istreambuf_iterator<char>());
-			const ParsedScript parsed = parse_script("autoexec.cfg", text, {});
-			if (!parsed.ok)
+			bool too_big = false;
+			constexpr std::size_t max_autoexec_bytes = 256u * 1024u;
+			const std::string text = debug_files::read_file(path, max_autoexec_bytes, too_big);
+			if (too_big)
 			{
-				this->log_.error("autoexec: " + parsed.error + "; not run");
+				this->log_.error("autoexec: file exceeds 256 KiB; not run");
+			}
+			else if (text.empty())
+			{
+				std::error_code size_error;
+				if (std::filesystem::file_size(path, size_error) != 0 || size_error)
+				{
+					this->log_.error("autoexec: could not read " + labrador::path_to_utf8(path) + "; not run");
+				}
 			}
 			else
 			{
-				this->log_.info("autoexec: " + labrador::path_to_utf8(path));
-				DebugScriptRunner::Frame frame;
-				frame.name = "autoexec.cfg";
-				frame.statements = parsed.statements;
-				this->scripts_.push(std::move(frame), true);
+				const ParsedScript parsed = parse_script("autoexec.cfg", text, {});
+				if (!parsed.ok)
+				{
+					this->log_.error("autoexec: " + parsed.error + "; not run");
+				}
+				else
+				{
+					this->log_.info("autoexec: " + labrador::path_to_utf8(path));
+					DebugScriptRunner::Frame frame;
+					frame.name = "autoexec.cfg";
+					frame.statements = parsed.statements;
+					this->scripts_.push(std::move(frame), true);
+				}
 			}
 		}
 	}
@@ -222,6 +237,7 @@ DebugWaitContext DebugDirectorImpl::wait_context() const
 	context.window_active = this->application_ == nullptr || this->data_ == nullptr ||
 		this->data_->keyboard() == nullptr || this->data_->keyboard()->focused();
 	context.background_running = !context.window_active && this->background_updates_allowed();
+	context.perf_capture_pending = this->perf_capture_path_.has_value();
 	return context;
 }
 

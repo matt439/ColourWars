@@ -14,7 +14,6 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-#include <process.h>
 
 // Session-only developer policy must not add conditional members to the
 // service that GameData borrows in both configurations.
@@ -90,8 +89,8 @@ namespace debug_console_acceptance
 	template <typename Body>
 	std::string captured_stderr(Body body)
 	{
-		const std::filesystem::path path = std::filesystem::temp_directory_path() /
-			(L"colourwars_debug_console_" + std::to_wstring(_getpid()) + L".txt");
+		const acceptance::ScratchDirectory scratch(L"debug-console-stderr");
+		const std::filesystem::path path = scratch.root() / L"stderr.txt";
 		{
 			acceptance::StderrCapture capture(path);
 			body();
@@ -99,8 +98,6 @@ namespace debug_console_acceptance
 		}
 
 		std::string text = acceptance::read_text(path);
-		std::error_code ignored;
-		std::filesystem::remove(path, ignored);
 		std::erase(text, '\r');
 		return text;
 	}

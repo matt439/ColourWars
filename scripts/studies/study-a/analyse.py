@@ -43,8 +43,6 @@ except ImportError:
              "  python -m pip install --user pillow\n"
              "or create a venv outside the checkout and run analyse.py with its python.")
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-
 PAPER, FILL, INK = 0, 1, 2
 AUTO_CODES = ["ASYM", "GAP", "OVER", "UNDER", "PROP", "PLACE", "STRAY"]
 MANUAL_CODES = ["WOB", "WEIGHT", "FILL", "OMIT", "ADD", "GRID"]
@@ -688,7 +686,8 @@ def main(argv):
     out = os.path.abspath(args.out or drawings_dir.rstrip("\\/") + "-analysis")
     if inside_repo_but_not_out(out):
         sys.exit(f"refusing output inside repository source or at an unresolved path: {out}; use out/ or an accessible path outside the repository")
-    manifest = json.load(open(os.path.join(args.references, "items.json"), encoding="utf-8"))
+    with open(os.path.join(args.references, "items.json"), encoding="utf-8") as handle:
+        manifest = json.load(handle)
     if manifest.get("version") != MANIFEST_VERSION:
         sys.exit(f"{args.references}: items.json is version {manifest.get('version')}, this script reads "
                  f"version {MANIFEST_VERSION}. Run make-references.py again.")

@@ -310,6 +310,48 @@ namespace
         require(!fired.unlocked && fired.burst && fill.last_team() == a &&
             std::abs(fill.cooldown_remaining() - 12.0f) < 0.02f,
             "Fresh post-unlock contact did not burst the unlocked Act-3 fill with its 12s cooldown");
+
+        // Pre-painted trigger cases (100% painted before unlock, and enemy tap after unlock).
+        {
+            auto full_surface = world.assets.surface(world.named("centre_baffle"), { true, true, true, true },
+                std::array{ world.named("crossover_a"), world.named("crossover_b") });
+            PaintFill pre_full(*full_surface, { PaintSurfaceFace::left, PaintSurfaceFace::right },
+                std::vector<PaintFill::TargetBinding>{ { full_surface.get(), PaintSurfaceFace::top } },
+                world.assets.tuning.paint().fill.open_share, 12.0f, 30.0f);
+            for (const auto& tile : pre_full.trigger_tiles())
+            {
+                if (tile.face != PaintSurfaceFace::left) { continue; }
+                const auto p = paint_surfaces_acceptance::static_rectangle(tile).center();
+                world.assets.paint(*full_surface, RectangleF(p.x - 0.25f, p.y - 0.25f, 0.5f, 0.5f), a, human_a);
+            }
+            require(!pre_full.settle(dt, 45.0f).unlocked, "Full pre-painted fill unlocked early");
+            const auto unlocked_full = pre_full.settle(dt, 30.0f);
+            require(unlocked_full.unlocked && !unlocked_full.burst && pre_full.leader() == a &&
+                pre_full.needs_trigger_tap(),
+                "Pre-leading unlocked fill must stay armed and request a post-unlock tap (beacon visible)");
+            // Enemy tap on right face must not burst Team A's lead.
+            for (const auto& tile : pre_full.trigger_tiles())
+            {
+                if (tile.face != PaintSurfaceFace::right) { continue; }
+                const auto p = paint_surfaces_acceptance::static_rectangle(tile).center();
+                world.assets.paint(*full_surface, RectangleF(p.x - 0.25f, p.y - 0.25f, 0.5f, 0.5f), b, human_b);
+                break;
+            }
+            const auto enemy_tap = pre_full.settle(dt, 29.9f);
+            require(!enemy_tap.burst && pre_full.last_team() == neutral,
+                "An enemy tap burst Team A's pre-unlock lead");
+            // Same-team tap on an already 100%-painted trigger face bursts cleanly.
+            for (const auto& tile : pre_full.trigger_tiles())
+            {
+                if (tile.face != PaintSurfaceFace::left) { continue; }
+                const auto p = paint_surfaces_acceptance::static_rectangle(tile).center();
+                world.assets.paint(*full_surface, RectangleF(p.x - 0.25f, p.y - 0.25f, 0.5f, 0.5f), a, human_a);
+                break;
+            }
+            const auto same_tap = pre_full.settle(dt, 29.8f);
+            require(same_tap.burst && pre_full.last_team() == a && !pre_full.needs_trigger_tap(),
+                "A post-unlock tap by Team A on a 100% pre-painted trigger did not burst");
+        }
     }
 }
 

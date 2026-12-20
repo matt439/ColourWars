@@ -61,10 +61,34 @@ function Get-RunTime([IO.DirectoryInfo] $Run) {
     return $time
 }
 
+# Enumerate files or directories beneath $Root without descending into any
+# reparse point (such as a junction created inside a stage-registration run).
+function Get-SafeChildren([string] $Root, [switch] $Directories, [switch] $Files, [switch] $IncludeReparseDirectories) {
+    $stack = [Collections.Generic.Stack[string]]::new()
+    $stack.Push($Root)
+    while ($stack.Count -gt 0) {
+        $current = $stack.Pop()
+        foreach ($item in @(Get-ChildItem -LiteralPath $current -Force -ErrorAction SilentlyContinue)) {
+            $isReparse = ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0
+            if ($item.PSIsContainer) {
+                if ($isReparse) {
+                    if ($Directories -and $IncludeReparseDirectories) { $item }
+                    continue
+                }
+                if ($Directories) { $item }
+                $stack.Push($item.FullName)
+            }
+            elseif ($Files) {
+                $item
+            }
+        }
+    }
+}
+
 # The run itself and any GUID folder inside it whose result.json records a
 # failure; a receipts-only trim leaves everything under them alone.
 function Get-FailedFolders([IO.DirectoryInfo] $Run) {
-    $folders = @($Run) + @(Get-ChildItem -LiteralPath $Run.FullName -Recurse -Directory -Force -ErrorAction SilentlyContinue |
+    $folders = @($Run) + @(Get-SafeChildren $Run.FullName -Directories |
         Where-Object { $_.Name -match $runName })
     foreach ($folder in $folders) {
         $result = Join-Path $folder.FullName 'result.json'
@@ -76,7 +100,7 @@ function Get-FailedFolders([IO.DirectoryInfo] $Run) {
 
 function Get-TreeBytes([string] $Directory) {
     $sum = 0L
-    foreach ($file in @(Get-ChildItem -LiteralPath $Directory -Recurse -File -Force -ErrorAction SilentlyContinue)) {
+    foreach ($file in @(Get-SafeChildren $Directory -Files)) {
         $sum += $file.Length
     }
     return $sum
@@ -128,7 +152,7 @@ foreach ($root in $roots) {
             $trimmed = @()
             if ($action -eq 'trim') {
                 $failed = @(Get-FailedFolders $run)
-                $trimmed = @(Get-ChildItem -LiteralPath $run.FullName -Recurse -File -Force |
+                $trimmed = @(Get-SafeChildren $run.FullName -Files |
                     Where-Object { $receipt -notcontains $_.Extension.ToLowerInvariant() } |
                     Where-Object {
                         $file = $_.FullName
@@ -141,11 +165,18 @@ foreach ($root in $roots) {
                 bytes = $bytes; created = (Get-RunTime $run); shard = ($run.Name -notmatch $runName)
             })
             if ($Apply -and $action -eq 'remove') {
+                # Unlink child directory junctions deepest-first without touching
+                # their targets so Remove-Item succeeds on PS 5.1 and pwsh alike.
+                foreach ($junction in @(Get-SafeChildren $run.FullName -Directories -IncludeReparseDirectories |
+                        Where-Object { ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 } |
+                        Sort-Object { $_.FullName.Length } -Descending)) {
+                    [IO.Directory]::Delete($junction.FullName, $false)
+                }
                 Remove-Item -LiteralPath $run.FullName -Recurse -Force
             } elseif ($Apply -and $action -eq 'trim') {
                 foreach ($file in $trimmed) { Remove-Item -LiteralPath $file.FullName -Force }
                 # Folders left empty by the trim, deepest first.
-                foreach ($folder in @(Get-ChildItem -LiteralPath $run.FullName -Recurse -Directory -Force |
+                foreach ($folder in @(Get-SafeChildren $run.FullName -Directories |
                         Sort-Object { $_.FullName.Length } -Descending)) {
                     if (-not (Get-ChildItem -LiteralPath $folder.FullName -Force)) { Remove-Item -LiteralPath $folder.FullName -Force }
                 }

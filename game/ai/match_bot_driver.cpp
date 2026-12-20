@@ -39,10 +39,7 @@ namespace
 		}
 		return center;
 	}
-}
 
-namespace
-{
 	std::vector<std::optional<BotDifficulty>> roster_bots(const MatchSetup& settings)
 	{
 		std::vector<std::optional<BotDifficulty>> seats;
@@ -66,10 +63,8 @@ MatchBotDriver::MatchBotDriver(const GameTuning* tuning,
 {
 	if (tuning == nullptr) { throw std::invalid_argument("A match bot driver requires tuning"); }
 	this->bots_.resize(seats.size());
-	this->difficulties_.reserve(seats.size());
 	for (size_t seat = 0; seat < seats.size(); ++seat)
 	{
-		this->difficulties_.push_back(seats[seat].value_or(BotDifficulty::normal));
 		if (seats[seat])
 		{
 			this->bots_[seat] = std::make_unique<MatchBot>(tuning, *seats[seat],
@@ -170,7 +165,7 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 		const bool low = bot->refilling() || player.tool_empty ||
 			view.ammo <= this->tuning_->bots().reserve_low;
 		if (this->refill_enabled_ && player.underfoot_enabled && this->tuning_->bots().refill_off_enemy_paint && low &&
-			player.alive && player.grounded)
+			view.alive && player.grounded)
 		{
 			const float feet = view.center.y + view.size.y * 0.5f;
 			const auto footing_at = [&](float x)
@@ -248,8 +243,7 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 				view.enemy_sprinklers.push_back(centre);
 			}
 			if (player.tool_ready &&
-				((view.enemies.empty() && view.enemy_sprinklers.empty()) ||
-				 (view.fill_beacon.has_value() && view.health >= 0.35f)))
+				((view.enemies.empty() && view.enemy_sprinklers.empty()) || view.fill_beacon.has_value()))
 			{
 				const auto fill = world.visible_fill(player.team, [&](Vector2F point)
 				{
@@ -257,15 +251,18 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 						sees(view.center, point);
 				});
 				// A lead built during cooldown can still fire on expiry. Our own
-				// existing lead needs no more trigger paint to activate.
-				if (fill && fill->leader != player.team && fill->last_team != player.team &&
+				// existing lead needs no more trigger paint once tapped after unlock.
+				if (fill && fill->last_team != player.team &&
+					(fill->leader != player.team || fill->needs_trigger_tap) &&
 					std::any_of(fill->target_tiles.begin(), fill->target_tiles.end(),
 						[&](const BotFillTile& tile) { return tile.team != player.team; }))
 				{
 					const float reach_squared = view.engage_distance * view.engage_distance;
 					for (const BotFillTile& tile : fill->trigger_tiles)
 					{
-						if (tile.team != player.team && Vector2F::distance_squared(view.center, tile.point) <= reach_squared)
+						if ((tile.team != player.team ||
+							(fill->leader == player.team && fill->needs_trigger_tap)) &&
+							Vector2F::distance_squared(view.center, tile.point) <= reach_squared)
 						{ view.fill_triggers.push_back(tile.point); }
 					}
 					std::stable_sort(view.fill_triggers.begin(), view.fill_triggers.end(), [&](Vector2F lhs, Vector2F rhs)
@@ -310,7 +307,7 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 					if (gap.length() > view.engage_distance) { continue; }
 					// A deliberate tool also needs this nominal angle to land.
 					const bool aimable = cost < best_support_cost &&
-						match_bot_territory::top_launch_clear(view, top->point, *this->tuning_, this->difficulties_[seat]) &&
+						match_bot_territory::top_launch_clear(view, top->point, *this->tuning_, bot->difficulty()) &&
 						(!deliberate || match_bot_territory::top_launch_lands(view, top->bounds, gap.angle(), *this->tuning_));
 					if ((!aimable && view.support_open) || !sees(view.center, top->point)) { continue; }
 					view.support_open = true;
@@ -321,7 +318,7 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 				// Random territory sampling stays replan-only: the same draws.
 				if (replan)
 				{
-					const int count = this->tuning_->bot(this->difficulties_[seat]).territory_candidates;
+					const int count = this->tuning_->bot(bot->difficulty()).territory_candidates;
 					for (int index = 0; index < count; ++index)
 					{
 						const PaintSurfaceSample& surface = surfaces[static_cast<size_t>(bot->random() % surfaces.size())];

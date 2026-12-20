@@ -185,7 +185,7 @@ namespace
             read_preference("music_volume", 0, PlaySettings::max_volume, data.play.music_volume);
             read_preference("sfx_volume", 0, PlaySettings::max_volume, data.play.sfx_volume);
 
-            // Each saved profile belongs to its XInput slot. Missing legacy profiles
+            // Each saved profile belongs to its gamepad slot. Missing legacy profiles
             // inherit the authored movement and the existing shared aim preference.
             // Recover each field independently, including malformed array entries.
             try
@@ -241,7 +241,6 @@ namespace
             read_switch("view_shake", data.play.view_shake);
             read_switch("aim_marker", data.play.aim_marker);
             read_switch("reduce_effects", data.play.reduce_effects);
-            data.play.crt_monitor = false;
             read_switch("crt_monitor", data.play.crt_monitor);
         }
 
@@ -432,9 +431,9 @@ SaveData Save::load_from_json(const char* json_path, int& saved_version) const
         {
             section->read(root, data);
         }
-        catch (const std::runtime_error& error)
+        catch (const std::exception& error)
         {
-            fprintf(stderr, "save: %s section \"%s\" could not be read (%s); "
+            std::fprintf(stderr, "save: %s section \"%s\" could not be read (%s); "
                 "it starts from defaults.\n", json_path, section->key(), error.what());
             section->reset(data);
         }
