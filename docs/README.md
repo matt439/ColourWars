@@ -95,13 +95,17 @@ how it was checked and what is still open.
 [2026-11-10 first-run review](review/2026-11-10-first-run-review.md) (`FTR`)
 record their findings as of those dates. [TODO.md](../TODO.md) gives their
 current status and points to any live scope. The directory also holds the three
-2026-09-26 fix records, the five 2026-11-15 records
+2026-09-26 fix records ([fixes](review/2026-09-26-fixes.md),
+[follow-up fixes](review/2026-09-26-follow-up-fixes.md) and
+[gameplay/input/layout fixes](review/2026-09-26-gameplay-input-layout-fixes.md)),
+the five 2026-11-15 records
 ([first-match flow](review/2026-11-15-first-match-flow.md),
 [first-match guide](review/2026-11-15-first-match-guide.md),
 [local duel results](review/2026-11-15-local-duel-results.md),
 [quick-match prototype](review/2026-11-15-quick-match-prototype.md) and
 [shipped-package qualification](review/2026-11-15-shipped-package-qualification.md)),
 and the [hidden-window-resize request and
-exhibit](review/hidden-window-resize/README.md) (`ENG#23`).
+exhibit](review/hidden-window-resize/README.md)
+([sanitized request](review/hidden-window-resize/sanitized-request.md), `ENG#23`).
 
 `images/` holds the screenshots and clips the docs embed.

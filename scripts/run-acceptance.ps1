@@ -23,7 +23,7 @@ Set-StrictMode -Version Latest
 
 # Each case is declared once, in scripts/acceptance/cases.psd1.
 $declaredCases = @((Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot 'acceptance/cases.psd1')).Cases)
-$caseKeys = @('Name', 'Group', 'Sources', 'Arguments', 'StartRank', 'SlowInDebug', 'Utf8Output', 'Quick', 'NeedsTrial', 'OwnLeg')
+$caseKeys = @('Name', 'Group', 'Sources', 'Arguments', 'StartRank', 'SlowInDebug', 'Utf8Output', 'Quick', 'NeedsTrial', 'OwnLeg', 'LinkEditorDocument')
 $caseTable = @{}
 foreach ($declared in $declaredCases) {
     foreach ($key in $declared.Keys) {
@@ -37,7 +37,7 @@ foreach ($declared in $declaredCases) {
         throw "acceptance/cases.psd1: $($declared.Name) has an unknown group."
     }
     # Fill in what a declaration leaves out, so every key reads under strict mode.
-    $defaults = @{ Arguments = @('game'); Sources = @(); StartRank = [int]::MaxValue; SlowInDebug = $false; Utf8Output = $false; Quick = $false; NeedsTrial = $false; OwnLeg = $false }
+    $defaults = @{ Arguments = @('game'); Sources = @(); StartRank = [int]::MaxValue; SlowInDebug = $false; Utf8Output = $false; Quick = $false; NeedsTrial = $false; OwnLeg = $false; LinkEditorDocument = $false }
     foreach ($key in $defaults.Keys) {
         if (-not $declared.ContainsKey($key)) { $declared[$key] = $defaults[$key] }
     }
@@ -242,6 +242,11 @@ try {
         Initialize-AcceptanceProcess
         $probeControl = [ColourWars.Acceptance.OwnedRunControl]::new()
     }
+    $editorDocumentLibrary = Join-Path $build 'editor/colourwars_level_document.lib'
+    $needsEditorDocument = @($selectedCases | Where-Object { [bool]$caseTable[$_].LinkEditorDocument }).Count -gt 0
+    if ($needsEditorDocument -and -not (Test-Path -LiteralPath $editorDocumentLibrary -PathType Leaf)) {
+        throw "Missing build output: $editorDocumentLibrary"
+    }
     $specs = @()
     foreach ($case in $selectedCases) {
         $declared = $caseTable[$case]
@@ -265,7 +270,11 @@ try {
             # Bound probe compiler fan-out while other local projects are active.
             '/MP2'
         )
-        $arguments += @($libraries | ForEach-Object { Quote-ResponsePath $_ })
+        $caseLibraries = @($libraries)
+        if ([bool]$declared.LinkEditorDocument) {
+            $caseLibraries += $editorDocumentLibrary
+        }
+        $arguments += @($caseLibraries | ForEach-Object { Quote-ResponsePath $_ })
         $arguments += $windowsLibraries
         # CL accepts UTF-16 response files, including checkout paths that are
         # not representable in the machine's active ANSI code page.

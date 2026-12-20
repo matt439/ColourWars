@@ -39,6 +39,7 @@ function Get-ProbeBuild {
         [Parameter(Mandatory = $true)][string] $Repo,
         [Parameter(Mandatory = $true)][ValidateSet('x64-debug', 'x64-release', 'x64-asan')][string] $Preset,
         [ValidateSet('rumble_gamepads', 'display_awake')][string[]] $Adapters = @('rumble_gamepads', 'display_awake'),
+        [switch] $LinkEditorDocument,
         [string[]] $RequiredContent = @(),
         [string] $BuildDirectory
     )
@@ -87,6 +88,7 @@ function Get-ProbeBuild {
     $dependencyLibraries = if ($debug) { Join-Path $installed 'debug/lib' } else { Join-Path $installed 'lib' }
     $libraries = @((Join-Path $game 'colourwars_game.lib'))
     $libraries += @($Adapters | ForEach-Object { Join-Path $game "colourwars_$_.lib" })
+    if ($LinkEditorDocument) { $libraries += (Join-Path $build 'editor/colourwars_level_document.lib') }
     $libraries += @(
         (Join-Path $build 'external/labrador/engine/LabradorEngine.lib'),
         (Join-Path $build 'external/labrador/engine/LabradorStb.lib'),

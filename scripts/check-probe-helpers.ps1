@@ -50,6 +50,7 @@ foreach ($preset in 'x64-debug', 'x64-release', 'x64-asan') {
         (Join-Path $build 'game/colourwars_game.lib'),
         (Join-Path $build 'game/colourwars_rumble_gamepads.lib'),
         (Join-Path $build 'game/colourwars_display_awake.lib'),
+        (Join-Path $build 'editor/colourwars_level_document.lib'),
         (Join-Path $build 'game/ColourWars.exe'), (Join-Path $build 'game/presentation.json'),
         (Join-Path $build 'external/labrador/engine/LabradorEngine.lib'),
         (Join-Path $build 'external/labrador/engine/LabradorStb.lib'),
@@ -85,6 +86,11 @@ foreach ($preset in 'x64-debug', 'x64-release', 'x64-asan') {
     }
     $fakeAdapters = Get-ProbeBuild -Repo $repo -Preset $preset -Adapters @()
     Assert-Helper ($fakeAdapters.Libraries.Count -eq 6 -and -not ($fakeAdapters.Libraries -match 'colourwars_(rumble_gamepads|display_awake)\.lib$')) "$preset fake adapter omissions"
+    $withEditor = Get-ProbeBuild -Repo $repo -Preset $preset -LinkEditorDocument
+    Assert-Helper ($withEditor.Libraries.Count -eq 9 -and $withEditor.Libraries -contains (Join-Path $build 'editor/colourwars_level_document.lib')) "$preset editor document link library"
+    Remove-Item -LiteralPath (Join-Path $build 'editor/colourwars_level_document.lib') -Force
+    Assert-Refused { Get-ProbeBuild -Repo $repo -Preset $preset -LinkEditorDocument } 'Missing build output'
+    [IO.File]::WriteAllText((Join-Path $build 'editor/colourwars_level_document.lib'), 'preflight fixture, not a library')
     Assert-Refused { Get-ProbeBuild -Repo $repo -Preset $preset -RequiredContent 'missing.json' } 'Missing build output'
     foreach ($entry in @(@('LABRADOR_INPUT_BACKEND', 'web'), @('CMAKE_BUILD_TYPE', 'Wrong'),
                           @('VCPKG_TARGET_TRIPLET', 'x86-windows'), @('CMAKE_HOME_DIRECTORY', $run))) {

@@ -23,6 +23,8 @@
 #                the rest), because it alone outlasts the other cases together.
 #   NeedsTrial   An opt-in case that takes a private trial file the runner
 #                cannot supply: it compiles, and -OptIn leaves it out of a run.
+#   LinkEditorDocument
+#                Links editor/colourwars_level_document.lib from the build.
 @{
 Cases = @(
     @{ Name = 'display_awake' }
@@ -115,6 +117,7 @@ Cases = @(
     @{
         Name = 'level_format'
         Arguments = @('game', 'repo')
+        LinkEditorDocument = $true
     }
     @{ Name = 'fatal_report' }
     @{ Name = 'crash_record' }
@@ -150,10 +153,12 @@ Cases = @(
     @{
         Name = 'moving_structure'
         StartRank = 6
+        LinkEditorDocument = $true
     }
     @{
         Name = 'fixed_slab'
         StartRank = 16
+        LinkEditorDocument = $true
     }
     @{ Name = 'practice_workshop' }
     @{ Name = 'results_awards' }
@@ -259,16 +264,20 @@ Cases = @(
         Name = 'turbulence_movers'
         Quick = $true
         Group = 'opt-in'
+        LinkEditorDocument = $true
     }
     @{
         Name = 'turbulence_slopes'
         Quick = $true
         Group = 'opt-in'
+        Sources = @('scripts/acceptance/turbulence_movers/fixtures.cpp')
+        LinkEditorDocument = $true
     }
     @{
         Name = 'turbulence_slab_routes'
         NeedsTrial = $true
         Group = 'opt-in'
+        LinkEditorDocument = $true
     }
     @{
         Name = 'turbulence_slab_stage'
@@ -280,6 +289,7 @@ Cases = @(
         Name = 'turbulence_slab_tools'
         NeedsTrial = $true
         Group = 'opt-in'
+        LinkEditorDocument = $true
     }
     @{
         # Fixed-seed mutants of the shipped levels and of three saves, through

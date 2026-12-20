@@ -265,8 +265,8 @@ is retained here:
 | `sources/levels/` | Publisher layouts and historical movement notes; playable JSONs remain runtime content |
 | `sources/fonts/` | The [font recipe](#sprite-font-recipe-gap87) `fonts.json`, its three TTF faces and licences, and the historical font command example `cmd.txt` |
 | `tools/` | Existing texconv (now used only for `sprite_sheet_1`'s BC3 DDS) and MakeSpriteFont executables |
-| `archive/textures/` | Old texture kit and unused player-frame experiment |
-| `archive/levels/` | Unused historical level JSONs |
+
+The historical 2022–2023 `archive/textures/` and `archive/levels/` folders were removed from the live tree on 2026-12-20; Git history retains them.
 
 The 138 relocated files were byte-checked before recipe edits. The weapon packer
 uses the relocated utility source; its JSON and PNG still reproduce byte for

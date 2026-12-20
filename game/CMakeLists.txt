@@ -2,6 +2,11 @@
 # executable and the acceptance probes link this one library, so a probe sees
 # the game exactly as the executable does without reaching into its objects.
 add_library(colourwars_game STATIC
+    crash_record.cpp
+    directory_consts.cpp
+    fatal_report.cpp
+    game_data.cpp
+
     ai/bot_random.cpp
     ai/match_bot.cpp
     ai/match_bot_ascent.cpp
@@ -10,28 +15,29 @@ add_library(colourwars_game STATIC
     ai/match_bot_locomotion.cpp
     ai/match_bot_navigation.cpp
     ai/match_bot_ramp.cpp
+
     carried/animation_object.cpp
     carried/camera_tools.cpp
     carried/moving_object.cpp
     carried/sound_bank_object.cpp
     carried/text_drop_shadow.cpp
     carried/ui_text_drop_shadow.cpp
-    input/action_bindings.cpp
-    input/input_bindings.cpp
-    save/player_profiles.cpp
+
     config/content_validation.cpp
     config/content_value.cpp
-    input/controls_text.cpp
-    directory_consts.cpp
     config/drawable_text.cpp
-    config/locale.cpp
     config/initial_display.cpp
-    fatal_report.cpp
-    crash_record.cpp
-    game_data.cpp
-    save/last_match_setup.cpp
-    save/match_records.cpp
-    match/match_setup.cpp
+    config/locale.cpp
+    config/settings_session.cpp
+    config/sound_groups.cpp
+    config/stage_catalog.cpp
+    config/stage_loading.cpp
+    config/stage_scan_diagnostics.cpp
+    config/text_wrap.cpp
+    config/tuning.cpp
+    config/tuning_validation.cpp
+    config/tunnelling_limits.cpp
+
     config/presentation/menu_geometry.cpp
     config/presentation/presentation.cpp
     config/presentation/presentation_menu_text.cpp
@@ -49,218 +55,226 @@ add_library(colourwars_game STATIC
     config/presentation/presentation_validation_settings.cpp
     config/presentation/presentation_validation_setup.cpp
     config/presentation/presentation_validation_stage.cpp
-    config/presentation/presentation_validation_text.cpp
-    match/round_tape.cpp
-    input/rumble.cpp
-    save/atomic_file.cpp
-    save/save.cpp
-    save/save_profiles.cpp
-    save/play_settings_json.cpp
-    match/series_stage_rule.cpp
-    match/session.cpp
-    config/settings_session.cpp
-    config/sound_groups.cpp
-    config/stage_catalog.cpp
-    config/stage_loading.cpp
-    config/stage_scan_diagnostics.cpp
     config/presentation/presentation_validation_stage_scan.cpp
-    config/text_wrap.cpp
-    config/tuning.cpp
-    config/tuning_validation.cpp
-    config/tunnelling_limits.cpp
+    config/presentation/presentation_validation_text.cpp
 
-    debug/input/bind_commands.cpp
-    debug/replay/bot.cpp
-    debug/replay/bot_driver.cpp
-    debug/input/debug_background.cpp
-    debug/input/debug_chord.cpp
-    debug/replay/debug_clock.cpp
-    debug/commands/debug_command.cpp
-    debug/commands/debug_entry.cpp
-    debug/input/debug_binds.cpp
-    debug/console/debug_console_state.cpp
-    debug/console/debug_console_view.cpp
     debug/debug_director.cpp
     debug/debug_director_hooks.cpp
     debug/debug_director_impl.cpp
-    debug/script/debug_files.cpp
-    debug/input/debug_keys.cpp
-    debug/commands/debug_log.cpp
-    debug/capture/debug_perf.cpp
-    debug/console/debug_menu_model.cpp
-    debug/console/debug_menu_page.cpp
     debug/debug_overlay_draw.cpp
-    debug/commands/debug_registry.cpp
-    debug/capture/debug_screenshot.cpp
-    save/png_capture.cpp
-    debug/script/debug_script.cpp
-    debug/script/debug_script_runner.cpp
     debug/debug_status_text.cpp
     debug/shader_playground.cpp
-    debug/console/debug_text_field.cpp
+
+    debug/capture/debug_perf.cpp
+    debug/capture/debug_screenshot.cpp
+
+    debug/commands/debug_command.cpp
+    debug/commands/debug_entry.cpp
+    debug/commands/debug_log.cpp
+    debug/commands/debug_registry.cpp
     debug/commands/debug_tokenizer.cpp
     debug/commands/debug_variable.cpp
-    debug/script/debug_wait.cpp
     debug/commands/game_commands.cpp
-    debug/tune/json_spans.cpp
+    debug/commands/player_commands.cpp
+    debug/commands/view_commands.cpp
+
+    debug/console/debug_console_state.cpp
+    debug/console/debug_console_view.cpp
+    debug/console/debug_menu_model.cpp
+    debug/console/debug_menu_page.cpp
+    debug/console/debug_text_field.cpp
+
+    debug/input/bind_commands.cpp
+    debug/input/debug_background.cpp
+    debug/input/debug_binds.cpp
+    debug/input/debug_chord.cpp
+    debug/input/debug_keys.cpp
+
+    debug/replay/bot.cpp
+    debug/replay/bot_driver.cpp
+    debug/replay/debug_clock.cpp
     debug/replay/match_fingerprint.cpp
     debug/replay/match_plan.cpp
-    debug/commands/player_commands.cpp
     debug/replay/replay.cpp
     debug/replay/replay_commands.cpp
     debug/replay/timelapse_commands.cpp
+
+    debug/script/debug_files.cpp
+    debug/script/debug_script.cpp
+    debug/script/debug_script_runner.cpp
+    debug/script/debug_wait.cpp
     debug/script/script_commands.cpp
+
+    debug/tune/json_spans.cpp
     debug/tune/tune_commands.cpp
     debug/tune/tune_document.cpp
     debug/tune/tune_scope.cpp
     debug/tune/tune_target.cpp
-    debug/commands/view_commands.cpp
 
-    objects/blocked_shot_feedback.cpp
+    input/action_bindings.cpp
+    input/controls_text.cpp
+    input/input_bindings.cpp
+    input/rumble.cpp
+
+    match/match_setup.cpp
+    match/round_tape.cpp
+    match/series_stage_rule.cpp
+    match/session.cpp
+
+    objects/airbrush_shadow.cpp
     objects/arena_backdrop.cpp
     objects/backdrop_splats.cpp
+    objects/blocked_shot_feedback.cpp
     objects/collider.cpp
     objects/collision_object_type.cpp
     objects/combat_feedback.cpp
-    objects/airbrush_shadow.cpp
-    objects/drifting_visual.cpp
-    objects/crude_drawing.cpp
     objects/countdown_art.cpp
-    objects/reveal_art.cpp
+    objects/countdown_cards.cpp
+    objects/crude_drawing.cpp
+    objects/cursor_marker_overlay.cpp
     objects/debug_text.cpp
+    objects/drifting_visual.cpp
     objects/figure_acting.cpp
     objects/figure_person.cpp
     objects/fixed_slab_geometry.cpp
     objects/fixed_slab_paintable.cpp
     objects/fixed_slab_shadow.cpp
+    objects/horizontal_motion.cpp
+    objects/idle_drip.cpp
     objects/interface_gameplay.cpp
     objects/level.cpp
-    objects/paint_fill.cpp
-    objects/paint_fill_draw.cpp
-    objects/level_structures.cpp
-    objects/level_bot_world.cpp
     objects/level_audio.cpp
+    objects/level_bot_world.cpp
+    objects/level_builder.cpp
     objects/level_dev_tools.cpp
     objects/level_draw.cpp
-    objects/level_builder.cpp
     objects/level_end_info.cpp
+    objects/level_intro.cpp
     objects/level_loaded_info.cpp
     objects/level_object_builder.cpp
-    objects/level_intro.cpp
     objects/level_opening.cpp
     objects/level_practice.cpp
-    objects/paper_card.cpp
-    objects/practice_lessons.cpp
-    objects/cursor_marker_overlay.cpp
-    objects/teammate_markers.cpp
-    objects/player_identity_hud.cpp
-    objects/match_voices.cpp
+    objects/level_structures.cpp
     objects/match_audio.cpp
-    objects/countdown_cards.cpp
     objects/match_opening.cpp
+    objects/match_random.cpp
+    objects/match_voices.cpp
     objects/monitor.cpp
     objects/movement_audio.cpp
     objects/movement_feedback.cpp
     objects/paint_audio.cpp
+    objects/paint_fill.cpp
+    objects/paint_fill_draw.cpp
     objects/paint_tile.cpp
+    objects/paper_card.cpp
     objects/player.cpp
-    objects/player_figure.cpp
     objects/player_badge.cpp
-    objects/teammate_marker.cpp
     objects/player_builder.cpp
     objects/player_camera.cpp
-    objects/view_shake.cpp
+    objects/player_figure.cpp
+    objects/player_identity_hud.cpp
     objects/player_input.cpp
-    objects/seat_commands.cpp
+    objects/practice_lessons.cpp
     objects/projectile.cpp
-    objects/projectile_contacts.cpp
     objects/projectile_ball.cpp
-    objects/round_shot_shape.cpp
-    objects/shot_retirements.cpp
     objects/projectile_builder.cpp
+    objects/projectile_contacts.cpp
     objects/projectile_grenade.cpp
-    objects/projectile_planted.cpp
-    objects/projectile_sprinkler.cpp
-    objects/projectile_wall.cpp
     objects/projectile_jet.cpp
     objects/projectile_mist.cpp
+    objects/projectile_pellet.cpp
+    objects/projectile_planted.cpp
     objects/projectile_rolling.cpp
     objects/projectile_spray.cpp
+    objects/projectile_sprinkler.cpp
+    objects/projectile_wall.cpp
     objects/respawn_redraw.cpp
+    objects/reveal_art.cpp
+    objects/round_shot_shape.cpp
     objects/screen_cursor.cpp
+    objects/seat_commands.cpp
+    objects/shot_retirements.cpp
     objects/silhouette.cpp
     objects/stage.cpp
     objects/structure.cpp
     objects/structure_paintable.cpp
-    objects/horizontal_motion.cpp
-    objects/translating_structure_paintable.cpp
+    objects/sub_weapon.cpp
+    objects/team_colour.cpp
     objects/team_gate_structure_paintable.cpp
-    objects/translated_airbrush_shadow.cpp
+    objects/teammate_marker.cpp
+    objects/teammate_markers.cpp
     objects/terrain_material.cpp
     objects/terrain_material_drawings.cpp
-    objects/team_colour.cpp
-    objects/match_random.cpp
+    objects/translated_airbrush_shadow.cpp
+    objects/translating_structure_paintable.cpp
+    objects/view_shake.cpp
     objects/weapon.cpp
-    objects/weapon_motion.cpp
-    objects/weapon_feedback.cpp
-    objects/idle_drip.cpp
     objects/weapon_bucket.cpp
-    objects/weapon_umbrella.cpp
-    objects/weapon_umbrella_draw.cpp
-    objects/projectile_pellet.cpp
     objects/weapon_builder.cpp
     objects/weapon_details.cpp
+    objects/weapon_feedback.cpp
+    objects/weapon_motion.cpp
     objects/weapon_roller.cpp
-    objects/sub_weapon.cpp
     objects/weapon_sniper.cpp
+    objects/weapon_umbrella.cpp
+    objects/weapon_umbrella_draw.cpp
+
+    save/atomic_file.cpp
+    save/last_match_setup.cpp
+    save/match_records.cpp
+    save/play_settings_json.cpp
+    save/player_profiles.cpp
+    save/png_capture.cpp
+    save/save.cpp
+    save/save_profiles.cpp
 
     states/connection_audio.cpp
+    states/controls_settings_menu.cpp
     states/display_confirmation.cpp
     states/display_settings_trial.cpp
-    states/resume_audio.cpp
-    states/screen_music.cpp
-    states/results_audio.cpp
-    states/resume_countdown.cpp
-    states/match_suspension.cpp
-    states/controls_settings_menu.cpp
+    states/end_menu.cpp
+    states/game_level_dev_tools.cpp
+    states/game_level_replay.cpp
+    states/game_level_rumble.cpp
+    states/game_states.cpp
     states/graphics_settings_menu.cpp
     states/keyboard_key_capture.cpp
     states/keyboard_keys_menu.cpp
     states/loadout_choice.cpp
-    states/pad_buttons_menu.cpp
-    states/profiles_menu.cpp
-    states/stick_settings_menu.cpp
-    states/end_menu.cpp
-    states/game_states.cpp
-    states/game_level_dev_tools.cpp
-    states/game_level_replay.cpp
-    states/game_level_rumble.cpp
     states/main_menu.cpp
-    states/main_menu_how_to_play.cpp
-    states/main_menu_quick_match.cpp
     states/main_menu_credits.cpp
     states/main_menu_exit.cpp
+    states/main_menu_how_to_play.cpp
     states/main_menu_mode_select.cpp
     states/main_menu_options.cpp
     states/main_menu_players.cpp
+    states/main_menu_quick_match.cpp
     states/main_menu_route.cpp
     states/main_menu_stage_select.cpp
     states/main_menu_team_select.cpp
     states/main_menu_weapon_select.cpp
-    states/menu_context.cpp
-    states/user_stage_refusals_menu.cpp
-    states/menu_focus_motion.cpp
+    states/match_suspension.cpp
     states/menu_content_validation.cpp
+    states/menu_context.cpp
+    states/menu_focus_motion.cpp
     states/menu_input.cpp
     states/menu_page.cpp
     states/menu_panel.cpp
     states/option_row.cpp
+    states/pad_buttons_menu.cpp
     states/pause_menu.cpp
     states/player_label.cpp
+    states/profiles_menu.cpp
     states/prompt_bar.cpp
+    states/results_audio.cpp
     states/results_menu.cpp
+    states/resume_audio.cpp
+    states/resume_countdown.cpp
+    states/screen_music.cpp
     states/settings_panel_page.cpp
     states/stage_preview.cpp
+    states/stick_settings_menu.cpp
+    states/user_stage_refusals_menu.cpp
     states/wrapped_text_drop_shadow.cpp
 )
 # Resolve game includes from this repository's root.
