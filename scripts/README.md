@@ -23,17 +23,10 @@ full.
 | Script | What |
 |---|---|
 | [run-acceptance.ps1](run-acceptance.ps1) | builds the game and runs the consumer probes declared in [acceptance/cases.psd1](acceptance/cases.psd1) (`-Preset`, where `x64-asan` runs Release's list under AddressSanitizer, `-Cases`, `-ExcludeCases`, `-OptIn`, `-QuickOptIn`, `-OwnLegOnly`, `-SkipOwnLeg`, `-SkipSlowDebug`, `-CompileOnly`, `-Parallel`, `-RunTimeoutSeconds`). Writes `acceptance-summary.json` for runs that reach case scheduling. |
-| [acceptance-process.ps1](acceptance-process.ps1), [acceptance-process/](acceptance-process/) | the runner's native helper: one Windows Job Object, deadline and log per probe |
+| [lib/](lib/) | shared dot-sourced PowerShell helpers and the acceptance native helper (`acceptance-process.ps1` and `acceptance-process/`, `art-png.ps1`, `check-diagnostics.ps1`, `check-path.ps1`, `check-windows.ps1`, `drawing-references.ps1`, `probe-build.ps1`, `process-births.ps1`, `quiet-game.ps1`, `release-package-path.ps1`) |
 | [check-acceptance-selection.ps1](check-acceptance-selection.ps1) | checks the runner's case selection rules without CMake, a compiler or the helper |
 | [check-acceptance-process.ps1](check-acceptance-process.ps1) | qualifies the helper's ownership, deadlines, logging and cancellation with isolated processes |
-| [check-path.ps1](check-path.ps1) | dot-sourced helper that resolves explicit output paths against the caller's location |
-| [process-births.ps1](process-births.ps1) | dot-sourced helper that counts the processes a check starts, through a Job Object, so the two selection checkers measure that their preflights started none |
-| [quiet-game.ps1](quiet-game.ps1) | dot-sourced helper that sets `COLOURWARS_MUTE` for the game and real-audio probes a check starts, and restores the caller's value; set `COLOURWARS_MUTE=0` first to hear a run |
-| [drawing-references.ps1](drawing-references.ps1) | dot-sourced helper giving `check-paint-fx.ps1` and the debug-console driver the `Add-Type` references System.Drawing code needs under pwsh as well as Windows PowerShell |
-| [probe-build.ps1](probe-build.ps1) | dot-sourced helper for the configured build's compiler arguments, game and adapter libraries, dependency includes and Windows libraries; for `x64-asan` also the sanitizer flags and the folder of its runtime DLL |
 | [report-analyze.ps1](report-analyze.ps1) | builds the `x64-analyze` preset from clean and writes `analyze-warnings.log` and `analyze-summary.json`, the `/analyze` warnings counted by code for this repository and for the engine; a report that fails only if the build does. `-Baseline` [report-analyze-baseline.json](report-analyze-baseline.json), as the nightly passes it, lists this repository's warnings that are new or gone against the nine accepted ones; `-WarningsLog` recounts an earlier `analyze-warnings.log` without building |
-| [check-diagnostics.ps1](check-diagnostics.ps1) | shared stderr checks; exact optional-bank fallback, Debug's adapter-identity line when explicitly enabled, or a caller's explicit fixture diagnostic; warnings and other engine notices still fail |
-| [check-windows.ps1](check-windows.ps1) | shared Win32 source for enumerating a child process's top-level windows, finding a class and closing those windows |
 | [check-probe-helpers.ps1](check-probe-helpers.ps1) | checks build preflights, diagnostics and owned-window enumeration with synthetic files and an invisible native window; no CMake, MSVC or GPU |
 
 [acceptance/](acceptance/) holds one `.cpp` per case declared in
@@ -71,10 +64,13 @@ steps one real Player in a bare Scene derives its course from
 one stage's route-run fixture in
 [support/route_run.h](acceptance/support/route_run.h), whose `.cpp` they list
 as a source; and the bot cases share their rosters, tape and replay check in
-[bot_navigation/fixtures.h](acceptance/bot_navigation/fixtures.h). It also holds the sources
-of probes that are not cases and that their own entry points build:
-`painter_visual` ([check-painter.ps1](check-painter.ps1)), `paint_fx_visual`
-([check-paint-fx.ps1](check-paint-fx.ps1)), `movement_feedback_visual`
+[bot_navigation/fixtures.h](acceptance/bot_navigation/fixtures.h).
+Standalone probes that are not cases live under [probes/](probes/) and are
+built by their own entry points:
+`painter_visual` ([check-painter.ps1](check-painter.ps1), with its check
+headers grouped under `fixtures/`, `tune_colours/`, `arenas/`, `menus/` and
+`hud/`), `paint_fx_visual` ([check-paint-fx.ps1](check-paint-fx.ps1)),
+`movement_feedback_visual`
 ([check-movement-feedback.ps1](check-movement-feedback.ps1)), `frame_pacing`
 ([check-frame-pacing.ps1](check-frame-pacing.ps1)), `display_awake_lifecycle`
 ([check-display-awake.ps1](check-display-awake.ps1)), `debug_menu_navigation`
@@ -95,7 +91,7 @@ to `cases.psd1`.
 | [check-shader-playground.ps1](check-shader-playground.ps1) | runs the Debug [shader playground checks](../docs/shader-playground.md#repeatable-shader-checks-dbg20) in hidden games on D3D11 hardware and retains RGB comparisons and paused checksums for one and four panes |
 | [check-movement-feedback.ps1](check-movement-feedback.ps1) | renders and checks movement-feedback frames ([polish-feedback.md](../docs/polish-feedback.md)); hardware-only by default; `-HostedSoftwareFunctional` requires software classification and runs the same assertions without hardware/performance claims (see [adapter evidence policy](../docs/crt-trial.md#adapter-evidence-policy)) |
 | [check-paint-fx.ps1](check-paint-fx.ps1) | renders and checks projectile and fresh-paint frames ([polish-paint-effects.md](../docs/polish-paint-effects.md)); CI runs it with `-HostedSoftwareFunctional`; `-CompileOnly` builds the probe without a window |
-| [check-painter.ps1](check-painter.ps1), [check-painter/](check-painter/) | the painter visual probe and its focused leaves, evidence records and contact sheets; a passing run deletes the probe it compiled and records that in `result.json` (`removed_after_pass`), a failed one keeps it |
+| [check-painter.ps1](check-painter.ps1), [check-painter/](check-painter/) | the painter visual probe and its focused leaves, evidence records, contact sheets, and `verify/` leaf verifiers; a passing run deletes the probe it compiled and records that in `result.json` (`removed_after_pass`), a failed one keeps it |
 | [compare-crt-captures.py](compare-crt-captures.py) | compares focused CRT off/on captures for neutral gameplay and Reduce effects, glass containment and unchanged score interiors; requires Pillow/numpy (see [CRT validation](../docs/crt-trial.md#reproduction)) |
 | [check-painter-sweep.ps1](check-painter-sweep.ps1) | runs the focused painter leaves supported by the preset, optionally one shard at a time. The three private `-TrialPath` leaves need individual runs. Debug includes three extra leaves, which `-DebugOnlyLeaves` selects on their own. Run the plain matrix with `check-painter.ps1`. [nightly.yml](../.github/workflows/nightly.yml) passes [check-painter/hosted-known-failures.txt](check-painter/hosted-known-failures.txt). |
 | [check-painter-selection.ps1](check-painter-selection.ps1) | checks the painter probe's selectors and routing without a compiler or GPU |
@@ -108,7 +104,7 @@ to `cases.psd1`.
 
 | Script | What |
 |---|---|
-| [check-level-editor.ps1](check-level-editor.ps1) | the level editor's hidden-window checks (`-Preset` `x64-debug`, `x64-release` or `x64-asan`, which puts the sanitizer runtime's folder on `PATH`); dot-sources [check-level-editor-save-guidance.ps1](check-level-editor-save-guidance.ps1) |
+| [check-level-editor.ps1](check-level-editor.ps1), [check-level-editor/](check-level-editor/) | the level editor's hidden-window checks (`-Preset` `x64-debug`, `x64-release` or `x64-asan`, which puts the sanitizer runtime's folder on `PATH`); dot-sources [check-level-editor/save-guidance.ps1](check-level-editor/save-guidance.ps1) |
 | [check-stage-registration.ps1](check-stage-registration.ps1) | `ColourWarsRegisterStage`, the opt-in source registration tool |
 
 ## Release
@@ -119,7 +115,6 @@ to `cases.psd1`.
 | [check-release-candidate.ps1](check-release-candidate.ps1) | checks that script's refusals (dirty tree, missing ZIP, no evidence left) in a scratch repository, without a build |
 | [sandbox-release.ps1](sandbox-release.ps1), [sandbox/](sandbox/) | prepares, and optionally runs, a Windows Sandbox trial of the Release ZIP (`ROAD#37`) |
 | [check-sandbox-release.ps1](check-sandbox-release.ps1) | checks that generator's output on the host without starting a sandbox |
-| [release-package-path.ps1](release-package-path.ps1) | dot-sourced helper that reads `project(VERSION)` from `CMakeLists.txt` and returns the Release ZIP's path; used by `build.ps1`, `sandbox-release.ps1`, `check-release-package.ps1`, `release-candidate.ps1` and [releasing.md](../docs/releasing.md)'s fallback check |
 | [check-release-package.ps1](check-release-package.ps1) | extracts the Release ZIP and checks its packaging rules: no development files or unreviewed audio, every required file, the accepted bank's hash, no developer-console RTTI and the executable naming its symbols as plain `ColourWars.pdb` (`CI#6`, `REL#7`). Requires `cmake` on `PATH`. |
 
 ## Content builds
@@ -127,9 +122,8 @@ to `cases.psd1`.
 | Script | What |
 |---|---|
 | [build-fonts.ps1](build-fonts.ps1) | regenerates the sprite-font atlases (`-Update` writes them) |
-| [build-painter-art.ps1](build-painter-art.ps1), [build-weapon-art.ps1](build-weapon-art.ps1), [build-paint-fx-art.ps1](build-paint-fx-art.ps1), [build-terrain-art.ps1](build-terrain-art.ps1) | rebuild the runtime art from its editable recipes ([game/art/](../game/art/README.md)) |
-| [art-png.ps1](art-png.ps1) | shared PNG encoder for those four art recipes; removes colour-profile chunks as the runtime texture pipeline requires |
-| [build_icon.py](build_icon.py) | rebuilds `game/colourwars.ico` and its preview from the editable drawing ([game/art/icon/](../game/art/icon/README.md)); `--check` fails if they are stale, which CI runs through [ci/test_build_icon.py](ci/test_build_icon.py) |
+| [build-painter-art.ps1](build-painter-art.ps1), [build-weapon-art.ps1](build-weapon-art.ps1), [build-paint-fx-art.ps1](build-paint-fx-art.ps1), [build-terrain-art.ps1](build-terrain-art.ps1) | rebuild the runtime art from its editable recipes ([game/art/](../game/art/README.md)), sharing `lib/art-png.ps1` |
+| [build-icon.py](build-icon.py) | rebuilds `game/colourwars.ico` and its preview from the editable drawing ([game/art/icon/](../game/art/icon/README.md)); `--check` fails if they are stale, which CI runs through [ci/test_build_icon.py](ci/test_build_icon.py) |
 | [audio/](audio/) | the audio pipeline and runtime-bank publication ([game/audio/paint_exe/](../game/audio/paint_exe/README.md)) |
 
 ## Disk use

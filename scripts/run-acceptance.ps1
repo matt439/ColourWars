@@ -132,9 +132,9 @@ function Quote-ResponsePath {
     return '"' + [System.IO.Path]::GetFullPath($Path) + '"'
 }
 
-. (Join-Path $PSScriptRoot 'check-path.ps1')
-. (Join-Path $PSScriptRoot 'probe-build.ps1')
-. (Join-Path $PSScriptRoot 'quiet-game.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/probe-build.ps1')
+. (Join-Path $PSScriptRoot 'lib/quiet-game.ps1')
 $repo = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $build = Join-Path $repo "out/build/$Preset"
 $evidence = if ($OutputDirectory) {
@@ -238,7 +238,7 @@ try {
         $env:PATH = "$gameDirectory;$($probeBuild.SanitizerRuntimeDirectory);$previousPath"
     }
     if (-not $CompileOnly) {
-        . (Join-Path $PSScriptRoot 'acceptance-process.ps1')
+        . (Join-Path $PSScriptRoot 'lib/acceptance-process.ps1')
         Initialize-AcceptanceProcess
         $probeControl = [ColourWars.Acceptance.OwnedRunControl]::new()
     }

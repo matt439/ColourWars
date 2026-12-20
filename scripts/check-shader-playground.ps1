@@ -9,9 +9,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
-. (Join-Path $PSScriptRoot 'check-diagnostics.ps1')
-. (Join-Path $PSScriptRoot 'quiet-game.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-diagnostics.ps1')
+. (Join-Path $PSScriptRoot 'lib/quiet-game.ps1')
 
 if (-not $OutputDirectory) {
     $OutputDirectory = Join-Path $PSScriptRoot '../out/validation/shader-playground'
@@ -184,7 +184,7 @@ function Compare-ShaderCapture([string] $Layout, [string] $Name, [string] $Basel
 
 try {
     $result.executable_sha256 = (Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash
-    . (Join-Path $PSScriptRoot 'drawing-references.ps1')
+    . (Join-Path $PSScriptRoot 'lib/drawing-references.ps1')
     if (-not ('ColourWars.ShaderRgb' -as [type])) {
         Add-Type -ReferencedAssemblies $DrawingReferences -TypeDefinition @'
 using System;

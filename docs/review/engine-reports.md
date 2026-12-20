@@ -418,7 +418,7 @@ over `LabradorEngine.lib`'s `xinput/gamepad_reader.obj` at link time:
 - [action_bindings.cpp:18-39](../../scripts/acceptance/action_bindings.cpp) feeds `action_test_pads::states` through `sample()` and keeps a `suspended` flag.
 - [input_bindings.cpp:9-26](../../scripts/acceptance/input_bindings.cpp) does the same thing with `binding_test_pads::states`.
 - [keyboard_jump_capture.cpp:23-37](../../scripts/acceptance/keyboard_jump_capture.cpp) defines a reader whose slots are always empty, only so a `Gamepads` can be built.
-- [painter_visual.cpp:78-112](../../scripts/acceptance/painter_visual.cpp) uses `painter_scripted_pads::states` under `COLOURWARS_PAINTER_SCRIPTED_PADS`. `scripts/check-painter.ps1:413` passes that define only for the scripted-pad variants, so the other painter binaries keep XInput.
+- [painter_visual.cpp:78-112](../../scripts/probes/painter_visual.cpp) uses `painter_scripted_pads::states` under `COLOURWARS_PAINTER_SCRIPTED_PADS`. `scripts/check-painter.ps1:413` passes that define only for the scripted-pad variants, so the other painter binaries keep XInput.
 - [rumble_adapter.cpp:42-69](../../scripts/acceptance/rumble_adapter.cpp) records every `vibrate` and `stop_vibration` in `rumble_adapter_pads::trace`, and can refuse or throw, so the real rumble adapter drives a real `Gamepads`. It joined when report 25 was spent (2026-11-05), and is the one block that exercises the vibration members the bump added.
 
 ### What happens
@@ -1787,7 +1787,7 @@ from this repository, which kept the trace and emptied the break mask, was
 closed as superseded.
 
 **Spent:** the XAudio2 branch of `step_over_debug_break` in
-[movement_feedback_visual.cpp](../../scripts/acceptance/movement_feedback_visual.cpp)
+[movement_feedback_visual.cpp](../../scripts/probes/movement_feedback_visual.cpp)
 and its stdout count were deleted. The handler stays, because it makes any
 other debug-layer break report its stack instead of ending the probe
 silently. The Debug startup check now passes on a runner with no change on
@@ -3439,7 +3439,7 @@ against the client's callers; the migrations consumed here are:
 - **Debug diagnostics.** The engine now sends informational adapter identity
   to stderr rather than `OutputDebugString`. Startup and visual wrappers
   explicitly admit only that exact structured line in Debug, through
-  [`check-diagnostics.ps1`](../../scripts/check-diagnostics.ps1). Release,
+  [`check-diagnostics.ps1`](../../scripts/lib/check-diagnostics.ps1). Release,
   warnings and every other unexpected engine notice retain their existing
   refusal. The helper's checks cover matching, malformed and wrong-lane
   diagnostics.

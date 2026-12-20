@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param()
-. (Join-Path $PSScriptRoot 'art-png.ps1')
+. (Join-Path $PSScriptRoot 'lib/art-png.ps1')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Add-Type -AssemblyName System.Drawing

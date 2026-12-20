@@ -1,12 +1,12 @@
-. (Join-Path $PSScriptRoot '../check-windows.ps1')
-. (Join-Path $PSScriptRoot '../probe-build.ps1')
+. (Join-Path $PSScriptRoot '../lib/check-windows.ps1')
+. (Join-Path $PSScriptRoot '../lib/probe-build.ps1')
 # The Win32 input driver and the launch, focus and transcript helpers of
 # scripts/check-debug-console.ps1, which dot-sources this file. They read that
 # script's output, executable, startup deadline, window, transcript and profile at
 # call time.
 
-. (Join-Path $PSScriptRoot '..\drawing-references.ps1')
-. (Join-Path $PSScriptRoot '..\quiet-game.ps1')
+. (Join-Path $PSScriptRoot '..\lib\drawing-references.ps1')
+. (Join-Path $PSScriptRoot '..\lib\quiet-game.ps1')
 if (-not ('ColourWars.ConsoleDriver4' -as [type])) {
     Add-Type -ReferencedAssemblies $DrawingReferences -TypeDefinition (@'
 using System;
@@ -269,7 +269,7 @@ function Get-TuningMenuNavigation {
     $probe = Join-Path $scratch 'debug_menu_navigation.exe'
     $response = Join-Path $scratch 'compile.rsp'
     $arguments = @($build.CompileArguments) + @(
-        (ConvertTo-ProbeResponsePath (Join-Path $repo 'scripts/acceptance/debug_menu_navigation.cpp')),
+        (ConvertTo-ProbeResponsePath (Join-Path $repo 'scripts/probes/debug_menu_navigation.cpp')),
         ('/Fe:' + (ConvertTo-ProbeResponsePath $probe)),
         ('/Fo:' + (ConvertTo-ProbeResponsePath (Join-Path $scratch 'debug_menu_navigation.obj'))))
     $arguments += @($build.Libraries | ForEach-Object { ConvertTo-ProbeResponsePath $_ })

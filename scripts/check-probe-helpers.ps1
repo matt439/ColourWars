@@ -4,10 +4,10 @@ param([string] $OutputDirectory)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
-. (Join-Path $PSScriptRoot 'probe-build.ps1')
-. (Join-Path $PSScriptRoot 'check-diagnostics.ps1')
-. (Join-Path $PSScriptRoot 'check-windows.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/probe-build.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-diagnostics.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-windows.ps1')
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '../out/validation/probe-helpers' }
 $run = Join-Path (Resolve-CheckFileSystemPath $OutputDirectory) ([Guid]::NewGuid().ToString('N'))
 $repo = Join-Path $run 'checkout with spaces'

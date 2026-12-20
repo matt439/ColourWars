@@ -22,10 +22,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
-. (Join-Path $PSScriptRoot 'check-windows.ps1')
-. (Join-Path $PSScriptRoot 'check-diagnostics.ps1')
-. (Join-Path $PSScriptRoot 'quiet-game.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-windows.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-diagnostics.ps1')
+. (Join-Path $PSScriptRoot 'lib/quiet-game.ps1')
 
 # Windows PowerShell 5.1 does not set PSScriptRoot during parameter defaults.
 if (-not $OutputDirectory) {

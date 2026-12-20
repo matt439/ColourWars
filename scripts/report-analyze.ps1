@@ -12,7 +12,7 @@ param([string] $OutputDirectory, [string] $Baseline, [string] $WarningsLog)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $evidence = if ($OutputDirectory) { Resolve-CheckFileSystemPath $OutputDirectory }
     else { Join-Path $repo 'out/validation/analyze' }

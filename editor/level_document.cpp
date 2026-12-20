@@ -576,7 +576,7 @@ namespace colourwars_editor
             metadata.RemoveMember(key::collision_objects);
             metadata.RemoveMember(key::non_collision_objects);
             // Show the runtime default without changing the source document
-            // (pinned by scripts/acceptance/level_editor/field_checks.cpp).
+            // (pinned by scripts/probes/level_editor/field_checks.cpp).
             if (!metadata.HasMember(key::include_in_random))
             {
                 metadata.AddMember(rapidjson::StringRef(key::include_in_random), true, metadata.GetAllocator());

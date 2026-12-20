@@ -6,9 +6,9 @@ param(
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
-. (Join-Path $PSScriptRoot 'probe-build.ps1')
-. (Join-Path $PSScriptRoot 'quiet-game.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/probe-build.ps1')
+. (Join-Path $PSScriptRoot 'lib/quiet-game.ps1')
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if (!$OutputDirectory) { $OutputDirectory=Join-Path $repo 'out/validation/display-awake' }
 $run=Join-Path (Join-Path (Resolve-CheckFileSystemPath $OutputDirectory) $Preset) ([Guid]::NewGuid().ToString('N'))
@@ -42,8 +42,8 @@ try {
         if(@($members|Where-Object{$_ -match '(^|[\\/])(main|display_awake|rumble_gamepads)\.cpp\.obj$'}).Count -ne 0){throw 'The game library carries the entrypoint or a platform adapter'}
         $result.library_partition=[ordered]@{linked_game_library=[ordered]@{path=$gameLibrary;sha256=(Get-FileHash -LiteralPath $gameLibrary).Hash;member_count=$members.Count};entrypoint='game/main.cpp is built only into ColourWars.exe';display_request_adapter_omission=[ordered]@{path=$platform;sha256=(Get-FileHash -LiteralPath $platform).Hash;source='game/display_awake.cpp';source_sha256=(Get-FileHash -LiteralPath (Join-Path $repo 'game/display_awake.cpp')).Hash};motor_adapter_omission=[ordered]@{path=$motors;sha256=(Get-FileHash -LiteralPath $motors).Hash;source='game/input/rumble_gamepads.cpp';replacement='recording default factory; no native motor call'}}
         $libraries=@($probeBuild.Libraries | Where-Object { $_ -ne $gameLibrary })
-        $source=Join-Path $PSScriptRoot 'acceptance/display_awake_lifecycle.cpp';$exe=Join-Path $run 'display_awake_lifecycle.exe';$rsp=Join-Path $run 'compile.rsp'
-        $sourcePaths=@('game/display_awake.h','game/display_awake.cpp','game/input/rumble_sink.h','game/input/rumble_gamepads.cpp','game/states/game_states.h','game/states/game_states.cpp','scripts/acceptance/display_awake_lifecycle.cpp','scripts/acceptance/painter_visual/rumble_sink_fixture.h','scripts/check-display-awake.ps1')
+        $source=Join-Path $PSScriptRoot 'probes/display_awake_lifecycle.cpp';$exe=Join-Path $run 'display_awake_lifecycle.exe';$rsp=Join-Path $run 'compile.rsp'
+        $sourcePaths=@('game/display_awake.h','game/display_awake.cpp','game/input/rumble_sink.h','game/input/rumble_gamepads.cpp','game/states/game_states.h','game/states/game_states.cpp','scripts/probes/display_awake_lifecycle.cpp','scripts/probes/painter_visual/fixtures/rumble_sink_fixture.h','scripts/check-display-awake.ps1')
         $result.source_hashes=@(foreach($path in $sourcePaths){[ordered]@{path=$path;sha256=(Get-FileHash -LiteralPath (Join-Path $repo $path)).Hash}})
         $result.library_hashes=@(foreach($path in $libraries){[ordered]@{path=$path;sha256=(Get-FileHash -LiteralPath $path).Hash}})
         $contentPaths=@('manifest.json','tuning.json','presentation.json','levels/movement_course.json')

@@ -53,32 +53,32 @@ target_link_libraries(ColourWarsEditor PRIVATE colourwars_editor_shell)
 
 # Consumer checks are explicit, like scripts/acceptance's game checks; no CTest.
 add_executable(colourwars_editor_acceptance EXCLUDE_FROM_ALL
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/fixtures.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/content_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/format_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/limit_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/empty_key_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/alignment_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/sluice_group_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/field_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/motion_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/drive_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/gate_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/paint_fill_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/station_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/station_editing_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/mirror_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/clipboard_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/symmetry_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/slab_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/editing_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/save_guard_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/save_guidance_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/mechanism_guide_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/window_layout_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/registration_checks.cpp"
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor/user_stage_checks.cpp")
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/fixtures.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/content_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/format_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/limit_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/empty_key_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/alignment_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/sluice_group_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/field_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/motion_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/drive_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/gate_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/paint_fill_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/station_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/station_editing_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/mirror_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/clipboard_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/symmetry_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/slab_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/editing_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/save_guard_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/save_guidance_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/mechanism_guide_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/window_layout_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/registration_checks.cpp"
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor/user_stage_checks.cpp")
 target_link_libraries(colourwars_editor_acceptance PRIVATE colourwars_level_document)
 target_include_directories(colourwars_editor_acceptance PRIVATE "${PROJECT_BINARY_DIR}/generated")
 
@@ -87,7 +87,7 @@ target_include_directories(colourwars_editor_acceptance SYSTEM PRIVATE
 
 # DPI-change messages carry in-process pointers and exercise the real shell.
 add_executable(colourwars_editor_dpi_acceptance EXCLUDE_FROM_ALL
-    "${PROJECT_SOURCE_DIR}/scripts/acceptance/level_editor_dpi.cpp")
+    "${PROJECT_SOURCE_DIR}/scripts/probes/level_editor_dpi.cpp")
 target_link_libraries(colourwars_editor_dpi_acceptance PRIVATE colourwars_editor_shell)
 target_include_directories(colourwars_editor_dpi_acceptance SYSTEM PRIVATE
     "${PROJECT_SOURCE_DIR}/external/rapidjson/include")

@@ -15,10 +15,10 @@ then validates the entire proposed level. This lets one mover enter a space
 that another selected mover vacates in the same edit. A failed move keeps
 the original geometry and undo/redo history.
 
-The [Sluice Works check](../scripts/acceptance/level_editor/sluice_group_checks.cpp)
+The [Sluice Works check](../scripts/probes/level_editor/sluice_group_checks.cpp)
 moves the gauge step, trestle and station in a saved copy. The whole JSON
 matches the equivalent individual translations, survives reopening and takes
-one Undo to restore. The [native gesture checks](../scripts/acceptance/level_editor_dpi/group_move_checks.h)
+one Undo to restore. The [native gesture checks](../scripts/probes/level_editor_dpi/group_move_checks.h)
 exercise mouse and keyboard membership changes, preview cancellation, grid
 and fine movement, and commands when the list's keyboard focus is on a
 different row from the selected object. The editor suite passed in Debug and
@@ -31,7 +31,7 @@ unsaved-changes prompt, level validation, and match-bounds view as **File > Open
 Dropping a folder, multiple files or a different file type leaves the current
 level open and gives a status message.
 
-The [native file-drop check](../scripts/acceptance/level_editor_dpi/file_drop_checks.h)
+The [native file-drop check](../scripts/probes/level_editor_dpi/file_drop_checks.h)
 sends an in-process Windows drop to the editor. It checks the rejected file
 selections, a Unicode path, Cancel, a malformed JSON file and Save with a
 pending property edit.
@@ -44,7 +44,7 @@ first trailing byte. The guard runs before creating the temporary file and
 again immediately before replacing the source. A missing, unreadable or changed
 source still directs the author to Save As. [Save implementation](../editor/level_document.cpp)
 
-The [save-guard checks](../scripts/acceptance/level_editor/save_guard_checks.cpp)
+The [save-guard checks](../scripts/probes/level_editor/save_guard_checks.cpp)
 verify that a matching 1 MiB prefix consumes only one trailing byte, an initial
 mismatch stops the read early, and premature EOF is rejected. The document
 check verifies that the oversized replacement, open edits, path and undo/redo
@@ -61,7 +61,7 @@ saved spelling. When the file falls beyond the first 256, it advises moving
 earlier files out of My Stages and reopening Stage Select. Saving and overwrite
 confirmation still work at any position.
 
-The [editor guidance checks](../scripts/acceptance/level_editor/save_guidance_checks.cpp)
+The [editor guidance checks](../scripts/probes/level_editor/save_guidance_checks.cpp)
 exercise new files at positions 256 and 257, a case-preserving replacement at
 257, a new early-sorting file in the crowded folder, and the guidance after
 moving earlier files out. The [game scanner check](../scripts/acceptance/user_stages.cpp)

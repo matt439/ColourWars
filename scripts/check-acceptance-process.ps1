@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
 
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $outputRoot = if ($OutputDirectory) { Resolve-CheckFileSystemPath $OutputDirectory } else {
@@ -229,7 +229,7 @@ try {
     }
     $compilerPath = $compilerCommand.Source
     Assert-True ([IO.File]::Exists($compilerPath)) 'The fixture compiler must resolve to an executable.'
-    $source = Join-Path $PSScriptRoot 'acceptance-process/probe.cpp'
+    $source = Join-Path $PSScriptRoot 'lib/acceptance-process/probe.cpp'
     $response = Join-Path $run 'probe.rsp'
     $object = Join-Path $run 'probe.obj'
     foreach ($path in @($source, $executable, $object)) {
@@ -260,8 +260,8 @@ try {
     Assert-True ($compileCode -eq 0) "Isolated fixture compilation failed; see $run/compile.log"
     $result.fixture_sha256 = Get-FileSHA256 $executable
     $result.source_hashes = @(foreach ($relative in @('scripts/check-acceptance-process.ps1',
-        'scripts/acceptance-process/probe.cpp', 'scripts/acceptance-process.ps1',
-        'scripts/acceptance-process/owned-command.cs', 'scripts/run-acceptance.ps1')) {
+        'scripts/lib/acceptance-process/probe.cpp', 'scripts/lib/acceptance-process.ps1',
+        'scripts/lib/acceptance-process/owned-command.cs', 'scripts/run-acceptance.ps1')) {
         [ordered]@{ path = $relative; sha256 = Get-FileSHA256 (Join-Path $repo $relative) }
     })
 
@@ -343,7 +343,7 @@ try {
         $guard.elapsed_ms = $guardWatch.ElapsedMilliseconds
         Save-Result
     }
-    . (Join-Path $PSScriptRoot 'acceptance-process.ps1')
+    . (Join-Path $PSScriptRoot 'lib/acceptance-process.ps1')
     Initialize-AcceptanceProcess
 
     Invoke-Check 'success-native-argv-and-merged-utf8' {

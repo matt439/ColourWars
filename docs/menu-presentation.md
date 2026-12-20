@@ -61,7 +61,7 @@ Both exits from the preset review restore focus to **Play a bot**, so the next
 Confirm reopens the review. `-HomeReturnFocusOnly` checks the highlighted
 Home action and one-Confirm reopen after both Back paths using keyboard and
 scripted pad. It also checks that Title entry and ordinary Mode Back focus
-**Play**. The [first-match rehearsal](../scripts/acceptance/painter_visual/first_match_flow_checks.h)
+**Play**. The [first-match rehearsal](../scripts/probes/painter_visual/menus/first_match_flow_checks.h)
 reopens the review from the restored focus and checks that cancellation
 preserves the saved setup and controls.
 

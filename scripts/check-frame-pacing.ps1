@@ -30,9 +30,9 @@ param(
 # The runner never changes native focus, priorities or unrelated processes.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
-. (Join-Path $PSScriptRoot 'probe-build.ps1')
-. (Join-Path $PSScriptRoot 'quiet-game.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/probe-build.ps1')
+. (Join-Path $PSScriptRoot 'lib/quiet-game.ps1')
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '../out/validation/frame-pacing' }
 if ([string]::IsNullOrWhiteSpace($LoadNote)) {
     if (-not $CompileOnly) { throw 'Record the concurrent workload or quiet-run conditions explicitly with -LoadNote.' }
@@ -123,7 +123,7 @@ try {
     $gameDirectory = $probeBuild.GameDirectory
     $installed = $probeBuild.Installed
     $libraries = $probeBuild.Libraries
-    $source = Join-Path $PSScriptRoot 'acceptance/frame_pacing.cpp'
+    $source = Join-Path $PSScriptRoot 'probes/frame_pacing.cpp'
     $executable = Join-Path $run 'frame_pacing.exe'
     $responseFile = Join-Path $run 'compile.rsp'
     $arguments = @($probeBuild.CompileArguments)

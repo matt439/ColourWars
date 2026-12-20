@@ -132,7 +132,7 @@ try {
     Write-Host "Player guide: $(Join-Path (Split-Path -Parent $exe) 'HOW-TO-PLAY.txt')"
     Write-Host "Play again without rebuilding: double-click $exe"
     if ($Package) {
-        . (Join-Path $PSScriptRoot 'release-package-path.ps1')
+        . (Join-Path $PSScriptRoot 'lib/release-package-path.ps1')
         Write-Host ('ZIP: ' + (Get-ColourWarsReleasePackagePath $root)) -ForegroundColor Green
     }
     # -Run explicitly requests the interactive game window.

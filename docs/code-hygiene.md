@@ -569,7 +569,7 @@ and Controls Music/SFX instead of rows 1-4, so the SFX value is checked;
 comments are gone. The `menu_text` percentage fixture places its Music and SFX
 `OptionRow`s on the named rows (it used rows 3 and 4), and the painter's
 percentage leaf takes its first value row from them.
-[verify-percentage-text.ps1](../scripts/check-painter/verify-percentage-text.ps1)
+[verify-percentage-text.ps1](../scripts/check-painter/verify/verify-percentage-text.ps1)
 builds both its expectation and its message ("Controls rows 4/5 and Sticks rows
 1/2") from one table.
 
@@ -685,7 +685,7 @@ the Session checks now run in Release too. Three commits:
   (`Get-EditorCommandIds`); it and the save-guidance check send menu commands
   by id and refuse an id the menu lacks. The steps that toggle Blockout aids are
   named `*-blockout-toggle-ready`.
-- [process-births.ps1](../scripts/process-births.ps1) counts the processes a
+- [process-births.ps1](../scripts/lib/process-births.ps1) counts the processes a
   check starts through a Job Object. `check-acceptance-selection.ps1` and its
   sibling `check-painter-selection.ps1` record and require that count, and the
   helper-loaded flag, from measurement; the comma-binding child may start only
@@ -2410,7 +2410,7 @@ The trial fingerprints and counts must match before and after.
 **Done 2026-11-06; probes only, no game behaviour change.** Pins and evidence
 counts are unchanged; one seeding change is noted below.
 
-- [painter_fixtures.h](../scripts/acceptance/painter_visual/painter_fixtures.h)
+- [painter_fixtures.h](../scripts/probes/painter_visual/fixtures/painter_fixtures.h)
   now holds the shared fixtures. `TuneColourScratch` is the private copies of
   `tuning.json` and `presentation.json`, the isolated save and TEMP, and the
   live content restored when a leaf ends. `TuneColourSession` derives from it
@@ -3695,7 +3695,7 @@ place those pages are built. `MainMenuScreen` gained `join`; the End menu's
 between-rounds re-picks build through the same factory. Probes that set slots
 use stand-in owners: small local ones in `story_audio` and `user_stages`, and
 `ScriptedMenuOwner` in
-[scripted_menu_owner.h](../scripts/acceptance/painter_visual/scripted_menu_owner.h)
+[scripted_menu_owner.h](../scripts/probes/painter_visual/fixtures/scripted_menu_owner.h)
 for the painter checks, attached through `MenuContext::set_owner`. Both presets
 build under `/W4 /WX`. The full default acceptance list passed in Release (74
 cases) and in Debug without the four slow cases, except `bot_runtime` and
@@ -5434,7 +5434,7 @@ gate. The earlier figure/animation and other source splits already exist.
 | [player.cpp](../game/objects/player.cpp) | 1,848 | Retain the coupled movement/contact/carrier core; figure code is already separate |
 | [input_bindings.cpp](../scripts/acceptance/input_bindings.cpp) | 56 | Four topic sources and shared fixtures; `HYG#5` complete |
 | [evidence-record.ps1](../scripts/check-painter/evidence-record.ps1) | 354 | Four explicit topic helpers; `HYG#6` complete |
-| [painter_visual.cpp](../scripts/acceptance/painter_visual.cpp) | 1,347 | Retain the explicit include/setup/dispatch entry; no registry redesign selected |
+| [painter_visual.cpp](../scripts/probes/painter_visual.cpp) | 1,347 | Retain the explicit include/setup/dispatch entry; no registry redesign selected |
 | [level.cpp](../game/objects/level.cpp) | 966 | Horizontal-motion subsystem extracted (380 lines), `HYG#2` complete |
 | [tune_colour_document_checks.h](../scripts/acceptance/debug_console/tune_colour_document_checks.h) | 17 | Ordered topic coordinator; `HYG#7` complete |
 | [tuning.cpp](../game/config/tuning.cpp) | 907 | Retain cohesive key-by-key parsing and validation |

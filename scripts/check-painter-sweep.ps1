@@ -28,7 +28,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
 
 if ($Shard -ge $Shards) { throw 'Shard must be less than Shards.' }
 if ($DebugOnlyLeaves -and $Preset -ne 'x64-debug') { throw 'DebugOnlyLeaves applies only to x64-debug.' }

@@ -4,8 +4,8 @@ param([string] $OutputDirectory)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
-. (Join-Path $PSScriptRoot 'check-path.ps1')
-. (Join-Path $PSScriptRoot 'process-births.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/process-births.ps1')
 $painterRepo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $painterRunner = Join-Path $PSScriptRoot 'check-painter.ps1'
 $selectionOutput = if ($OutputDirectory) { Resolve-CheckFileSystemPath $OutputDirectory } else {
@@ -269,8 +269,8 @@ try {
         (Join-Path $PSScriptRoot 'check-painter/hash.ps1'),
         (Join-Path $PSScriptRoot 'check-painter/contact-sheet.ps1'),
         (Join-Path $PSScriptRoot 'check-painter/evidence.ps1'),
-        (Join-Path $PSScriptRoot 'probe-build.ps1'))
-    $pathHelper=Join-Path $PSScriptRoot 'check-path.ps1'
+        (Join-Path $PSScriptRoot 'lib/probe-build.ps1'))
+    $pathHelper=Join-Path $PSScriptRoot 'lib/check-path.ps1'
     $sourcePaths += $pathHelper
     $selectionResult.source_hashes=@(foreach ($sourcePath in $sourcePaths) {
         [ordered]@{path=$sourcePath;sha256=(Get-FileHash -LiteralPath $sourcePath -Algorithm SHA256).Hash}
@@ -289,7 +289,9 @@ try {
     # preflight dependencies stay untouched; only required helpers are copied.
     $mirrorScripts=Join-Path $selectionRun 'fault-workspace/scripts'
     $mirrorHelpers=Join-Path $mirrorScripts 'check-painter'
+    $mirrorLib=Join-Path $mirrorScripts 'lib'
     [IO.Directory]::CreateDirectory($mirrorHelpers) | Out-Null
+    [IO.Directory]::CreateDirectory($mirrorLib) | Out-Null
     $faultRunner=Join-Path $mirrorScripts 'check-painter.ps1'
     $sourceText=[IO.File]::ReadAllText($painterRunner)
     $outputParameter=@($actualAst.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -ceq 'OutputDirectory' })
@@ -305,8 +307,8 @@ try {
     foreach ($helper in @('hash.ps1','contact-sheet.ps1','evidence.ps1')) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot ('check-painter/' + $helper)) -Destination (Join-Path $mirrorHelpers $helper)
     }
-    Copy-Item -LiteralPath $pathHelper -Destination (Join-Path $mirrorScripts 'check-path.ps1')
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'probe-build.ps1') -Destination (Join-Path $mirrorScripts 'probe-build.ps1')
+    Copy-Item -LiteralPath $pathHelper -Destination (Join-Path $mirrorLib 'check-path.ps1')
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'lib/probe-build.ps1') -Destination (Join-Path $mirrorLib 'probe-build.ps1')
     $faultAst=Read-PainterAst $faultRunner
     $faultSwitches=@(Get-OnlySwitches $faultAst)
     Require-Selection ($faultSwitches.Count -eq $onlySwitches.Count+1 -and

@@ -401,7 +401,7 @@ Scripted inputs establish feasibility, not comfort, pressure or balance.
 ### Native inspection (`POL#32`)
 
 `scripts/check-painter.ps1 -PressTowerOnly` selects the dedicated `press-tower`
-probe and [verifier](../scripts/check-painter/verify-press-tower.ps1). Both
+probe and [verifier](../scripts/check-painter/verify/verify-press-tower.ps1). Both
 presets' dedicated evidence is qualified, and the `-SurfaceFinishOnly` and
 `-MiniatureTerrainOnly` matrices now include Press Tower beside the previous
 five selected stages; their Debug/Release qualification is complete.

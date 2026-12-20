@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = (ROOT / "scripts/acceptance/painter_visual/setup_motion_checks.h").read_text(encoding="utf-8")
+SOURCE = (ROOT / "scripts/probes/painter_visual/menus/setup_motion_checks.h").read_text(encoding="utf-8")
 
 
 class SetupMotionWarning(unittest.TestCase):

@@ -45,8 +45,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot '..\check-path.ps1')
-. (Join-Path $PSScriptRoot '..\quiet-game.ps1')
+. (Join-Path $PSScriptRoot '..\lib\check-path.ps1')
+. (Join-Path $PSScriptRoot '..\lib\quiet-game.ps1')
 
 # Splits comma lists, trims, refuses empty, unknown and repeated names, and
 # returns each name in the allowed set's own spelling.

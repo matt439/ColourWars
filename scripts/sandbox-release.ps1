@@ -33,8 +33,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
-. (Join-Path $PSScriptRoot 'release-package-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/release-package-path.ps1')
 
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if ($Run -and $HostTrial) { throw 'Choose either -Run (Windows Sandbox) or -HostTrial (this machine).' }
@@ -84,8 +84,8 @@ if ($HostTrial) {
     if ($longest -ge 240) { throw "The extracted package has $longest-character paths; use a shorter -OutputDirectory for -HostTrial." }
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'sandbox/logon.ps1') -Destination (Join-Path $results 'logon.ps1')
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'check-windows.ps1') -Destination (Join-Path $results 'check-windows.ps1')
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'check-diagnostics.ps1') -Destination (Join-Path $results 'check-diagnostics.ps1')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'lib/check-windows.ps1') -Destination (Join-Path $results 'check-windows.ps1')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'lib/check-diagnostics.ps1') -Destination (Join-Path $results 'check-diagnostics.ps1')
 
 $desktop = 'C:\Users\WDAGUtilityAccount\Desktop'
 $escape = { param([string]$Text) [Security.SecurityElement]::Escape($Text) }

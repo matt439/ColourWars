@@ -13,10 +13,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'check-path.ps1')
-. (Join-Path $PSScriptRoot 'check-diagnostics.ps1')
-. (Join-Path $PSScriptRoot 'probe-build.ps1')
-. (Join-Path $PSScriptRoot 'quiet-game.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'lib/check-diagnostics.ps1')
+. (Join-Path $PSScriptRoot 'lib/probe-build.ps1')
+. (Join-Path $PSScriptRoot 'lib/quiet-game.ps1')
 
 if ($BuildDirectory -and -not $SkipBuild) {
     throw '-BuildDirectory requires -SkipBuild and an existing configured build.'
@@ -31,7 +31,7 @@ if (-not $OutputDirectory) {
 # one resolution/palette/role so reading it never enlarges the effects.
 function Write-ContactSheet {
     param([string] $CaptureDirectory)
-    . (Join-Path $PSScriptRoot 'drawing-references.ps1')
+    . (Join-Path $PSScriptRoot 'lib/drawing-references.ps1')
     if (-not ('ColourWarsPaintFxPpm' -as [type])) {
         Add-Type -ReferencedAssemblies $DrawingReferences -TypeDefinition @"
 using System;
@@ -186,7 +186,7 @@ try {
     $gameDirectory = $probeBuild.GameDirectory
     $installed = $probeBuild.Installed
     $libraries = $probeBuild.Libraries
-    $source = Join-Path $PSScriptRoot 'acceptance/paint_fx_visual.cpp'
+    $source = Join-Path $PSScriptRoot 'probes/paint_fx_visual.cpp'
     $executable = Join-Path $run 'paint_fx_visual.exe'
     $responseFile = Join-Path $run 'compile.rsp'
     $arguments = @($probeBuild.CompileArguments)
