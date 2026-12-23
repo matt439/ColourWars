@@ -10,7 +10,7 @@
 #pragma comment(linker, "\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
 using colourwars_editor::Editor;
-using colourwars_editor::wide;
+using colourwars_editor::show_error_dialog;
 
 int WINAPI wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int show)
 {
@@ -24,7 +24,12 @@ int WINAPI wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE, _In_ PWSTR, _In
     }
     catch (const std::exception& error)
     {
-        MessageBoxW(nullptr, wide(error.what()).c_str(), L"ColourWars Level Editor", MB_OK | MB_ICONERROR);
+        show_error_dialog(nullptr, error.what());
+        return 1;
+    }
+    catch (...)
+    {
+        show_error_dialog(nullptr, "Unexpected error.");
         return 1;
     }
 }

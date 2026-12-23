@@ -1,5 +1,6 @@
 #include "scripts/probes/level_editor/fixtures.h"
 #include "editor/window_layout.h"
+#include "editor/win32_text.h"
 
 #include <algorithm>
 #include <array>
@@ -92,7 +93,19 @@ namespace level_editor_acceptance
             // pixels; leave room for a conservative native frame/menu extent.
             check_controls(1280 - MulDiv(16, scale, 96), 720 - MulDiv(70, scale, 96), dpi);
         }
+        // F009: diagnostic conversion must never throw on UTF-8, CP1252/CP_ACP,
+        // invalid bytes, empty strings, or null pointers.
+        require(!colourwars_editor::wide_diagnostic("caf\xC3\xA9.json").empty(),
+            "wide_diagnostic returned empty for valid UTF-8");
+        require(!colourwars_editor::wide_diagnostic("caf\xE9.json").empty(),
+            "wide_diagnostic returned empty for CP1252 non-UTF-8 bytes");
+        require(!colourwars_editor::wide_diagnostic("\xFF\xFE").empty(),
+            "wide_diagnostic returned empty for invalid byte sequence");
+        require(!colourwars_editor::wide_diagnostic("").empty(),
+            "wide_diagnostic returned empty for empty string");
+        require(!colourwars_editor::wide_diagnostic(nullptr).empty(),
+            "wide_diagnostic returned empty for null pointer");
         std::cout << "PASS editor DPI layout: 96/144/192 font scaling, centered work-area clamps, "
-            "minimums, toolbar wrapping, contained controls and reachable property actions\n";
+            "minimums, toolbar wrapping, contained controls, reachable property actions, and noexcept wide_diagnostic\n";
     }
 }
