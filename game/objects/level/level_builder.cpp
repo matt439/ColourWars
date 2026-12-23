@@ -85,17 +85,10 @@ std::unique_ptr<Level>
 			return block;
 		};
 		fill_trigger = paintable(region->trigger_object);
-		if (region->targets.empty())
+		fill_targets.reserve(region->targets.size());
+		for (const PaintFillTarget& target : region->targets)
 		{
-			fill_targets.push_back({ paintable(region->target_object), region->target_face });
-		}
-		else
-		{
-			fill_targets.reserve(region->targets.size());
-			for (const PaintFillTarget& target : region->targets)
-			{
-				fill_targets.push_back({ paintable(target.object), target.face });
-			}
+			fill_targets.push_back({ paintable(target.object), target.face });
 		}
 	}
 	for (std::unique_ptr<GameObject>& shadow :

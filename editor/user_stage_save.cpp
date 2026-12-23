@@ -94,7 +94,8 @@ namespace colourwars_editor
         if (folder_status.type() == fs::file_type::not_found) return target;
         if (error)
             throw std::runtime_error("Cannot inspect " + path_text(folder) + ": " + error.message());
-        if (folder_status.type() != fs::file_type::directory) return target;
+        if (folder_status.type() != fs::file_type::directory)
+            throw std::runtime_error(path_text(folder) + " is not a directory; move it out of the way first.");
         for (fs::directory_iterator entries(folder, error); !error && entries != fs::directory_iterator();
             entries.increment(error))
         {

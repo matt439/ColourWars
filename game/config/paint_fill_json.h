@@ -105,7 +105,8 @@ namespace paint_fill_json
         if (!objects.IsArray()) { fail("collision_objects must be an array"); }
         try { level_format::limit::check_object_count(objects.Size()); }
         catch (const std::invalid_argument& error) { fail(error.what()); }
-        PaintFillRegion region{ resolve(objects, trigger), {}, resolve(objects, target), PaintSurfaceFace::top };
+        const std::size_t primary_target_object = resolve(objects, target);
+        PaintFillRegion region{ resolve(objects, trigger), {}, {} };
         std::vector<PaintFaceRectangle> flat;
         std::vector<PaintPolygon> slabs;
         for (const Json& object : objects.GetArray())
@@ -155,9 +156,8 @@ namespace paint_fill_json
                 : (leading ? PaintSurfaceFace::left : PaintSurfaceFace::right);
             return { side, edge, std::move(exposed) };
         };
-        const ScoringFace destination = face(region.target_object, binding_member(target, "face"));
-        region.target_face = destination.side;
-        region.targets.push_back({ region.target_object, region.target_face });
+        const ScoringFace destination = face(primary_target_object, binding_member(target, "face"));
+        region.targets.push_back({ primary_target_object, destination.side });
         std::vector<ScoringFace> destinations;
         destinations.push_back(destination);
         if (declaration.HasMember("extra_targets"))

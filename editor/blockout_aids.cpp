@@ -247,13 +247,33 @@ namespace colourwars_editor
 
     SideScoring side_scoring_areas(const std::vector<ScoringFace>& faces, const Rect& out_of_bounds)
     {
-        // Each half reaches well past the arena vertically and outwards, so
-        // only the centre line divides a strip.
-        constexpr double margin = 1.0e6;
         const double centre = out_of_bounds.x + out_of_bounds.width / 2.0;
-        const double top = out_of_bounds.y - margin, height = out_of_bounds.height + 2.0 * margin;
-        const double left_edge = out_of_bounds.x - margin;
-        const double right_edge = out_of_bounds.x + out_of_bounds.width + margin;
+        double min_x = std::min(out_of_bounds.x, centre);
+        double max_x = std::max(out_of_bounds.x + out_of_bounds.width, centre);
+        double min_y = out_of_bounds.y;
+        double max_y = out_of_bounds.y + out_of_bounds.height;
+        for (const ScoringFace& face : faces)
+        {
+            min_x = std::min(min_x, face.strip.x);
+            max_x = std::max(max_x, face.strip.x + face.strip.width);
+            min_y = std::min(min_y, face.strip.y);
+            max_y = std::max(max_y, face.strip.y + face.strip.height);
+            if (face.polygon)
+            {
+                for (const PaintPoint& point : *face.polygon)
+                {
+                    min_x = std::min(min_x, static_cast<double>(point.x));
+                    max_x = std::max(max_x, static_cast<double>(point.x));
+                    min_y = std::min(min_y, static_cast<double>(point.y));
+                    max_y = std::max(max_y, static_cast<double>(point.y));
+                }
+            }
+        }
+        constexpr double pad = 1.0;
+        const double left_edge = std::min(min_x, centre) - pad;
+        const double right_edge = std::max(max_x, centre) + pad;
+        const double top = min_y - pad;
+        const double height = (max_y - min_y) + 2.0 * pad;
         return { scoring_area(faces, Rect{ left_edge, top, centre - left_edge, height }),
             scoring_area(faces, Rect{ centre, top, right_edge - centre, height }) };
     }

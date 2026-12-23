@@ -374,6 +374,27 @@ namespace level_editor_acceptance
             reject_registration(fixture, [&] { preview_stage_registration(fixture.repository, fixture.stage); },
                 "A multi-line display_name was accepted for a shipped stage's title");
             fixture.reset();
+            // A blank display_name made only of transliterated Unicode spaces (U+00A0)
+            // must be rejected so game startup does not fail in read_menu_line (F181).
+            rapidjson::Document nbsp_name = parse(fixture.stage_bytes);
+            nbsp_name["display_name"].SetString("\xC2\xA0", nbsp_name.GetAllocator());
+            write_text(fixture.stage, encode(nbsp_name));
+            reject_registration(fixture, [&] { preview_stage_registration(fixture.repository, fixture.stage); },
+                "A display_name of transliterated Unicode spaces was accepted");
+            fixture.reset();
+        }
+        {
+            // locales/locales.json errors must cite locales/locales.json, not manifest.json (F162).
+            const fs::path locale_index = fixture.repository / "game/content/locales/locales.json";
+            const std::string original_locales = read_text(locale_index);
+            write_text(locale_index, "{}");
+            std::string locale_error;
+            try { preview_stage_registration(fixture.repository, fixture.stage); }
+            catch (const std::exception& error) { locale_error = error.what(); }
+            write_text(locale_index, original_locales);
+            require(locale_error.find("locales/locales.json") != std::string::npos &&
+                locale_error.find("manifest.json") == std::string::npos,
+                "locales/locales.json error did not cite the right file: " + locale_error);
         }
         {
             const fs::path comment = fixture.stage.parent_path() / "_comment_like.json";

@@ -74,6 +74,20 @@ int main()
             corrupt.load_save_file();
             acceptance::require(!corrupt.first_run() && !corrupt.saved_play_settings().reduce_effects,
                 "An unreadable save took the first-run Reduce effects instead of the defaults");
+
+            // Deleting the save file and rereading on an already-loaded Save must
+            // restore initial_defaults_ instead of retaining prior in-memory data (F137).
+            Save reloaded_after_delete(ScreenResolution::s_1280_720, false, true);
+            calm.write_save("{\"reduce_effects\":false}");
+            reloaded_after_delete.load_save_file();
+            acceptance::require(!reloaded_after_delete.first_run() &&
+                !reloaded_after_delete.saved_play_settings().reduce_effects,
+                "Existing save did not load Reduce effects Off before deletion");
+            std::filesystem::remove(calm.save_path());
+            reloaded_after_delete.load_save_file();
+            acceptance::require(reloaded_after_delete.first_run() &&
+                reloaded_after_delete.saved_play_settings().reduce_effects,
+                "Rereading after save deletion retained stale data instead of restoring initial defaults");
         }
         {
             const acceptance::IsolatedSave animated(L"initial-reduce-off");

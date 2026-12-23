@@ -18,5 +18,5 @@ namespace labrador { class Gamepads; }
 // zero clears intent even when the device request fails.
 //
 // Probes that must stay off real motors define this function themselves
-// instead of linking the adapter (painter_visual/rumble_sink_fixture.h).
+// instead of linking the adapter (scripts/probes/painter_visual/fixtures/rumble_sink_fixture.h).
 std::unique_ptr<RumbleSink> make_rumble_sink(labrador::Gamepads& gamepads);

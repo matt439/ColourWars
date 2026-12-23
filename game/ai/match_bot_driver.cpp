@@ -4,9 +4,11 @@
 #include "game/ai/match_bot_territory.h"
 #include "engine/math/intersects.h"
 #include "engine/math/segment.h"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 
 using namespace labrador;
@@ -119,6 +121,7 @@ MatchBotObservation MatchBotDriver::build_observation(const BotWorld& world, Mat
 	view.velocity = player.velocity;
 	view.size = this->tuning_->player().size;
 	view.alive = player.alive && player.health > 0.0f;
+	if (!view.alive) { return view; }
 	view.grounded = player.grounded;
 	view.on_platform = player.on_platform;
 	view.facing_right = player.facing_right;
@@ -186,7 +189,6 @@ MatchBotObservation MatchBotDriver::build_observation(const BotWorld& world, Mat
 	view.obstacles = gates.empty() ? shared_obstacles : world.obstacles(player.team);
 	view.supports = gates.empty() ? shared_supports : world.supports(player.team);
 	view.ramps = ramps;
-	if (!view.alive) { return view; }
 
 	const float sight = this->tuning_->bots().sight_distance;
 	const auto sees = [&](Vector2F from, Vector2F to)
@@ -332,31 +334,40 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 		if (after != PlayerTeam::none) { changed[static_cast<size_t>(after)] = true; }
 		this->gate_permissions_[index] = after;
 	}
+	const int participant_count = world.participant_count();
+	const size_t limit = std::min({ this->bots_.size(), seats.size(),
+		participant_count > 0 ? static_cast<size_t>(participant_count) : size_t{ 0 } });
+	std::vector<std::optional<BotBody>> bodies(limit);
+	bool any_alive = false;
 	bool wants_territory = false;
-	for (size_t seat = 0; seat < this->bots_.size() && seat < seats.size() &&
-		seat < static_cast<size_t>(world.participant_count()); ++seat)
-	{
-		const BotBody player = world.body(static_cast<int>(seat));
-		if (this->bots_[seat] != nullptr && player.team != PlayerTeam::none &&
-			changed[static_cast<size_t>(player.team)])
-		{ this->bots_[seat]->replan_traversal(); }
-		wants_territory = wants_territory || (this->bots_[seat] != nullptr && player.alive &&
-			(this->bots_[seat]->needs_territory() || support_shot(*this->bots_[seat], player)));
-	}
-	const std::vector<PaintSurfaceSample> surfaces = wants_territory ? world.paint_surfaces() :
-		std::vector<PaintSurfaceSample>{};
-	const std::vector<RectangleF> obstacles = world.obstacles(PlayerTeam::none);
-	const std::vector<MatchBotSupport> supports = world.supports(PlayerTeam::none);
-	const std::vector<MatchBotRamp> ramps = world.ramps();
-	const std::vector<BotPlantedSub> planted = world.planted_subs();
-	for (size_t seat = 0; seat < this->bots_.size() && seat < seats.size() &&
-		seat < static_cast<size_t>(world.participant_count()); ++seat)
+	for (size_t seat = 0; seat < limit; ++seat)
 	{
 		MatchBot* bot = this->bots_[seat].get();
 		if (bot == nullptr) { continue; }
 		const BotBody player = world.body(static_cast<int>(seat));
+		bodies[seat] = player;
+		if (player.team != PlayerTeam::none && changed[static_cast<size_t>(player.team)])
+		{ bot->replan_traversal(); }
+		const bool alive = player.alive && player.health > 0.0f;
+		any_alive = any_alive || alive;
+		wants_territory = wants_territory || (alive &&
+			(bot->needs_territory() || support_shot(*bot, player)));
+	}
+	const std::vector<PaintSurfaceSample> surfaces = wants_territory ? world.paint_surfaces() :
+		std::vector<PaintSurfaceSample>{};
+	const bool need_shared_geometry = any_alive && gates.empty();
+	const std::vector<RectangleF> obstacles = need_shared_geometry ?
+		world.obstacles(PlayerTeam::none) : std::vector<RectangleF>{};
+	const std::vector<MatchBotSupport> supports = need_shared_geometry ?
+		world.supports(PlayerTeam::none) : std::vector<MatchBotSupport>{};
+	const std::vector<MatchBotRamp> ramps = any_alive ? world.ramps() : std::vector<MatchBotRamp>{};
+	const std::vector<BotPlantedSub> planted = any_alive ? world.planted_subs() : std::vector<BotPlantedSub>{};
+	for (size_t seat = 0; seat < limit; ++seat)
+	{
+		if (!bodies[seat]) { continue; }
+		MatchBot* bot = this->bots_[seat].get();
 		const MatchBotObservation view = this->build_observation(
-			world, *bot, seat, player, gates, surfaces, obstacles, supports, ramps, planted);
+			world, *bot, seat, *bodies[seat], gates, surfaces, obstacles, supports, ramps, planted);
 		seats[seat] = bot->think(view);
 	}
 }

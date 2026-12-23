@@ -5,6 +5,7 @@
 #include "engine/assets/json.h"
 #include "engine/core/file_path.h"
 #include "engine/math/vector2i.h"
+#include "engine/render/resolution_manager.h"
 #include "game/directory_consts.h"
 #include <chrono>
 #include <cstdio>
@@ -26,42 +27,35 @@ namespace
 {
     ScreenResolution convert_ivec_to_resolution(const Vector2I& vec)
     {
-        if (vec.x == 1280 && vec.y == 720)
+        ResolutionManager manager;
+        for (int index = 0; index <= static_cast<int>(ScreenResolution::max); ++index)
         {
-            return ScreenResolution::s_1280_720;
+            const auto preset = static_cast<ScreenResolution>(index);
+            manager.set_resolution(preset);
+            if (manager.resolution_ivec() == vec)
+            {
+                return preset;
+            }
         }
-        else if (vec.x == 1920 && vec.y == 1080)
-        {
-            return ScreenResolution::s_1920_1080;
-        }
-        else if (vec.x == 2560 && vec.y == 1440)
-        {
-            return ScreenResolution::s_2560_1440;
-        }
-        else if (vec.x == 3840 && vec.y == 2160)
-        {
-            return ScreenResolution::s_3840_2160;
-        }
-        else
-        {
-            return SaveData{}.resolution;
-        }
+        return SaveData{}.resolution;
     }
 
     Vector2I convert_resolution_to_ivec(ScreenResolution resolution)
     {
-        switch (resolution)
+        const int index = static_cast<int>(resolution);
+        if (index < 0 || index > static_cast<int>(ScreenResolution::max))
         {
-        case ScreenResolution::s_1280_720:
-            return {1280, 720};
-        case ScreenResolution::s_1920_1080:
-            return {1920, 1080};
-        case ScreenResolution::s_2560_1440:
-            return {2560, 1440};
-        case ScreenResolution::s_3840_2160:
-            return {3840, 2160};
-        default:
-            return {-1, -1};
+            return { -1, -1 };
+        }
+        try
+        {
+            ResolutionManager manager;
+            manager.set_resolution(resolution);
+            return manager.resolution_ivec();
+        }
+        catch (const std::invalid_argument&)
+        {
+            return { -1, -1 };
         }
     }
 
@@ -451,9 +445,10 @@ Save::Save(ScreenResolution initial_resolution, bool initial_fullscreen,
     {
         throw std::invalid_argument("Invalid initial display resolution");
     }
-    this->save_data_.resolution = initial_resolution;
-    this->save_data_.fullscreen = initial_fullscreen;
-    this->save_data_.play.reduce_effects = initial_reduce_effects;
+    this->initial_defaults_.resolution = initial_resolution;
+    this->initial_defaults_.fullscreen = initial_fullscreen;
+    this->initial_defaults_.play.reduce_effects = initial_reduce_effects;
+    this->save_data_ = this->initial_defaults_;
 }
 
 // Only a file that is not there is missing. One that is there but will not
@@ -495,6 +490,10 @@ void Save::load_save_file()
                     "place and the settings start from defaults.\n", legacy.c_str(), error.what());
                 this->save_data_ = SaveData();
             }
+        }
+        else
+        {
+            this->save_data_ = this->initial_defaults_;
         }
 
         // The first save runs at startup, before any page could show a status

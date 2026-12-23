@@ -339,7 +339,7 @@ public:
     void reset_tool_motion();
 
     // Registers the tool's loop voice, then the redraw voice, so the match
-    // pauses, resumes and stops them with its own (game/objects/match_voices.h).
+    // pauses, resumes and stops them with its own (game/objects/level/match_voices.h).
     void add_voices(MatchVoices& voices);
 
 	std::string player_move_state_string() const;

@@ -12,11 +12,6 @@ namespace
 {
 	constexpr int visited_expiry_steps = 14 * simulation::simulation_hz;
 
-	float top_up_threshold(BotDifficulty difficulty) noexcept
-	{
-		return difficulty == BotDifficulty::hard ? 0.88f : 0.76f;
-	}
-
 	// The driver qualified a shot onto this support's own unpainted top.
 	bool ride_target(const MatchBotObservation& view, const MatchBotSupport& support)
 	{
@@ -555,11 +550,7 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	{
 		const float error = this->tuning_->bot(this->difficulty_).aim_error_radians;
 		this->aim_error_ = (this->random_unit() * 2.0f - 1.0f) * error;
-		const float angle = match_bot_math::wrap_shoot_angle(aim.angle() + this->aim_error_);
-		this->decision_.shoot_angle = angle;
-		this->decision_.shoot_direction = Vector2F(std::cos(angle), std::sin(angle));
-		this->decision_.shoot_direction_requested = true;
-		this->decision_.right_analog_stick = this->decision_.shoot_direction;
+		set_aim(this->decision_, aim.angle() + this->aim_error_);
 	}
 	const bool save_on_own_paint = this->update_top_up(view, engaging, enemy != nullptr,
 		sprinkler != nullptr, finishing, seek_fill);
@@ -696,12 +687,7 @@ void MatchBot::aim_deliberate_or_fill(const MatchBotObservation& view, PlayerInp
 		!this->topping_up_ && this->deliberate(view.weapon) && this->decision_.shoot_direction_requested;
 	if (slow && view.support_paint)
 	{
-		const float angle = match_bot_math::wrap_shoot_angle(
-			(*view.support_paint - view.center).angle() + this->aim_error_);
-		input.shoot_angle = angle;
-		input.shoot_direction = Vector2F(std::cos(angle), std::sin(angle));
-		input.shoot_direction_requested = true;
-		input.right_analog_stick = input.shoot_direction;
+		const float angle = set_aim(input, (*view.support_paint - view.center).angle() + this->aim_error_);
 		input.primary_shoot = match_bot_territory::top_launch_lands(view, view.support_bounds, angle, *this->tuning_);
 	}
 	else if (slow && (this->ascending_ || this->climbing_ramp_ || this->continue_ascent_)) { input.primary_shoot = false; }
@@ -722,13 +708,21 @@ void MatchBot::aim_deliberate_or_fill(const MatchBotObservation& view, PlayerInp
 			const Vector2F point = view.fill_triggers[index];
 			const auto angle = match_bot_ballistics::paint_angle(tool, projectile, view.velocity, point - view.center);
 			if (!angle) { continue; }
-			input.shoot_angle = match_bot_math::wrap_shoot_angle(*angle + this->aim_error_);
-			input.shoot_direction = Vector2F(std::cos(input.shoot_angle), std::sin(input.shoot_angle));
-			input.right_analog_stick = input.shoot_direction;
+			set_aim(input, *angle + this->aim_error_);
 			input.primary_shoot = true;
 			break;
 		}
 	}
+}
+
+float MatchBot::set_aim(PlayerInputData& input, float angle)
+{
+	const float wrapped = match_bot_math::wrap_shoot_angle(angle);
+	input.shoot_angle = wrapped;
+	input.shoot_direction = Vector2F(std::cos(wrapped), std::sin(wrapped));
+	input.shoot_direction_requested = true;
+	input.right_analog_stick = input.shoot_direction;
+	return wrapped;
 }
 
 PlayerInputData MatchBot::think(const MatchBotObservation& view)
@@ -812,10 +806,7 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 		input.primary_shoot = canopy_threat != nullptr && input.shoot_direction_requested && !input.sub_pressed;
 		if (input.primary_shoot)
 		{
-			input.shoot_angle = match_bot_math::wrap_shoot_angle(
-				(canopy_threat->center - view.center).angle() + this->aim_error_);
-			input.shoot_direction = Vector2F(std::cos(input.shoot_angle), std::sin(input.shoot_angle));
-			input.right_analog_stick = input.shoot_direction;
+			set_aim(input, (canopy_threat->center - view.center).angle() + this->aim_error_);
 		}
 	}
 	if (view.weapon == WeaponType::umbrella && view.canopy_broken) { input.primary_shoot = false; }

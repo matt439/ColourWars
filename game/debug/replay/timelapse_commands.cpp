@@ -9,7 +9,7 @@
 
 // replay.timelapse: the finished round's whole tape, played again from one
 // arena camera (REV#48). The command arms GameLevel's instant replay
-// (game/states/game_level_replay.cpp) with a speed; the page hook then takes
+// (game/states/match/game_level_replay.cpp) with a speed; the page hook then takes
 // the round's Results and End pages one step a frame to Watch Replay, and
 // GameLevel calls timelapse_frame after each frame it plays, where the
 // requested stills are saved. See docs/debug-console.md, "Time-lapse".

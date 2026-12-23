@@ -5,6 +5,7 @@
 #include "editor/level_document.h"
 #include "editor/path_text.h"
 #include "editor/prepared_file.h"
+#include "game/contracts/drawable_text_contract.h"
 #include "game/contracts/level_format.h"
 #include "game/contracts/user_stage_contract.h"
 
@@ -136,24 +137,70 @@ namespace colourwars_editor
             return found.front();
         }
 
-        const Json& field(const Json& object, const char* name)
+        const Json& field(const Json& object, const char* name, const char* source = "manifest.json")
         {
-            if (!object.IsObject()) fail("Manifest group is not an object");
+            if (!object.IsObject()) fail(std::string(source) + " entry is not an object");
             const Json* value = nullptr;
             for (auto member = object.MemberBegin(); member != object.MemberEnd(); ++member)
             {
                 if (std::string_view(member->name.GetString(), member->name.GetStringLength()) != name) continue;
-                if (value) fail(std::string("Duplicate manifest field: ") + name);
+                if (value) fail(std::string("Duplicate ") + source + " field: " + name);
                 value = &member->value;
             }
-            if (!value) fail(std::string("Missing manifest field: ") + name);
+            if (!value) fail(std::string("Missing ") + source + " field: " + name);
             return *value;
         }
 
-        std::string text(const Json& value, const char* name)
+        std::string text(const Json& value, const char* name, const char* source = "manifest.json")
         {
-            if (!value.IsString()) fail(std::string("Manifest ") + name + " must be a string");
+            if (!value.IsString()) fail(std::string(source) + " " + name + " must be a string");
             return { value.GetString(), value.GetStringLength() };
+        }
+
+        std::string utf8_code_point(char32_t code_point)
+        {
+            std::string result;
+            if (code_point <= 0x7F)
+            {
+                result += static_cast<char>(code_point);
+            }
+            else if (code_point <= 0x7FF)
+            {
+                result += static_cast<char>(0xC0 | ((code_point >> 6) & 0x1F));
+                result += static_cast<char>(0x80 | (code_point & 0x3F));
+            }
+            else
+            {
+                result += static_cast<char>(0xE0 | ((code_point >> 12) & 0x0F));
+                result += static_cast<char>(0x80 | ((code_point >> 6) & 0x3F));
+                result += static_cast<char>(0x80 | (code_point & 0x3F));
+            }
+            return result;
+        }
+
+        bool is_blank_after_transliteration(std::string_view value)
+        {
+            static const std::vector<std::string> spaces = []
+            {
+                std::vector<std::string> result;
+                for (const drawable_text_contract::Transliteration& entry : drawable_text_contract::transliterations)
+                {
+                    if (!entry.ascii.empty() && entry.ascii.find_first_not_of(' ') == std::string_view::npos)
+                    {
+                        result.push_back(utf8_code_point(entry.code_point));
+                    }
+                }
+                return result;
+            }();
+            while (!value.empty())
+            {
+                if (value.front() == ' ') { value.remove_prefix(1); continue; }
+                const auto match = std::find_if(spaces.begin(), spaces.end(),
+                    [value](const std::string& candidate) { return value.starts_with(candidate); });
+                if (match == spaces.end()) { return false; }
+                value.remove_prefix(match->size());
+            }
+            return true;
         }
 
         rapidjson::Document json_document(const std::string& source, const std::string& label)
@@ -611,12 +658,13 @@ namespace colourwars_editor
         const fs::path locale_index = content / "locales" / "locales.json";
         if (fs::exists(locale_index))
         {
-            const rapidjson::Document locales = manifest_document(read(safe_existing(locale_index, false)));
-            const Json& list = field(locales, "locales");
+            const rapidjson::Document locales = json_document(
+                read(safe_existing(locale_index, false)), "locales/locales.json");
+            const Json& list = field(locales, "locales", "locales/locales.json");
             if (!list.IsArray()) fail("locales/locales.json locales must be an array");
             expected.push_back("locales/locales.json");
             for (const Json& entry : list.GetArray())
-                expected.push_back("locales/" + text(field(entry, "tag"), "locales/locales.json tag") + ".json");
+                expected.push_back("locales/" + text(field(entry, "tag", "locales/locales.json"), "tag", "locales/locales.json") + ".json");
         }
         const auto tokens = cmake_tokens(result.runtime_assets.original);
         const AssetList runtime = literal_list(tokens, "COLOURWARS_RUNTIME_ASSETS");
@@ -676,9 +724,10 @@ namespace colourwars_editor
         if (!unresolved.empty()) fail("Stage resource validation failed: " + unresolved.front());
         // The game draws a shipped stage by its stage_names entry, whose base
         // English must be the level's display_name byte for byte, on one line.
-        const rapidjson::Document level = json_document(result.stage_original, path_text(result.stage.filename()));
-        const std::string display_name = text(field(level, "display_name"), "display_name");
-        if (display_name.find_first_not_of(' ') == std::string::npos ||
+        const std::string stage_label = path_text(result.stage.filename());
+        const rapidjson::Document level = json_document(result.stage_original, stage_label);
+        const std::string display_name = text(field(level, "display_name", stage_label.c_str()), "display_name", stage_label.c_str());
+        if (is_blank_after_transliteration(display_name) ||
             display_name.find_first_of("\r\n") != std::string::npos)
             fail("A shipped stage's display_name must be one nonblank line: "
                 "presentation.json's menu_text.stage_names carries it as the stage's title");

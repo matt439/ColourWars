@@ -215,6 +215,11 @@ private:
 	bool has_off_enemy_ = false;
 	labrador::Vector2F off_enemy_center_;
 
+	static constexpr float top_up_threshold(BotDifficulty difficulty) noexcept
+	{
+		return difficulty == BotDifficulty::hard ? 0.88f : 0.76f;
+	}
+	static float set_aim(PlayerInputData& input, float angle);
 	float random_unit();
 	void decide(const MatchBotObservation& view, const MatchBotObservation::Enemy* canopy_threat);
 	void reset_for_death(const PlayerInputData& neutral);

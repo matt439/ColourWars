@@ -15,7 +15,7 @@
 
 // The Muted Day roles the terrain sheet carries as `swatch_<role>` frames.
 // Hues live in those texels; every authored JSON tint stays grey
-// (docs/polish-terrain.md). Order is the swatch table, not a ranking.
+// (docs/polish/polish-terrain.md). Order is the swatch table, not a ranking.
 enum class TerrainRole
 {
 	keyline, paper, bg_far, bg_mid, bg_line, bg_detail,

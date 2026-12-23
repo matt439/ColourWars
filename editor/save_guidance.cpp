@@ -117,7 +117,7 @@ namespace colourwars_editor
             }
             if (catalog.manifest_read)
             {
-                return saved ? L"Register this new source filename in the manifest and runtime assets (see Help), then rebuild the game." :
+                return saved ? L"Register this new source filename in the manifest, runtime assets and presentation.json stage_names (see Help), then rebuild the game." :
                     L"Save changes, register this new source filename (see Help), then rebuild the game.";
             }
             return saved ? L"Check registration of this source filename (see Help), then rebuild the game." :
