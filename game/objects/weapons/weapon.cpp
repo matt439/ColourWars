@@ -120,9 +120,10 @@ void Weapon::draw(DrawList& draw_list, bool debug) const
     this->draw_mist_tail(draw_list);
     if (this->feedback_ != nullptr)
     {
+        const bool reduce_effects = this->preferences_ != nullptr && this->preferences_->reduce_effects;
         this->feedback_->draw(draw_list, this->nozzle_pos(), this->draw_pos(),
             this->rotation(), this->type(), this->paint_override_.value_or(this->team_colour()),
-            this->preferences_->reduce_effects,
+            reduce_effects,
             this->low_paint_cue());
     }
 

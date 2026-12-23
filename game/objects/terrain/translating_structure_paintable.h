@@ -1,6 +1,6 @@
 #pragma once
 
-#include "game/objects/player/horizontal_motion.h"
+#include "game/objects/terrain/horizontal_motion.h"
 #include "game/objects/terrain/structure_paintable.h"
 
 class LevelStructures;

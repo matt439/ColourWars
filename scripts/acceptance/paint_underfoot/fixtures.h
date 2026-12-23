@@ -121,7 +121,7 @@ namespace paint_underfoot_acceptance
             player = scene.add(std::make_unique<Player>(body, &world.tuning,
                 &world.presentation.movement_feedback(), &world.presentation.combat_feedback(),
                 &world.presentation.respawn_redraw(), &world.render, &world.audio, &world.preferences,
-                device_slot, team, tool, std::move(primary), WeaponType::none,
+                device_slot, team, std::move(primary),
                 labrador::Colour::white, labrador::Viewport{}, body.top_left(), labrador::Vector2F::zero,
                 0.0f, labrador::Vector2F::zero, labrador::SpriteFlip::none, 0.0f, 0));
             scene.end_tick();

@@ -49,6 +49,7 @@ public:
 	void take_hit(float damage = Projectile::breakable_damage_unit) override;
 	// This, while it takes hits.
 	const ProjectilePlanted* planted_sub() const override;
+	bool is_planted_sub() const noexcept override { return true; }
 	// Which planted sub it is, for the bots' query (BotPlantedSub).
 	virtual SubType sub_type() const = 0;
 

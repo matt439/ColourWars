@@ -58,7 +58,7 @@ namespace
         return std::make_unique<Player>(body, &world.tuning,
             &world.presentation.movement_feedback(), &world.presentation.combat_feedback(),
             &world.presentation.respawn_redraw(), &world.render, &world.audio, &world.preferences,
-            0, PlayerTeam::a, WeaponType::sprayer, std::move(weapon), WeaponType::none, Colour::white,
+            0, PlayerTeam::a, std::move(weapon), Colour::white,
             Viewport{}, body.position(), Vector2F::zero, 0.0f, Vector2F::zero,
             SpriteFlip::none, 0.0f, 0, &world.presentation.figure(), nullptr, person);
     }

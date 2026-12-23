@@ -3,7 +3,7 @@
 #include "game/objects/player_team.h"
 #include "game/objects/projectiles/projectile_type.h"
 #include "game/objects/weapons/blocked_shot_contact.h"
-#include "game/objects/player/horizontal_motion.h"
+#include "game/objects/terrain/horizontal_motion.h"
 #include "game/objects/projectiles/projectile_target_flags.h"
 #include "game/config/tuning.h"
 #include "game/carried/animation_object.h"
@@ -178,6 +178,8 @@ public:
 	// each child still needs its launch resolved from where it starts.
 	// True for a sub's paint grenade (which carries ProjectileType::ball).
 	virtual bool is_grenade() const noexcept { return false; }
+	// True for a planted sub (sprinkler or paint wall).
+	virtual bool is_planted_sub() const noexcept { return false; }
 	float backdrop_splat_radius() const noexcept { return this->tuning_->backdrop_splat_radius; }
 	virtual std::vector<std::unique_ptr<Projectile>> take_burst() { return {}; }
 protected:

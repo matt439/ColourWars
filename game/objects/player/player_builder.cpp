@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/objects/player/player_builder.h"
+#include "game/objects/weapons/weapon_builder.h"
 #include "game/config/presentation/presentation.h"
 #include "game/match/paint_owners.h"
 
@@ -26,7 +27,6 @@ namespace
 PlayerBuilder::PlayerBuilder(const GameTuning* tuning, const Presentation* presentation) :
 	tuning_(tuning), presentation_(presentation)
 {
-    this->weapon_builder_ = std::make_unique<WeaponBuilder>();
 }
 
 std::vector<std::unique_ptr<Player>> PlayerBuilder::build_players(
@@ -83,8 +83,7 @@ std::vector<std::unique_ptr<Player>> PlayerBuilder::build_players(
 			preferences,
 			setting.num,
 			setting.team,
-			setting.weapon,
-			this->weapon_builder_->build_weapon(
+			WeaponBuilder::build_weapon(
 				this->tuning_,
 				setting.team,
 				paint_owners::index(setting.num, participant_index),
@@ -95,7 +94,6 @@ std::vector<std::unique_ptr<Player>> PlayerBuilder::build_players(
 				render_resources,
 				audio_resources, preferences, &this->presentation_->tool_motion(),
 				&this->presentation_->weapon_feedback()),
-			WeaponType::none,
 			team_colours.team_colour(setting.team),
 			viewport,
 			position, Vector2F::zero, 0.0f, Vector2F::zero,

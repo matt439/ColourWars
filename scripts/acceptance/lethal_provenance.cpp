@@ -52,7 +52,7 @@ namespace
                 view, Colour::white, WeaponType::sprayer, rectangle.center(), &render, &audio, &preferences);
             return std::make_unique<Player>(rectangle, &tuning, &presentation.movement_feedback(),
                 &presentation.combat_feedback(), &presentation.respawn_redraw(), &render, &audio,
-                &preferences, -1, team, WeaponType::sprayer, std::move(weapon), WeaponType::none,
+                &preferences, -1, team, std::move(weapon),
                 Colour::white, Viewport{}, rectangle.top_left());
         }
         std::unique_ptr<ProjectileSpray> shot(PlayerTeam team, int owner,

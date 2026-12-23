@@ -163,7 +163,6 @@ add_library(colourwars_game STATIC
 
     objects/player/figure_acting.cpp
     objects/player/figure_person.cpp
-    objects/player/horizontal_motion.cpp
     objects/player/movement_audio.cpp
     objects/player/movement_feedback.cpp
     objects/player/player.cpp
@@ -175,6 +174,8 @@ add_library(colourwars_game STATIC
     objects/player/player_figure.cpp
     objects/player/player_input.cpp
     objects/player/respawn_redraw.cpp
+
+    objects/terrain/horizontal_motion.cpp
 
     objects/projectiles/projectile.cpp
     objects/projectiles/projectile_ball.cpp

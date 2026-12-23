@@ -94,5 +94,23 @@ namespace umbrella_acceptance
             require(shots.empty() && dry->canopy() && dry->ammo() == 0.0f,
                 "Holding a dry umbrella should defend without firing an unpaid pellet");
         }
+
+        auto guarded = WeaponBuilder::build_weapon(&assets.tuning, PlayerTeam::a, 0, 0, Colour::white,
+            WeaponType::umbrella, centre, &assets.render, &assets.audio, &assets.preferences);
+        guarded->prepare_canopy(aim, centre, true, 0.0f);
+        require(!guarded->canopy(), "Zero-dt prepare_canopy opened the canopy");
+        guarded->update_and_get_projectiles(aim, centre, {}, true, dt);
+        require(guarded->canopy().has_value(),
+            "Zero-dt prepare_canopy latched prepared_ and suppressed the next positive-dt tick");
+        for (int remaining = record.canopy.hits; remaining > 0; --remaining)
+        {
+            guarded->take_canopy_hit();
+        }
+        const float broken_recovery = guarded->canopy_state().recovery_remaining;
+        require(!guarded->canopy() && broken_recovery > 0.0f,
+            "Guarded umbrella did not break cleanly");
+        guarded->prepare_canopy(aim, centre, true, std::numeric_limits<float>::infinity());
+        require(guarded->canopy_state().recovery_remaining == broken_recovery && !guarded->canopy(),
+            "Infinite dt repaired a broken umbrella canopy");
     }
 }

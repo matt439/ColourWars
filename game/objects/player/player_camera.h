@@ -4,7 +4,7 @@
 
 struct CameraPresentation;
 
-// The game's framing policy around Labrador's world-space follow helper.
+// The game's framing policy around colourwars::CameraTools (game/carried/camera_tools.h).
 class PlayerCamera
 {
 public:

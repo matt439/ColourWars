@@ -264,7 +264,7 @@ namespace
             this->player = this->scene.add(std::make_unique<Player>(body, &world.tuning,
                 &world.presentation.movement_feedback(), &world.presentation.combat_feedback(), &world.presentation.respawn_redraw(),
                 &world.render, &world.audio, &world.preferences, 0, PlayerTeam::a,
-                WeaponType::roller, std::move(weapon), WeaponType::none, Colour::white,
+                std::move(weapon), Colour::white,
                 Viewport{}, body.position()));
             for (const auto rectangle : { RectangleF(-1000, 0, 3000, 100),
                 RectangleF(400, -4000, 100, 4000) })
@@ -293,6 +293,23 @@ namespace
         roller->update_resolved_motion(true, false, 7.0f, dt);
         require(roller->motion_state().travel_phase == initial,
             "Spawn-settling separation rotated the roller drum");
+        roller->reset_motion();
+        roller->update_resolved_motion(false, false, 0.0f, dt);
+        require(roller->motion_state().lift == 0.0f,
+            "Unestablished support raised the roller lift pose");
+        for (int tick = 0; tick < 3; ++tick)
+        {
+            roller->update_resolved_motion(false, true, 0.0f, dt);
+        }
+        require(roller->motion_state().lift > 0.0f &&
+            roller->visual_pose() == static_cast<int>(ToolMotionPose::lift),
+            "Airborne roller did not enter its lift pose");
+        roller->update_resolved_motion(true, true, 0.0f, dt);
+        require(roller->motion_state().compression > 0.0f &&
+            roller->motion_state().lift > 0.0f &&
+            roller->visual_pose() == static_cast<int>(ToolMotionPose::motion_1),
+            "Landing compression was masked by decaying roller lift");
+        roller->reset_motion();
         roller->update_resolved_motion(true, true, 7.0f, dt);
         require(roller->motion_state().travel_phase != initial,
             "Actual supported roller travel did not rotate the drum");

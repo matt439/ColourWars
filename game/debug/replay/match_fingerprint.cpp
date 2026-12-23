@@ -5,7 +5,7 @@
 #include "game/debug/replay/match_fingerprint.h"
 #include "game/debug/replay/hash.h"
 #include "game/objects/level/level.h"
-#include "game/objects/player/horizontal_motion.h"
+#include "game/objects/terrain/horizontal_motion.h"
 #include "game/objects/terrain/paint_fill.h"
 #include "game/objects/weapons/weapon.h"
 #include <bit>

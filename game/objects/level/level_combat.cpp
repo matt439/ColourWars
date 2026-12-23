@@ -64,7 +64,6 @@ void Level::burst_projectiles()
 		if (grenade_burst || projectile->for_deletion())
 		{
 			LaunchBurstEvent event;
-			event.type = projectile->projectile_type();
 			event.team = projectile->team();
 			event.owner = projectile->player_num();
 			event.center = projectile->bounds().center();

@@ -69,7 +69,7 @@ namespace
                 0, Colour::white, WeaponType::sprayer, rectangle.center(), &render, &audio, &preferences);
             auto result = std::make_unique<Player>(rectangle, &tuning, &presentation.movement_feedback(),
                 &presentation.combat_feedback(), &presentation.respawn_redraw(), &render, &audio,
-                &preferences, -1, PlayerTeam::a, WeaponType::sprayer, std::move(weapon), WeaponType::none,
+                &preferences, -1, PlayerTeam::a, std::move(weapon),
                 Colour::white, Viewport{}, rectangle.top_left());
             result->set_handicap(handicap);
             return result;

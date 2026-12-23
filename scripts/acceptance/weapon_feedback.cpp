@@ -355,8 +355,8 @@ namespace
             this->player = this->scene.add(std::make_unique<Player>(body, &world.tuning,
                 &world.presentation.movement_feedback(), &world.presentation.combat_feedback(),
                 &world.presentation.respawn_redraw(), &world.render, &world.audio,
-                &world.preferences, 2, PlayerTeam::a, WeaponType::sprayer,
-                world.weapon(WeaponType::sprayer), WeaponType::none, Colour::white,
+                &world.preferences, 2, PlayerTeam::a,
+                world.weapon(WeaponType::sprayer), Colour::white,
                 Viewport{}, body.position()));
             this->add_structure(RectangleF(-10000, 0, 20000, 100), world.render);
             this->scene.end_tick();

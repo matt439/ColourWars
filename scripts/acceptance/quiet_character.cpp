@@ -145,7 +145,7 @@ namespace
             player = scene.add(std::make_unique<Player>(body, &world.tuning,
                 &world.presentation.movement_feedback(), &world.presentation.combat_feedback(),
                 &world.presentation.respawn_redraw(), &world.render, &world.audio, &this->preferences,
-                0, PlayerTeam::a, type, std::move(weapon), WeaponType::none, Colour::white,
+                0, PlayerTeam::a, std::move(weapon), Colour::white,
                 Viewport{}, body.position(), Vector2F::zero, 0.0f, Vector2F::zero,
                 SpriteFlip::none, 0.0f, 0, figure));
             add_structure(RectangleF(-10000.0f, 0.0f, 20000.0f, 100.0f), world.render);

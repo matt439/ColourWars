@@ -79,7 +79,7 @@ namespace movement_acceptance
                 &resources, &audio, &preferences);
             this->player = this->scene.add(std::make_unique<Player>(rectangle,
                 &tuning, &feedback, &combat, &redraw, &resources, &audio, &preferences, 0, PlayerTeam::a,
-                tool, std::move(weapon), WeaponType::none,
+                std::move(weapon),
                 Colour::white, Viewport{}, spawn, velocity));
             this->scene.end_tick();
         }

@@ -238,7 +238,6 @@ std::optional<EliminationBurst> Player::take_elimination_burst() noexcept
 void Player::force_respawn()
 {
 	this->respawn();
-	this->respawn_timer_ = this->player_tuning().respawn_delay;
 }
 
 void Player::kill()

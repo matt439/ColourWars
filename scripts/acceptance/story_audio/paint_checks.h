@@ -302,8 +302,8 @@
 		const RectangleF player_rectangle(Vector2F::zero, world.tuning.player().size);
 		Player player(player_rectangle, &world.tuning, &world.presentation.movement_feedback(), &world.presentation.combat_feedback(),
 			&world.presentation.respawn_redraw(), &world.render, &world.audio, &world.preferences,
-			0, PlayerTeam::a, WeaponType::sniper, world.weapon(world.tuning, WeaponType::sniper),
-			WeaponType::none, Colour::blue, Viewport{}, Vector2F::zero);
+			0, PlayerTeam::a, world.weapon(world.tuning, WeaponType::sniper),
+			Colour::blue, Viewport{}, Vector2F::zero);
 		player.set_paint_audio(&audio);
 		const RectangleF enclosure(-1000, -1000, 2000, 2000);
 		Structure cover("sprite_sheet_1", "square_white_4", enclosure,

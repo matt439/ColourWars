@@ -406,7 +406,7 @@
 		Player* player = scene.add(std::make_unique<Player>(rectangle, &world.tuning,
 			&world.presentation.movement_feedback(), &world.presentation.combat_feedback(), &world.presentation.respawn_redraw(),
 			&world.render, &world.audio, &world.preferences, 0, PlayerTeam::a,
-			WeaponType::roller, world.weapon(world.tuning, WeaponType::roller), WeaponType::none,
+			world.weapon(world.tuning, WeaponType::roller),
 			Colour::blue, Viewport{}, rectangle.top_left()));
 		const RectangleF floor(-10000.0f, 0.0f, 20000.0f, 100.0f);
 		scene.add(std::make_unique<Structure>("sprite_sheet_1", "square_white_4", floor,
@@ -470,8 +470,8 @@
 		const RectangleF rectangle(Vector2F::zero, world.tuning.player().size);
 		Player player(rectangle, &world.tuning, &world.presentation.movement_feedback(), &world.presentation.combat_feedback(),
 			&world.presentation.respawn_redraw(), &world.render, &world.audio,
-			&world.preferences, 0, PlayerTeam::a, WeaponType::sniper,
-			world.weapon(world.tuning, WeaponType::sniper), WeaponType::none,
+			&world.preferences, 0, PlayerTeam::a,
+			world.weapon(world.tuning, WeaponType::sniper),
 			Colour::blue, Viewport{}, Vector2F::zero);
 		player.set_infinite_ammo(true);
 		PlayerInputData held;
@@ -501,4 +501,31 @@
 		require(player.state() == PlayerState::dead &&
 			player.update_weapon_and_get_projectiles(weapon_step, {}).empty(),
 			"Death-state player resumed weapon fire");
+	}
+
+	void check_sub_empty_repeat(World& world)
+	{
+		using namespace labrador;
+		world.set_sfx_volume(40);
+		world.begin = recorded_sounds(world.device).size();
+		auto tank = world.weapon(world.tuning, WeaponType::sprayer);
+		auto sub = build_sub_weapon(&world.tuning, SubType::grenade, PlayerTeam::a, 0,
+			Colour::blue, &world.render, &world.audio);
+		const auto& sub_tuning = world.tuning.sub(SubType::grenade);
+		while (tank->can_pay(sub_tuning.cost)) { tank->spend_paint(sub_tuning.cost); }
+		const Vector2F aim(1.0f, 0.0f);
+		sub->update(true, *tank, Vector2F::zero, aim, Vector2F::zero, weapon_step);
+		require(world.wave_plays(sub_tuning.empty_sound.name) == 1,
+			"First dry sub press did not play empty sound");
+		sub->update(true, *tank, Vector2F::zero, aim, Vector2F::zero, weapon_step);
+		require(world.wave_plays(sub_tuning.empty_sound.name) == 1,
+			"Rapid dry sub press ignored empty_repeat_delay throttling");
+		sub->update(true, *tank, Vector2F::zero, aim, Vector2F::zero,
+			tank->empty_repeat_delay() + weapon_step);
+		require(world.wave_plays(sub_tuning.empty_sound.name) == 2,
+			"Dry sub press did not play again after empty_repeat_delay elapsed");
+		sub->reset();
+		sub->update(true, *tank, Vector2F::zero, aim, Vector2F::zero, weapon_step);
+		require(world.wave_plays(sub_tuning.empty_sound.name) == 3,
+			"SubWeapon::reset did not clear empty_repeat_remaining_");
 	}

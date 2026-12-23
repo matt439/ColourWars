@@ -1,7 +1,6 @@
 #include "game/pch.h"
 #include "game/objects/weapons/shot_retirements.h"
-#include "game/objects/projectiles/projectile_grenade.h"
-#include "game/objects/projectiles/projectile_planted.h"
+#include "game/objects/projectiles/projectile.h"
 
 ShotRetirementCounts& ShotRetirementCounts::operator+=(const ShotRetirementCounts& other)
 {
@@ -19,8 +18,8 @@ void ShotRetirements::count(const Projectile& projectile, bool outside)
 	// keeps the box in both shapes, and planted it retires by expiring or
 	// breaking, which would read as balls running out of time.
 	if (projectile.projectile_type() != ProjectileType::ball ||
-		dynamic_cast<const ProjectilePlanted*>(&projectile) != nullptr) { return; }
-	ShotRetirementCounts& counts = dynamic_cast<const ProjectileGrenade*>(&projectile) != nullptr ?
+		projectile.is_planted_sub()) { return; }
+	ShotRetirementCounts& counts = projectile.is_grenade() ?
 		this->grenade : this->ball;
 	if (outside) { ++counts.out_of_bounds; return; }
 	switch (projectile.retire_cause())

@@ -112,7 +112,11 @@ void MovementFeedback::draw_contact(DrawList& draw_list, const Effect& effect) c
 {
     const auto& look = *this->presentation_;
     const auto& burst = this->style(effect.kind);
-    const float progress = effect.age / burst.duration;
+    if (!(burst.duration > 0.0f) || effect.age < 0.0f || effect.age >= burst.duration)
+    {
+        return;
+    }
+    const float progress = std::clamp(effect.age / burst.duration, 0.0f, 1.0f);
     const float fade = 1.0f - progress;
     const float pixel = look.pixel_size;
     const auto snap = [pixel](float value) { return std::round(value / pixel) * pixel; };
@@ -165,7 +169,11 @@ void MovementFeedback::draw_burst(DrawList& draw_list, const Effect& effect) con
 {
     const MovementFeedbackPresentation& look = *this->presentation_;
     const MovementBurstPresentation& burst = this->style(effect.kind);
-    const float progress = effect.age / burst.duration;
+    if (!(burst.duration > 0.0f) || effect.age < 0.0f || effect.age >= burst.duration)
+    {
+        return;
+    }
+    const float progress = std::clamp(effect.age / burst.duration, 0.0f, 1.0f);
     const float fade = 1.0f - progress;
     const float spread = burst.spread * effect.strength * progress;
     const float lift = burst.lift * effect.strength * progress * (2.0f - progress);

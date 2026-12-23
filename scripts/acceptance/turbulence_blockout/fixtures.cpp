@@ -74,7 +74,7 @@ namespace turbulence_blockout_acceptance
         this->player = this->scene.add(std::make_unique<Player>(body, &with.tuning,
             &with.presentation.movement_feedback(), &with.presentation.combat_feedback(),
             &with.presentation.respawn_redraw(), &with.render, &with.audio, &with.preferences,
-            0, team, tool, std::move(weapon), WeaponType::none, Colour::white,
+            0, team, std::move(weapon), Colour::white,
             Viewport{}, position, Vector2F(initial_velocity, 0.0f)));
         this->scene.end_tick();
         this->targets.push_back(this->player);
@@ -115,7 +115,7 @@ namespace turbulence_blockout_acceptance
         this->target_player = this->scene.add(std::make_unique<Player>(body, &this->services.tuning,
             &this->services.presentation.movement_feedback(), &this->services.presentation.combat_feedback(),
             &this->services.presentation.respawn_redraw(), &this->services.render, &this->services.audio, &this->services.preferences,
-            1, team, WeaponType::sprayer, std::move(weapon), WeaponType::none, Colour::white, Viewport{}, position));
+            1, team, std::move(weapon), Colour::white, Viewport{}, position));
         this->targets.push_back(this->target_player);
         this->scene.end_tick();
         return *this->target_player;

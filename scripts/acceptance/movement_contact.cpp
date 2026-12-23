@@ -90,7 +90,7 @@ namespace
                 &world.tuning, look ? look : &world.presentation.movement_feedback(),
                 &world.presentation.combat_feedback(), &world.presentation.respawn_redraw(),
                 &world.render, &world.audio, &world.preferences, 0, PlayerTeam::a,
-                WeaponType::sprayer, std::move(weapon), WeaponType::none,
+                std::move(weapon),
                 Colour::white, Viewport{}, rectangle.top_left()));
             this->scene.end_tick();
         }

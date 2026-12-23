@@ -4,6 +4,7 @@
 #include "game/objects/level/level_loaded_info.h"
 #include "game/objects/level/level_object_builder.h"
 #include "game/objects/level/match_audio.h"
+#include "game/objects/weapons/sub_weapon.h"
 #include "game/objects/weapons/weapon_builder.h"
 #include "game/objects/terrain/structure.h"
 #include "game/objects/terrain/structure_paintable.h"
@@ -357,6 +358,7 @@ int main(int argc, char** argv)
 		check_independent_loops(world);
 		check_roller_contacts(world);
 		check_player_weapon_lifecycle(world);
+		check_sub_empty_repeat(world);
 		check_movement_content(world, content);
 		check_movement_landings(world);
 		check_movement_impact_gain(world);

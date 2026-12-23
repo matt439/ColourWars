@@ -29,6 +29,7 @@
 #include "game/objects/terrain/translating_structure_paintable.h"
 #include "game/objects/terrain/translated_draw_scope.h"
 #include "game/objects/player/player_builder.h"
+#include "game/objects/weapons/weapon_builder.h"
 #include "game/game_data.h"
 #include "game/states/main_menu/stage_preview.h"
 #include "game/states/main_menu/user_stage_refusals_menu.h"

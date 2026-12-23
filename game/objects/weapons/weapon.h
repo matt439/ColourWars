@@ -112,6 +112,8 @@ public:
 	bool spend_paint(float cost);
 	// Whether spend_paint(cost) would pay now, without spending.
 	bool can_pay(float cost) const;
+	// Minimum interval between dry-fire audio cues for this weapon's tank.
+	float empty_repeat_delay() const { return this->weapon_tuning_->feedback_sounds.empty_repeat_delay; }
 	// Where a thrown sub leaves along this tool's aim: the aim itself, which
 	// keeps the last direction asked for. The roller, whose aim is its fixed
 	// downward tilt, throws forward and up instead.

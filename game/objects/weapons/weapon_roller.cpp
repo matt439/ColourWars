@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "game/objects/weapons/weapon_roller.h"
 #include "game/objects/aim_facing.h"
+#include <cmath>
 
 using namespace labrador;
 
@@ -38,7 +39,7 @@ WeaponRoller::WeaponRoller(const GameTuning* tuning,
 void WeaponRoller::update_ground_contact(bool supported, bool established_support,
     float dt)
 {
-    if (dt <= 0.0f)
+    if (!(dt > 0.0f) || !std::isfinite(dt))
     {
         return;
     }
@@ -92,7 +93,7 @@ void WeaponRoller::advance_travel_motion(bool supported, bool established_suppor
             signed_distance / look.roller_travel_per_turn, 1.0f);
         if (motion.travel_phase < 0.0f) { motion.travel_phase += 1.0f; }
     }
-    const float lift_target = supported ? 0.0f : 1.0f;
+    const float lift_target = (supported || !established_support) ? 0.0f : 1.0f;
     motion.lift += std::clamp(lift_target - motion.lift,
         -dt / look.roller_lift_time, dt / look.roller_lift_time);
     motion.compression = std::max(0.0f,
@@ -107,8 +108,8 @@ void WeaponRoller::advance_travel_motion(bool supported, bool established_suppor
 ToolMotionPose WeaponRoller::motion_pose() const
 {
     const ToolMotionState& motion = this->tool_motion();
-    if (motion.lift > 0.0f) { return ToolMotionPose::lift; }
     if (motion.compression > 0.0f) { return ToolMotionPose::motion_1; }
+    if (motion.lift > 0.0f) { return ToolMotionPose::lift; }
     if (motion.travel_phase >= 0.25f && motion.travel_phase < 0.5f)
     {
         return ToolMotionPose::motion_1;

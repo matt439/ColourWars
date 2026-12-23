@@ -108,8 +108,8 @@ namespace
             return std::make_unique<Player>(rectangle, &this->tuning,
                 &this->presentation.movement_feedback(), &this->presentation.combat_feedback(),
                 &this->presentation.respawn_redraw(), &this->render, &this->audio,
-                &this->preferences, slot, team, WeaponType::sniper, std::move(weapon),
-                WeaponType::none, Colour::blue, Viewport{}, Vector2F::zero);
+                &this->preferences, slot, team, std::move(weapon),
+                Colour::blue, Viewport{}, Vector2F::zero);
         }
 
         std::unique_ptr<Level> build(float duration = 300.0f)

@@ -8,7 +8,6 @@
 #include "game/match/match_setup.h"
 #include "game/objects/level/level_loaded_info.h"
 #include "game/objects/team_colour.h"
-#include "game/objects/weapons/weapon_builder.h"
 #include "engine/render/viewport_manager.h"
 
 class Presentation;
@@ -35,6 +34,4 @@ public:
 private:
 	const GameTuning* tuning_ = nullptr;
 	const Presentation* presentation_ = nullptr;
-
-	std::unique_ptr<WeaponBuilder> weapon_builder_ = nullptr;
 };

@@ -96,8 +96,8 @@ namespace
             return std::make_unique<Player>(rectangle, &this->tuning,
                 &this->presentation.movement_feedback(), &this->presentation.combat_feedback(),
                 &this->presentation.respawn_redraw(), &this->render, &this->audio,
-                &this->preferences, 1, PlayerTeam::b, WeaponType::sniper, std::move(weapon),
-                WeaponType::none, Colour::red, Viewport{}, Vector2F::zero);
+                &this->preferences, 1, PlayerTeam::b, std::move(weapon),
+                Colour::red, Viewport{}, Vector2F::zero);
         }
     };
 

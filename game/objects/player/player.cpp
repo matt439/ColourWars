@@ -75,9 +75,7 @@ Player::Player(const RectangleF& rectangle,
     const PlaySettings* preferences,
     int player_num,
     PlayerTeam team,
-    WeaponType /*primary*/,
     std::unique_ptr<Weapon> primary_weapon,
-    WeaponType /*secondary*/,
     const Colour& team_colour,
     const Viewport& view_port,
     const labrador::Vector2F& respawn_position,
@@ -188,6 +186,7 @@ Player::Player(const RectangleF& rectangle,
         // Startup validation holds every band to this size. A band tuned since
         // then no longer fits the baked faces, so draw the authored face whole
         // rather than stretch them.
+        bool mismatched = false;
         for (const std::vector<RectangleI>& bands : this->face_bands_)
         {
             for (const RectangleI& face : bands)
@@ -195,10 +194,15 @@ Player::Player(const RectangleF& rectangle,
                 if (static_cast<float>(face.width) != this->face_band_texels_.width ||
                     static_cast<float>(face.height) != this->face_band_texels_.height)
                 {
-                    this->face_bands_ = {};
+                    mismatched = true;
                     break;
                 }
             }
+            if (mismatched) { break; }
+        }
+        if (mismatched)
+        {
+            this->face_bands_ = {};
         }
     }
     if (player.idle.frame_time.has_value())
@@ -208,6 +212,7 @@ Player::Player(const RectangleF& rectangle,
 
     this->health_ = player.starting_health;
     this->respawn_timer_ = player.respawn_delay;
+    this->damage_sound_timer_ = player.damage_sound_delay;
 
     this->damage_sound_ =
         this->resolve_wave(player.damage_sound.name);
@@ -786,12 +791,7 @@ std::optional<Player::PaintedSupport> Player::painted_support() const
         const RectangleF surface = support->shape()->bounding_box();
         const float left = std::max(this->rectangle_.left(), surface.left());
         const float right = std::min(this->rectangle_.right(), surface.right());
-        // Later contacts may have separated the feet from this surface. Use
-        // a few representable float steps, rather than a world-sized margin.
-        const float tolerance = 4.0f * std::numeric_limits<float>::epsilon() *
-            std::max({ 1.0f, std::abs(surface.top()), std::abs(this->rectangle_.y),
-                this->rectangle_.height, std::abs(this->rectangle_.bottom()) });
-        if (left < right && std::abs(this->rectangle_.bottom() - surface.top()) <= tolerance)
+        if (left < right && feet_at(this->rectangle_, surface.top()))
         {
             const float sample_x = left + (right - left) / 2.0f;
             if (const std::optional<Colour> colour = support->top_paint_colour(sample_x))
@@ -1088,6 +1088,7 @@ void Player::update(float dt)
         // Damage arrives during contacts, after update. Retire input before the
         // next movement tick so a fatal hit cannot produce a final jump.
         this->state_ = PlayerState::dead;
+        this->respawn_timer_ = this->player_tuning().respawn_delay;
         this->flight_time_ = 0.0f;
         this->primary_->reset_motion();
         this->movement_audio_.reset();
@@ -1148,7 +1149,6 @@ void Player::update(float dt)
         if (this->respawn_timer_ <= 0.0f)
         {
             this->respawn();
-            this->respawn_timer_ = this->player_tuning().respawn_delay;
         }
     }
 	else
@@ -1260,8 +1260,8 @@ std::vector<std::unique_ptr<Projectile>>
         const float splat_radius = projectile.is_grenade() ? 0.0f : projectile.backdrop_splat_radius();
         if (projectile.for_deletion() && ((projectile.is_grenade() && has_burst) || splat_radius > 0.0f))
         {
-            this->pending_launch_bursts_.push_back({ projectile.projectile_type(),
-                projectile.team(), projectile.player_num(), projectile.bounds().center(),
+            this->pending_launch_bursts_.push_back({ projectile.team(),
+                projectile.player_num(), projectile.bounds().center(),
                 splat_radius, projectile.is_grenade(), has_burst });
         }
         for (auto& drop : burst)
@@ -1703,6 +1703,7 @@ void Player::respawn()
     this->health_ = this->player_tuning().starting_health;
     this->health_regen_timer_ = 0.0f;
     this->damage_sound_timer_ = this->player_tuning().damage_sound_delay;
+    this->respawn_timer_ = this->player_tuning().respawn_delay;
     this->primary_->reset_ammo();
     this->primary_->reset_canopy();
     if (this->sub_ != nullptr) { this->sub_->reset(); }

@@ -155,7 +155,7 @@ namespace acceptance::route_run
         this->player = this->scene.add(std::make_unique<Player>(body, &with.tuning,
             &with.presentation.movement_feedback(), &with.presentation.combat_feedback(),
             &with.presentation.respawn_redraw(), &with.render, &with.audio, &with.preferences,
-            0, team, weapon, std::move(primary), WeaponType::none, Colour::white,
+            0, team, std::move(primary), Colour::white,
             Viewport{}, top_left));
         this->targets.push_back(this->player);
         this->scene.end_tick();
@@ -394,7 +394,7 @@ namespace acceptance::route_run
         Player* opponent = this->scene.add(std::make_unique<Player>(body, &this->services.tuning,
             &this->services.presentation.movement_feedback(), &this->services.presentation.combat_feedback(),
             &this->services.presentation.respawn_redraw(), &this->services.render, &this->services.audio,
-            &this->services.preferences, 1, team, weapon_type, std::move(weapon), WeaponType::none,
+            &this->services.preferences, 1, team, std::move(weapon),
             Colour::white, Viewport{}, top_left));
         this->targets.push_back(opponent);
         this->passive_players.push_back(opponent);

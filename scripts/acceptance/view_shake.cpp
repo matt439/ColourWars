@@ -300,7 +300,7 @@ namespace
                 &world.tuning, &world.presentation.movement_feedback(),
                 &world.presentation.combat_feedback(), &world.presentation.respawn_redraw(),
                 &world.render, &world.audio, &this->preferences, slot, PlayerTeam::a,
-                WeaponType::sprayer, std::move(weapon), WeaponType::none, Colour::white,
+                std::move(weapon), Colour::white,
                 Viewport{}, rectangle.top_left(), Vector2F::zero, 0.0f, Vector2F::zero,
                 SpriteFlip::none, 0.0f, -1, nullptr, &world.presentation.camera().shake));
             this->add_structure(RectangleF(-10000, 0, 20000, 100), world.render);

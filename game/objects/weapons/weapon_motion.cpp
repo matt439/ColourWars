@@ -51,7 +51,7 @@ int Weapon::visual_pose() const
 
 void Weapon::update_motion(bool shot, float dt)
 {
-    if (dt <= 0.0f || this->motion_presentation_ == nullptr) { return; }
+    if (!(dt > 0.0f) || !std::isfinite(dt) || this->motion_presentation_ == nullptr) { return; }
     if (!this->motion_presentation_->enabled)
     {
         this->reset_mechanism_motion();
@@ -99,7 +99,7 @@ void Weapon::update_motion(bool shot, float dt)
 void Weapon::update_resolved_motion(bool supported, bool established_support,
     float signed_distance, float dt)
 {
-    if (dt <= 0.0f || this->motion_presentation_ == nullptr ||
+    if (!(dt > 0.0f) || !std::isfinite(dt) || this->motion_presentation_ == nullptr ||
         !this->motion_presentation_->enabled) { return; }
     this->advance_travel_motion(supported, established_support, signed_distance, dt);
     this->select_motion_pose();
@@ -179,7 +179,8 @@ const ToolMotionPresentation& Weapon::motion_look() const
 
 void Weapon::draw_mist_tail(DrawList& draw_list) const
 {
-    if (this->preferences_->reduce_effects || this->motion_presentation_ == nullptr ||
+    const bool reduce_effects = this->preferences_ != nullptr && this->preferences_->reduce_effects;
+    if (reduce_effects || this->motion_presentation_ == nullptr ||
         !this->motion_presentation_->enabled ||
         this->motion_.mist_tail_remaining <= 0.0f) { return; }
     const auto& look = *this->motion_presentation_;
