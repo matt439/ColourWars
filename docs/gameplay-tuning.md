@@ -1289,10 +1289,14 @@ Against the shipped value (A/B, margins 0.03 paint and 0.20 a minute):
   is not tested here, because both seats are bots.
 
 `bots.sight_distance` stays 1600, and no value was applied. Tuning is
-provisional, and this reading covers 1v1 Hard only. The four behaviour slices
-(paint-versus-fight weighting, a final-seconds paint rule, a health retreat and
-movement while engaging) remain unscoped; this measurement gives none of them
-a paint case. Main CSV SHA256: baseline
+provisional, and this reading covers 1v1 Hard only. At the 2026-11-12 reading,
+the four behaviour slices (paint-versus-fight weighting, a final-seconds paint
+rule, a health retreat and movement while engaging) remained unscoped; this
+measurement gave none of them a paint case. **Post-PR #105 update:** PR #105
+subsequently wired wounded disengagement (`wounded_disengaging`),
+final-30-second reserve-resume urgency (`final_stretch`), unlocked `PaintFill`
+seeking (`seek_fill`), and combat strafe-jumping; broader paint-versus-fight
+weighting and final-seconds paint rules remain unscoped. Main CSV SHA256: baseline
 `AA10B49CA1C189F21C8B4BF88E884982B18B3AE4F391B1E9B327FE0052248D39`, 1000
 `5D40A6C971184D45941656422102D0811F1F5F30D06B2BA499C4B196216837C7`, 600
 `A10B3E27E63796421917B3A6E6C366373219015FC945808260C744340538A4D8`. The run

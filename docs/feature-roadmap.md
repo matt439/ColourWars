@@ -2249,6 +2249,10 @@ or adjusting the provisional six-tool balance and mix.
   `ROAD#2` session that would have observed the limit was waived. It resumes
   when a non-XInput pad is in hand to show the failure, or when a store
   release is chosen (`REV#68`), which decides whether Steam Input answers it.
+  **Updated 2026-12-16:** Labrador `v0.5.0` migrated pad input from XInput to
+  SDL3 (`SDL_Gamepad`), removing the XInput engine-report blocker (`ENG#PARKED`)
+  and leaving physical non-Xbox pad qualification and non-Xbox button prompts
+  (matching `TODO.md`).
 - **Pad aim assist (`ROAD#24`).** One mouse player can join pad players, and
   mouse aim is much more precise. Relates to `POL#3`, `POL#18` and the
   `ROAD#5` handicaps. Story B8 holds it: raise and scope it if a couch session
@@ -2265,8 +2269,10 @@ or adjusting the provisional six-tool balance and mix.
 
 The author left out the gaps rated low or low-to-medium value: respawn travel
 to a teammate (Splatoon Super Jump), automatic catch-up for the team behind
-(TowerFall autobalance), a last-minute music change, quick signals ("This
-way!"), a lifetime stats screen, and cosmetics or unlocks. New modes
+(TowerFall autobalance), quick signals ("This
+way!"), a lifetime stats screen, and cosmetics or unlocks. (PR #105 shipped
+looping `music.hurry_up` at 30 seconds remaining, pending `REV#42` listening
+sign-off.) New modes
 (Splatoon's objective modes, Tricolor and Salmon Run, free-for-all painting,
 TowerFall's elimination and co-op modes, INVERSUS arcade, Smash stock
 battles) stay excluded by the [match scope decisions](#match-scope-decisions-2026-10-15).

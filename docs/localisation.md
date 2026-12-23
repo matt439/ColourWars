@@ -260,6 +260,7 @@ These still come from somewhere a locale does not reach:
 - **The countdown's `GO!`**, the start signal's last beat
   ([countdown_cards.cpp](../game/objects/opening/countdown_cards.cpp),
   [level.cpp](../game/objects/level/level.cpp),
+  [level_intro.cpp](../game/objects/level/level_intro.cpp),
   [level_practice.cpp](../game/objects/level/level_practice.cpp)). It is also an
   identifier: [countdown_art.cpp](../game/objects/opening/countdown_art.cpp) compares
   the label against `L"GO!"` to choose the go beat's look, so moving it needs
@@ -285,6 +286,9 @@ These still come from somewhere a locale does not reach:
   roster rows' `{player}` token and the HUD identity box. They name the badge,
   whose `P` and digit are drawn as pencil cells rather than set in a font, so
   the label and the drawing change together or not at all.
+- **The `A` / `B` team bar marks** in
+  [results_menu.cpp](../game/states/match/results_menu.cpp), hardcoded beside
+  the localised team percentage labels.
 - **The window title**, `Colour Wars`
   ([main.cpp](../game/main.cpp)), written into the window options before the
   locale is chosen. It is the display name, as on the title screen's wordmark.

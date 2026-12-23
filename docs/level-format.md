@@ -91,6 +91,7 @@ checks and full Release qualification in
 | `spawn_locations` | Object | `team_a` and `team_b` arrays of points, at least four entries each. |
 | `level_bounds` | Object | All four named rectangles, below. |
 | `stations` | Optional array | Named developer-console destinations, each with an optional practice `lesson`; defaults to no authored stations. |
+| `paint_fill` | Optional object | Paint-fill trigger/receiver feature ([Paint fill](#paint-fill)); omitted on arenas without one. |
 | `collision_objects` | Array | Structures, paintable structures and ramps; may be empty, at most 512 entries ([Limits](#limits)). |
 | `non_collision_objects` | Array | Decorative `Visual` entries; may be empty, at most 512 entries. |
 
@@ -251,8 +252,9 @@ The [editor](level-editor.md#moving-structure-authoring-gapd5) now exposes solid
 and one-way horizontal paintables, anchor/motion fields and full travel/standing
 guides. Its document model requires explicit source `tuning.json` context for
 player size and validates envelope edits transactionally. Both-preset document
-and editor-save/public-loader checks pass. No shipped arena uses this field yet;
-public-loader record/play reconstruction is CPU-qualified in the
+and editor-save/public-loader checks pass. Slab Yard (`turbulence_slab_trial.json`)
+ships horizontal movers in Random alongside `turbulence_mover_trial.json` and
+`turbulence_ferry_trial.json`; public-loader record/play reconstruction is CPU-qualified in the
 `moving_structure` acceptance case. Useful arena placement and native/human
 acceptance remain separate.
 
@@ -787,9 +789,10 @@ Repeat with `x64-release`. The `level_format` consumer case uses bundled
 RapidJSON Draft-04 validation and the actual `LevelLoadedInfo`/`LevelObjectBuilder`
 paths with CPU resource metadata; it checks source and staged copies of every
 level the manifest registers plus the template, with an untagged legacy clone of
-each. The case requires the exact registered count (thirteen at 2026-11-05,
-[level_format.cpp](../scripts/acceptance/level_format.cpp)), so registering or
-retiring a stage updates that number.
+each. The case dynamically cross-checks `manifest.json` against source and
+staged `levels/*.json` with no hardcoded stage count
+([level_format.cpp](../scripts/acceptance/level_format.cpp); 15 stages currently
+ship).
 Its fixtures also exercise invalid
 versions, structural failures, unknown and mismatched materials, unknown metadata, rectangle precedence,
 the format's [limits](#limits) and runtime checks beyond the schema. It also holds the editor's resource-name

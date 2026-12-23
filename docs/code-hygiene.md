@@ -239,7 +239,7 @@ were. `LevelDocument::save` had the same copy (it duplicated the whole history
 to replace one entry); it now prepares only that entry and swaps it in after
 the file is replaced. No depth cap, as filed.
 
-`check_long_history` in `scripts/acceptance/level_editor/editing_checks.cpp`
+`check_long_history` in `scripts/probes/level_editor/editing_checks.cpp`
 makes 600 edits after a save, undoes all of them (dirty until the last, clean
 at the saved state), redoes them all back to the last edit, undoes to the
 middle and branches there, checking the redo tail is gone and the branch
@@ -762,15 +762,16 @@ reach `rc.exe` as a directory compile option would.
 
 vcpkg uses an overlay triplet, [`x64-windows-asan`](../cmake/triplets/x64-windows-asan.cmake),
 which is stock `x64-windows` except that lodepng is compiled with
-`/fsanitize=address`. DirectXTK and XAudio2 are DLLs, so only their import
-libraries are linked and they keep the stock flags. lodepng, which came in with
-the engine's PNG loader at the 2026-11-13 pin bump, is a static library, so its
+`/fsanitize=address`. `SDL3` (`SDL3.dll`) is a DLL, so only its import
+library is linked and it keeps the stock flags; `stb` is header-only and
+compiles directly with `/fsanitize=address`. `lodepng`, which came in with
+the engine's PNG loader at the 2026-11-13 pin bump, is the static library, so its
 objects join the link. On the stock triplet the 2026-11-13 scheduled night
 failed with LNK2038 (`annotate_string`, `annotate_vector` and `annotate_optional`
 `0` against `1`). Building it with the flag keeps the STL's container annotations
 in agreement across the link without `_DISABLE_VECTOR_ANNOTATION`, so
 container-overflow checks stay on. A new static vcpkg port joins the triplet's
-`PORT` list. The cost is that nothing inside the two DLLs is checked, and that
+`PORT` list. The cost is that nothing inside `SDL3.dll` is checked, and that
 the asan leg's packages are keyed apart from the other presets'.
 
 `run-acceptance.ps1 -Preset x64-asan` runs Release's default list. Through

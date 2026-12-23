@@ -1,5 +1,5 @@
 {
-    "record": "Actual Player/Scene acceptance, 2026-10-20; provisional P3 global compatibility profile retaining the existing arenas' 200-unit climbs, docs/polish-movement-course.md. Free flight at maximum horizontal speed, landing at launch height; not guaranteed gaps or human comfort acceptance.",
+    "record": "Actual Player/Scene acceptance, 2026-10-20; provisional P3 global compatibility profile retaining the existing arenas' 200-unit climbs, docs/arenas/movement-course.md. Free flight at maximum horizontal speed, landing at launch height; not guaranteed gaps or human comfort acceptance.",
     "timestep": 0.0166666,
     "speed": 800.0,
     "tap": { "rise": 95.0, "travel": 413.332 },

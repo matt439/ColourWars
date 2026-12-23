@@ -35,7 +35,7 @@ python3 scripts/build-icon.py
 It needs only the Python standard library, writes `game/colourwars.ico` and
 [preview.png](preview.png) (every size at 1:1 on the Muted Day paper and on a
 dark taskbar grey). `python3 scripts/build-icon.py --check` and CI's
-`scripts/ci/test_build-icon.py` compare decoded image data, allowing different
+`scripts/ci/test_build_icon.py` compare decoded image data, allowing different
 zlib builds to compress the same pixels differently. Both fail if either
 committed file is not what the drawing builds.
 

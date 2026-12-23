@@ -139,7 +139,12 @@ ordered tool pair, seeds 1000-1015. The game is `220d4809` / engine `e7fc50e`.
 
 Verdict: overall, 98% of hit ticks are confirmed in the shooter's own pane.
 The unconfirmed share is under 4% for every tool but the Sniper, so `REV#37`
-falls from MED to LOW. A shooter-side cue would be a Sniper-range feature. It
-remains undesigned, and `player.hit_confirm` stays declined (`POL#23`).
+falls from MED to LOW. A shooter-side cue would be a Sniper-range feature. At
+the 2026-11-12 pre-PR #105 baseline, it remained undesigned and
+`player.hit_confirm` stayed declined (`POL#23`). **Post-PR #105 update:** PR #105
+subsequently wired shooter-side `player.hit_confirm` ascending combo audio and
+`hit_confirm`/`kill_confirm` rumble pulses
+([tuning.json](../../game/content/tuning.json)), pending author sign-off under
+`REV#37`.
 Measured in bot-against-bot matches only. No physical pad, listening or human
 play was tested.

@@ -676,7 +676,14 @@ own doc: [Press Tower](../arenas/press-tower.md), [Slab Yard](../arenas/turbulen
   countryside kit or drifting clouds, so the cloud-drift crops above are a
   dated record of the old composition; Movement Course, King of the Hill and
   Turbulence keep the drifting clouds.
-- No arena carries lettering: signs and labels are blank boards (`POL#35`).
+- In the 2026-11-14 baseline, no arena carried lettering: signs and labels were blank boards (`POL#35`).
+- **Updated post-2026-12-13 (`POL#16` / `POL#35`).** Crossfeed now renders
+  `ArenaCanvasLayer` (the `#F2F2EC` drafting canvas) and `CrossfeedGagsLayer`
+  ([arena_backdrop.h](../../game/objects/terrain/arena_backdrop.h)) with six
+  localised `menu_text.arena_gags` captions (`cloud_marquee`, `slot_sixteen`,
+  `sun_label`, `ctrl_z_sign`, `drafts_label`, `untitled_bar` in
+  [presentation.json](../../game/content/presentation.json)), awaiting
+  `POL#16`/`POL#35` author review.
 - The author still needs to review these four backdrops on a real GPU and in
   play for props that read as platforms or cover.
 

@@ -133,7 +133,9 @@ What holds, checked by the build: the `colourwars_check_layer_includes` target
 `HYG#94`) fails it on a `states/` include under `objects/`, `ai/` or `carried/`,
 a game include under `carried/` but `pch.h` and its own headers, an `objects/`
 include under `ai/` outside its allowlist of value headers and
-`paintable_object.h`, `GameData` in code under the three folders, and a
+`paintable_object.h`, an `objects/` header including any `config/presentation/`
+header beyond `presentation_match.h` or an `ai/` header including any
+`config/presentation/` header, `GameData` in code under the three folders, and a
 `game/debug/` include outside `game/debug/` other than the three seam headers
 and `dev_tools.h`. The file-level cycle check is still by hand (2026-11-05).
 
@@ -151,7 +153,9 @@ and `dev_tools.h`. The file-level cycle check is still by hand (2026-11-05).
 - **The Debug seam is three headers.** Outside `game/debug/`, six files include
   one of `debug_director.h` (`game_data.h`, `main.cpp`, `pause_menu.cpp`),
   `debug_targets.h` (`game_states.h`, `menu_page.h`) or
-  `debug_overlay_draw.h` (`level_draw.cpp`). `GameLevel` inherits
+  `debug_overlay_draw.h` (`level_draw.cpp`); a seventh file,
+  `game/input/action_bindings.cpp`, includes `dev_tools.h`
+  (`COLOURWARS_DEV_TOOLS`). `GameLevel` inherits
   `DebugMatchTarget` (since `HYG#33`, `DebugMatchView`, `DebugMatchControl`
   and `DebugMatchEdits`) privately and `MenuPage` inherits `DebugPageTarget`
   protected, so the tools reach a state only through those interfaces. Since

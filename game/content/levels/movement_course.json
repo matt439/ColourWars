@@ -1,10 +1,10 @@
 {
     "format": 1,
     "_comment": [
-        "Experimental movement blockout; route and acceptance notes: docs/polish-movement-course.md.",
+        "Experimental movement blockout; route and acceptance notes: docs/arenas/movement-course.md.",
         "Spawn coordinates are character top-left, sized from tuning.player.size (52 by 120).",
         "Stations are the Debug console's goto targets (docs/debug-console.md), also character top-left, feet 5 units above their surface.",
-        "Each station's lesson is untimed solo practice's prompt while the player's centre is in its area (docs/polish-movement-course.md, 'Practice workshop').",
+        "Each station's lesson is untimed solo practice's prompt while the player's centre is in its area (docs/arenas/movement-course.md, 'Practice workshop').",
         "A test stage, deliberately silent: no music_name or music_volume (docs/audio-inventory.md)."
     ],
     "display_name": "Movement Course",

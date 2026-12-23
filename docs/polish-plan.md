@@ -865,7 +865,7 @@ Make the reference blockout test three specific situations:
 - **A short recovery pocket:** place cover near the main contest with a second
   exit, so a player can stop firing, recover paint and re-enter from another angle.
   Current [tuning](../game/content/tuning.json) starts paint regeneration after
-  0.5 seconds and health regeneration after five seconds. Use that existing
+  0.15 seconds (was 0.5 seconds at the 2026-10-20 baseline) and health regeneration after five seconds. Use that existing
   difference to compare a brief pause with a full retreat. Reject a pocket that
   becomes a safe position from which to paint every useful approach.
 - **A visible painting choice:** put a broad exposed scoring face in competition
@@ -906,8 +906,10 @@ weighed against `POL#27`. The splat tally and the special were answered "no";
 paint underfoot was answered "yes".
 
 - **Paint underfoot. Answered 2026-11-05: on, movement and recovery only.**
-  Shipped tuning now enables the stored amounts (`1.10` own speed, `1.25` own
-  recovery, `0.85` enemy speed, `0` enemy recovery), with
+  Shipped tuning enabled the stored 2026-11-05 baseline amounts (`1.10` own speed,
+  `1.25` own recovery, `0.85` enemy speed, `0` enemy recovery; current
+  [tuning.json](../game/content/tuning.json) ships `1.25` own speed, `2.0` own
+  recovery, `0.65` enemy speed, `0` enemy recovery), with
   `enemy_blocks_health_regen` off and `bots.refill_off_enemy_paint` on, so
   own-colour paint speeds a player and their refill and enemy paint slows them
   and stops it. It adds no paint damage. The author had decided on 2026-11-03 to
@@ -935,9 +937,12 @@ paint underfoot was answered "yes".
   reopen condition above, and it reopens one choice under it: a cue, or milder
   amounts (or "no"). If a cue is chosen, the visual tank state comes first,
   because a step sound would be a new cue hook and so new work under the audio
-  rule.
-- **A special charged by painting. Answered 2026-11-03: no special.** There are
-  five primaries and nothing else, and that absence is deliberate. Splatoon uses
+  rule. **Post-PR #105 update:** PR #105 wired the `player.step_enemy` audio cue
+  on enemy paint ([tuning.json](../game/content/tuning.json)); the visual
+  tank-state cue remains deferred pending attended play (matching `TODO.md`).
+- **A special charged by painting. Answered 2026-11-03: no special.** At that
+  call there were five primaries (Umbrella later joined as a sixth primary) and
+  no special, and that absence is deliberate. Splatoon uses
   a special to answer "why keep painting when nobody is here"; here the arenas
   answer it with geometry, and paint underfoot (on since 2026-11-05) answers it
   more cheaply. Nothing was built, so there was nothing to play, and a "no" changes
@@ -988,9 +993,11 @@ turned it on in shipped tuning at the stored amounts.
 #### Experimental underfoot prototype
 
 `player.paint_underfoot.enabled` ships `true` since 2026-11-05 (it shipped
-`false` until then). The factors are friendly horizontal speed `1.10`, friendly
-ammunition recovery `1.25`, enemy horizontal speed `0.85`, and enemy recovery
-`0`; the author accepted them as shipped balance on 2026-11-05 without a
+`false` until then). The 2026-11-05 accepted baseline factors were friendly
+horizontal speed `1.10`, friendly ammunition recovery `1.25`, enemy horizontal
+speed `0.85`, and enemy recovery `0` (current
+[tuning.json](../game/content/tuning.json) ships `1.25`, `2.0`, `0.65`, and `0`);
+the author accepted them as shipped balance on 2026-11-05 without a
 separate attended session. A missing old `paint_underfoot` block still reads as
 disabled with neutral factors; a present block requires all five typed fields
 and finite usable derived rates.

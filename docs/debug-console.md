@@ -863,7 +863,7 @@ only the fifty-eight colour strings listed above join numbers and booleans in `t
 Weapon-choice names and artwork are also string settings under
 `presentation.main_menu.weapon_select.choices`. Edit them in JSON and use
 `reload`; an open weapon page keeps its captured catalog until the page is
-reopened. The six required choices and their resource/text validation are
+reopened. The seven required choices and their resource/text validation are
 documented in [menu presentation data](menu-presentation.md#weapon-selection-names-and-artwork).
 Names must fit the existing description-column gap when measured with their
 actual font and horizontal shadow; there is no character-count limit.
@@ -913,7 +913,7 @@ their product must stay finite.
 
 The `tuning.input` block controls the jump/shoot trigger thresholds, movement
 stick deadzone and menu stick engagement/release thresholds. The shipped values
-preserve the previous feel (0.6/0.6 triggers, 0.5 movement, 0.8/0.6 menu).
+preserve the previous feel (0.25/0.25 triggers, 0.20 movement, 0.8/0.6 menu, from `game/content/tuning.json`).
 All five are normalized to [0, 1]; movement deadzone must be below 1, and menu
 thresholds must satisfy `0 < release < engage <= 1` so neutral always releases.
 They are read each frame and can be tuned live, for example
@@ -1917,8 +1917,8 @@ tune tuning.player.paint_underfoot.enabled off
 tune tuning.player.paint_underfoot.enabled on
 ```
 
-The shipped factors are own speed `1.10`, own ammunition recovery
-`1.25`, enemy speed `0.85`, and enemy recovery `0`. Their full paths are
+The shipped factors in `game/content/tuning.json` are own speed `1.25`, own
+ammunition recovery `2.0`, enemy speed `0.65`, and enemy recovery `0`. Their full paths are
 `tuning.player.paint_underfoot.own_speed_multiplier`,
 `tuning.player.paint_underfoot.own_ammo_regen_multiplier`,
 `tuning.player.paint_underfoot.enemy_speed_multiplier`, and
