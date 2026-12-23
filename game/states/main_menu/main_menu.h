@@ -137,7 +137,7 @@ private:
 
 	// Connection hint; the keyboard slot currently keeps it hidden.
 	std::unique_ptr<labrador::UiText> no_pad_ = nullptr;
-	float anim_time_ = 0.0f;
+	double anim_time_ = 0.0;
 };
 
 class MainMenuHome final : public MainMenuPage
@@ -162,7 +162,7 @@ private:
 	std::unique_ptr<labrador::UiText> options_ = nullptr;
 	std::unique_ptr<labrador::UiText> credits_ = nullptr;
 	std::unique_ptr<labrador::UiText> exit_ = nullptr;
-	float anim_time_ = 0.0f;
+	double anim_time_ = 0.0;
 };
 
 class MainMenuQuickMatch final : public MainMenuPage
@@ -387,13 +387,12 @@ private:
 class MainMenuJoin final : public RosterSetupPage
 {
 public:
-	explicit MainMenuJoin(MenuContext* context, bool reviewed_preset = false);
+	explicit MainMenuJoin(MenuContext* context);
 	void update_page(float dt) override;
 	void init() override;
 protected:
 	bool shows_focus_backing() const override { return false; }
 private:
-    bool reviewed_preset_ = false;
 	MenuPaperArtPresentation setup_art_;
 	struct JoinMotionRow
 	{

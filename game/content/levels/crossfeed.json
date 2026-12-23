@@ -10,6 +10,7 @@
     ],
     "display_name": "Crossfeed",
     "include_in_random": true,
+    "backdrop": "crossfeed_canvas",
     "icon_frame": "stage_close_quarters",
     "sound": {
         "sound_bank_name": "paint_exe",

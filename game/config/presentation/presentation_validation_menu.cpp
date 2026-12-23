@@ -48,6 +48,7 @@ void Presentation::Validation::validate_menu_chrome() const
 	check.font("results_menu.contribution_font", this->presentation.results_menu_.contribution_font);
 	check.font("main_menu.stage_select.record_font", this->presentation.main_menu_.stage_select.record_font);
 	check.font("prompt_bar.font", this->presentation.prompt_bar_.font);
+	check.font("match.arena_caption_font", this->presentation.match_.arena_caption_font);
 	check.font("debug_overlay.font", this->presentation.debug_overlay_.font);
 	check.font("debug_overlay.station_label.font", this->presentation.debug_overlay_.station_label.font);
 	check.font("hud.timer.font", this->presentation.hud_.timer_font);
@@ -76,7 +77,7 @@ void Presentation::Validation::validate_menu_chrome() const
 			design_resolution.y, this->presentation.prompt_bar_.shadow_offset);
 	}
 	const ArenaGagsText& gags = this->presentation.menu_text_.arena_gags;
-	const std::string& gag_font = this->presentation.debug_overlay_.font;
+	const std::string& gag_font = this->presentation.match_.arena_caption_font;
 	for (const auto& entry : {
 		std::pair{ "menu_text.arena_gags.cloud_marquee", &gags.cloud_marquee },
 		std::pair{ "menu_text.arena_gags.slot_sixteen", &gags.slot_sixteen },

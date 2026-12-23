@@ -201,6 +201,7 @@ void LevelLoadedInfo::validate() const
 	this->display_name();
 	this->icon_frame();
 	this->include_in_random();
+	std::ignore = this->backdrop();
 
 	const std::vector<Vector2F> team_a = this->team_a_spawns();
 	const std::vector<Vector2F> team_b = this->team_b_spawns();
@@ -427,8 +428,7 @@ void LevelLoadedInfo::validate_content(const LevelObjectBuilder& builder,
 	}
 	// Uses the builder itself, so the accepted vocabulary cannot drift from
 	// the path that starts a match. Objects resolve their assets on construction.
-	builder.validate_objects(this->collision_objects_json(),
-		this->non_collision_objects_json());
+	builder.validate_objects(*this);
 }
 
 std::string LevelLoadedInfo::display_name() const
@@ -448,6 +448,21 @@ bool LevelLoadedInfo::asks_for_random() const
 {
 	const JsonValue root = this->json_doc_.root();
 	return root.has(key::include_in_random) && root.boolean(key::include_in_random);
+}
+level_format::ArenaBackdrop LevelLoadedInfo::backdrop() const
+{
+	const JsonValue root = this->json_doc_.root();
+	if (!root.has(key::backdrop))
+	{
+		return level_format::ArenaBackdrop::none;
+	}
+	const std::string name = root.string(key::backdrop);
+	const std::optional<level_format::ArenaBackdrop> match = level_format::backdrop_named(name);
+	if (!match)
+	{
+		throw std::runtime_error(root.where() + ": unknown backdrop '" + name + "'");
+	}
+	return *match;
 }
 std::vector<Vector2F> LevelLoadedInfo::team_a_spawns() const
 {

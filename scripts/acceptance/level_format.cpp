@@ -2,6 +2,7 @@
 #include "game/contracts/level_format.h"
 #include "game/objects/level/level_loaded_info.h"
 #include "game/objects/level/level_object_builder.h"
+#include "game/objects/terrain/arena_backdrop.h"
 #include "game/objects/terrain/translating_structure_paintable.h"
 #include "game/objects/terrain/fixed_slab_paintable.h"
 #include "game/objects/terrain/team_gate_structure_paintable.h"
@@ -96,6 +97,7 @@ namespace
         require(modern.display_name() == legacy.display_name() &&
             modern.icon_frame() == legacy.icon_frame() &&
             modern.include_in_random() == legacy.include_in_random() &&
+            modern.backdrop() == legacy.backdrop() &&
             modern.team_a_spawns() == legacy.team_a_spawns() &&
             modern.team_b_spawns() == legacy.team_b_spawns() &&
             modern.out_of_bounds_rectangle() == legacy.out_of_bounds_rectangle() &&
@@ -949,6 +951,42 @@ int main(int argc, char** argv)
             const LevelLoadedInfo staged((content / file).string().c_str());
             const LevelLoadedInfo source((repo / "game/content" / file).string().c_str());
             compare_runtime(staged, source, builder);
+            const auto expected_backdrop = file.stem() == "crossfeed"
+                ? level_format::ArenaBackdrop::crossfeed_canvas
+                : level_format::ArenaBackdrop::none;
+            require(staged.backdrop() == expected_backdrop && source.backdrop() == expected_backdrop,
+                file.string() + " has an unexpected arena backdrop value");
+        }
+        // F011: backdrop schema/runtime rejection and empty non_collision_objects safety.
+        {
+            const auto template_doc = acceptance::read_document(repo / "editor/template.json");
+            auto bad_name = copy_document(template_doc);
+            bad_name.AddMember("backdrop", "unknown_canvas", bad_name.GetAllocator());
+            schema_is(schema, bad_name, false, "backdrop-unknown");
+            const auto bad_name_path = scratch / "backdrop-unknown.json";
+            acceptance::write_document(bad_name, bad_name_path);
+            runtime_rejects(bad_name_path, "backdrop", builder, render, audio);
+
+            auto bad_type = copy_document(template_doc);
+            bad_type.AddMember("backdrop", 42, bad_type.GetAllocator());
+            schema_is(schema, bad_type, false, "backdrop-int");
+            const auto bad_type_path = scratch / "backdrop-int.json";
+            acceptance::write_document(bad_type, bad_type_path);
+            runtime_rejects(bad_type_path, "backdrop", builder, render, audio);
+
+            auto empty_scenery = copy_document(template_doc);
+            empty_scenery.AddMember("backdrop", "crossfeed_canvas", empty_scenery.GetAllocator());
+            empty_scenery["non_collision_objects"].Clear();
+            schema_is(schema, empty_scenery, true, "backdrop-empty-scenery");
+            const auto empty_scenery_path = scratch / "backdrop-empty-scenery.json";
+            acceptance::write_document(empty_scenery, empty_scenery_path);
+            const LevelLoadedInfo empty_info(empty_scenery_path.string().c_str());
+            empty_info.validate();
+            empty_info.validate_content(builder, render, audio);
+            const auto built_scenery = builder.build_scenery(empty_info);
+            require(built_scenery.size() == 1 &&
+                dynamic_cast<const ArenaCanvasLayer*>(built_scenery[0].get()) != nullptr,
+                "crossfeed_canvas with empty non_collision_objects must still emit ArenaCanvasLayer");
         }
         const auto template_path = repo / "editor/template.json";
         check_compatible(template_path);

@@ -369,7 +369,8 @@ void validate_game_content(const GameTuning& tuning, const Presentation& present
 	// construction and resource references before opening the first menu,
 	// then that a player at its speed cap cannot step through what was built.
 	const LevelObjectBuilder content_validator(render, &play_settings,
-		&tuning.paint());
+		&tuning.paint(), &presentation.gate_permission(), &presentation.ferry_direction(),
+		&presentation.menu_text().arena_gags, presentation.match().arena_caption_font);
 	for (const Stage& stage : stages)
 	{
 		validate_stage_objects(tuning, content_validator, *render, *audio,

@@ -116,7 +116,10 @@ UserStageScan load_user_stages(const std::filesystem::path& directory,
 	}
 
 	const LevelObjectBuilder builder(checks.render, checks.play_settings,
-		&checks.tuning->paint());
+		&checks.tuning->paint(), &checks.presentation->gate_permission(),
+		&checks.presentation->ferry_direction(),
+		&checks.presentation->menu_text().arena_gags,
+		checks.presentation->match().arena_caption_font);
 	for (const std::filesystem::path& file : files)
 	{
 		std::string label;

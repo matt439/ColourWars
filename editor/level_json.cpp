@@ -497,6 +497,14 @@ namespace colourwars_editor
             {
                 fail("include_in_random must be true or false.");
             }
+            if (document.HasMember(key::backdrop))
+            {
+                const std::string backdrop = string(document, key::backdrop);
+                if (!level_format::backdrop_named(backdrop))
+                {
+                    fail("Unknown backdrop '" + backdrop + "'; use crossfeed_canvas or remove the field.");
+                }
+            }
             if (string(document, key::icon_frame).empty()) { fail("The level needs an icon frame."); }
             const Json& sound = member(document, key::sound);
             if (string(sound, key::sound_bank_name).empty()) { fail("The level needs a sound bank."); }

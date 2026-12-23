@@ -6,13 +6,16 @@
 #include "engine/collision/collision_object.h"
 #include <cstdint>
 #include <memory>
+#include <string>
 #include "game/objects/terrain/structure_paintable.h"
 #include "engine/render/visual.h"
 #include "engine/render/viewport_manager.h"
 
+struct ArenaGagsText;
 struct GatePermissionPresentation;
 struct FerryDirectionPresentation;
 class FixedSlabPaintable;
+class LevelLoadedInfo;
 
 class LevelObjectBuilder
 {
@@ -22,7 +25,9 @@ public:
 		const PlaySettings* preferences,
 		const PaintTuning* paint,
 		const GatePermissionPresentation* gate_cue = nullptr,
-		const FerryDirectionPresentation* ferry_cue = nullptr);
+		const FerryDirectionPresentation* ferry_cue = nullptr,
+		const ArenaGagsText* arena_gags = nullptr,
+		std::string arena_caption_font = {});
 
 	// `hand` is the match's person (MatchRandom::hand): which of the drawing's
 	// slips they made. 0, the house hand, is what previews and validation draw.
@@ -32,6 +37,11 @@ public:
 
 	std::vector<std::unique_ptr<labrador::GameObject>>
 		build_non_collision_objects(const labrador::JsonValue& json) const;
+
+	// Build non-collision scenery plus any authored arena backdrop layers
+	// (shared by LevelBuilder, StagePreview and startup validation).
+	std::vector<std::unique_ptr<labrador::GameObject>>
+		build_scenery(const LevelLoadedInfo& level) const;
 
 	// The airbrush speckle under every exposed underside of a flat structure
 	// that wears a material. Scene draws plain objects before collision
@@ -52,6 +62,7 @@ public:
 	// temporary object is discarded immediately; no scene or sounds are run.
 	void validate_objects(const labrador::JsonValue& collision_objects,
 		const labrador::JsonValue& non_collision_objects) const;
+	void validate_objects(const LevelLoadedInfo& level) const;
 
 	struct RampTriangle
 	{
@@ -66,6 +77,8 @@ private:
 	const PaintTuning* paint_ = nullptr;
 	const GatePermissionPresentation* gate_cue_ = nullptr;
 	const FerryDirectionPresentation* ferry_cue_ = nullptr;
+	const ArenaGagsText* arena_gags_ = nullptr;
+	std::string arena_caption_font_;
 	labrador::RenderResources* render_resources_ = nullptr;
 	const PlaySettings* preferences_ = nullptr;
 

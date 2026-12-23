@@ -12,6 +12,7 @@
         "display_name": { "type": "string" },
         "icon_frame": { "type": "string" },
         "include_in_random": { "type": "boolean", "default": true },
+        "backdrop": { "type": "string", "enum": ["crossfeed_canvas"] },
         "paint_fill": {
             "type": "object",
             "required": ["trigger", "target"],

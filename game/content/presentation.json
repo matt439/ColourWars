@@ -1365,6 +1365,7 @@
     "controls_margin": { "x": 72.0, "y": 48.0 },
     "controls_padding": { "x": 28.0, "y": 20.0 },
     "controls_gap": 32.0,
+    "arena_caption_font": "courier_prime_bold_16",
     "controls_text": {
       "_comment": "The countdown's controls reminder and the practice lesson cards. What they say is menu_text.controls, filled in with the player's own controls, or the lesson; this is how it looks. y is a fraction of the screen height, under the countdown.",
       "font": "lato_black_24",

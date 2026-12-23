@@ -1,5 +1,7 @@
 #include "game/pch.h"
 #include "game/objects/level/level_object_builder.h"
+#include "game/objects/level/level_loaded_info.h"
+#include "game/objects/terrain/arena_backdrop.h"
 #include "game/carried/removed_members.h"
 #include "engine/math/triangle.h"
 #include "game/objects/terrain/airbrush_shadow.h"
@@ -440,8 +442,10 @@ namespace
 LevelObjectBuilder::LevelObjectBuilder(RenderResources* render_resources,
 	const PlaySettings* preferences,
 	const PaintTuning* paint, const GatePermissionPresentation* gate_cue,
-	const FerryDirectionPresentation* ferry_cue) :
+	const FerryDirectionPresentation* ferry_cue,
+	const ArenaGagsText* arena_gags, std::string arena_caption_font) :
 	paint_(paint), gate_cue_(gate_cue), ferry_cue_(ferry_cue),
+	arena_gags_(arena_gags), arena_caption_font_(std::move(arena_caption_font)),
 	render_resources_(render_resources)
 {
 	this->preferences_ = preferences;
@@ -826,6 +830,65 @@ std::vector<std::unique_ptr<GameObject>>
 			build_non_collision_object(json.at(index)));
 	}
 	return non_collision_objects;
+}
+
+std::vector<std::unique_ptr<GameObject>>
+	LevelObjectBuilder::build_scenery(const LevelLoadedInfo& level) const
+{
+	const JsonValue non_collision_json = level.non_collision_objects_json();
+	std::vector<std::unique_ptr<GameObject>> scenery =
+		this->build_non_collision_objects(non_collision_json);
+	if (level.backdrop() == level_format::ArenaBackdrop::crossfeed_canvas)
+	{
+		std::optional<size_t> paper_sky_index;
+		CrossfeedGagAnchors anchors;
+		for (size_t index = 0; index < non_collision_json.size(); ++index)
+		{
+			const JsonValue entry = non_collision_json.at(index);
+			if (!entry.has(key::name)) { continue; }
+			const std::string name = entry.string(key::name);
+			if (!paper_sky_index && name == "paper_sky")
+			{
+				paper_sky_index = index;
+			}
+			else if (name == "cloud_a")
+			{
+				anchors.cloud_a = decode_rectangle(entry);
+			}
+			else if (name == "sun")
+			{
+				anchors.sun = decode_rectangle(entry);
+			}
+			else if (name == "cf_palette")
+			{
+				anchors.palette = decode_rectangle(entry);
+			}
+		}
+		const size_t insert_at = paper_sky_index ? (*paper_sky_index + 1) : 0;
+		const RectangleF camera_bounds = level.camera_bounds_rectangle();
+		scenery.insert(scenery.begin() + static_cast<std::ptrdiff_t>(insert_at),
+			std::make_unique<ArenaCanvasLayer>(camera_bounds, this->render_resources_));
+		if (this->arena_gags_ != nullptr)
+		{
+			if (this->arena_caption_font_.empty())
+			{
+				throw std::invalid_argument("Crossfeed backdrop requires arena_caption_font");
+			}
+			scenery.push_back(std::make_unique<CrossfeedGagsLayer>(
+				camera_bounds, this->arena_gags_, this->arena_caption_font_,
+				this->render_resources_, anchors));
+		}
+	}
+	return scenery;
+}
+
+void LevelObjectBuilder::validate_objects(const LevelLoadedInfo& level) const
+{
+	this->validate_objects(level.collision_objects_json(), level.non_collision_objects_json());
+	if (level.backdrop() != level_format::ArenaBackdrop::none)
+	{
+		std::ignore = this->build_scenery(level);
+	}
 }
 
 void LevelObjectBuilder::validate_objects(const JsonValue& collision_objects,

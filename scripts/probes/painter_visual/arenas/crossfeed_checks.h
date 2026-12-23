@@ -75,12 +75,13 @@ CrossfeedFixture crossfeed_fixture(Application& app, const LevelLoadedInfo& info
     }
     app.viewport_manager()->set_layout(settings.screen_layout());
     const TeamColour colours = TeamColourTools::team_colours(TeamColourPair::blue_orange, presentation.team_palette());
-    // LevelBuilder's own arguments: the gate and ferry cues come from presentation.
+    // LevelBuilder's own arguments: cues and arena backdrop captions come from presentation.
     const LevelObjectBuilder objects(app.render_resources(), &preferences, &tuning.paint(),
-        &presentation.gate_permission(), &presentation.ferry_direction());
+        &presentation.gate_permission(), &presentation.ferry_direction(),
+        &presentation.menu_text().arena_gags, presentation.match().arena_caption_font);
     auto scene = std::make_unique<Scene>(app.thread_pool(), app.partitioner());
     scene->set_bounds(info.out_of_bounds_rectangle());
-    for (auto& object : objects.build_non_collision_objects(info.non_collision_objects_json()))
+    for (auto& object : objects.build_scenery(info))
     { scene->add(std::move(object)); }
     CrossfeedFixture fixture;
     fixture.scene = scene.get();

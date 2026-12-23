@@ -67,6 +67,8 @@ struct MatchPresentation
 	labrador::Vector2F controls_margin;
 	labrador::Vector2F controls_padding;
 	float controls_gap = 0.0f;
+	// Player-facing arena backdrop caption font (kept separate from debug_overlay.font).
+	std::string arena_caption_font;
 	ControlsTextPresentation controls_text;
 	CountdownArtPresentation countdown_art;
 };

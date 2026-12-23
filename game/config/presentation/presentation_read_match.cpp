@@ -1050,6 +1050,7 @@ namespace presentation_read
 		intro.controls_margin = read_positive_vector(match, "controls_margin");
 		intro.controls_padding = read_positive_vector(match, "controls_padding");
 		intro.controls_gap = read_positive(match, "controls_gap");
+		intro.arena_caption_font = match.string("arena_caption_font");
 		intro.stage_entry_size = read_positive_vector(match, "stage_entry_size");
 		intro.stage_entry_top = read_positive(match, "stage_entry_top");
 		const JsonValue controls_text = match.object("controls_text");

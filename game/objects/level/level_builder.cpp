@@ -1,6 +1,5 @@
 #include "game/pch.h"
 #include "game/objects/level/level_builder.h"
-#include "game/objects/terrain/arena_backdrop.h"
 #include "game/objects/terrain/backdrop_splats.h"
 #include "game/objects/terrain/structure_paintable.h"
 #include "game/config/presentation/presentation.h"
@@ -36,7 +35,8 @@ LevelBuilder::LevelBuilder(ViewportManager* viewport_manager,
 
 	this->level_object_builder_ = std::make_unique<LevelObjectBuilder>(
 		this->render_resources_, this->preferences_,
-		&tuning->paint(), &presentation->gate_permission(), &presentation->ferry_direction());
+		&tuning->paint(), &presentation->gate_permission(), &presentation->ferry_direction(),
+		&presentation->menu_text().arena_gags, presentation->match().arena_caption_font);
 }
 
 std::unique_ptr<Level>
@@ -59,27 +59,10 @@ std::unique_ptr<Level>
 
 	scene->set_bounds(load_info->out_of_bounds_rectangle());
 
-	auto non_collision = this->level_object_builder_->build_non_collision_objects(
-		load_info->non_collision_objects_json());
-	const bool crossfeed = settings.stage() == "crossfeed";
-	for (std::size_t index = 0; index < non_collision.size(); ++index)
+	for (std::unique_ptr<GameObject>& scenery :
+		this->level_object_builder_->build_scenery(*load_info))
 	{
-		scene->add(std::move(non_collision[index]));
-		if (crossfeed && index == 0)
-		{
-			// Lift Crossfeed's paper_sky to warm MS-Paint paper (#F2F2EC) so
-			// props, black-keylined box-heads and dripping paint pop cleanly.
-			scene->add(std::make_unique<ArenaCanvasLayer>(
-				load_info->camera_bounds_rectangle(), this->render_resources_));
-		}
-	}
-	if (crossfeed)
-	{
-		scene->add(std::make_unique<CrossfeedGagsLayer>(
-			load_info->camera_bounds_rectangle(),
-			&this->presentation_->menu_text().arena_gags,
-			this->presentation_->debug_overlay().font,
-			this->render_resources_));
+		scene->add(std::move(scenery));
 	}
 	BackdropSplats* backdrop_splats = scene->add(std::make_unique<BackdropSplats>(
 		load_info->out_of_bounds_rectangle(), this->render_resources_));

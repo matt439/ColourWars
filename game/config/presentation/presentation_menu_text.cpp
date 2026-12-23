@@ -547,18 +547,15 @@ namespace presentation_read
 		text.countdown.get_ready = read_menu_line(countdown, "get_ready");
 		text.countdown.resuming = read_menu_line(countdown, "resuming");
 		text.countdown.replay = read_menu_line(countdown, "replay");
-		if (json.has("arena_gags"))
-		{
-			const JsonValue gags = json.object("arena_gags");
-			content_value::require_known_keys(gags, { "cloud_marquee", "slot_sixteen",
-				"sun_label", "ctrl_z_sign", "drafts_label", "untitled_bar" });
-			text.arena_gags.cloud_marquee = read_menu_line(gags, "cloud_marquee");
-			text.arena_gags.slot_sixteen = read_menu_line(gags, "slot_sixteen");
-			text.arena_gags.sun_label = read_menu_line(gags, "sun_label");
-			text.arena_gags.ctrl_z_sign = read_menu_line(gags, "ctrl_z_sign");
-			text.arena_gags.drafts_label = read_menu_line(gags, "drafts_label");
-			text.arena_gags.untitled_bar = read_menu_line(gags, "untitled_bar");
-		}
+		const JsonValue gags = json.object("arena_gags");
+		content_value::require_known_keys(gags, { "cloud_marquee", "slot_sixteen",
+			"sun_label", "ctrl_z_sign", "drafts_label", "untitled_bar" });
+		text.arena_gags.cloud_marquee = read_menu_line(gags, "cloud_marquee");
+		text.arena_gags.slot_sixteen = read_menu_line(gags, "slot_sixteen");
+		text.arena_gags.sun_label = read_menu_line(gags, "sun_label");
+		text.arena_gags.ctrl_z_sign = read_menu_line(gags, "ctrl_z_sign");
+		text.arena_gags.drafts_label = read_menu_line(gags, "drafts_label");
+		text.arena_gags.untitled_bar = read_menu_line(gags, "untitled_bar");
 		const JsonValue headings = json.object("headings");
 		for (size_t index = 0; index < text.headings.size(); ++index)
 		{

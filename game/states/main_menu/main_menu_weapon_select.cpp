@@ -290,6 +290,8 @@ void MainMenuWeaponSelect::init()
 
 	this->text_container_->add_child(this->heading_.get());
 
+	const RectangleF inside = menu_geometry::paper_interior(this->paper_->rectangle(), this->paper_art_);
+	float previous_bottom = this->heading_->bounds().bottom();
 	for (int i = 0; i < this->player_count(); i++)
 	{
 		SelectState state;
@@ -303,26 +305,18 @@ void MainMenuWeaponSelect::init()
 		auto widgets = std::make_unique<Widgets>(this->menu_style().motion);
 
 		std::string name = "player_" + std::to_string(i + 1);
-		std::wstring label_text = worn_player_label(*this->level_settings(), i, this->text(),
+		const std::wstring plain_label = player_label(*this->level_settings(), i, this->text());
+		const std::wstring worn_label = worn_player_label(*this->level_settings(), i, this->text(),
 			*this->settings_session());
 
 		widgets->player = std::make_unique<colourwars::UiTextDropShadow>(
 			name,
-			label_text,
+			worn_label,
 			this->menu_style().detail_font,
 			this->calculate_widget_position(0, i + 2),
 			this->render_resources(),
 			this->paper_art_.ink,
 			clear_shadow);
-		// A worn profile's name shows only while the label still ends before
-		// the weapon tile and its border (MenuIcon::artwork_bounds), where
-		// startup validation holds the plain label; a longer one falls back
-		// to it (REV#35).
-		if (widgets->player->bounds().right() > this->calculate_widget_position(2, i + 2).x -
-			this->menu_style().icon_padding.x - this->menu_style().rule_height)
-		{
-			widgets->player->set_text(player_label(*this->level_settings(), i, this->text()));
-		}
 		widgets->handicap = std::make_unique<colourwars::UiTextDropShadow>(
 			name + "_handicap",
 			this->handicap_and_sub_line(state),
@@ -377,6 +371,45 @@ void MainMenuWeaponSelect::init()
 			look.weapon_description_font, menu_geometry::weapon_status_position(
 				widgets->weapon_description->bounds(), widgets->weapon_name->bounds().y),
 			this->render_resources(), this->paper_art_.ink);
+
+		// A worn profile's name shows only while the label, handicap line and
+		// badge clear the weapon tile, stay inside the paper and fit this row's
+		// vertical slot; otherwise fall back to the plain label (REV#35).
+		const RectangleF tile = widgets->weapon_icon->artwork_bounds();
+		const auto row_bounds = [&]() -> RectangleF
+		{
+			RectangleF row = RectangleF::union_of(widgets->player->bounds(), widgets->badge->bounds());
+			row = RectangleF::union_of(row, widgets->handicap->bounds());
+			row = RectangleF::union_of(row, tile);
+			row = RectangleF::union_of(row, widgets->weapon_name->bounds());
+			row = RectangleF::union_of(row, widgets->weapon_description->bounds());
+			row = RectangleF::union_of(row, widgets->status->bounds());
+			return row;
+		};
+		RectangleF row = row_bounds();
+		const float next_row_top = (i + 1 < this->player_count())
+			? std::min(this->calculate_widget_position(0, i + 3).y,
+				this->calculate_widget_position(2, i + 3).y -
+					this->menu_style().icon_padding.y - this->menu_style().rule_height)
+			: inside.bottom();
+		if (worn_label != plain_label &&
+			(widgets->player->bounds().right() > tile.x ||
+				widgets->handicap->bounds().right() > tile.x ||
+				!menu_geometry::fits(widgets->player->bounds(), inside) ||
+				!menu_geometry::fits(widgets->handicap->bounds(), inside) ||
+				!menu_geometry::fits(widgets->badge->bounds(), inside) ||
+				row.y < previous_bottom ||
+				row.bottom() > next_row_top))
+		{
+			widgets->player->set_text(plain_label);
+			widgets->handicap->set_position(Vector2F(
+				this->calculate_widget_position(0, i + 2).x, widgets->player->bounds().bottom()));
+			widgets->badge = std::make_unique<UiPlayerBadge>(name + "_badge",
+				UiPlayerBadge::before(widgets->player->bounds(), this->presentation().player_identity()),
+				i, &this->presentation().player_identity(), this->render_resources());
+			row = row_bounds();
+		}
+		previous_bottom = row.bottom();
 
 		this->texture_container_->add_child(widgets->weapon_icon.get());
 		this->texture_container_->add_child(widgets->badge.get());
