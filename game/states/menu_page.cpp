@@ -51,10 +51,16 @@ void MenuPage::update(float dt)
 			this->reset_menu_motion();
 			return;
 		}
-		this->input()->reset_directions();
 		this->reset_menu_motion();
 		if (!this->updates_while_inactive())
 		{
+			if (raw_keyboard_owned) { this->input()->reset_directions(); }
+			else
+			{
+				const MenuStyle& style = this->menu_style();
+				this->input()->update_directions(0.0f, style.repeat_delay, style.repeat_interval,
+					this->accepts_stick_navigation());
+			}
 			return;
 		}
 	}
@@ -69,10 +75,11 @@ void MenuPage::update(float dt)
 	if (!this->context()->active()) { this->reset_menu_motion(); }
 	const bool leaving = this->menu_context()->music_exit_pending();
 	const MenuStyle& style = this->menu_style();
-	if (raw_keyboard_owned || !this->context()->active()) { this->input()->reset_directions(); }
+	if (raw_keyboard_owned) { this->input()->reset_directions(); }
 	else
 	{
-		this->input()->update_directions(dt, style.repeat_delay, style.repeat_interval,
+		this->input()->update_directions(this->context()->active() ? dt : 0.0f,
+			style.repeat_delay, style.repeat_interval,
 			this->accepts_stick_navigation());
 	}
 	if (dt > 0.0f && this->context()->active())
