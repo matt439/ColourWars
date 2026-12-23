@@ -851,9 +851,9 @@ void DebugDirectorImpl::register_replay_commands()
 			int bursts = 0;
 			if (const Level* level = this->match_->debug_level())
 			{
-				for (int view = 0; view < level->player_count(); ++view)
+				for (int participant = 0; participant < level->player_count(); ++participant)
 				{
-					bursts += static_cast<int>(level->player(view).movement_feedback().effects().size());
+					bursts += static_cast<int>(level->player(participant).movement_feedback().effects().size());
 				}
 			}
 			return DebugStatus::success("checksum " + hex64(print->hash) + " at update " +

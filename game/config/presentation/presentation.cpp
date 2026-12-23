@@ -5,7 +5,6 @@
 
 #include "engine/assets/json.h"
 
-#include <cmath>
 #include <optional>
 #include <stdexcept>
 #include <string>

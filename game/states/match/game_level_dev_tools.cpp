@@ -131,9 +131,9 @@ void GameLevel::debug_background_changed()
 std::vector<std::string> GameLevel::debug_status() const
 {
 	std::vector<std::string> lines;
-	for (int view = 0; view < this->level_->player_count(); ++view)
+	for (int participant = 0; participant < this->level_->player_count(); ++participant)
 	{
-		const Player& player = this->level_->player(view);
+		const Player& player = this->level_->player(participant);
 		const labrador::Vector2F centre = player.center();
 		char position[64] = {};
 		std::snprintf(position, sizeof(position), "at (%.0f, %.0f) ",

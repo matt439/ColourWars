@@ -563,7 +563,7 @@ private:
 	// The page hook's share: one step toward Watch Replay for an armed
 	// time-lapse. True: the page should not run its own logic this frame.
 	bool advance_timelapse(DebugPageTarget& page);
-	// Disarms the time-lapse, logging why, unless it is playing.
+	// Clears the time-lapse and disarms the match, logging why when armed and `reason` is non-empty.
 	void drop_timelapse(const std::string& reason);
 };
 

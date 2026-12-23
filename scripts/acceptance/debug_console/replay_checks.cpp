@@ -706,6 +706,27 @@ namespace debug_console_acceptance
 			std::filesystem::remove(std::filesystem::path(labrador::widen(
 				directory_consts::replay_directory())) / L"series_overlap.json", ignored_series);
 		}
+		// F110: stage/players/weapon/seat clear an armed replay's request_.exact
+		// instead of leaving edits silently ignored.
+		{
+			impl.log().clear();
+			require(impl.execute("play cpu").ok && impl.request().exact.has_value(),
+				"F110: play cpu arms request_.exact");
+			require(impl.execute("stage movement_course").ok &&
+				!impl.request().exact.has_value() &&
+				impl.request().stage == "movement_course" &&
+				log_contains(log, "disarmed (replaced by a new match request)", DebugSeverity::warning),
+				"F110: stage clears an armed replay and preserves the queued stage");
+			impl.log().clear();
+			require(impl.execute("play cpu").ok && impl.request().exact.has_value(),
+				"F110: play cpu arms request_.exact before players");
+			require(impl.execute("players 2").ok &&
+				!impl.request().exact.has_value() &&
+				!impl.request().stage.has_value() &&
+				impl.request().players == 2 &&
+				log_contains(log, "disarmed (replaced by a new match request)", DebugSeverity::warning),
+				"F110: players clears an armed replay and its stage while queuing players");
+		}
 		director.detach_match(fresh);
 		impl.execute("bot off");
 		impl.execute("seed off");

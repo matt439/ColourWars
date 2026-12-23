@@ -6,7 +6,7 @@
 #include <string_view>
 
 // The developer tools' one hash and its one spelling. A replay header records
-// the content files' FNV-1a (TuneDocument::hash, the director's file hashes),
+// the content files' FNV-1a (TuneDocument::current_hash, the director's file hashes),
 // the match fingerprint chains it over the state, and every hash a replay or
 // command writes is 16 lower-case hex digits. Debug-only in use; it includes
 // only the standard library.

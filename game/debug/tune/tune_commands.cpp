@@ -272,15 +272,22 @@ DebugStatus DebugDirectorImpl::tune_validate_and_apply(int file, const std::stri
 	const bool touches_toggle = name == "presentation" && (edited_path.empty() ?
 		document.edits().count("movement_feedback.enabled") != 0 :
 		edited_path == "movement_feedback.enabled");
+	try
+	{
+		if (edited_path.empty())
+		{
+			document.rebase(candidate);
+		}
+		else
+		{
+			document.commit(candidate, edited_path);
+		}
+	}
+	catch (const std::exception& e)
+	{
+		return DebugStatus::failure("tune: rejected: " + std::string(e.what()));
+	}
 	this->tune_targets_[static_cast<std::size_t>(file)]->apply(!touches_toggle);
-	if (edited_path.empty())
-	{
-		document.rebase(candidate);
-	}
-	else
-	{
-		document.commit(candidate, edited_path);
-	}
 	return DebugStatus::success();
 }
 

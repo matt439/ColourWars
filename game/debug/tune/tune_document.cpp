@@ -132,10 +132,16 @@ TuneSplice TuneDocument::splice(const std::string& disk_text, bool force) const
 	for (const auto& [path, edit] : this->edits_)
 	{
 		const JsonLeaf* leaf = disk.find(path);
-		if (leaf == nullptr || !tunable(this->name_, *leaf))
+		const JsonLeaf* was = this->baseline_.find(path);
+		if (leaf == nullptr || was == nullptr || !tunable(this->name_, *leaf))
 		{
 			result.conflicts.push_back(this->name_ + "." + path +
 				": the file on disk no longer has it");
+			continue;
+		}
+		if (leaf->kind != was->kind)
+		{
+			result.conflicts.push_back(this->name_ + "." + path + ": type changed on disk");
 			continue;
 		}
 		const std::string on_disk(disk.token(*leaf));

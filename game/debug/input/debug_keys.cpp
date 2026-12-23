@@ -3,7 +3,7 @@
 
 #if COLOURWARS_DEV_TOOLS
 #include "game/debug/input/debug_keys.h"
-#include "game/objects/player/player_input.h"
+#include "game/input/action_bindings.h"
 #include <algorithm>
 #include <cctype>
 #include <iterator>

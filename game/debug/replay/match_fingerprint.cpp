@@ -73,8 +73,8 @@ namespace
             }
             terrain.structures.push_back(std::move(structure));
         }
-        for (int view = 0; view < level.player_count(); ++view)
-        { terrain.carriers.push_back(level.player(view).carrier_id()); }
+        for (int participant = 0; participant < level.player_count(); ++participant)
+        { terrain.carriers.push_back(level.player(participant).carrier_id()); }
         hash = fnv1a("colourwars-horizontal-terrain-2", hash);
         hash = mix(hash, motion_count(terrain.structures.size()));
         for (const auto& structure : terrain.structures)
@@ -157,9 +157,9 @@ MatchFingerprint MatchFingerprint::of(const Level& level, int updates)
 	print.updates = updates;
 	std::uint64_t hash = fnv1a("colourwars-fingerprint-1");
 	hash = mix(hash, static_cast<std::uint32_t>(updates));
-	for (int view = 0; view < level.player_count(); ++view)
+	for (int participant = 0; participant < level.player_count(); ++participant)
 	{
-		const Player& player = level.player(view);
+		const Player& player = level.player(participant);
 		Seat seat;
 		seat.x = bits_from_float(player.center().x);
 		seat.y = bits_from_float(player.center().y);

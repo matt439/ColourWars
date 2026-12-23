@@ -2,6 +2,7 @@
 #include "scripts/acceptance/debug_console/fixtures.h"
 
 #if COLOURWARS_DEV_TOOLS
+#include "game/debug/commands/debug_command.h"
 #include "game/debug/replay/debug_clock.h"
 #include "game/debug/input/debug_keys.h"
 #include "game/debug/commands/debug_registry.h"
@@ -34,6 +35,26 @@ namespace debug_console_acceptance
 			split_statements("pause; step 3 ;; logfile \"a;b\"");
 		require(statements.size() == 3 && statements[2] == " logfile \"a;b\"",
 			"';' splits statements outside quotes and drops empty ones");
+
+		int parsed_int = 0;
+		float parsed_float = 0.0f;
+		double parsed_double = 0.0;
+		for (const char* bad : { "+-0", "+-1", "+-0.5", "+", "-+1" })
+		{
+			require(!DebugArgs::parse_int(bad, parsed_int) &&
+				!DebugArgs::parse_float(bad, parsed_float) &&
+				!DebugArgs::parse_double(bad, parsed_double),
+				std::string("DebugArgs numeric parsers reject malformed signed token '") + bad + "'");
+		}
+		require(DebugArgs::parse_int("+1", parsed_int) && parsed_int == 1 &&
+			DebugArgs::parse_int("-1", parsed_int) && parsed_int == -1 &&
+			DebugArgs::parse_int("0", parsed_int) && parsed_int == 0 &&
+			DebugArgs::parse_float("+0.5", parsed_float) && parsed_float == 0.5f &&
+			DebugArgs::parse_float("-0.5", parsed_float) && parsed_float == -0.5f &&
+			DebugArgs::parse_double("+0.5", parsed_double) && parsed_double == 0.5 &&
+			DebugArgs::parse_double("-0.5", parsed_double) && parsed_double == -0.5 &&
+			DebugArgs::parse_double("0", parsed_double) && parsed_double == 0.0,
+			"DebugArgs numeric parsers still accept single-signed and unsigned tokens");
 	}
 
 	void check_launch_arguments()

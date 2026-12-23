@@ -150,11 +150,11 @@ void DebugDirectorImpl::run_launch_statements(const std::vector<std::string>& st
 		{
 			bool too_big = false;
 			bool ok = false;
-			constexpr std::size_t max_autoexec_bytes = 256u * 1024u;
-			const std::string text = debug_files::read_file(path, max_autoexec_bytes, too_big, ok);
+			const std::string text = debug_files::read_file(path, debug_script::max_bytes, too_big, ok);
 			if (too_big)
 			{
-				this->log_.error("autoexec: file exceeds 256 KiB; not run");
+				this->log_.error("autoexec: file exceeds " +
+					std::to_string(debug_script::max_bytes / 1024u) + " KiB; not run");
 			}
 			else if (!ok)
 			{

@@ -36,7 +36,7 @@ public:
 		bottom_right,
 	};
 
-	// Live: a shorter, more transparent panel over a match that keeps running,
+	// Live: a shorter, opaque-backed panel over a match that keeps running,
 	// and a close_console status does not close it.
 	explicit DebugConsoleView(bool live);
 

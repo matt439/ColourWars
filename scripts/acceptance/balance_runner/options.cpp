@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "scripts/acceptance/balance_runner/runner.h"
 #include "game/contracts/simulation.h"
+#include "game/match/player_control.h"
 #if COLOURWARS_DEV_TOOLS
 #include "game/debug/replay/bot.h"
 #include "engine/core/step_timer.h"
@@ -79,9 +80,8 @@ namespace balance_runner
         }
         BotDifficulty parse_difficulty(const std::string& value)
         {
-            if (value == "easy") { return BotDifficulty::easy; }
-            if (value == "normal") { return BotDifficulty::normal; }
-            if (value == "hard") { return BotDifficulty::hard; }
+            const std::optional<BotDifficulty> difficulty = bot_difficulty_from_key(value);
+            if (difficulty) { return *difficulty; }
             throw std::invalid_argument("Unknown difficulty: " + value);
         }
 

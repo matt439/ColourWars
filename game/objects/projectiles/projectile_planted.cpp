@@ -2,7 +2,6 @@
 #include "game/objects/projectiles/projectile_planted.h"
 #include "game/objects/projectiles/projectile_ball.h"
 #include "game/objects/terrain/translating_structure_paintable.h"
-#include "engine/math/scalar.h"
 
 using namespace labrador;
 

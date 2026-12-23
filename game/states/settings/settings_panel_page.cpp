@@ -1,7 +1,6 @@
 #include "game/pch.h"
 #include "game/states/settings/settings_panel_page.h"
 #include "game/objects/terrain/crude_drawing.h"
-#include <algorithm>
 
 using namespace labrador;
 

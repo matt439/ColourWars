@@ -5,7 +5,6 @@
 #include "game/contracts/team_gate_contract.h"
 #include "game/objects/terrain/primitive_frame.h"
 #include "game/config/presentation/presentation_match.h"
-#include <array>
 
 using namespace labrador;
 

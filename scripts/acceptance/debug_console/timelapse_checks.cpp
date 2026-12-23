@@ -139,8 +139,9 @@ namespace debug_console_acceptance
 		director.begin_keyboard_capture();
 		director.end_keyboard_capture();
 		require(!impl.wait_context().timelapse_active && match.armed_speed == 0 &&
-			log_contains(impl.log(), "replay.timelapse: disarmed (raw keyboard capture)", DebugSeverity::warning),
-			"Raw keyboard capture drops an armed time-lapse that is the only queued work");
+			impl.log().lines().size() == 1 &&
+			log_contains(impl.log(), "keyboard capture: discarded queued developer work", DebugSeverity::warning),
+			"Raw keyboard capture drops an armed time-lapse with one notice");
 		require(impl.execute("replay.timelapse 8").ok, "Armed before the round ends spoiled");
 		match.finish_after = 0;
 		match.round_taped = false;
