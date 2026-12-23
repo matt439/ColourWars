@@ -197,7 +197,10 @@ void MainMenuStageSelect::update_stage_select_visuals()
 	const RectangleF name_bounds = RectangleF::union_of(
 		this->stage_name_->text_bounds_at(Vector2F::zero, 1.0f),
 		this->stage_name_->text_bounds_at(this->menu_style().item_shadow_offset, 1.0f));
-	const float name_scale = menu_geometry::fit_scale(name_bounds.width, look.preview_size.x);
+	const float max_name_height = this->preview_edge_->bounds().top() - look.name_position.y;
+	const float name_scale = std::min(
+		menu_geometry::fit_scale(name_bounds.width, look.preview_size.x),
+		menu_geometry::fit_scale(name_bounds.height, max_name_height));
 	this->stage_name_->set_scale(name_scale);
 	this->stage_name_->set_shadow_scale(name_scale);
 	this->stage_name_->set_shadow_offset(this->menu_style().item_shadow_offset * name_scale);

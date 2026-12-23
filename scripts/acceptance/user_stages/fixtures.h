@@ -155,6 +155,7 @@ namespace user_stages_acceptance
 	void check_stage_names(const Fixture& fixture, const std::filesystem::path& content, const std::filesystem::path& scratch);
 	void check_user_collision(const Fixture& fixture, const std::filesystem::path& content, const std::filesystem::path& scratch);
 	void check_rescan(const Fixture& fixture, const std::filesystem::path& content, const std::filesystem::path& scratch);
+	void check_invalid_display_names(const Fixture& fixture, const std::filesystem::path& content, const std::filesystem::path& scratch);
 	void check_limits(const Fixture& fixture, const std::filesystem::path& content, const std::filesystem::path& scratch);
 	void check_diagnostics(const Fixture& fixture);
 	void check_hint(const Presentation& presentation);

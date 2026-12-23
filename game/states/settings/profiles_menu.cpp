@@ -249,11 +249,11 @@ void ProfilesMenu::finish_name_edit(bool keep)
 	this->refresh_values();
 }
 
-void ProfilesMenu::update_name_edit(const ProcessedMenuInput& input)
+bool ProfilesMenu::update_name_edit(const ProcessedMenuInput& input)
 {
 	NameEdit& edit = *this->name_edit_;
-	if (input.action == MenuInputAction::back) { this->finish_name_edit(false); return; }
-	if (input.action == MenuInputAction::proceed) { this->finish_name_edit(true); return; }
+	if (input.action == MenuInputAction::back) { this->finish_name_edit(false); return true; }
+	if (input.action == MenuInputAction::proceed) { this->finish_name_edit(true); return true; }
 	const std::string_view characters = player_profiles::name_characters();
 	switch (input.direction)
 	{
@@ -268,19 +268,20 @@ void ProfilesMenu::update_name_edit(const ProcessedMenuInput& input)
 		break;
 	}
 	case Direction::left:
-		if (edit.cursor == 0) { return; }
+		if (edit.cursor == 0) { return true; }
 		--edit.cursor;
 		break;
 	case Direction::right:
-		if (edit.cursor + 1 >= player_profiles::max_name_length) { return; }
+		if (edit.cursor + 1 >= player_profiles::max_name_length) { return true; }
 		++edit.cursor;
 		if (edit.cursor >= edit.buffer.size()) { edit.buffer.resize(edit.cursor + 1, ' '); }
 		break;
 	default:
-		return;
+		return false;
 	}
 	this->play_wave(this->direction_sound_);
 	this->refresh_values();
+	return true;
 }
 
 void ProfilesMenu::update_page(float /*dt*/)
@@ -306,8 +307,8 @@ void ProfilesMenu::update_page(float /*dt*/)
 		}
 		if (this->name_edit_)
 		{
-			this->update_name_edit(input);
-			break;
+			if (this->update_name_edit(input)) { break; }
+			continue;
 		}
 		if (input.action == MenuInputAction::back) { this->pop_page(); return; }
 		if (input.action == MenuInputAction::proceed)

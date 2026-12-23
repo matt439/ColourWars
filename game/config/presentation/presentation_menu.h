@@ -129,7 +129,7 @@ struct MenuPaperArtPresentation
 	labrador::Colour shade;
 	labrador::Colour focus_fill;
 	labrador::Colour focus_ink;
-	// Pause uses a separate readable ink for actions awaiting controllers.
+	// Main Menu, Controls settings and Pause use a separate readable ink for unavailable actions.
 	labrador::Colour disabled_ink;
 	float keyline_width = 0.0f;
 	float shadow_offset = 0.0f;

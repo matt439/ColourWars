@@ -618,6 +618,7 @@ namespace
 		MenuPaperArtPresentation drawing;
 		const JsonValue art = json.object("art");
 		drawing.ink = read_colour(art, "ink");
+		drawing.disabled_ink = drawing.ink;
 		drawing.paper = read_colour(art, "paper");
 		drawing.shade = read_colour(art, "shade");
 		drawing.focus_fill = read_colour(art, "focus_fill");
@@ -675,6 +676,7 @@ namespace presentation_read
 				" pixels above and below within menu_style.chrome.footer_y.");
 		}
 		menu.art = read_menu_paper(json, menu.box_size);
+		menu.art.disabled_ink = read_disabled_ink(json, menu.art);
 		menu.heading_position = read_vector(json, "heading_position");
 		menu.controls_position = read_vector(json, "controls_position");
 		menu.controls_size = read_positive_vector(json, "controls_size");

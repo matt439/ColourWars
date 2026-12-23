@@ -670,6 +670,7 @@
       "shade": "00000035",
       "focus_fill": "D5D5CF",
       "focus_ink": "111216",
+      "disabled_ink": "60616A",
       "keyline_width": 4.0,
       "shadow_offset": 2.0,
       "focus_padding": { "x": 28.0, "y": 8.0 }

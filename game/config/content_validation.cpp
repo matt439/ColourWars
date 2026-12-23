@@ -83,6 +83,11 @@ void validate_stage_text(const Presentation& presentation,
 	const MenuStyle& menu = presentation.menu();
 	const std::string authored_where = "the display_name of stage '" + stage.name + "'";
 	const std::wstring authored = drawable_text::widen_drawable(stage.display_name, authored_where);
+	if (authored.find_first_not_of(L' ') == std::wstring::npos ||
+		authored.find_first_of(L"\r\n") != std::wstring::npos)
+	{
+		throw std::runtime_error(authored_where + ": must be nonblank and single-line.");
+	}
 	// What Stage Select and the countdown card draw: a shipped stage's
 	// menu_text.stage_names entry, a user stage's own display_name.
 	const std::wstring* shipped = stage.user ? nullptr : &shipped_stage_name(presentation, stage.name);

@@ -28,7 +28,7 @@ private:
 	void set_status(const std::wstring& value, bool warning = false);
 	void report_save(bool saved, const std::wstring& success);
 	void begin_name_edit();
-	void update_name_edit(const ProcessedMenuInput& input);
+	bool update_name_edit(const ProcessedMenuInput& input);
 	void finish_name_edit(bool keep);
 	void change_profile(labrador::Direction direction);
 	void change_boost(labrador::Direction direction);

@@ -4,6 +4,7 @@
 #include "game/states/match/pause_menu.h"
 #include "game/config/presentation/presentation.h"
 #include "game/states/player_label.h"
+#include "engine/input/scripted_gamepad_source.h"
 #include "scripts/acceptance/support/probe.h"
 #include <cstdlib>
 #include <filesystem>
@@ -218,6 +219,60 @@ namespace
         require(reclaim_missing_seat(with_bot, inputs, 1u << 1) == -1,
             "A bot seat must never be reclaimed");
     }
+
+    // F007: MenuInput::player_inputs must follow MatchSetup::device_slot after
+    // a pad disconnects and reclaims its seat onto another physical pad slot.
+    void check_reclaimed_player_inputs(const GameTuning& tuning)
+    {
+        ScriptedGamepadSource source;
+        GamepadReader reader(source);
+        Gamepads pads(&reader);
+        Keyboard keyboard;
+        keyboard.set_focused(true);
+        keyboard.poll();
+        keyboard.poll();
+        MenuInput input(&pads, &keyboard, &tuning);
+
+        MatchSetup roster;
+        roster.set_player_count(2);
+        roster.begin_input_claims(0);
+        require(roster.claim_input_slot(1), "Could not claim pad 2 for reclaimed player_inputs check");
+        require(roster.move_to_device(0, 2), "Could not reclaim seat 0 onto pad 3");
+
+        auto frame_with = [&](bool pad0_connected, bool pad0_down, bool pad2_connected, bool pad2_right)
+        {
+            GamepadState pad0;
+            pad0.connected = pad0_connected;
+            if (pad0_down) { pad0.buttons |= gamepad_button_bit(GamepadButton::dpad_down); }
+            GamepadState pad1;
+            pad1.connected = true;
+            GamepadState pad2;
+            pad2.connected = pad2_connected;
+            if (pad2_right) { pad2.buttons |= gamepad_button_bit(GamepadButton::dpad_right); }
+            source.set_state(0, pad0);
+            source.set_state(1, pad1);
+            source.set_state(2, pad2);
+            pads.poll();
+            keyboard.poll();
+            input.update_directions(0.016f, 0.35f, 0.1f, true);
+            return input.player_inputs(roster);
+        };
+
+        // First sample connects pad 3 while vacated pad 1 is disconnected;
+        // second neutral sample arms direction repeat (just_connected clears).
+        auto first = frame_with(false, false, true, false);
+        require(first.size() == 2 && first[0].connected && first[1].connected,
+            "MenuInput::player_inputs did not follow reclaimed device_slot when old pad was disconnected");
+        (void)frame_with(true, false, true, false);
+        (void)frame_with(true, false, true, false);
+        // Press on reclaimed pad 3 reaches seat 0; press on vacated pad 1 must not.
+        auto second = frame_with(true, true, true, true);
+        require(second[0].connected && second[0].direction == Direction::right,
+            "MenuInput::player_inputs did not read direction from the reclaimed pad slot");
+        auto third = frame_with(true, true, true, false);
+        require(third[0].connected && third[0].direction == Direction::none,
+            "MenuInput::player_inputs leaked input from the vacated pad slot into the reclaimed seat");
+    }
 }
 
 
@@ -354,6 +409,7 @@ int main(int argc, char** argv)
         const float interval = look.menu().repeat_interval;
         check_owner_routing();
         check_seat_reclaim(look.menu_text());
+        check_reclaimed_player_inputs(tuning);
         check_menu_mouse(tuning);
         require(delay > interval && interval > 0, "Authored repeat must have a longer first delay");
         MenuDirectionRepeat navigation;

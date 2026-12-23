@@ -28,6 +28,7 @@ int main(int argc, char** argv)
 		check_user_collision(fixture, content, scratch);
 		check_stage_names(fixture, content, scratch);
 		check_rescan(fixture, content, scratch);
+		check_invalid_display_names(fixture, content, scratch);
 		check_limits(fixture, content, scratch);
 		std::cout << "PASS user stages: per-user folder, per-file validation and refusal, "
 			"no shipped or user name collisions, Stage Select order and marker, Random only on request.\n";

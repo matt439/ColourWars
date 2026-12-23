@@ -35,6 +35,22 @@ namespace
 		rejected("art", [](rapidjson::Document& json) { json["controls_settings"]["art"].SetArray(); });
 		rejected("focus_ink", [](rapidjson::Document& json)
 			{ json["controls_settings"]["art"].RemoveMember("focus_ink"); });
+		if (!(menu.art.disabled_ink == labrador::Colour("60616A")))
+		{
+			throw std::runtime_error("controls_settings.art.disabled_ink did not load as opaque 60616A");
+		}
+		rejected("disabled_ink", [](rapidjson::Document& json)
+			{ json["controls_settings"]["art"].RemoveMember("disabled_ink"); });
+		rejected("disabled_ink", [](rapidjson::Document& json)
+			{ json["controls_settings"]["art"]["disabled_ink"].SetString("60616A80", json.GetAllocator()); });
+		for (const char* active : { "paper", "ink", "focus_fill", "focus_ink" })
+		{
+			rejected("disabled_ink", [&](rapidjson::Document& json)
+			{
+				auto& art = json["controls_settings"]["art"];
+				art["disabled_ink"].CopyFrom(art[active], json.GetAllocator());
+			});
+		}
 		rejected("art", [](rapidjson::Document& json)
 			{ json["controls_settings"]["art"]["paper"].SetString("F0F0ED80", json.GetAllocator()); });
 		rejected("focus_padding", [&](rapidjson::Document& json)

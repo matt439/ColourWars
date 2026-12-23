@@ -54,7 +54,12 @@ StageDefinition read_stage_definition(const std::string& path, const std::string
 	info->validate();
 
 	// Validate authored display text now; the menu converts it again for display.
-	drawable_text::widen_drawable(info->display_name(), "the display_name in " + path);
+	const std::wstring display = drawable_text::widen_drawable(info->display_name(), "the display_name in " + path);
+	if (display.find_first_not_of(L' ') == std::wstring::npos ||
+		display.find_first_of(L"\r\n") != std::wstring::npos)
+	{
+		throw std::runtime_error("the display_name in " + path + ": must be nonblank and single-line.");
+	}
 
 	Stage stage{ name, info->display_name(), info->icon_frame(), info->include_in_random() };
 	return StageDefinition{ std::move(stage), std::move(info) };
