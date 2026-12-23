@@ -236,8 +236,9 @@ try {
     $result.native_stdout_encoding='utf-8'
     [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
     $saved=$ErrorActionPreference; $ErrorActionPreference='Continue'
-    try { $output=& $exe @arguments 2>&1; $exitCode=$LASTEXITCODE; $output | Out-File -LiteralPath (Join-Path $run 'run.log') -Encoding utf8 }
+    try { $output=& $exe @arguments 2>&1; $exitCode=$LASTEXITCODE }
     finally { $ErrorActionPreference=$saved; [Console]::OutputEncoding=$previousNativeEncoding }
+    $output | Out-File -LiteralPath (Join-Path $run 'run.log') -Encoding utf8
     $result.exit_code=$exitCode
     if ($exitCode -ne 0) { throw "Balance runner exited $exitCode; inspect run.log." }
     foreach ($target in @($csvPath,$paintPath)) {

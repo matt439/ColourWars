@@ -193,6 +193,8 @@ def run_cell(cell, directory, exe, content, timeout, control):
             finally:
                 with control.lock:
                     control.active.discard(process)
+                if hasattr(process, 'close'):
+                    process.close()
         if info['exit_code'] != 0:
             raise RuntimeError(f'{cell.name} failed; inspect {log_path}')
         rows = read_rows(log_path, cell)

@@ -141,37 +141,54 @@ $previousPath = $env:PATH
 $previousLocalAppData = $env:LOCALAPPDATA
 $process = $null
 $failure = $null
-$result = [ordered]@{
-    adapter_policy = if ($HostedSoftwareFunctional) { 'hosted_software_functional_only' } else { 'hardware_only' }
-    device_line = $null
-    hardware_acceptance = $false
-    rendering_scope = 'Scripted pixel assertions only. Hosted software is not hardware or performance acceptance; human review remains separate.'
-    outcome = 'failed'
-    preset = $Preset
-    build_directory = $build
-    game_revision = (& git rev-parse HEAD)
-    engine_revision = (& git -C external/labrador rev-parse HEAD)
-    worktree_status = @(& git status --short)
-    stage = 'movement_course'
-    player_counts = @(1, 4)
-    yard_fill_cue = 'Controlled baffle at 1280x720 in two and four panes. Ready/cooling source and destination marks, early and late sweep pixels, a stationary reduced-effects trace over both changed runs excluding friendly paint, and rearmed shapes.'
-    resolutions = @('1280x720', '1920x1080', '2560x1440')
-    # Capped by camera.minimum_world_width in a quarter pane, not in a full view.
-    camera_scales = [ordered]@{
-        four_view = @(0.5, 0.75, 1.0)
-        one_view_runoff = @(0.6666667, 1.0, 1.3333333)
+function Invoke-CheckedGit([string[]] $Arguments, [switch] $SingleLine) {
+    $output = @(& git @Arguments)
+    if ($LASTEXITCODE -ne 0) { throw "Git query failed ($LASTEXITCODE): $($Arguments -join ' ')" }
+    if ($SingleLine) {
+        if ($output.Count -lt 1 -or [string]::IsNullOrWhiteSpace([string]$output[0])) {
+            throw "Git query returned empty output: $($Arguments -join ' ')"
+        }
+        return ([string]$output[0]).Trim()
     }
-    palettes = @('blue_orange', 'pink_green', 'blue_yellow')
-    weapons = @('sprayer', 'sniper', 'mister', 'bucket', 'roller')
-    projectile_types = @('spray', 'jet', 'rolling', 'mist', 'ball')
-    surface_faces = @('top', 'bottom', 'left', 'right')
-    inputs = 'Scripted pad-slot inputs at the real 60 Hz simulation step; no physical-device claim.'
-    audio = 'Muted; this check establishes no listening acceptance.'
-    checks = 'Actual four-player Level context at every resolution/palette; controlled matrices submit four render views at the actual gameplay camera scale. Four flying builder projectile kinds, both team colours, cardinal and diagonal velocities, birth and aged frame; raster bounds and repeated const draws. Six builder projectile kinds contact real StructurePaintable objects on all four faces. At 720p, the umbrella adds two- and four-pane checks for every flying pellet, mirrored intact, cracked and broken canopy silhouettes, world culling, opening grey and Reduce effects. Friendly repaint restarts pixels without stealing credit; enemy repaint immediately equals fresh-team tint; wet impact settles; mixed adjacent friendly/enemy paint. Wall runoff adds native-scale one/four-view matrices in all palettes/resolutions, early/late moving frames and live Reduce effects baseline subtraction. Every changed runoff raster sample is checked against independent same-team exposed wall rectangles excluding the inward keyline, neutral/enemy paint and fractional occlusion; bounded narrow fragments, corner contacts, const redraw, unchanged paint credit and hidden aging/retirement. Representative playing-size crops, full matrices and scene captures; roller only represented by surface contact.'
-    profile = $profile
-    diagnostic = ''
+    return ,$output
 }
-$previousQuietGame = Enter-QuietGame
+try {
+    $result = [ordered]@{
+        adapter_policy = if ($HostedSoftwareFunctional) { 'hosted_software_functional_only' } else { 'hardware_only' }
+        device_line = $null
+        hardware_acceptance = $false
+        rendering_scope = 'Scripted pixel assertions only. Hosted software is not hardware or performance acceptance; human review remains separate.'
+        outcome = 'failed'
+        preset = $Preset
+        build_directory = $build
+        game_revision = (Invoke-CheckedGit @('rev-parse', 'HEAD') -SingleLine)
+        engine_revision = (Invoke-CheckedGit @('-C', 'external/labrador', 'rev-parse', 'HEAD') -SingleLine)
+        worktree_status = @(Invoke-CheckedGit @('status', '--short'))
+        stage = 'movement_course'
+        player_counts = @(1, 4)
+        yard_fill_cue = 'Controlled baffle at 1280x720 in two and four panes. Ready/cooling source and destination marks, early and late sweep pixels, a stationary reduced-effects trace over both changed runs excluding friendly paint, and rearmed shapes.'
+        resolutions = @('1280x720', '1920x1080', '2560x1440')
+        # Capped by camera.minimum_world_width in a quarter pane, not in a full view.
+        camera_scales = [ordered]@{
+            four_view = @(0.5, 0.75, 1.0)
+            one_view_runoff = @(0.6666667, 1.0, 1.3333333)
+        }
+        palettes = @('blue_orange', 'pink_green', 'blue_yellow')
+        weapons = @('sprayer', 'sniper', 'mister', 'bucket', 'roller')
+        projectile_types = @('spray', 'jet', 'rolling', 'mist', 'ball')
+        surface_faces = @('top', 'bottom', 'left', 'right')
+        inputs = 'Scripted pad-slot inputs at the real 60 Hz simulation step; no physical-device claim.'
+        audio = 'Muted; this check establishes no listening acceptance.'
+        checks = 'Actual four-player Level context at every resolution/palette; controlled matrices submit four render views at the actual gameplay camera scale. Four flying builder projectile kinds, both team colours, cardinal and diagonal velocities, birth and aged frame; raster bounds and repeated const draws. Six builder projectile kinds contact real StructurePaintable objects on all four faces. At 720p, the umbrella adds two- and four-pane checks for every flying pellet, mirrored intact, cracked and broken canopy silhouettes, world culling, opening grey and Reduce effects. Friendly repaint restarts pixels without stealing credit; enemy repaint immediately equals fresh-team tint; wet impact settles; mixed adjacent friendly/enemy paint. Wall runoff adds native-scale one/four-view matrices in all palettes/resolutions, early/late moving frames and live Reduce effects baseline subtraction. Every changed runoff raster sample is checked against independent same-team exposed wall rectangles excluding the inward keyline, neutral/enemy paint and fractional occlusion; bounded narrow fragments, corner contacts, const redraw, unchanged paint credit and hidden aging/retirement. Representative playing-size crops, full matrices and scene captures; roller only represented by surface contact.'
+        profile = $profile
+        diagnostic = ''
+    }
+    $previousQuietGame = Enter-QuietGame
+}
+catch {
+    Pop-Location
+    throw
+}
 try {
     if (-not $SkipBuild) {
         Write-Host "Configure and build $Preset; logs: $run"

@@ -99,7 +99,7 @@ jobs:
         run: |
           cmake --preset ${{ matrix.preset }} -DLABRADOR_D3D_SOFTWARE_TEST=${{ matrix.checks && 'ON' || 'OFF' }}
 
-      # Building also runs Labrador's include-boundary check.
+      # Building also runs ColourWars's contract and layer include checks.
       - name: Build
         id: build
         run: |

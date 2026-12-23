@@ -82,10 +82,12 @@ function Get-Snapshot {
 
 function Assert-Refused([string[]] $Roots, [string] $Message) {
     $refused = $false
-    try { & $cleaner -Path $Roots 6>$null | Out-Null } catch { $refused = $_.Exception.Message.Contains($Message) }
+    $junctions = @()
+try { & $cleaner -Path $Roots 6>$null | Out-Null } catch { $refused = $_.Exception.Message.Contains($Message) }
     Assert-Clean $refused "expected the cleaner to refuse with '$Message'"
 }
 
+$junctions = @()
 try {
     $roots = @((Join-Path $scratch 'validation'), (Join-Path $scratch 'acceptance'), (Join-Path $scratch 'hyg-old'))
 
@@ -146,8 +148,12 @@ try {
     $junctionRoot = Join-Path $scratch 'junction-root'
     $oldJunctionRun = New-Run (Join-Path $junctionRoot 'stage-registration/x64-debug') 5
     $keptJunctionRun = New-Run (Join-Path $junctionRoot 'stage-registration/x64-debug') 1
-    $null = New-Item -ItemType Junction -Path (Join-Path $oldJunctionRun 'linked') -Target $junctionTarget
-    $null = New-Item -ItemType Junction -Path (Join-Path $keptJunctionRun 'linked') -Target $junctionTarget
+    $oldJunction = Join-Path $oldJunctionRun 'linked'
+    $keptJunction = Join-Path $keptJunctionRun 'linked'
+    $null = New-Item -ItemType Junction -Path $oldJunction -Target $junctionTarget
+    $junctions += $oldJunction
+    $null = New-Item -ItemType Junction -Path $keptJunction -Target $junctionTarget
+    $junctions += $keptJunction
     $dryJunction = @(& $cleaner -Path @($junctionRoot) -Keep 1 -ReceiptsOnly -PassThru 6>$null)
     Assert-Clean ($dryJunction.Count -eq 2) 'junction dry run did not find two runs'
     Assert-Clean ($dryJunction[0].bytes -lt 8192 -and $dryJunction[1].bytes -lt 8192) 'junction dry run counted external target bytes'
@@ -167,5 +173,10 @@ try {
     Write-Host "PASS clean-validation: $checks checks; no build, compiler or game started."
 }
 finally {
+    foreach ($junction in $junctions) {
+        if (Test-Path -LiteralPath $junction) {
+            [IO.Directory]::Delete($junction, $false)
+        }
+    }
     if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
 }

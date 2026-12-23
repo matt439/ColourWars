@@ -411,7 +411,13 @@ if (-not $SupplyOnly -and ($IdentityOnly -or $QuietOnly -or $MonitorOnly -or $Co
 }
 if ($result.Contains('countdown_checks')) {
     $result.Remove('stage')
-    $result.stages = @('movement_course', 'close_quarters', 'king_of_the_hill', 'turbulence')
+    $manifestPath = Join-Path $repo 'game/content/manifest.json'
+    $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 | ConvertFrom-Json
+    $levelAsset = @($manifest.assets | Where-Object { $_.kind -eq 'level' })
+    if ($levelAsset.Count -ne 1 -or @($levelAsset[0].names).Count -lt 1) {
+        throw "Expected one non-empty level asset entry in $manifestPath."
+    }
+    $result.stages = @($levelAsset[0].names | ForEach-Object { [string]$_ })
     $result.player_counts = @(1, 2, 3, 4)
 }
 if ($PracticeReplayOnly) {

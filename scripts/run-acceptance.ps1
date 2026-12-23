@@ -102,36 +102,6 @@ if ($OwnLegOnly -or $SkipOwnLeg) {
     if (-not $selectedCases) { throw 'Every selected acceptance case was excluded.' }
 }
 
-function Invoke-Logged {
-    param(
-        [string] $Command,
-        [string[]] $Arguments,
-        [string] $LogPath,
-        [switch] $ShowOutput
-    )
-
-    # Windows PowerShell represents native stderr as ErrorRecord instances.
-    # The executable's exit code decides success; preserve both streams.
-    $ErrorActionPreference = 'Continue'
-    $output = & $Command @Arguments 2>&1
-    $code = $LASTEXITCODE
-    $output | Out-File -LiteralPath $LogPath -Encoding utf8
-    if ($ShowOutput -or $code -ne 0) {
-        $output | ForEach-Object { Write-Host $_ }
-    }
-    if ($code -ne 0) {
-        throw "$Command exited with $code. See $LogPath"
-    }
-}
-
-function Quote-ResponsePath {
-    param([string] $Path)
-    if ($Path.Contains('"') -or $Path.Contains("`r") -or $Path.Contains("`n")) {
-        throw 'A compiler path contains an unsupported quote or newline.'
-    }
-    return '"' + [System.IO.Path]::GetFullPath($Path) + '"'
-}
-
 . (Join-Path $PSScriptRoot 'lib/check-path.ps1')
 . (Join-Path $PSScriptRoot 'lib/probe-build.ps1')
 . (Join-Path $PSScriptRoot 'lib/quiet-game.ps1')
@@ -213,9 +183,9 @@ $previousQuietGame = Enter-QuietGame
 try {
     if (-not $SkipBuild) {
         Write-Host "Configure and build $Preset; logs: $evidence"
-        Invoke-Logged -Command 'cmake' -Arguments @('--preset', $Preset) `
+        Invoke-ProbeLogged -Command 'cmake' -Arguments @('--preset', $Preset) `
             -LogPath (Join-Path $evidence 'configure.log')
-        Invoke-Logged -Command 'cmake' -Arguments @('--build', '--preset', $Preset, '--parallel', '1') `
+        Invoke-ProbeLogged -Command 'cmake' -Arguments @('--build', '--preset', $Preset, '--parallel', '1') `
             -LogPath (Join-Path $evidence 'build.log')
     }
 
@@ -261,9 +231,9 @@ try {
         $responseFile = Join-Path $evidence "$case.rsp"
         $objectFolder = Join-Path $evidence "$case-obj"
         [System.IO.Directory]::CreateDirectory($objectFolder) | Out-Null
-        $null = Quote-ResponsePath $objectFolder  # its quote and newline guard only
-        $arguments = $common + @($sources | ForEach-Object { Quote-ResponsePath $_ }) + @(
-            ('/Fe:' + (Quote-ResponsePath $executable)),
+        $null = ConvertTo-ProbeResponsePath $objectFolder  # its quote and newline guard only
+        $arguments = $common + @($sources | ForEach-Object { ConvertTo-ProbeResponsePath $_ }) + @(
+            ('/Fe:' + (ConvertTo-ProbeResponsePath $executable)),
             # /Fo names a folder only with a trailing separator; '/' because a
             # '\' before the closing quote would escape it.
             ('/Fo:"' + [System.IO.Path]::GetFullPath($objectFolder) + '/"'),
@@ -274,7 +244,7 @@ try {
         if ([bool]$declared.LinkEditorDocument) {
             $caseLibraries += $editorDocumentLibrary
         }
-        $arguments += @($caseLibraries | ForEach-Object { Quote-ResponsePath $_ })
+        $arguments += @($caseLibraries | ForEach-Object { ConvertTo-ProbeResponsePath $_ })
         $arguments += $windowsLibraries
         # CL accepts UTF-16 response files, including checkout paths that are
         # not representable in the machine's active ANSI code page.

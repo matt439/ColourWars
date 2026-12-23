@@ -19,10 +19,11 @@ trim_trailing_whitespace = true
 [*.{h,cpp,cs}]
 indent_size = 4
 
-# Tabs where a folder is uniformly tabs. game/objects, game/contracts,
-# game/input, game/carried, game/match, game/save, the game/ root and
-# scripts/acceptance hold both styles, so their indent_style stays unset.
-[game/{ai,config,debug,states}/**.{h,cpp}]
+# Tabs where a folder is uniformly tabs. game/objects, game/config,
+# game/debug, game/states, game/contracts, game/input, game/carried,
+# game/match, game/save, the game/ root, scripts/acceptance and
+# scripts/probes hold both styles, so their indent_style stays unset.
+[game/ai/**.{h,cpp}]
 indent_style = tab
 
 [editor/**.{h,cpp}]
