@@ -10,7 +10,7 @@ namespace debug_console_acceptance
 {
 	namespace
 	{
-		// The only handle opened here belongs to a private ScratchFolder. Permit
+		// The only handle opened here belongs to a private acceptance::ScratchDirectory. Permit
 		// reads and writes, but keep deletion blocked until this owner releases it.
 		class PrivateBindReadLock
 		{
@@ -54,10 +54,10 @@ namespace debug_console_acceptance
 		void check_default_persistence(GameTuning& tuning, Presentation& presentation,
 			bool reset_command)
 		{
-			ScratchFolder scratch(reset_command ? L"bind_reset_locked" : L"bind_converge_locked");
-			const std::filesystem::path file = scratch.root / L"binds.cfg";
+			acceptance::ScratchDirectory scratch(reset_command ? L"bind_reset_locked" : L"bind_converge_locked");
+			const std::filesystem::path file = scratch.root() / L"binds.cfg";
 			TestDirector writer(tuning, presentation);
-			writer.impl.set_user_directory(scratch.root);
+			writer.impl.set_user_directory(scratch.root());
 			writer.director.run_launch_arguments({});
 			require(writer.impl.execute("bind f12 echo retained-private-override").ok,
 				"DBG#10 could not save its private F12 override");
@@ -68,7 +68,7 @@ namespace debug_console_acceptance
 				"DBG#10 private fixture has no persisted override");
 
 			// Declared after scratch: every exit closes the owned handle before
-			// ScratchFolder removes its private files, including a failed assertion.
+			// acceptance::ScratchDirectory removes its private files, including a failed assertion.
 			PrivateBindReadLock lock(file);
 			writer.impl.log().clear();
 			const char* command = reset_command ? "binds.reset" : "unbind f12";
@@ -84,7 +84,7 @@ namespace debug_console_acceptance
 				"DBG#10 blocked binds.cfg removal did not warn that the change holds for this session");
 			{
 				TestDirector locked_reload(tuning, presentation);
-				locked_reload.impl.set_user_directory(scratch.root);
+				locked_reload.impl.set_user_directory(scratch.root());
 				locked_reload.director.run_launch_arguments({});
 				require(locked_reload.impl.binds() == saved_table && read_text(file) == saved_bytes,
 					"DBG#10 a new private session did not retain the still-saved overrides");
@@ -98,7 +98,7 @@ namespace debug_console_acceptance
 				"DBG#10 reset did not remove the private saved overrides cleanly after release");
 			{
 				TestDirector cleared_reload(tuning, presentation);
-				cleared_reload.impl.set_user_directory(scratch.root);
+				cleared_reload.impl.set_user_directory(scratch.root());
 				cleared_reload.director.run_launch_arguments({});
 				require(cleared_reload.impl.binds() == DebugBinds::defaults() && !std::filesystem::exists(file),
 					"DBG#10 a new private session did not retain the successfully reset defaults");
@@ -144,11 +144,11 @@ namespace debug_console_acceptance
 			HANDLE handle_ = INVALID_HANDLE_VALUE;
 		};
 		{
-			ScratchFolder scratch(L"debug_files_locked");
-			const std::filesystem::path binds = scratch.root / L"binds.cfg";
-			const std::filesystem::path history = scratch.root / L"history.txt";
-			const std::filesystem::path autoexec = scratch.root / L"autoexec.cfg";
-			const std::filesystem::path script = scratch.root / L"locked.cfg";
+			acceptance::ScratchDirectory scratch(L"debug_files_locked");
+			const std::filesystem::path binds = scratch.root() / L"binds.cfg";
+			const std::filesystem::path history = scratch.root() / L"history.txt";
+			const std::filesystem::path autoexec = scratch.root() / L"autoexec.cfg";
+			const std::filesystem::path script = scratch.root() / L"locked.cfg";
 			const std::string saved_binds = "bind f12 echo retained\n";
 			const std::string saved_history = "old-history\n";
 			write_text(binds, saved_binds);
@@ -160,12 +160,12 @@ namespace debug_console_acceptance
 			PrivateExclusiveLock lock_autoexec(autoexec);
 			PrivateExclusiveLock lock_script(script);
 			TestDirector locked(tuning, presentation);
-			locked.impl.set_user_directory(scratch.root);
-			locked.impl.set_script_directories({ scratch.root });
+			locked.impl.set_user_directory(scratch.root());
+			locked.impl.set_script_directories({ scratch.root() });
 			locked.director.run_launch_arguments({});
 			require(log_contains(locked.impl.log(), "binds: cannot read", DebugSeverity::warning) &&
 				!log_contains(locked.impl.log(), "0 change(s)", DebugSeverity::info) &&
-				!std::filesystem::exists(scratch.root / L"binds.cfg.bad"),
+				!std::filesystem::exists(scratch.root() / L"binds.cfg.bad"),
 				"F062: locked binds.cfg warns, never logs 0 change(s), and is not renamed");
 			require(log_contains(locked.impl.log(), "history: cannot read", DebugSeverity::warning),
 				"F063: locked history.txt logs a read warning");
@@ -185,12 +185,12 @@ namespace debug_console_acceptance
 				"F062/F063: locked binds.cfg and history.txt bytes remained untouched");
 		}
 		{
-			ScratchFolder scratch(L"history_oversize");
-			const std::filesystem::path history = scratch.root / L"history.txt";
+			acceptance::ScratchDirectory scratch(L"history_oversize");
+			const std::filesystem::path history = scratch.root() / L"history.txt";
 			const std::string big(1024u * 1024u + 16u, 'a');
 			write_text(history, big);
 			TestDirector oversize(tuning, presentation);
-			oversize.impl.set_user_directory(scratch.root);
+			oversize.impl.set_user_directory(scratch.root());
 			oversize.director.run_launch_arguments({});
 			require(log_contains(oversize.impl.log(), "history: history.txt is too large", DebugSeverity::warning),
 				"F063: oversize history.txt warns");

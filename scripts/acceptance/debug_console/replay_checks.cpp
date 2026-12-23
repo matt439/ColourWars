@@ -276,11 +276,9 @@ namespace debug_console_acceptance
 			const auto old_directory = std::filesystem::current_path();
 			bool environment_restored = false;
 			{
-				const auto fresh = std::filesystem::temp_directory_path() /
-					(L"colourwars_dbg16_catalog_" + std::to_wstring(_getpid()));
-				require(fresh.is_absolute() && !std::filesystem::exists(fresh), "The catalog scratch root is new");
-				ScratchFolder catalog(L"dbg16_catalog");
-				require(catalog.root == fresh && catalog.root.parent_path() == fresh.parent_path(),
+				acceptance::ScratchDirectory catalog(L"dbg16_catalog");
+				require(catalog.root().is_absolute() && std::filesystem::is_directory(catalog.root()) &&
+					std::filesystem::equivalent(catalog.root().parent_path(), std::filesystem::temp_directory_path()),
 					"The owned catalog root is the expected private Temp child");
 				struct RestoreEnvironment
 				{
@@ -294,11 +292,11 @@ namespace debug_console_acceptance
 						restored = crt_result == 0 && windows_result != FALSE;
 					}
 				} restore{ old_crt, old_windows, environment_restored };
-				require(_wputenv_s(L"LOCALAPPDATA", catalog.root.c_str()) == 0, "Set the private CRT replay root");
-				require(SetEnvironmentVariableW(L"LOCALAPPDATA", catalog.root.c_str()) != FALSE, "Set the private Win32 replay root");
-				require(crt_environment() == catalog.root.wstring() && windows_environment() == catalog.root.wstring(),
+				require(_wputenv_s(L"LOCALAPPDATA", catalog.root().c_str()) == 0, "Set the private CRT replay root");
+				require(SetEnvironmentVariableW(L"LOCALAPPDATA", catalog.root().c_str()) != FALSE, "Set the private Win32 replay root");
+				require(crt_environment() == catalog.root().wstring() && windows_environment() == catalog.root().wstring(),
 					"Both environment views select only the owned catalog root");
-				const auto replay_root = catalog.root / L"ColourWars" / L"replays";
+				const auto replay_root = catalog.root() / L"ColourWars" / L"replays";
 				require(std::filesystem::path(labrador::widen(directory_consts::replay_directory())) == replay_root,
 					"Public replay commands resolve beneath the private LOCALAPPDATA");
 				const std::vector<std::pair<std::string, std::string>> tapes{
@@ -321,11 +319,11 @@ namespace debug_console_acceptance
 				const auto snapshot = [&]
 				{
 					std::map<std::filesystem::path, std::pair<bool, std::string>> tree;
-					for (const auto& entry : std::filesystem::recursive_directory_iterator(catalog.root))
+					for (const auto& entry : std::filesystem::recursive_directory_iterator(catalog.root()))
 					{
 						const bool directory = entry.is_directory();
 						require(directory || entry.is_regular_file(), "The owned catalog contains only ordinary files and directories");
-						tree.emplace(entry.path().lexically_relative(catalog.root),
+						tree.emplace(entry.path().lexically_relative(catalog.root()),
 							std::make_pair(directory, directory ? std::string() : read_text(entry.path())));
 					}
 					return tree;

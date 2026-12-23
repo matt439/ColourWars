@@ -52,16 +52,7 @@ namespace user_stages_acceptance
 	using namespace labrador;
 	using acceptance::require;
 
-	struct World
-	{
-		RenderResources render;
-		AudioResources audio;
-
-		explicit World(const std::filesystem::path& content)
-		{
-			acceptance::load_cpu_assets(content, render, audio);
-		}
-	};
+	using World = acceptance::ContentWorld;
 
 	// What wWinMain's "level" kind produces from the staged manifest.
 	struct Shipped

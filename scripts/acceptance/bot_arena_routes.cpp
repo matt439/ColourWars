@@ -42,7 +42,7 @@ namespace
     }};
 
     // Press Tower is measured, not required: an unfinished route is a limit
-    // with its trace (docs/polish-press-tower.md, POL#41). R2 walks the ramps
+    // with its trace (docs/arenas/press-tower.md, POL#41). R2 walks the ramps
     // and bed. A held jump rises 207 at most, and R3 rises 240 and R4 320, so each
     // needs two takeoffs by any path; the summit leg's 80 needs one.
     const std::array<Route, 4> press_tower_routes = {{

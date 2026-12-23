@@ -1,7 +1,7 @@
 #pragma once
 
 // One real Player in a bare Scene, stepped in Level's order (Level::update in
-// game/objects/level.cpp): the player's input, Scene movement, the paid-shot
+// game/objects/level/level.cpp): the player's input, Scene movement, the paid-shot
 // launch, contact resolution, then end_contacts, update_prev_rectangle and
 // end_tick. The launch's projectiles are handed back, never added to the
 // Scene, so a course has no hits it did not ask for. A probe's Course derives

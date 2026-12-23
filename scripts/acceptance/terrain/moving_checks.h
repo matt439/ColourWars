@@ -42,8 +42,8 @@ namespace
 			same_rectangle(collider, translated(anchor), stage + ": mover collider lost its anchor translation");
 			same_rectangle(bounds, translated(local.bounds()), stage + ": moving shadow lost its owner translation");
 			require(bounds.width > 0.0f && bounds.height > 0.0f &&
-				std::abs(collider.bottom() - bounds.top()) < EPSILON &&
-				bounds.left() >= collider.left() - EPSILON && bounds.right() <= collider.right() + EPSILON,
+				std::abs(collider.bottom() - bounds.top()) < epsilon &&
+				bounds.left() >= collider.left() - epsilon && bounds.right() <= collider.right() + epsilon,
 				stage + ": moving shadow is not under its own world underside");
 			for (const float units_per_pixel : { 0.5f, 1.0f, 2.0f })
 			{

@@ -25,17 +25,6 @@ namespace
 {
 	using acceptance::require;
 
-	bool same(const PlayerInputData& left, const PlayerInputData& right)
-	{
-		return left.x_movement == right.x_movement && left.jump_pressed == right.jump_pressed &&
-			left.jump_held == right.jump_held && left.shoot_angle == right.shoot_angle &&
-			left.shoot_direction == right.shoot_direction &&
-			left.shoot_direction_requested == right.shoot_direction_requested &&
-			left.primary_shoot == right.primary_shoot && left.drop_through == right.drop_through &&
-			left.connected == right.connected && left.left_analog_stick == right.left_analog_stick &&
-			left.right_analog_stick == right.right_analog_stick;
-	}
-
 	void ordinary(const PlayerInputData& input)
 	{
 		require(input.connected && !input.toggle_debug, "A shipping bot emitted a menu/debug action or disconnected");
@@ -102,8 +91,9 @@ namespace
 				require(resumed, "A recovered bot never resumed firing");
 				view.alive = false;
 				input = bot.think(view); ordinary(input);
-				require(!input.primary_shoot && !input.jump_held && !input.jump_pressed &&
-					input.x_movement == 0.0f && !input.drop_through, "A dead bot kept a gameplay decision");
+				PlayerInputData dead_neutral;
+				dead_neutral.connected = true;
+				require(input == dead_neutral, "A dead bot kept a gameplay decision");
 				view.alive = true;
 				for (int step = 0; step < reaction - 1; ++step)
 				{
@@ -172,9 +162,9 @@ namespace
 				(void)interleaved.think(view);
 				const PlayerInputData second = right.think(view);
 				ordinary(first); ordinary(second);
-				require(same(first, second), "Equal private seeds diverged when another bot was interleaved");
+				require(first == second, "Equal private seeds diverged when another bot was interleaved");
 				const PlayerInputData different_seed = other.think(view);
-				differs = differs || !same(first, different_seed);
+				differs = differs || first != different_seed;
 			}
 			require(differs, "Different bot seeds never changed a decision sequence");
 			require(std::rand() == expected_random, "Bot decisions consumed the game's global random stream");
@@ -424,7 +414,7 @@ namespace
 						{
 							const PlayerInputData expected = ordinary_bot.think(supplied);
 							input = endless.think(unlimited); ordinary(input);
-							require(same(expected, input) && !endless.refilling(),
+							require(expected == input && !endless.refilling(),
 								"Disabled refill changed firing, aiming, movement or reaction against a full-reserve control");
 						}
 						require(input.primary_shoot && input.x_movement > 0.0f,
@@ -467,7 +457,7 @@ namespace
 			{
 				const PlayerInputData expected = moving.think(supplied);
 				const PlayerInputData actual = unlimited_moving.think(unlimited);
-				require(same(expected, actual), "An endless-paint bot extended a stalled moving-support hold");
+				require(expected == actual, "An endless-paint bot extended a stalled moving-support hold");
 				dropped = dropped || actual.drop_through;
 			}
 			require(dropped, "The endless-paint moving-support control never exhausted its stalled hold");

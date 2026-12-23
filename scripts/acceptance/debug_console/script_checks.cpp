@@ -63,9 +63,9 @@ namespace debug_console_acceptance
 	// and a fake page, with scratch script and user folders.
 	void check_script_runner(GameTuning& tuning, Presentation& presentation)
 	{
-		ScratchFolder scratch(L"scripts");
-		const std::filesystem::path scripts = scratch.root / L"scripts";
-		const std::filesystem::path user = scratch.root / L"user";
+		acceptance::ScratchDirectory scratch(L"scripts");
+		const std::filesystem::path scripts = scratch.root() / L"scripts";
+		const std::filesystem::path user = scratch.root() / L"user";
 		std::filesystem::create_directories(scripts);
 		std::filesystem::create_directories(user);
 		write_text(scripts / L"hello.cfg", "// says hello\necho hello-from-script\n");
@@ -107,7 +107,7 @@ namespace debug_console_acceptance
 				return std::wstring(value.data(), written);
 			};
 			const std::wstring profile_before = caller_profile();
-			const std::filesystem::path discovery = scratch.root / L"discovery";
+			const std::filesystem::path discovery = scratch.root() / L"discovery";
 			const std::filesystem::path first = discovery / L"first";
 			const std::filesystem::path second = discovery / L"second";
 			const std::filesystem::path profile = discovery / L"profile";
@@ -435,7 +435,8 @@ namespace debug_console_acceptance
 			};
 		// Each tune command's own grammar (tune_commands.cpp): tune takes a
 		// file-prefixed leaf; tune.reset a leaf, a file or all; tune.diff a file
-		// or all; tune.save a file, all or force, then only force.
+		// or all; tune.save takes nothing, one of a file/all/force, or a file/all
+		// paired with force in either order.
 		const auto tune_leaf = [&](const std::string& target)
 			{
 				const std::size_t dot = target.find('.');
@@ -452,9 +453,17 @@ namespace debug_console_acceptance
 				if (w[0] == "tune") { return tune_leaf(first); }
 				if (w[0] == "tune.reset") { return first.empty() || tune_whole(first) || tune_leaf(first); }
 				if (w[0] == "tune.diff") { return first.empty() || tune_whole(first); }
-				return (first.empty() || first == "force" || tune_whole(first)) &&
-					(second.empty() || (second == "force" && first != "force"));
+				if (w.size() <= 1) { return true; }
+				if (w.size() == 2) { return first == "force" || tune_whole(first); }
+				return w.size() == 3 &&
+					((tune_whole(first) && second == "force") || (first == "force" && tune_whole(second)));
 			};
+		require(tune_words({ "tune.save" }) && tune_words({ "tune.save", "force" }) &&
+			tune_words({ "tune.save", "tuning" }) && tune_words({ "tune.save", "tuning", "force" }) &&
+			tune_words({ "tune.save", "force", "tuning" }) && !tune_words({ "tune.save", "" }) &&
+			!tune_words({ "tune.save", "", "force" }) && !tune_words({ "tune.save", "force", "force" }) &&
+			!tune_words({ "tune.save", "tuning", "all" }) && !tune_words({ "tune.save", "tuning", "force", "extra" }),
+			"tune_words matches tune.save grammar in both target/force orders");
 
 		std::vector<std::string> names;
 		for (const auto& entry : std::filesystem::directory_iterator(folder))

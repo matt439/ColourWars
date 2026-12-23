@@ -55,7 +55,7 @@ namespace turbulence_slab_stage_acceptance
             for (auto field = original.MemberBegin(); field != original.MemberEnd(); ++field)
             {
                 const std::string name = field->name.GetString();
-                // The backdrop is the arena's own (POL#16, docs/polish-turbulence.md):
+                // The backdrop is the arena's own (POL#16, docs/arenas/turbulence.md):
                 // the mover trial keeps its paper-only blockout backing.
                 if (name == "display_name" || name == "include_in_random" || name == "collision_objects" ||
                     name == "non_collision_objects") { continue; }
@@ -300,7 +300,8 @@ namespace turbulence_slab_stage_acceptance
         guard.check();
         std::ofstream summary(evidence / "registered-slab-summary.json");
         summary << "{\"outcome\":\"passed\",\"scope\":\"registered-public-LevelBuilder-short-endings-CPU\","
-            "\"explicit_stages\":" << stages.size() << ",\"random_stages\":4,\"fresh_levels\":4,\"player_counts\":[1,2,3,4],"
+            "\"explicit_stages\":" << stages.size() << ",\"random_stages\":" << random_stage_indices(stages).size() <<
+            ",\"fresh_levels\":4,\"player_counts\":[1,2,3,4],"
             "\"actual_level_updates\":" << updates << ",\"maximum_level_updates\":4000,\"source_objects\":24,\"preserved_original_objects\":22,"
             "\"original_movers\":2,\"random_eligible\":true,\"source_staged_identity\":true,\"source_writes\":false,"
             "\"native_ending_pixels_measured\":false,\"human_balance_acceptance\":false}\n";

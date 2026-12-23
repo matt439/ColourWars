@@ -30,7 +30,6 @@
 #include "game/debug/replay/match_plan.h"
 #include "game/debug/tune/json_spans.h"
 #include "game/game_data.h"
-#include <process.h>
 class Level;
 #endif
 
@@ -317,18 +316,17 @@ namespace debug_console_acceptance
 	// ever read.
 	struct ScratchContent
 	{
+		acceptance::ScratchDirectory directory;
 		std::filesystem::path root;
 		std::filesystem::path source;
 		std::filesystem::path staged;
 
-		explicit ScratchContent(const std::filesystem::path& game_directory, const wchar_t* tag)
+		explicit ScratchContent(const std::filesystem::path& game_directory, const wchar_t* tag) :
+			directory(std::wstring(L"phase3_") + tag),
+			root(this->directory.root()),
+			source(this->root / L"source"),
+			staged(this->root / L"staged")
 		{
-			this->root = std::filesystem::temp_directory_path() /
-				(std::wstring(L"colourwars_phase3_") + tag + L"_" + std::to_wstring(_getpid()));
-			std::error_code ignored;
-			std::filesystem::remove_all(this->root, ignored);
-			this->source = this->root / L"source";
-			this->staged = this->root / L"staged";
 			std::filesystem::create_directories(this->source);
 			std::filesystem::create_directories(this->staged);
 			std::string tuning = to_lf(read_text(game_directory / L"tuning.json"));
@@ -338,42 +336,12 @@ namespace debug_console_acceptance
 				crlf += c == '\n' ? std::string("\r\n") : std::string(1, c);
 			}
 			const std::string presentation = to_lf(read_text(game_directory / L"presentation.json"));
-			for (const std::filesystem::path& directory : { this->source, this->staged })
+			for (const std::filesystem::path& directory_path : { this->source, this->staged })
 			{
-				write_text(directory / L"tuning.json", crlf);
-				write_text(directory / L"presentation.json", presentation);
+				write_text(directory_path / L"tuning.json", crlf);
+				write_text(directory_path / L"presentation.json", presentation);
 			}
 		}
-
-		~ScratchContent()
-		{
-			std::error_code ignored;
-			std::filesystem::remove_all(this->root, ignored);
-		}
-
-		ScratchContent(const ScratchContent&) = delete;
-		ScratchContent& operator=(const ScratchContent&) = delete;
-	};
-
-	// A scratch folder that removes itself.
-	struct ScratchFolder
-	{
-		std::filesystem::path root;
-		explicit ScratchFolder(const std::wstring& name) :
-			root(std::filesystem::temp_directory_path() /
-				(L"colourwars_" + name + L"_" + std::to_wstring(_getpid())))
-		{
-			std::error_code ignored;
-			std::filesystem::remove_all(this->root, ignored);
-			std::filesystem::create_directories(this->root);
-		}
-		~ScratchFolder()
-		{
-			std::error_code ignored;
-			std::filesystem::remove_all(this->root, ignored);
-		}
-		ScratchFolder(const ScratchFolder&) = delete;
-		ScratchFolder& operator=(const ScratchFolder&) = delete;
 	};
 
 	// A leaf the check needs: a missing path fails the check by name, where

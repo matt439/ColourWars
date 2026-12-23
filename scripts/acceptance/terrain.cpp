@@ -29,7 +29,7 @@
 
 using namespace labrador;
 
-// The Tool Props kit on every shipped stage (docs/polish-terrain.md): every
+// The Tool Props kit on every shipped stage (docs/polish/polish-terrain.md): every
 // collision object wears a material that fits its collision type, its drawing
 // never leaves the collision shape, it is the same on every build, and the
 // shadows sit under real undersides. No device is created.
@@ -37,9 +37,9 @@ namespace
 {
 	using acceptance::require;
 
-	constexpr float EPSILON = 0.01f;
+	constexpr float epsilon = 0.01f;
 	// Generous; a ruined budget is a material drawing per cell, not per run.
-	constexpr size_t QUAD_BUDGET = 1600;
+	constexpr size_t quad_budget = 1600;
 
 	struct World
 	{
@@ -61,8 +61,8 @@ namespace
 
 	bool inside(const RectangleF& inner, const RectangleF& outer)
 	{
-		return inner.left() >= outer.left() - EPSILON && inner.right() <= outer.right() + EPSILON &&
-			inner.top() >= outer.top() - EPSILON && inner.bottom() <= outer.bottom() + EPSILON;
+		return inner.left() >= outer.left() - epsilon && inner.right() <= outer.right() + epsilon &&
+			inner.top() >= outer.top() - epsilon && inner.bottom() <= outer.bottom() + epsilon;
 	}
 
 	bool inside(const Vector2F& point, const Triangle& triangle)
@@ -97,10 +97,10 @@ namespace
 	void same_rectangle(const RectangleF& actual, const RectangleF& expected,
 		const std::string& where)
 	{
-		require(std::abs(actual.x - expected.x) <= EPSILON &&
-			std::abs(actual.y - expected.y) <= EPSILON &&
-			std::abs(actual.width - expected.width) <= EPSILON &&
-			std::abs(actual.height - expected.height) <= EPSILON, where);
+		require(std::abs(actual.x - expected.x) <= epsilon &&
+			std::abs(actual.y - expected.y) <= epsilon &&
+			std::abs(actual.width - expected.width) <= epsilon &&
+			std::abs(actual.height - expected.height) <= epsilon, where);
 	}
 
 	// Every quad lies inside the collision shape: the art draws no ledge, lip
@@ -115,8 +115,8 @@ namespace
 		const Shape* material_shape = mover != nullptr ? &anchor : structure.shape();
 		const auto& quads = material->quads();
 		require(!quads.empty(), where + " draws nothing");
-		require(quads.size() <= QUAD_BUDGET, where + " draws " + std::to_string(quads.size()) +
-			" quads; the budget is " + std::to_string(QUAD_BUDGET));
+		require(quads.size() <= quad_budget, where + " draws " + std::to_string(quads.size()) +
+			" quads; the budget is " + std::to_string(quad_budget));
 		const Triangle* triangle = dynamic_cast<const Triangle*>(material_shape);
 		for (const TerrainQuad& quad : quads)
 		{
@@ -159,7 +159,7 @@ namespace
 
 	void same_point(const Vector2F& actual, const Vector2F& expected, const std::string& where)
 	{
-		require(std::abs(actual.x - expected.x) <= EPSILON && std::abs(actual.y - expected.y) <= EPSILON, where);
+		require(std::abs(actual.x - expected.x) <= epsilon && std::abs(actual.y - expected.y) <= epsilon, where);
 	}
 
 	void check_slab_drawing(const FixedSlabPaintable& slab, const FixedSlabPaintable& again,
@@ -173,7 +173,7 @@ namespace
 		same_point(slab.geometry().top_end(), slab_world(json, length, 0.0), where + ": wrong top endpoint");
 		const auto& quads = slab.local_material().quads();
 		const auto& repeated = again.local_material().quads();
-		require(!quads.empty() && quads.size() <= QUAD_BUDGET && quads.size() == repeated.size(),
+		require(!quads.empty() && quads.size() <= quad_budget && quads.size() == repeated.size(),
 			where + ": missing, excessive or nondeterministic local material quads");
 		for (size_t index = 0; index < quads.size(); ++index)
 		{
@@ -208,7 +208,7 @@ namespace
 				const double dx = static_cast<double>(corner.x) - origin.x, dy = static_cast<double>(corner.y) - origin.y;
 				const double along = (2.0 * dx + sign * dy) / std::sqrt(5.0);
 				const double normal = (-sign * dx + 2.0 * dy) / std::sqrt(5.0);
-				require(along >= -EPSILON && along <= length + EPSILON && normal >= -EPSILON && normal <= 24.0 + EPSILON,
+				require(along >= -epsilon && along <= length + epsilon && normal >= -epsilon && normal <= 24.0 + epsilon,
 					where + ": actual scoring tile leaves the independently projected collider");
 			}
 		}
@@ -225,8 +225,8 @@ namespace
 			where + ": registered slab local-face score differs from the independent clipped-edge census");
 		require(slab.exposed_bottom().size() == 1, where + ": underside shadow interval inventory changed");
 		const auto underside = slab.exposed_bottom().front();
-		require(std::abs(underside.first - (right ? 0.0 : 12.0)) <= EPSILON &&
-			std::abs(underside.second - (right ? length - 12.0 : length)) <= EPSILON,
+		require(std::abs(underside.first - (right ? 0.0 : 12.0)) <= epsilon &&
+			std::abs(underside.second - (right ? length - 12.0 : length)) <= epsilon,
 			where + ": shadow interval is not the actual exposed underside");
 	}
 
@@ -369,8 +369,8 @@ namespace
 			{
 				if (dynamic_cast<const FixedSlabPaintable*>(candidate.get()) != nullptr) { continue; }
 				const RectangleF caster = candidate->shape()->bounding_box();
-				under |= std::abs(caster.bottom() - bounds.top()) < EPSILON &&
-					bounds.left() >= caster.left() - EPSILON && bounds.right() <= caster.right() + EPSILON;
+				under |= std::abs(caster.bottom() - bounds.top()) < epsilon &&
+					bounds.left() >= caster.left() - epsilon && bounds.right() <= caster.right() + epsilon;
 			}
 			require(under, stage + ": a shadow is not under any underside");
 		}
