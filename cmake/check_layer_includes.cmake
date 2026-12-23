@@ -6,7 +6,7 @@
 #     its own headers;
 #   - ai/ reaches objects/ only through the value headers and the
 #     paintable_object.h interface named in AI_OBJECTS_ALLOWED below;
-#   - objects/ and ai/ headers do not include presentation*.h;
+#   - objects/ headers include at most presentation_match.h from config/presentation/, and ai/ headers include none;
 #   - objects/, ai/ and carried/ never name GameData in code (comments may);
 #   - outside game/debug/, the developer tools are reached only through the
 #     three seam headers and dev_tools.h.
@@ -165,9 +165,14 @@ foreach(layer IN ITEMS objects ai carried)
             if(path MATCHES "^game/states/")
                 report("${file}" "${layer}/ includes a states/ header" "${line}")
             endif()
-            if((layer STREQUAL "objects" OR layer STREQUAL "ai") AND ext STREQUAL ".h"
-               AND path MATCHES "^game/config/presentation/presentation(_menu|_menu_text)?\\.h$")
-                report("${file}" "${layer}/ header includes a presentation header" "${line}")
+            if(layer STREQUAL "objects" AND ext STREQUAL ".h"
+               AND path MATCHES "^game/config/presentation/"
+               AND NOT path STREQUAL "game/config/presentation/presentation_match.h")
+                report("${file}" "objects/ header includes a presentation header beyond presentation_match.h" "${line}")
+            endif()
+            if(layer STREQUAL "ai" AND ext STREQUAL ".h"
+               AND path MATCHES "^game/config/presentation/")
+                report("${file}" "ai/ header includes a presentation header" "${line}")
             endif()
             if(layer STREQUAL "carried" AND path MATCHES "^game/"
                AND NOT path STREQUAL "game/pch.h"

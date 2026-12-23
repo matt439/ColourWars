@@ -141,10 +141,10 @@ private:
 	ReplayPhase replay_phase_ = ReplayPhase::none;
 	std::unique_ptr<RoundTapePlayer> replay_player_;
 	int replay_first_ = 0;
-	// The Debug time-lapse (`replay.timelapse`): taped steps a frame, armed by
-	// debug_arm_timelapse before Watch Replay is chosen for it. Zero is the
-	// shipping replay; a time-lapse plays the whole tape that many steps a
-	// frame, silent, in Level's arena view, with no banner. Never set in Release.
+	// Time-lapse steps a frame: armed by debug_arm_timelapse (`replay.timelapse`)
+	// in Debug, or by start_post_match_timelapse() (REV#48) in both Debug and
+	// Release. Zero is the ordinary Watch Replay; positive plays the whole tape
+	// that many steps a frame, silent, in Level's arena view, with no banner.
 	int timelapse_speed_ = 0;
 	// Player-facing post-match whole-arena time-lapse (REV#48): plays the
 	// round's full tape in ~4 seconds between zoom_out and reveal, skipping

@@ -101,7 +101,7 @@ The [implementation and validation record](../../docs/polish/polish-paint-effect
 describes exact surface ownership, paint keylines, wet settling and culling.
 
 Fresh wall runoff is also code-drawn from the existing fill texel in
-`game/objects/terrain/structure_paintable.cpp`, with authored measurements and timing in
+`game/objects/terrain/structure_paintable_draw.cpp`, with authored measurements and timing in
 `tuning.json.paint.visual.runoff`. The [runoff record](
 ../../docs/polish/polish-paint-effects.md#wall-runoff) describes its clipping to current
 same-team ownership and its bounded lifetime. Normal builds reproduce it directly.

@@ -1,5 +1,4 @@
 $painterSaveCounts = Get-PainterSaveCounts $run
-function Get-PreviewBackingSha([byte[]]$Bytes) { Get-PainterSha256 $Bytes }
 
 # This verifies a bounded public-page material and capture-lifetime fixture.
 # Retained images are data; no artifact is executed by the verifier.
@@ -55,7 +54,7 @@ $previewBackingPpmEvidence=@(foreach($crop in $previewBackingPlan) {
     $path=Join-Path $captures $crop.name; $bytes=[IO.File]::ReadAllBytes($path); $header=[Text.Encoding]::ASCII.GetBytes("P6`n64 32`n255`n")
     Assert-PainterPpm -Bytes $bytes -Header $header
     $rgb=[byte[]]::new(6144); [Array]::Copy($bytes,13,$rgb,0,6144); $previewBackingInputs.Add($path)
-    [ordered]@{name=$crop.name;scope=$crop.scope;width=64;height=32;header_bytes=13;bytes=6157;sha256=(Get-PreviewBackingSha $bytes);rgb_payload_sha256=(Get-PreviewBackingSha $rgb)}
+    [ordered]@{name=$crop.name;scope=$crop.scope;width=64;height=32;header_bytes=13;bytes=6157;sha256=(Get-PainterSha256 $bytes);rgb_payload_sha256=(Get-PainterSha256 $rgb)}
 })
 if(($previewBackingPpmEvidence.bytes|Measure-Object -Sum).Sum-ne98512) { throw 'Preview backing total native P6 bytes differ' }
 if(($painterSaveCounts.calls + $painterSaveCounts.successes) -or @(Get-Content -LiteralPath (Join-Path $run 'run.err')|Where-Object{$_-match'^save failure:'}).Count) { throw 'Preview scope unexpectedly called or failed a game Save' }
@@ -97,42 +96,9 @@ $result.observed_counts=$script:previewBackingObserved
 
 function Complete-StagePreviewBackgroundColourEvidence {
     param([Parameter(Mandatory)][string]$Directory)
-    $context=$script:previewBackingVerified
-    if($null-eq$context -or ![StringComparer]::OrdinalIgnoreCase.Equals([IO.Path]::GetFullPath($Directory),$context.directory)) { throw 'Preview backing PNG completion directory differs' }
-    foreach($inputFile in $context.inputs) {
-        if(!(Test-Path -LiteralPath $inputFile.path -PathType Leaf) -or (Get-FileHash -LiteralPath $inputFile.path).Hash-cne$inputFile.sha256) { throw 'Preview backing verified input changed before PNG completion' }
-    }
-    $pngs=@(Get-ChildItem -LiteralPath $Directory -Filter 'stage-preview-background-colour-*.png' -File)
-    $expected=@($context.ppms|ForEach-Object{[IO.Path]::ChangeExtension($_.name,'.png')})
-    if($pngs.Count-ne16 -or (($pngs.Name|Sort-Object)-join'|')-cne(($expected|Sort-Object)-join'|')) { throw 'Preview backing exact native PNG inventory differs' }
-    Add-Type -AssemblyName System.Drawing
-    $evidence=@(foreach($ppm in $context.ppms) {
-        $ppmPath=Join-Path $Directory $ppm.name; $ppmBytes=[IO.File]::ReadAllBytes($ppmPath)
-        if((Get-PreviewBackingSha $ppmBytes)-cne$ppm.sha256) { throw 'Preview backing PPM changed before PNG decode' }
-        $path=[IO.Path]::ChangeExtension($ppmPath,'.png'); $bytes=[IO.File]::ReadAllBytes($path); $signature=@(137,80,78,71,13,10,26,10)
-        if($bytes.Length-lt33) { throw 'Preview backing PNG header truncated' }
-        for($i=0;$i-lt8;++$i) { if($bytes[$i]-ne$signature[$i]) { throw 'Preview backing PNG signature differs' } }
-        if(($bytes[8..11]-join',')-cne'0,0,0,13' -or [Text.Encoding]::ASCII.GetString($bytes,12,4)-cne'IHDR') { throw 'Preview backing PNG initial IHDR differs' }
-        $width=0L; $height=0L
-        for($i=0;$i-lt4;++$i) { $width=$width*256+$bytes[16+$i]; $height=$height*256+$bytes[20+$i] }
-        if($width-ne$ppm.width -or $height-ne$ppm.height -or $bytes[24]-ne8 -or $bytes[25]-notin@(2,6) -or $bytes[26]-ne0 -or $bytes[27]-ne0 -or $bytes[28]-notin@(0,1)) { throw 'Preview backing native RGB/RGBA PNG IHDR differs' }
-        $bitmap=[Drawing.Bitmap]::new($path)
-        try {
-            if($bitmap.Width-ne$ppm.width -or $bitmap.Height-ne$ppm.height) { throw 'Preview backing decoded PNG dimensions differ' }
-            $rgb=[byte[]]::new($ppm.width*$ppm.height*3)
-            for($y=0;$y-lt$ppm.height;++$y) { for($x=0;$x-lt$ppm.width;++$x) {
-                $pixel=$bitmap.GetPixel($x,$y); $at=($y*$ppm.width+$x)*3
-                if($pixel.A-ne255) { throw 'Preview backing decoded PNG alpha is not opaque' }
-                $rgb[$at]=$pixel.R; $rgb[$at+1]=$pixel.G; $rgb[$at+2]=$pixel.B
-            } }
-        } finally { $bitmap.Dispose() }
-        for($i=0;$i-lt$rgb.Length;++$i) { if($rgb[$i]-ne$ppmBytes[$ppm.header_bytes+$i]) { throw 'Preview backing decoded PNG differs from complete retained PPM RGB' } }
-        $digest=Get-PreviewBackingSha $rgb
-        if($digest-cne$ppm.rgb_payload_sha256) { throw 'Preview backing decoded PNG RGB fingerprint differs' }
-        $metadata=[ordered]@{name=[IO.Path]::GetFileName($path);source_ppm=$ppm.name;scope=$ppm.scope;width=$ppm.width;height=$ppm.height;pixels=($ppm.width*$ppm.height);bit_depth=[int]$bytes[24];colour_type=[int]$bytes[25];ppm_sha256=$ppm.sha256;png_sha256=(Get-PreviewBackingSha $bytes);decoded_rgb_sha256=$digest;decoded_rgb_matches_ppm=$true;alpha_opaque=$true}
-        $metadata|ConvertTo-Json -Depth 5|Set-Content -LiteralPath "$path.metadata.json" -Encoding utf8
-        $metadata
-    })
+    $evidence = Complete-PainterPngEvidence -Directory $Directory -Context $script:previewBackingVerified `
+        -PngFilter 'stage-preview-background-colour-*.png' -Label 'Preview backing' -ExpectedCount 16 `
+        -WriteMetadata -Scope { param($ppm) $ppm.scope }
     $script:previewBackingObserved.png_crops=$evidence; $script:previewBackingObserved.png_count=16; $script:previewBackingObserved.png_pixels=32768
     $script:previewBackingObserved.png_rgb_bytes=98304; $script:previewBackingObserved.png_complete=$true
 }

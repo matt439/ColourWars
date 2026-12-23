@@ -14,10 +14,11 @@ using namespace labrador;
 // confirm, back or pause press ends it early. Afterwards the End menu opens
 // again over the replay's last frame, which is the moment time ran out.
 //
-// The Debug time-lapse (`replay.timelapse`, docs/debug-console.md) is the same
-// replay armed with a speed: it plays the whole tape from its first step,
-// that many taped steps a frame, silent, in Level's arena view (one camera on
-// the stage's overview, no HUD) and with no banner. Release never arms it.
+// The Debug time-lapse (`replay.timelapse`, docs/debug-console.md) and the
+// shipping post-match CRT time-lapse (`REV#48`) reuse the same replay armed
+// with a speed: it plays the whole tape from its first step, that many taped
+// steps a frame, silent, in Level's arena view (one camera on the stage's
+// overview, no HUD) and with no banner.
 
 namespace
 {

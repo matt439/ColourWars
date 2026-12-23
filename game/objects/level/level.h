@@ -472,7 +472,7 @@ private:
 	labrador::Vector2F layout_size_ = labrador::Vector2F::zero;
 	labrador::Camera zoom_out_start_camera_ = labrador::Camera::default_camera;
 	labrador::Camera zoom_out_finish_camera_ = labrador::Camera::default_camera;
-	// set_arena_view; temporarily on during export and through the Debug time-lapse.
+	// set_arena_view; on during PNG export, post-match CRT time-lapse, and Debug time-lapse.
 	bool arena_view_ = false;
 
 	LevelState state_ = LevelState::start_countdown;

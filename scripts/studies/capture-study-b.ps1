@@ -106,7 +106,10 @@ $definitions = [ordered]@{
 }
 Write-Host "V0 $v0Sha; V1 and V1b $v1Sha"
 
-$slipFile = 'game\objects\terrain_material_drawings.cpp'
+$slipFiles = @(
+    'game\objects\terrain\terrain_material_drawings.cpp',
+    'game\objects\terrain_material_drawings.cpp'
+)
 $slipPattern = 'constexpr float (?<name>BRICK_SLIP_CELLS|brick_slip_cells) = [0-9.]+f;'
 
 function Get-Worktree([string]$variant) { return Join-Path $output "worktrees\$variant" }
@@ -169,10 +172,22 @@ function Initialize-Worktree([string]$variant) {
     }
 
     if ($definition.slip_cells) {
-        $path = Join-Path $tree $slipFile
+        $resolvedSlipFile = $null
+        $path = $null
+        foreach ($candidate in $slipFiles) {
+            $candidatePath = Join-Path $tree $candidate
+            if (Test-Path -LiteralPath $candidatePath -PathType Leaf) {
+                $resolvedSlipFile = $candidate
+                $path = $candidatePath
+                break
+            }
+        }
+        if (-not $path) {
+            throw "$variant worktree is missing terrain material drawings file (checked: $($slipFiles -join ', '))."
+        }
         $text = [IO.File]::ReadAllText($path)
         $found = [regex]::Matches($text, $slipPattern)
-        if ($found.Count -ne 1) { throw "$variant ${slipFile}: expected one BRICK_SLIP_CELLS line, found $($found.Count)." }
+        if ($found.Count -ne 1) { throw "$variant ${resolvedSlipFile}: expected one BRICK_SLIP_CELLS line, found $($found.Count)." }
         $wanted = "constexpr float $($found[0].Groups['name'].Value) = $($definition.slip_cells);"
         if ($found[0].Value -ne $wanted) {
             [IO.File]::WriteAllText($path, $text.Replace($found[0].Value, $wanted), $utf8)

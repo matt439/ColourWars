@@ -149,7 +149,7 @@ The accepted set is the production committed in `5c0a286`. The catalogue,
 provenance and listening page read its acceptance record; changing any master,
 adding or removing a cue makes regenerated output pending review again.
 The existing game bindings, story pop/sigh/chair cues, per-beat countdown/GO,
-arena ending stings, results coda, bank validation and release distribution are
+arena ending stings, looping results music, bank validation and release distribution are
 integrated. On 2026-11-05 the author accepted the hooks and mix as they stand,
 closing POL#23, and waived ROAD#3, the check of gains/mute, pause/focus/resume,
 multiplayer mix and both release paths, which was not performed; see

@@ -313,7 +313,7 @@ The Movement Course names eleven, each with its feet 5 units above its surface:
 left spawn), `refill` (on the right runway) and `sub` (at the right
 runway's far end).
 Each also carries the lesson untimed solo practice shows there
-([polish-movement-course.md](arenas/movement-course.md#practice-workshop));
+([movement-course.md](arenas/movement-course.md#practice-workshop));
 `goto` lands inside it. A developer start (`+stage movement_course`) is the
 timed course, so the lessons appear only from the menus' solo practice.
 
@@ -1272,14 +1272,17 @@ ColourWars.exe +script.background 1 +stage crossfeed +players 4 +bot all paint +
   turns on `Level::set_arena_view`, which replaces the panes with one
   fullscreen view through `zoom_out_finish_bounds` and leaves the simulation
   alone. After each frame `GameLevel` calls `DebugDirector::timelapse_frame`,
-  which takes any still that is due. Release has the same members and never
-  arms one. The `debug_console` case checks the command, its refusals, the
+  which takes any still that is due. Shipping Release builds also arm
+  `timelapse_speed_` and `Level::set_arena_view` for the post-match whole-arena
+  CRT time-lapse (`REV#48`); only the optional End-menu time-lapse row stays
+  open. The `debug_console` case checks the command, its refusals, the
   page walk, the stills schedule, every drop, and a real CPU `Level` whose
   whole tape, played 16 steps a frame through the arena view, ends on the
   round's own paint.
 
-There is no player-facing time-lapse; an End row for one is open in the
-[feature roadmap](feature-roadmap.md#whole-round-time-lapse-rev48).
+There is no End-menu time-lapse row yet; that row stays open in the
+[feature roadmap](feature-roadmap.md#whole-round-time-lapse-rev48), while the
+post-match whole-arena CRT time-lapse runs automatically in Release.
 
 ## Screenshots
 
@@ -1696,12 +1699,14 @@ as the game. In Release:
   `debug_start_match`/`debug_dismiss`/`debug_reset_input`/`debug_watch_replay`
   (the last on `ResultsMenuInitial` and `EndMenuInitial`), all unreachable
   (the match step is not among them);
-  the time-lapse's `debug_round_taped`, `debug_timelapse_running` and
-  `debug_arm_timelapse` with their `GameLevel` adapters and
-  `GameLevel::timelapse_speed_`, always 0;
-  `Level`'s arena view (`set_arena_view`, `arena_view_`, false in Release) and
-  its `arena_view`, `scene_view_count`, `scene_view` and `overview_camera`
-  accessors, never called;
+  the Debug time-lapse's `debug_round_taped`, `debug_timelapse_running` and
+  `debug_arm_timelapse` with their unreachable `GameLevel` adapters, alongside
+  `GameLevel::timelapse_speed_` (active in Release for the post-match CRT
+  time-lapse, `REV#48`);
+  `Level`'s arena view (`set_arena_view`, `arena_view_` and `arena_view`, active
+  in Release for the post-match CRT time-lapse and `Level::draw_arena()` PNG
+  export `REV#49`) and its probe-only `scene_view_count`, `scene_view` and
+  `overview_camera` accessors, never called in Release;
   `Level`'s overlay member and its developer setters, `Player`'s two cheat flags
   and `place_at`/`force_respawn`, never called; `LevelLoadedInfo::stations()`
   and its validation, which are level data and correct in both;

@@ -1891,7 +1891,7 @@ station (`REV#56`).
 
 **Sub lesson, 2026-11-13.** The Movement Course gained a `sub` station and
 lesson at the right runway's far end (`REV#56`,
-[polish-movement-course.md](arenas/movement-course.md#practice-workshop)).
+[movement-course.md](arenas/movement-course.md#practice-workshop)).
 
 **Nightly follow-up, 2026-11-10.** No scheduled nightly ran between the
 slices. The first after them failed eight Release painter leaves, one Debug
@@ -4003,7 +4003,7 @@ not performed):
 **Threat markers are not drawn (decided 2026-11-05).** Marking enemies off-screen would
 show every player where the other team is, a change to the game's information
 model: rear threats are currently found by looking and listening (the `POL#3`
-C2 rear-threat recognition review in [polish-crossfeed.md](arenas/crossfeed.md)).
+C2 rear-threat recognition review in [crossfeed.md](arenas/crossfeed.md)).
 On 2026-11-05 the author decided that threats get no marker of any kind, which
 keeps the withheld-score decision (gap audit 1.1) on whose grounds the author
 declined a live overview map (`ROAD#17`, 2026-11-03). Only teammates are

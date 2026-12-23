@@ -3,43 +3,10 @@
 function Complete-QuietFaceColourEvidence {
     param([Parameter(Mandatory)][string]$Directory)
     $context = $script:quietFaceVerifiedContext
-    if ($null -eq $context -or ![StringComparer]::OrdinalIgnoreCase.Equals([IO.Path]::GetFullPath($Directory), $context.directory)) { throw 'Quiet face PNG completion directory differs' }
-    foreach ($inputFile in $context.inputs) {
-        if (!(Test-Path -LiteralPath $inputFile.path -PathType Leaf) -or (Get-FileHash -LiteralPath $inputFile.path).Hash -cne $inputFile.sha256) { throw 'Quiet face verified input changed before PNG completion' }
-    }
-    $pngs = @(Get-ChildItem -LiteralPath $Directory -Filter 'quiet-face-colour-*.png' -File)
-    $expected = @($context.ppms | ForEach-Object { [IO.Path]::ChangeExtension($_.name, '.png') })
-    if ($pngs.Count -ne 10 -or (($pngs.Name | Sort-Object) -join '|') -cne (($expected | Sort-Object) -join '|')) { throw 'Quiet face exact PNG inventory differs' }
-    Add-Type -AssemblyName System.Drawing
-    $pngEvidence = @(foreach ($ppm in $context.ppms) {
-        $ppmPath = Join-Path $Directory $ppm.name
-        $ppmBytes = [IO.File]::ReadAllBytes($ppmPath)
-        if ((Get-LimbSha $ppmBytes) -cne $ppm.sha256) { throw 'Quiet face PPM changed after initial verification' }
-        $path = [IO.Path]::ChangeExtension($ppmPath, '.png'); $bytes = [IO.File]::ReadAllBytes($path)
-        $signature = @(137,80,78,71,13,10,26,10)
-        if ($bytes.Length -lt 33) { throw 'Quiet face PNG header truncated' }
-        for ($i = 0; $i -lt 8; ++$i) { if ($bytes[$i] -ne $signature[$i]) { throw 'Quiet face PNG signature differs' } }
-        if (($bytes[8..11] -join ',') -cne '0,0,0,13' -or [Text.Encoding]::ASCII.GetString($bytes,12,4) -cne 'IHDR') { throw 'Quiet face initial IHDR differs' }
-        $width = 0L; $height = 0L
-        for ($i = 0; $i -lt 4; ++$i) { $width = $width*256+$bytes[16+$i]; $height = $height*256+$bytes[20+$i] }
-        if ($width -ne 176 -or $height -ne 24 -or $bytes[24] -ne 8 -or $bytes[25] -notin @(2,6) -or $bytes[26] -ne 0 -or $bytes[27] -ne 0 -or $bytes[28] -notin @(0,1)) { throw 'Quiet face PNG native RGB/RGBA IHDR differs' }
-        $bitmap = [Drawing.Bitmap]::new($path)
-        try {
-            if ($bitmap.Width -ne 176 -or $bitmap.Height -ne 24) { throw 'Quiet face decoded PNG size differs' }
-            $rgb = [byte[]]::new(12672)
-            for ($y = 0; $y -lt 24; ++$y) { for ($x = 0; $x -lt 176; ++$x) {
-                $pixel = $bitmap.GetPixel($x,$y); $at = ($y*176+$x)*3
-                if ($pixel.A -ne 255) { throw 'Quiet face decoded PNG alpha differs' }
-                $rgb[$at]=$pixel.R; $rgb[$at+1]=$pixel.G; $rgb[$at+2]=$pixel.B
-            } }
-        } finally { $bitmap.Dispose() }
-        for ($i = 0; $i -lt 12672; ++$i) { if ($rgb[$i] -ne $ppmBytes[14+$i]) { throw 'Quiet face decoded PNG differs from complete retained PPM RGB' } }
-        $digest = Get-LimbSha $rgb
-        if ($digest -cne $ppm.rgb_payload_sha256) { throw 'Quiet face decoded RGB fingerprint differs' }
-        $metadata = [ordered]@{name=[IO.Path]::GetFileName($path);source_ppm=$ppm.name;scope='four-literal-blink-eyes-independent';width=176;height=24;pixels=4224;bit_depth=[int]$bytes[24];colour_type=[int]$bytes[25];ppm_sha256=$ppm.sha256;png_sha256=(Get-LimbSha $bytes);decoded_rgb_sha256=$digest;decoded_rgb_matches_ppm=$true;alpha_opaque=$true}
-        $metadata | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$path.metadata.json" -Encoding utf8
-        $metadata
-    })
+    $pngEvidence = Complete-PainterPngEvidence -Directory $Directory -Context $context `
+        -PngFilter 'quiet-face-colour-*.png' -Label 'Quiet face' -ExpectedCount 10 `
+        -Width 176 -Height 24 -PpmHeaderBytes 14 -WriteMetadata `
+        -Scope 'four-literal-blink-eyes-independent'
     $observed = $context.observed
     $observed.limb43_44.png_crops = $observed.png_crops
     $observed.limb43_44.png_count = 4
@@ -83,7 +50,7 @@ $quietPpmEvidence = @(foreach ($name in $quietExpectedNames) {
     $path = Join-Path $captures $name; $bytes = [IO.File]::ReadAllBytes($path)
     Assert-PainterPpm -Bytes $bytes -Header $quietHeader
     $rgb = [byte[]]::new(12672); [Array]::Copy($bytes,14,$rgb,0,12672); $quietInputFiles.Add($path)
-    [ordered]@{name=$name;bytes=12686;sha256=(Get-LimbSha $bytes);rgb_payload_sha256=(Get-LimbSha $rgb)}
+    [ordered]@{name=$name;bytes=12686;sha256=(Get-PainterSha256 $bytes);rgb_payload_sha256=(Get-PainterSha256 $rgb)}
 })
 $quietObserved = [ordered]@{consumer=$quietSummary;readbacks=38;csv_rows=10;crops=10;controls=8;discriminating_pixels=512;calibration_pixel_checks=1216;private_game_saves=0;png_count=0;png_crops=@();png_complete=$false}
 if ($debug) {

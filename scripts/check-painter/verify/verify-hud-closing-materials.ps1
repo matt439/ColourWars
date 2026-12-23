@@ -2,7 +2,6 @@
 # Uses the official caller's $captures/$run/$debug/$gameDirectory/$result only.
 $painterSaveCounts = Get-PainterSaveCounts $run
 $cmUpdates = @('local_updates','player_updates','level_updates','scene_updates','state_updates','input_updates','time_updates','input_polls','observation_weapon_updates')
-function Get-CMSha([byte[]]$Bytes) { Get-PainterSha256 $Bytes }
 
 function Replace-CMClosingToken([string]$Text, [string]$Key, [string]$Token) {
     $blocks = [regex]::Matches($Text, '"closing_clock"\s*:\s*\{[^{}]*\}')
@@ -105,7 +104,7 @@ if ($debug) {
             $path = Join-Path $captures "hud-closing-materials-tune-scratch/$directory/$name"
             if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw 'Closing material private saved file absent' }
             $expected = if ($name -ceq 'presentation.json') {$expectedPresentation} else {$originalTuningBytes}
-            if ((Get-CMSha ([IO.File]::ReadAllBytes($path))) -cne (Get-CMSha $expected)) { throw 'Closing material private saved bytes differ from two exact independent tokens' }; $cmInputs.Add($path)
+            if ((Get-PainterSha256 ([IO.File]::ReadAllBytes($path))) -cne (Get-PainterSha256 $expected)) { throw 'Closing material private saved bytes differ from two exact independent tokens' }; $cmInputs.Add($path)
         }
     }
     if (Test-Path -LiteralPath (Get-PainterSavePath (Join-Path $captures 'hud-closing-materials-tune-scratch/profile'))) { throw 'Closing material fixture wrote a private game Save' }
@@ -128,7 +127,7 @@ $cmPpms = @(foreach ($name in $cmCropNames) {
     $path = Join-Path $captures $name; $bytes = [IO.File]::ReadAllBytes($path)
     Assert-PainterPpm -Bytes $bytes -Header $header
     $rgb = [byte[]]::new(64581); [Array]::Copy($bytes,15,$rgb,0,64581); $cmInputs.Add($path)
-    [ordered]@{name=$name;width=209;height=103;pixels=21527;header_bytes=15;bytes=64596;sha256=(Get-CMSha $bytes);rgb_payload_sha256=(Get-CMSha $rgb)}
+    [ordered]@{name=$name;width=209;height=103;pixels=21527;header_bytes=15;bytes=64596;sha256=(Get-PainterSha256 $bytes);rgb_payload_sha256=(Get-PainterSha256 $rgb)}
 })
 if (($painterSaveCounts.calls + $painterSaveCounts.successes) -or
     @(Get-Content -LiteralPath (Join-Path $run 'run.err') | Where-Object { $_ -match '^save failure:' }).Count) { throw 'Closing material leaf unexpectedly called or failed a game Save' }
@@ -136,42 +135,10 @@ $script:closingMaterialsVerified = [ordered]@{directory=[IO.Path]::GetFullPath($
 $result.observed_counts = $script:closingMaterialsObserved
 function Complete-HudClosingMaterialsEvidence {
     param([Parameter(Mandatory)][string]$Directory)
-    $context = $script:closingMaterialsVerified
-    if ($null -eq $context -or ![StringComparer]::OrdinalIgnoreCase.Equals([IO.Path]::GetFullPath($Directory),$context.directory)) { throw 'Closing material PNG completion directory differs' }
-    foreach ($inputFile in $context.inputs) {
-        if (!(Test-Path -LiteralPath $inputFile.path -PathType Leaf) -or (Get-FileHash -LiteralPath $inputFile.path).Hash -cne $inputFile.sha256) { throw 'Closing material verified input changed before PNG completion' }
-    }
-    $pngs = @(Get-ChildItem -LiteralPath $Directory -Filter 'hud-closing-materials-*.png' -File)
-    $expected = @($context.ppms | ForEach-Object { [IO.Path]::ChangeExtension($_.name,'.png') })
-    if ($pngs.Count -ne $expected.Count -or (($pngs.Name | Sort-Object) -join '|') -cne (($expected | Sort-Object) -join '|')) { throw 'Closing material exact native PNG inventory differs' }
-    Add-Type -AssemblyName System.Drawing
-    $evidence = @(foreach ($ppm in $context.ppms) {
-        $ppmPath = Join-Path $Directory $ppm.name; $ppmBytes = [IO.File]::ReadAllBytes($ppmPath)
-        if ((Get-CMSha $ppmBytes) -cne $ppm.sha256) { throw 'Closing material PPM changed before PNG decode' }
-        $path = [IO.Path]::ChangeExtension($ppmPath,'.png'); $bytes = [IO.File]::ReadAllBytes($path); $signature = @(137,80,78,71,13,10,26,10)
-        if ($bytes.Length -lt 33) { throw 'Closing material PNG header truncated' }
-        for ($i=0; $i -lt 8; ++$i) { if ($bytes[$i] -ne $signature[$i]) { throw 'Closing material PNG signature differs' } }
-        if (($bytes[8..11] -join ',') -cne '0,0,0,13' -or [Text.Encoding]::ASCII.GetString($bytes,12,4) -cne 'IHDR') { throw 'Closing material PNG initial IHDR differs' }
-        $width=0L; $height=0L
-        for ($i=0; $i -lt 4; ++$i) { $width=$width*256+$bytes[16+$i]; $height=$height*256+$bytes[20+$i] }
-        if ($width -ne 209 -or $height -ne 103 -or $bytes[24] -ne 8 -or $bytes[25] -notin @(2,6) -or $bytes[26] -ne 0 -or $bytes[27] -ne 0 -or $bytes[28] -notin @(0,1)) { throw 'Closing material native RGB/RGBA PNG IHDR differs' }
-        $bitmap = [Drawing.Bitmap]::new($path)
-        try {
-            if ($bitmap.Width -ne 209 -or $bitmap.Height -ne 103) { throw 'Closing material decoded PNG dimensions differ' }
-            $rgb = [byte[]]::new(64581)
-            for ($y=0; $y -lt 103; ++$y) { for ($x=0; $x -lt 209; ++$x) {
-                $pixel=$bitmap.GetPixel($x,$y); $at=($y*209+$x)*3
-                if ($pixel.A -ne 255) { throw 'Closing material decoded PNG alpha is not opaque' }
-                $rgb[$at]=$pixel.R; $rgb[$at+1]=$pixel.G; $rgb[$at+2]=$pixel.B
-            } }
-        } finally { $bitmap.Dispose() }
-        for ($i=0; $i -lt 64581; ++$i) { if ($rgb[$i] -ne $ppmBytes[15+$i]) { throw 'Closing material decoded PNG differs from complete PPM RGB' } }
-        $digest = Get-CMSha $rgb
-        if ($digest -cne $ppm.rgb_payload_sha256) { throw 'Closing material decoded PNG RGB fingerprint differs' }
-        $metadata=[ordered]@{name=[IO.Path]::GetFileName($path);source_ppm=$ppm.name;scope='closing-material-clock-envelope-only';width=209;height=103;pixels=21527;bit_depth=[int]$bytes[24];colour_type=[int]$bytes[25];ppm_sha256=$ppm.sha256;png_sha256=(Get-CMSha $bytes);decoded_rgb_sha256=$digest;decoded_rgb_matches_ppm=$true;alpha_opaque=$true}
-        $metadata | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$path.metadata.json" -Encoding utf8
-        $metadata
-    })
+    $evidence = Complete-PainterPngEvidence -Directory $Directory -Context $script:closingMaterialsVerified `
+        -PngFilter 'hud-closing-materials-*.png' -Label 'Closing material' `
+        -Width 209 -Height 103 -PpmHeaderBytes 15 -WriteMetadata `
+        -Scope 'closing-material-clock-envelope-only'
     $script:closingMaterialsObserved.png_crops=$evidence; $script:closingMaterialsObserved.png_count=$evidence.Count
     $script:closingMaterialsObserved.png_pixels=$evidence.Count*21527; $script:closingMaterialsObserved.png_rgb_bytes=$evidence.Count*64581
     $script:closingMaterialsObserved.png_complete=$true

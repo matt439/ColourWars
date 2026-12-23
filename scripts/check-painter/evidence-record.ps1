@@ -340,6 +340,66 @@ elseif ($EndMenuOnly) {
 elseif ($ResumeOnly) {
     . (Join-Path $PSScriptRoot 'evidence-record/action-hud.ps1') 'ResumeOnly'
 }
+elseif ($FirstMatchFlowOnly) {
+    foreach ($key in @($result.Keys | Where-Object { $_ -like '*_checks' })) { $result.Remove($key) }
+    $result.scope = 'first-match-flow-only'
+    $result.Remove('stage')
+    $result.stages = @('close_quarters')
+    $result.player_counts = @(2)
+    $result.palettes = @('saved-default')
+    $result.weapons = @('sprayer')
+    $result.resolutions = @('1280x720')
+    $result.actions = @('first-match-flow', 'duel-flow', 'menu-to-results-to-rematch')
+    $result.input_slots = @(0, 4)
+    $result.inputs = 'Fresh keyboard and synthetic-pad local human+bot menu-to-natural-results-to-rematch rehearsal; no physical-controller claim.'
+    $result.audio = 'Muted; this check establishes no listening acceptance.'
+    $result.checks = 'Fresh keyboard/synthetic-pad local human+bot menu-to-natural-results-to-rematch rehearsal; default duration, real manifest, no physical controller claim.'
+}
+elseif ($HowToPlayOnly) {
+    foreach ($key in @($result.Keys | Where-Object { $_ -like '*_checks' })) { $result.Remove($key) }
+    $result.scope = 'how-to-play-only'
+    $result.Remove('stage')
+    $result.stages = @()
+    $result.player_counts = @()
+    $result.palettes = @()
+    $result.weapons = @()
+    $result.resolutions = @('1280x720', '1920x1080')
+    $result.actions = @('how-to-play-navigation', 'both-back-paths', 'retained-home-focus', 'saved-binding', 'frozen-captures')
+    $result.input_slots = @(0, 4)
+    $result.inputs = 'Keyboard and synthetic pad navigation through the actual Home guide page; no physical-controller claim.'
+    $result.audio = 'Muted; this check establishes no listening acceptance.'
+    $result.checks = 'Optional Home guide: keyboard and synthetic pad navigation, 720p/1080p pages, frozen captures, both Back paths, retained Home focus and saved binding; no complete-match, physical-controller or performance claim.'
+}
+elseif ($GraphicsSettingsOnly) {
+    foreach ($key in @($result.Keys | Where-Object { $_ -like '*_checks' })) { $result.Remove($key) }
+    $result.scope = 'graphics-settings-only'
+    $result.Remove('stage')
+    $result.stages = @()
+    $result.player_counts = @()
+    $result.palettes = @()
+    $result.weapons = @()
+    $result.resolutions = @('1280x720')
+    $result.actions = @('pending-and-back', 'restart-only-saved-vs-active', 'save-failure-rollback-recovery', 'parent-options-preservation', 'developer-override-status', 'frozen-captures')
+    $result.input_slots = @(4)
+    $result.inputs = 'Keyboard events on the actual GraphicsSettingsMenu child route; no physical-input claim.'
+    $result.audio = 'Muted; this check establishes no listening acceptance.'
+    $result.checks = 'Focused Graphics child route: pending/Back, restart-only saved versus active state, save failure rollback/recovery, parent Options preservation, developer override status and frozen 720p captures. No physical input, full menu matrix or performance claim.'
+}
+elseif ($CrtTrialOnly) {
+    foreach ($key in @($result.Keys | Where-Object { $_ -like '*_checks' })) { $result.Remove($key) }
+    $result.scope = 'crt-trial-captures-only'
+    $result.Remove('stage')
+    $result.stages = @('movement_course')
+    $result.player_counts = @(2, 4)
+    $result.palettes = @('saved-default')
+    $result.weapons = @()
+    $result.resolutions = @('1280x720', '1920x1080')
+    $result.actions = @('level-opening', 'active-split-screen', 'monitor-overview', 'normal-and-reduced-effects', 'frozen-redraw')
+    $result.input_slots = @(0, 1, 2, 3)
+    $result.inputs = 'Actual Level opening, active split-screen and monitor overview captures; no physical-controller claim.'
+    $result.audio = 'Muted; this check establishes no listening acceptance.'
+    $result.checks = 'Focused actual Level opening, active split-screen and monitor overview captures at 720p/1080p for 2P/4P, normal/reduced. Frozen redraw and public state checked; Debug additionally checks replay fingerprint. Cross-process off/on pixel comparison and human readability remain separate gates.'
+}
 elseif ($HudOnly) {
     . (Join-Path $PSScriptRoot 'evidence-record/action-hud.ps1') 'HudOnly'
 }

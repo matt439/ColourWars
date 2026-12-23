@@ -7,7 +7,6 @@ $painterSaveCounts = Get-PainterSaveCounts $run
 $limbStates=@('default','rgb','rgba128','alpha0')
 $limbUpdates=@('local_updates','player_updates','level_updates','scene_updates','state_updates','input_updates','time_updates','input_polls','observation_weapon_updates')
 $limbFlags=@('roi_rgba_match','adoption_match','repeat_match','opaque_alpha','active_lids','quiet_disabled_blank','captured_layers_unchanged','delta_support','frozen_resources_inputs_rng')
-function Get-LimbSha([byte[]]$Bytes){Get-PainterSha256 $Bytes}
 
 function Get-LimbDiagnostic($Object,[string]$Key){
     $v=$Object.$Key;if(($v-isnot[int]-and$v-isnot[long])-or$v-lt0){throw "Limb nonnegative observed integer differs: $Key"};return [long]$v
@@ -25,42 +24,10 @@ function Assert-LimbFlags($Row){
 function Complete-LimbTuneColourEvidence {
     param([Parameter(Mandatory)][string]$Directory)
     $context = $script:limbVerifiedContext
-    if ($null -eq $context -or ![StringComparer]::OrdinalIgnoreCase.Equals([IO.Path]::GetFullPath($Directory), $context.directory)) { throw 'Limb PNG completion directory differs from initial verified evidence' }
-    foreach ($inputFile in $context.inputs) {
-        if (!(Test-Path -LiteralPath $inputFile.path -PathType Leaf) -or (Get-FileHash -LiteralPath $inputFile.path).Hash -cne $inputFile.sha256) { throw 'Limb verified input changed before PNG completion' }
-    }
-    $pngs = @(Get-ChildItem -LiteralPath $Directory -Filter 'limb-colour-*.png' -File | Sort-Object Name)
-    $expected = @($context.ppms | ForEach-Object { [IO.Path]::ChangeExtension($_.name, '.png') })
-    if ($pngs.Count -ne 4 -or (($pngs.Name | Sort-Object) -join '|') -cne (($expected | Sort-Object) -join '|')) { throw 'Limb exact PNG inventory differs' }
-    Add-Type -AssemblyName System.Drawing
-    $pngEvidence = @(foreach ($ppm in $context.ppms) {
-        $ppmPath = Join-Path $Directory $ppm.name
-        if (!(Test-Path -LiteralPath $ppmPath -PathType Leaf)) { throw 'Limb PPM changed between initial validation and PNG completion' }
-        $ppmBytes = [IO.File]::ReadAllBytes($ppmPath)
-        if ((Get-LimbSha $ppmBytes) -cne $ppm.sha256) { throw 'Limb PPM changed between initial validation and PNG completion' }
-        $path = [IO.Path]::ChangeExtension($ppmPath, '.png'); $bytes = [IO.File]::ReadAllBytes($path)
-        $signature = @(137,80,78,71,13,10,26,10)
-        if ($bytes.Length -lt 33) { throw 'Limb PNG header truncated' }
-        for ($index = 0; $index -lt 8; ++$index) { if ($bytes[$index] -ne $signature[$index]) { throw 'Limb PNG signature differs' } }
-        if (($bytes[8..11] -join ',') -cne '0,0,0,13' -or [Text.Encoding]::ASCII.GetString($bytes,12,4) -cne 'IHDR') { throw 'Limb PNG initial IHDR differs' }
-        $width = 0L; $height = 0L
-        for ($index = 0; $index -lt 4; ++$index) { $width = $width * 256 + $bytes[16+$index]; $height = $height * 256 + $bytes[20+$index] }
-        if ($width -ne 1280 -or $height -ne 480 -or $bytes[24] -ne 8 -or $bytes[25] -notin @(2,6) -or $bytes[26] -ne 0 -or $bytes[27] -ne 0 -or $bytes[28] -notin @(0,1)) { throw 'Limb PNG native dimensions/8bit RGB-RGBA IHDR differs' }
-        try { $bitmap = [Drawing.Bitmap]::new($path) } catch { throw 'Limb PNG decode failed' }
-        try {
-            if ($bitmap.Width -ne 1280 -or $bitmap.Height -ne 480) { throw 'Limb decoded PNG native dimensions differ' }
-            $rgb = [byte[]]::new(1843200)
-            for ($y = 0; $y -lt 480; ++$y) { for ($x = 0; $x -lt 1280; ++$x) {
-                $pixel = $bitmap.GetPixel($x,$y); $at = ($y*1280+$x)*3
-                if ($pixel.A -ne 255) { throw 'Limb PNG decoded alpha is not opaque' }
-                $rgb[$at]=$pixel.R; $rgb[$at+1]=$pixel.G; $rgb[$at+2]=$pixel.B
-            } }
-        } finally { $bitmap.Dispose() }
-        for ($index = 0; $index -lt 1843200; ++$index) { if ($rgb[$index] -ne $ppmBytes[16+$index]) { throw 'Limb PNG decoded RGB differs from retained PPM' } }
-        $digest = Get-LimbSha $rgb
-        if ($digest -cne $ppm.rgb_payload_sha256) { throw 'Limb PNG complete RGB retained-PPM digest differs' }
-        [ordered]@{name=[IO.Path]::GetFileName($path);width=1280;height=480;pixels=614400;bit_depth=[int]$bytes[24];colour_type=[int]$bytes[25];png_bytes=$bytes.Length;png_sha256=(Get-LimbSha $bytes);ppm_sha256=$ppm.sha256;decoded_rgb_sha256=$digest;decoded_rgb_matches_ppm=$true;alpha_opaque=$true;reference_scope='procedural-ROIs-independent/full-crop-adoption-only'}
-    })
+    $pngEvidence = Complete-PainterPngEvidence -Directory $Directory -Context $context `
+        -PngFilter 'limb-colour-*.png' -Label 'Limb' -ExpectedCount 4 `
+        -Width 1280 -Height 480 -PpmHeaderBytes 16 `
+        -ExtraFields { [ordered]@{ reference_scope = 'procedural-ROIs-independent/full-crop-adoption-only' } }
     $context.observed.png_crops = $pngEvidence
     $context.observed.png_count = 4
     $context.observed.png_pixels = 2457600
@@ -115,7 +82,7 @@ $limbPpmEvidence=@(foreach($state in $limbStates){
     $rgb=[byte[]]::new(1843200);[Array]::Copy($bytes,16,$rgb,0,1843200)
     # Full crop bytes record capture/export provenance. They are not an
     # independent full-character/source-payload oracle or precision model.
-    [ordered]@{name=$name;state=$state;width=1280;height=480;pixels=614400;bytes=1843216;sha256=(Get-LimbSha $bytes);rgb_payload_sha256=(Get-LimbSha $rgb);reference_scope='procedural-ROIs-independent/full-crop-adoption-only'}
+    [ordered]@{name=$name;state=$state;width=1280;height=480;pixels=614400;bytes=1843216;sha256=(Get-PainterSha256 $bytes);rgb_payload_sha256=(Get-PainterSha256 $rgb);reference_scope='procedural-ROIs-independent/full-crop-adoption-only'}
 })
 $limbSaving=$painterSaveCounts.calls;$limbSaved=$painterSaveCounts.successes
 if(@(Get-Content -LiteralPath (Join-Path $run 'run.err')|Where-Object{$_-match'^save failure:'}).Count){throw 'Limb unexpected private Save failure'}

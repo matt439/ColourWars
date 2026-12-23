@@ -73,7 +73,8 @@ struct BotTuning
 	// beyond the reserve refill and one tool cooldown.
 	int finish_dwell_steps = 1;
 	// A tool at least this slow spends each straight shot at its current
-	// support only on an angle that lands there. Zero makes no tool deliberate.
+	// support only on an angle that lands there. Must be strictly positive
+	// (read_positive in tuning.cpp).
 	float deliberate_shot_interval = 0.0f;
 	// A refilling bot backs away from a visible enemy only within that
 	// enemy's own engagement distance plus this many units.

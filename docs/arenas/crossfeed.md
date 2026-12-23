@@ -842,7 +842,7 @@ reference-match finish review (`POL#24`). The input device and player count
 were not stated; this machine has no pad. The author then asked for Crossfeed
 in Random, so `crossfeed.json` sets `"include_in_random": true` and the
 `stage_selection` acceptance case now requires it among the Random candidates.
-Press Tower ([polish-press-tower.md](press-tower.md)) took its place as
+Press Tower ([press-tower.md](press-tower.md)) took its place as
 the stage under evaluation, and joined Random itself on 2026-11-05.
 
 **Decided 2026-11-05.** The author accepted the remaining calls without further

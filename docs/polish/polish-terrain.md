@@ -300,7 +300,7 @@ cameras show clouds; it establishes no route or jump reachability. These are
 art/renderer checks; the author's later stage approval is recorded below.
 
 The probe first framed cloud_3. The selected C2 camera
-([polish-crossfeed.md](../arenas/crossfeed.md), 1280-unit minimum world width)
+([crossfeed.md](../arenas/crossfeed.md), 1280-unit minimum world width)
 shows 720 world units of height in each 4P 1080p pane, and Close Quarters'
 `camera_bounds` top is y 4300. A cloud's top therefore cannot project below
 `(y - 4300) * 0.75` px. cloud_3 (y 4414) stays at 85.5 px in every 4P

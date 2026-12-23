@@ -113,6 +113,14 @@ jobs:
         shell: pwsh
         run: python -m unittest discover -s scripts/audio -p test_*.py
 
+      - name: Balance and study Python checks (Windows)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.leg == 'debug-checks' }}
+        run: |
+          python -m unittest discover -s scripts/balance -p test_*.py
+          if errorlevel 1 exit /b 1
+          python -m unittest discover -s scripts/studies -p test_*.py
+          if errorlevel 1 exit /b 1
+
       # CI#2: compile, but never run, the probes CI does not otherwise build:
       # the opt-in acceptance cases (-OptIn, the 'opt-in' group in
       # scripts/acceptance/cases.psd1), the painter with both pad readers and,
