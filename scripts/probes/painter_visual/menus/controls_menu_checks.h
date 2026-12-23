@@ -387,13 +387,24 @@ void controls_menu_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
     require(blocked.release(), "Cannot remove isolated Controls/audio write refusal");
     tap(Key::down); tap(Key::enter);
     require(stack.depth() == 1, "Controls/audio Back action did not pop its own page");
-    open(std::make_unique<ControlsSettingsMenu>(&context)); tap(Key::down); tap(Key::down); tap(Key::down); tap(Key::down); tap(Key::right);
-    for (int row = 4; row < 10; ++row) { tap(Key::down); }
+    open(std::make_unique<ControlsSettingsMenu>(&context));
+    for (int row = 0; row < settings_rows::controls_music; ++row) { tap(Key::down); }
+    const Frame controls_discard_back = stack_frame(app);
+    tap(Key::right);
+    require(controls_discard_back.pixels != stack_frame(app).pixels,
+        "Controls/audio Back discard fixture did not stage its music edit");
+    for (int row = settings_rows::controls_music; row < 10; ++row) { tap(Key::down); }
     tap(Key::enter);
-    require(stack.depth() == 1 && play.aim_sensitivity == 3 && saved_bytes() == last_saved,
+    require(stack.depth() == 1 && play.music_volume == 0 && saved_bytes() == last_saved,
         "Controls/audio Back action persisted an unapplied change");
-    open(std::make_unique<ControlsSettingsMenu>(&context)); tap(Key::down); tap(Key::down); tap(Key::down); tap(Key::down); tap(Key::right); tap(Key::escape);
-    require(stack.depth() == 1 && play.aim_sensitivity == 3 && saved_bytes() == last_saved,
+    open(std::make_unique<ControlsSettingsMenu>(&context));
+    for (int row = 0; row < settings_rows::controls_music; ++row) { tap(Key::down); }
+    const Frame controls_discard_esc = stack_frame(app);
+    tap(Key::right);
+    require(controls_discard_esc.pixels != stack_frame(app).pixels,
+        "Controls/audio Escape discard fixture did not stage its music edit");
+    tap(Key::escape);
+    require(stack.depth() == 1 && play.music_volume == 0 && saved_bytes() == last_saved,
         "Controls/audio Escape persisted an unapplied change");
 
     // The underlying Options instance keeps pending display values and cursor.
@@ -402,12 +413,13 @@ void controls_menu_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
     const Frame pending_options = stack_frame(app);
     tap(Key::enter); tick(); require(stack.depth() == 3, "Options did not push actual Controls/audio");
     const Frame controls_from_options = stack_frame(app);
-    tap(Key::down); tap(Key::down); tap(Key::down); tap(Key::down); tap(Key::right);
+    for (int row = 0; row < settings_rows::controls_music; ++row) { tap(Key::down); }
+    tap(Key::right);
     require(controls_from_options.pixels != stack_frame(app).pixels,
         "Controls/audio Options-return fixture did not stage its discardable edit");
     tap(Key::escape); tick(0.5f);
     require(stack.depth() == 2 && pending_options.pixels == stack_frame(app).pixels &&
-        saved_bytes() == last_saved && play.aim_sensitivity == 3,
+        saved_bytes() == last_saved && play.music_volume == 0,
         "Controls/audio return lost pending Options values/focus or saved its own edits");
 
     // Actual GameLevel owns the Pause frame: returning through Controls/audio
@@ -443,18 +455,19 @@ void controls_menu_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
         frozen == resume_observation(game->level()) && controls_from_pause.pixels == stack_frame(app).pixels &&
         saved_bytes() == last_saved,
         "Pad sticks return changed/resumed the paused match, lost parent focus or saved a pending edit");
-    tap(Key::down); tap(Key::down); tap(Key::down); tap(Key::down); tap(Key::right);
+    for (int row = 0; row < settings_rows::controls_music; ++row) { tap(Key::down); }
+    tap(Key::right);
     require(controls_from_pause.pixels != stack_frame(app).pixels,
         "Controls/audio Pause-return fixture did not stage its discardable edit");
     tick(0.75f); tap(Key::escape); tick(0.75f);
     require(stack.depth() == 4 && game->resume_remaining() == 0.0f &&
         frozen == resume_observation(game->level()) && options_from_pause.pixels == stack_frame(app).pixels &&
-        saved_bytes() == last_saved && play.aim_sensitivity == 3,
+        saved_bytes() == last_saved && play.music_volume == 0,
         "Controls/audio return resumed/changed the paused match, lost Options focus or saved pending edits");
     tap(Key::escape); tick(0.75f);
     require(stack.depth() == 3 && game->resume_remaining() == 0.0f &&
         frozen == resume_observation(game->level()) && paused.pixels == stack_frame(app).pixels &&
-        saved_bytes() == last_saved && play.aim_sensitivity == 3,
+        saved_bytes() == last_saved && play.music_volume == 0,
         "Options return resumed/changed the paused match, lost Pause focus or saved pending edits");
     require(records.good(), "Controls/audio capture record write failed");
     std::cout << "PASS Controls/audio: complete fitted help, labels/values/status in linear ink; all eleven cards/arrows, "

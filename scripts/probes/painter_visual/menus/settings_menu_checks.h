@@ -418,9 +418,14 @@ void settings_menu_matrix(Application& app, const Canvas& canvas, GameTuning& tu
     tap(Key::enter); tick();
     require(stack.depth() == 3 && stack_frame(app).pixels != before_controls.pixels,
         "Controls/audio did not push above actual Options");
-    tap(Key::right); tap(Key::escape); tick();
+    const Frame controls_open = stack_frame(app);
+    for (int row = 0; row < settings_rows::controls_music; ++row) { tap(Key::down); }
+    tap(Key::right);
+    require(controls_open.pixels != stack_frame(app).pixels,
+        "Controls/audio discard fixture did not stage its music edit");
+    tap(Key::escape); tick();
     require(stack.depth() == 2 && before_controls.pixels == stack_frame(app).pixels &&
-        saved_bytes() == original && play.aim_sensitivity == PlaySettings{}.aim_sensitivity,
+        saved_bytes() == original && play.music_volume == 0,
         "Controls/audio Back lost pending Options focus/values or saved its own changes");
     for (size_t row = 0; row <= palette_row; ++row) { tap(Key::up); }
     require(pending.pixels != stack_frame(app).pixels,

@@ -79,8 +79,10 @@ int main(int argc, char** argv)
         require(splash.active(), "Nonpositive tick retired an active splash");
         splash.update(impact_duration * 0.51f);
         require(!splash.active(), "Nonpositive tick rewound the splash lifetime");
-        for (const ProjectileType type : { ProjectileType::spray, ProjectileType::jet,
-            ProjectileType::rolling, ProjectileType::mist, ProjectileType::ball })
+        constexpr ProjectileType projectile_types[] = { ProjectileType::spray, ProjectileType::jet,
+            ProjectileType::rolling, ProjectileType::mist, ProjectileType::ball, ProjectileType::pellet };
+        static_assert(std::size(projectile_types) == static_cast<size_t>(ProjectileType::count));
+        for (const ProjectileType type : projectile_types)
         {
             tile.paint(PlayerTeam::a, 0, type);
             require(tile.bounds() == tile_rectangle && tile.area() == tile_area &&

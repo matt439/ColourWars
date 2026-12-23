@@ -163,8 +163,10 @@ namespace
         bool seen_rest = false;
         bool seen_lean = false;
         size_t shots = 0;
-        for (const auto type : { WeaponType::sprayer, WeaponType::sniper, WeaponType::roller,
-            WeaponType::mister, WeaponType::bucket })
+        constexpr WeaponType tools[] = { WeaponType::sprayer, WeaponType::sniper, WeaponType::roller,
+            WeaponType::mister, WeaponType::bucket, WeaponType::umbrella };
+        static_assert(std::size(tools) == tuned_weapon_count);
+        for (const auto type : tools)
         {
             Course animated(world, &world.presentation.figure(), type);
             Course plain(world, &world.presentation.figure(), type);

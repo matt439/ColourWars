@@ -187,8 +187,10 @@
 		using namespace labrador;
 		const auto& paint = world.tuning.paint();
 		world.set_sfx_volume(50);
-		for (const auto type : { ProjectileType::spray, ProjectileType::jet, ProjectileType::rolling,
-			ProjectileType::mist, ProjectileType::ball })
+		constexpr ProjectileType projectile_types[] = { ProjectileType::spray, ProjectileType::jet,
+			ProjectileType::rolling, ProjectileType::mist, ProjectileType::ball, ProjectileType::pellet };
+		static_assert(std::size(projectile_types) == static_cast<size_t>(ProjectileType::count));
+		for (const auto type : projectile_types)
 		{
 			for (bool projectile_first : { false, true })
 			{

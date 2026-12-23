@@ -3,6 +3,7 @@
 #include "game/objects/projectiles/projectile_spray.h"
 #include "game/objects/projectiles/projectile_mist.h"
 #include "game/objects/projectiles/projectile_ball.h"
+#include "game/objects/projectiles/projectile_pellet.h"
 #include "game/objects/projectiles/projectile_rolling.h"
 
 namespace moving_structure_acceptance
@@ -47,6 +48,9 @@ namespace moving_structure_acceptance
             case ProjectileType::ball:
                 return std::make_unique<ProjectileBall>(desired, velocity, PlayerTeam::a,
                     source_owner, colour, &world.render, strip, &values);
+            case ProjectileType::pellet:
+                return std::make_unique<ProjectilePellet>(desired.top_left(), velocity, PlayerTeam::a,
+                    source_owner, colour, &world.render, strip, &values);
             case ProjectileType::rolling:
                 return std::make_unique<ProjectileRolling>(desired, velocity, PlayerTeam::a,
                     source_owner, colour, &world.render, strip, &values);
@@ -78,8 +82,10 @@ namespace moving_structure_acceptance
 
         void check_crossings(World& world)
         {
-            for (ProjectileType type : { ProjectileType::spray, ProjectileType::jet,
-                ProjectileType::mist, ProjectileType::ball })
+            constexpr ProjectileType flying_types[] = { ProjectileType::spray, ProjectileType::jet,
+                ProjectileType::mist, ProjectileType::ball, ProjectileType::pellet };
+            static_assert(std::size(flying_types) == static_cast<size_t>(ProjectileType::count) - 1);
+            for (ProjectileType type : flying_types)
             {
                 const ProjectileTuning values = isolated_shot(world, type);
                 auto fixture = course(world, { { 100.0f, 300.0f, 16.0f, 100.0f }, 12.0f, 1.0f, 0.25f });

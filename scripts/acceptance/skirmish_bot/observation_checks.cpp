@@ -99,8 +99,9 @@ namespace skirmish_acceptance
 	{
 		CpuWorld world(content);
 		const std::array tools{ WeaponType::sprayer, WeaponType::sniper, WeaponType::roller,
-			WeaponType::mister, WeaponType::bucket };
-		std::array<float, 5> reach{};
+			WeaponType::mister, WeaponType::bucket, WeaponType::umbrella };
+		static_assert(tools.size() == tuned_weapon_count);
+		std::array<float, tuned_weapon_count> reach{};
 		for (std::size_t index = 0; index < tools.size(); ++index)
 		{
 			auto level = world.build(tools[index]);
@@ -145,8 +146,8 @@ namespace skirmish_acceptance
 					"BotDriver failed its behavior-specific observation/seat isolation seam");
 			}
 		}
-		require(reach[1] > reach[0] && reach[0] > reach[4] && reach[4] > reach[3] && reach[3] > reach[2],
-			"Current five-tool data did not produce distinct expected engagement heuristics");
+		require(reach[1] > reach[0] && reach[0] > reach[5] && reach[5] > reach[4] && reach[4] > reach[3] && reach[3] > reach[2],
+			"Current six-tool data did not produce distinct expected engagement heuristics");
 
 		// Exhaust a real Sniper to a positive remainder below its full-shot cost.
 		// No physical device, debug ammo setter or guessed normalized threshold.

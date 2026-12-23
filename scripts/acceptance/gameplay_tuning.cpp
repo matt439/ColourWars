@@ -650,7 +650,10 @@ int main(int argc, char** argv)
                 (type == ProjectileType::mist || defaults.projectile(type).spread_step == 0.0f),
                 "Shared wind factor or non-mist spread defaults were not loaded correctly");
         }
-        for (const WeaponType type : { WeaponType::sprayer, WeaponType::sniper, WeaponType::mister, WeaponType::bucket })
+        constexpr WeaponType non_roller_tools[] = { WeaponType::sprayer, WeaponType::sniper,
+            WeaponType::mister, WeaponType::bucket, WeaponType::umbrella };
+        static_assert(std::size(non_roller_tools) == tuned_weapon_count - 1);
+        for (const WeaponType type : non_roller_tools)
         {
             require(defaults.weapon(type).aim_tilt == 0.0f, "Unrelated weapons acquired a roller-only aim tilt");
         }

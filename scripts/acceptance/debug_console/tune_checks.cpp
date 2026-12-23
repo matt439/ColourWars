@@ -61,7 +61,9 @@ namespace debug_console_acceptance
 		const ProjectileTuning* const mist = &tuning.projectile(ProjectileType::mist);
 		const WeaponTuning* const roller = &tuning.weapon(WeaponType::roller);
 		const ProjectileType kinds[] = { ProjectileType::spray, ProjectileType::jet,
-			ProjectileType::rolling, ProjectileType::mist, ProjectileType::ball };
+			ProjectileType::rolling, ProjectileType::mist, ProjectileType::ball,
+			ProjectileType::pellet };
+		static_assert(std::size(kinds) == static_cast<size_t>(ProjectileType::count));
 		const auto state = [&]
 		{
 			std::vector<float> values{ mist->spread_step, roller->aim_tilt };

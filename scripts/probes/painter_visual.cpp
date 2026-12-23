@@ -43,6 +43,7 @@
 #include "game/states/main_menu/main_menu.h"
 #include "game/states/menu_content_validation.h"
 #include "game/states/settings/display_confirmation.h"
+#include "game/config/presentation/menu_geometry.h"
 #include "game/states/settings/controls_settings_menu.h"
 #include "game/states/settings/stick_settings_menu.h"
 #include "game/states/settings/keyboard_keys_menu.h"
