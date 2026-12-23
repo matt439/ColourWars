@@ -3,6 +3,7 @@
 #include "game/ai/match_bot.h"
 #include "game/ai/match_bot_driver.h"
 #include "game/objects/terrain/team_gate_structure_paintable.h"
+#include "game/objects/projectiles/projectile_spray.h"
 #include "scripts/acceptance/support/probe.h"
 #include <algorithm>
 #include <fstream>
@@ -439,6 +440,16 @@ int main(int argc, char** argv)
     {
         require(argc == 2, "usage: bot_gate_routes <content>");
         World world(std::filesystem::absolute(argv[1]), "bot-gate-routes", "Gate routes need support '", "turbulence_gate_trial");
+        bool threw = false;
+        try
+        {
+            const RectangleF box(0.0f, 0.0f, 32.0f, 128.0f);
+            TeamGateStructurePaintable null_paint("sprite_sheet_1", "square_white_4", box,
+                &world.assets.render, &world.assets.preferences, nullptr, TeamColour{},
+                PaintableFaces{ true, false, true, false });
+        }
+        catch (const std::invalid_argument&) { threw = true; }
+        require(threw, "TeamGateStructurePaintable accepted null paint tuning without throwing");
         check_policy(world.assets.tuning);
         check_settlement(world);
         check_shots(world);

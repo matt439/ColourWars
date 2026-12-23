@@ -49,12 +49,21 @@ void ProjectileGrenade::update(float dt)
 
 void ProjectileGrenade::draw(DrawList& draw_list) const
 {
-	this->colourwars::AnimationObject::draw(draw_list, this->rectangle_);
+	const Vector2F size = this->details().size;
+	this->colourwars::AnimationObject::draw(draw_list,
+		RectangleF(this->rectangle_.center() - size * 0.5f, size));
 }
 
 RectangleF ProjectileGrenade::bounds() const
 {
 	return this->rectangle_;
+}
+
+RectangleF ProjectileGrenade::cull_bounds(float /*units_per_pixel*/) const
+{
+	const Vector2F size = this->details().size;
+	return RectangleF::union_of(this->rectangle_,
+		RectangleF(this->rectangle_.center() - size * 0.5f, size));
 }
 
 const Shape* ProjectileGrenade::shape() const

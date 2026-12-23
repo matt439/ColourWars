@@ -177,12 +177,12 @@ namespace
 		// One axis per mover (ROAD#28, E1): a horizontal mover reads travel_x
 		// from its leftmost anchor, a vertical lift travel_y from its topmost.
 		const std::string type = motion.string("type");
-		if (type != "horizontal" && type != "vertical")
+		if (!horizontal_motion_contract::is_valid_type(type))
 		{
 			throw std::runtime_error(motion.where() + ": motion type must be 'horizontal' or 'vertical'");
 		}
-		const bool vertical = type == "vertical";
-		for (const char* field : { "axis", vertical ? "travel_x" : "travel_y", "rotation" })
+		const bool vertical = type == horizontal_motion_contract::type_vertical;
+		for (const char* field : horizontal_motion_contract::refused_fields(vertical))
 		{
 			if (motion.has(field))
 			{

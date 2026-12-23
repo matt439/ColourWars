@@ -8,6 +8,7 @@
 #include "game/debug/replay/replay.h"
 #include "game/debug/tune/tune_document.h"
 #include "game/debug/tune/tune_scope.h"
+#include "game/objects/weapons/round_shot_shape.h"
 #include "game/directory_consts.h"
 #include "engine/render/text_encoding.h"
 #include "engine/core/file_path.h"

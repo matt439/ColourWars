@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "scripts/acceptance/support/route_run.h"
 #include "scripts/acceptance/support/content_world.h"
+#include "game/objects/projectiles/projectile_spray.h"
 #include "game/carried/removed_members.h"
 #include "engine/math/triangle.h"
 

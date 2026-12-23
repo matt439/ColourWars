@@ -218,15 +218,15 @@ namespace colourwars_editor
             const double distance = number(drift, "distance");
             const double period = number(drift, "period");
             const double phase = number(drift, "phase");
-            if (distance <= 0.0 || distance > 256.0 || static_cast<float>(distance) <= 0.0f)
+            if (!level_format::drift::valid_distance(distance))
             {
                 fail("drift.distance must be greater than zero and at most 256 world units.");
             }
-            if (period < 1.0 || period > 3600.0)
+            if (!level_format::drift::valid_period(period))
             {
                 fail("drift.period must be between 1 and 3600 seconds.");
             }
-            if (phase < 0.0 || phase >= 1.0 || static_cast<float>(phase) >= 1.0f)
+            if (!level_format::drift::valid_phase(phase))
             {
                 fail("drift.phase must be at least zero and less than one cycle.");
             }

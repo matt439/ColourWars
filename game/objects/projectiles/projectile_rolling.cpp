@@ -42,10 +42,10 @@ void ProjectileRolling::on_player_contact(const Player& /*other*/,
 {
 }
 void ProjectileRolling::resolve_travel(std::span<CollisionObject* const> objects,
-	std::optional<ProjectileTargetFlags> /*known*/, ProjectileBreakables /*breakables*/)
+	std::optional<ProjectileTargetFlags> known, ProjectileBreakables /*breakables*/)
 {
 	// Its volume is not swept: Level::strike_breakables tests it after contacts.
-	if (this->moving_contact_ready())
+	if (this->moving_contact_ready() && (!known || known->movers))
 	{
 		this->resolve_rolling_translating_contacts(objects);
 	}

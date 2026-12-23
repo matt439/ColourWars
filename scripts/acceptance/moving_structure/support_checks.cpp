@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/moving_structure/fixtures.h"
+#include "game/objects/projectiles/projectile_jet.h"
 #include <array>
 #include <tuple>
 #include "engine/collision/narrow_phase.h"

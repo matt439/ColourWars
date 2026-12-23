@@ -10,11 +10,11 @@ using namespace labrador;
 
 namespace
 {
-    float checked_share(const PaintTuning* paint)
+    const PaintTuning* checked_paint(const PaintTuning* paint)
     {
         if (paint == nullptr) { throw std::invalid_argument("A team gate needs paint tuning."); }
         team_gate_contract::validate_open_share(paint->gate_open_share);
-        return paint->gate_open_share;
+        return paint;
     }
 
     team_gate_contract::Rectangle contract_rectangle(const RectangleF& rectangle)
@@ -32,10 +32,10 @@ TeamGateStructurePaintable::TeamGateStructurePaintable(const std::string& sheet_
     std::span<const PaintPolygon> paint_polygons,
     const GatePermissionPresentation* cue) :
     StructurePaintable(sheet_name, frame_name, rectangle, std::make_unique<RectangleF>(rectangle),
-        render_resources, preferences, paint,
+        render_resources, preferences, checked_paint(paint),
         CollisionObjectType::structure_paintable, team_colours, faces, paint_obstacles,
         colour, 0.0f, Vector2F::zero, SpriteFlip::none, 0.0f, std::move(material), paint_polygons),
-    open_share_(checked_share(paint)), paint_thickness_(paint->thickness),
+    open_share_(paint->gate_open_share), paint_thickness_(paint->thickness),
     cue_(cue)
 {
     if (!faces.left && !faces.top && !faces.right && !faces.bottom)

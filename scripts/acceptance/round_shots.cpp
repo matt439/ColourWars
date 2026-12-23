@@ -8,12 +8,16 @@
 #include "game/objects/weapons/round_shot_shape.h"
 #include "game/objects/weapons/shot_retirements.h"
 #include "game/objects/terrain/structure.h"
+#include "game/objects/terrain/translating_structure_paintable.h"
+#include "game/objects/level/level_structures.h"
+#include "engine/scene/scene.h"
 #include "game/objects/weapons/weapon_builder.h"
 #include "game/config/presentation/presentation.h"
 #include "game/config/play_settings.h"
 #include "engine/math/circle.h"
 #include "scripts/acceptance/support/content_world.h"
 #include "scripts/acceptance/support/probe.h"
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <iostream>
@@ -305,7 +309,59 @@ namespace
         slab->on_contact(*ball, Vector2F::zero, 0.0f);
         require(slab->paint_total().team_a > 0.0f,
             "A circle ball on a fixed slab did not paint the slab");
-        std::cout << "PASS slab: a circle ball stops on a fixed slab and paints it without refusal\n";
+
+        // F131: sloped-face circle hit stays on the outside/top face rather
+        // than jumping to the slab centerline, and a slow circle entering past
+        // t = 0.5 while its square already overlaps at t = 0 still stops.
+        const FixedSlabGeometry geometry(FixedSlabSpec{ { 0.0f, 80.0f }, FixedSlabRise::right });
+        const Vector2F outward = geometry.inward_normal() * -1.0f;
+        const Vector2F face_mid = (geometry.top_start() + geometry.top_end()) * 0.5f;
+        {
+            auto drop = world.shot({ face_mid.x, face_mid.y - 60.0f }, { 0.0f, 120.0f / dt * dt },
+                RoundShotShape::circle);
+            fly(*drop, { slab.get() });
+            const float local_y = geometry.to_local(drop->bounds().center()).y;
+            require(drop->for_deletion() && drop->retire_cause() == ShotRetireCause::cover &&
+                local_y < -15.0f,
+                "A circle ball dropped onto a fixed slab was buried inside the slab instead of stopping on the top face");
+        }
+        {
+            const Vector2F start = face_mid + outward * 24.0f;
+            const Vector2F finish = face_mid + outward * 18.0f;
+            auto slow = world.shot(start, finish - start, RoundShotShape::circle);
+            fly(*slow, { slab.get() });
+            const float local_y = geometry.to_local(slow->bounds().center()).y;
+            require(slow->for_deletion() && slow->retire_cause() == ShotRetireCause::cover &&
+                local_y < -15.0f,
+                "A slow circle ball entering a fixed slab after t = 0.5 was rejected");
+        }
+        // F131: circle ball grazing a translating mover's corner clears it,
+        // while the rectangle ball clips it. Admit and prepare the mover through
+        // LevelStructures so collision_step_ publishes a live motion segment.
+        Scene scene(nullptr, nullptr);
+        scene.set_bounds(RectangleF(-1000.0f, -1000.0f, 2000.0f, 2000.0f));
+        const HorizontalMotionSpec motion{ { 100.0f, 100.0f, 200.0f, 200.0f }, 2.0f, 100.0f, 0.0f };
+        auto* mover = scene.add(std::make_unique<TranslatingStructurePaintable>("sprite_sheet_1", "square_white_4",
+            motion, &world.render, &world.preferences, &world.tuning.paint(),
+            CollisionObjectType::structure_paintable, TeamColour{},
+            PaintableFaces{ true, true, true, true }));
+        auto* dummy = scene.add(world.player({ -500.0f, -500.0f }));
+        scene.end_tick();
+        const std::array<Player*, 1> players{ dummy };
+        LevelStructures structures;
+        structures.admit(scene, players, world.tuning.player());
+        const auto prepared = structures.prepare(dt, scene, players, world.tuning.player());
+        structures.commit(prepared, players);
+        const Vector2F graze_start(40.0f, 126.0f), graze_finish(126.0f, 40.0f);
+        for (const RoundShotShape shape : { RoundShotShape::rectangle, RoundShotShape::circle })
+        {
+            auto shot = world.shot(graze_start, graze_finish - graze_start, shape);
+            fly(*shot, { mover });
+            const bool hit = shot->for_deletion() && shot->retire_cause() == ShotRetireCause::cover;
+            require(shape == RoundShotShape::rectangle ? hit : !hit && !shot->for_deletion(),
+                "Translating mover corner graze did not hit as a square and clear as a disc");
+        }
+        std::cout << "PASS slab: a circle ball stops on a fixed slab face (including slow entry), paints it, and clears a mover corner\n";
     }
 }
 

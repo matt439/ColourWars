@@ -1,6 +1,7 @@
 #pragma once
 
 #include "engine/math/vector2f.h"
+#include <string>
 
 struct ProjectileDetails
 {

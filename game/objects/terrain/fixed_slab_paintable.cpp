@@ -3,6 +3,7 @@
 #include "game/objects/projectiles/projectile.h"
 #include "engine/collision/narrow_phase.h"
 #include "game/contracts/fixed_slab_paint_geometry.h"
+#include "game/contracts/level_format.h"
 #include <cmath>
 
 using namespace labrador;
@@ -81,7 +82,13 @@ FixedSlabPaintable::FixedSlabPaintable(const FixedSlabGeometry& geometry,
             const float length = interval.second - interval.first;
             if (!(length > 0.0f)) { continue; }
             const float target = along_x ? this->paint_->size.x : this->paint_->size.y;
-            const int count = std::max(1, static_cast<int>(length / target));
+            const float wanted = length / target;
+            if (!(wanted <= static_cast<float>(level_format::limit::max_face_tiles)))
+            {
+                throw std::invalid_argument("Fixed slab paint face exceeds the " +
+                    std::to_string(level_format::limit::max_face_tiles) + "-tile limit.");
+            }
+            const int count = std::max(1, static_cast<int>(wanted));
             const float pitch = length / count;
             const RectangleF band = along_x
                 ? RectangleF(interval.first, leading ? edge : edge - this->paint_->thickness,

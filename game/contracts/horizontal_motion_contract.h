@@ -6,12 +6,14 @@
 #include "game/contracts/rectangle_contract.h"
 #include "game/contracts/simulation.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 namespace horizontal_motion_contract
 {
@@ -41,6 +43,19 @@ namespace horizontal_motion_contract
         bool vertical() const { return travel_y != 0.0f; }
         float travel() const { return vertical() ? travel_y : travel_x; }
     };
+
+    inline constexpr const char* type_horizontal = "horizontal";
+    inline constexpr const char* type_vertical = "vertical";
+
+    inline bool is_valid_type(std::string_view type) noexcept
+    {
+        return type == type_horizontal || type == type_vertical;
+    }
+
+    inline constexpr std::array<const char*, 3> refused_fields(bool vertical) noexcept
+    {
+        return { "axis", vertical ? "travel_x" : "travel_y", "rotation" };
+    }
 
     struct DriveFields { Drive drive = Drive::cycle; int team_a_heading = 1; };
 

@@ -5,6 +5,7 @@
 #include "game/ai/match_bot_driver.h"
 #include "game/input/input_slots.h"
 #include "game/objects/player/player.h"
+#include "game/objects/projectiles/projectile_jet.h"
 #include "game/objects/projectiles/projectile_spray.h"
 #include "game/objects/weapons/weapon_builder.h"
 #include "game/config/presentation/presentation.h"

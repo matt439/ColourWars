@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/moving_structure/fixtures.h"
+#include "game/objects/projectiles/projectile_jet.h"
 #include "game/objects/projectiles/projectile_spray.h"
 #include "game/objects/projectiles/projectile_mist.h"
 #include "game/objects/projectiles/projectile_ball.h"

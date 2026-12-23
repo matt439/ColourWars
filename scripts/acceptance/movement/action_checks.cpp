@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/movement/fixtures.h"
+#include "game/objects/projectiles/projectile_spray.h"
 
 #include <cmath>
 #include <iostream>

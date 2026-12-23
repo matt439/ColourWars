@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "scripts/acceptance/moving_structure/fixtures.h"
 #include "game/objects/terrain/fixed_slab_paintable.h"
+#include "game/objects/projectiles/projectile_jet.h"
 #include "game/objects/projectiles/projectile_spray.h"
 #include "game/objects/projectiles/projectile_mist.h"
 #include "engine/collision/narrow_phase.h"
@@ -411,6 +412,17 @@ namespace fixed_slab_acceptance
                 "Sub-ULP graze painted a fixed slab without a representable overlap");
             require(jet->for_deletion() && jet->shape()->bounding_box().intersects(back_wall_rect),
                 "Sub-ULP graze did not continue the sweep to the wall behind the slab");
+
+            PaintTuning tiny = world.tuning.paint();
+            tiny.size = { 1.0e-5f, 1.0e-5f };
+            bool threw = false;
+            try
+            {
+                FixedSlabPaintable too_fine(FixedSlabSpec{ { 0.0f, 80.0f }, FixedSlabRise::right },
+                    &world.render, &tiny, world.palette, PaintableFaces{ true, false, false, false });
+            }
+            catch (const std::invalid_argument&) { threw = true; }
+            require(threw, "FixedSlabPaintable accepted paint.size exceeding max_face_tiles");
         }
     }
 

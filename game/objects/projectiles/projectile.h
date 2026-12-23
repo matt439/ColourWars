@@ -12,6 +12,8 @@
 #include "game/objects/terrain/collider.h"
 #include "game/objects/terrain/collision_object_type.h"
 #include "engine/render/colour.h"
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -39,8 +41,8 @@ labrador::RenderResources::SheetStrip resolve_projectile_strip(
 	const ProjectileTuning& tuning, const labrador::RenderResources& render_resources);
 
 // Why a flying shot left play, as far as the shot knows it (ROAD#44's
-// contact tally, Level::shot_retirements): none until a contact retires it,
-// so a shot retired with none ran out its time.
+// contact tally, Level::flight_retirements / Level::launch_retirements): none
+// until a contact retires it, so a shot retired with none ran out its time.
 enum class ShotRetireCause : std::uint8_t
 {
 	none,
@@ -139,7 +141,8 @@ public:
 	{ return owner_centre; }
 	// A muzzle can extend through cover even when its owner cannot. Check
 	// the launch volume before Scene defers its first collision sweep. A flying
-	// shot checks held canopies here too, as its muzzle can reach behind one.
+	// shot checks held canopies and planted_breakables here too, as its muzzle
+	// can reach behind them.
 	// known, here and below, is what objects answers about movers and fixed
 	// slabs when the caller already asked (a Level, of its own targets). It
 	// must be the answers for exactly this list; without it the sweep asks.
@@ -170,17 +173,17 @@ public:
 	// Consume after both callbacks classify the hit, before the projectile is
 	// retired. Wet tiles already have an impact; bare cover needs a detached cue.
 	std::optional<BlockedShotContact> take_blocked_contact();
+	// True for a sub's paint grenade (which carries ProjectileType::ball).
+	virtual bool is_grenade() const noexcept { return false; }
+	// True for a planted sub (sprinkler or paint wall).
+	virtual bool is_planted_sub() const noexcept { return false; }
+	float backdrop_splat_radius() const noexcept { return this->tuning_->backdrop_splat_radius; }
 	// What this projectile releases this tick: a sub's grenade bursts into
 	// drops as it retires (ProjectileGrenade), a planted sprinkler sprays on
 	// its schedule (ProjectileSprinkler). Empty for every tool's shot.
 	// Called once a tick, after its deletion is settled for the tick, by
 	// Level for a shot in flight and by Player for one its launch stopped;
 	// each child still needs its launch resolved from where it starts.
-	// True for a sub's paint grenade (which carries ProjectileType::ball).
-	virtual bool is_grenade() const noexcept { return false; }
-	// True for a planted sub (sprinkler or paint wall).
-	virtual bool is_planted_sub() const noexcept { return false; }
-	float backdrop_splat_radius() const noexcept { return this->tuning_->backdrop_splat_radius; }
 	virtual std::vector<std::unique_ptr<Projectile>> take_burst() { return {}; }
 protected:
 	virtual void set_rectangle(const labrador::RectangleF& rectangle) = 0;
@@ -256,9 +259,7 @@ private:
 	std::vector<HorizontalMotionId> moving_paint_completed_;
 
 
-	// fixed_slabs is whether objects holds a fixed slab, when the caller knows
-	// it for this exact list; the one-target calls inside the sweeps pass none,
-	// and no breakables, which have already lost to that target.
+	enum class MoverSweep : std::uint8_t { as_static, skip, sweep_segments };
 	bool resolve_sweep_hit(const labrador::RectangleF& start,
 		const labrador::RectangleF& finish, labrador::CollisionObject* obstruction,
 		std::pair<float, float> interval, std::optional<float> radius);
@@ -266,20 +267,18 @@ private:
 		const labrador::RectangleF& finish, labrador::CollisionObject* slab,
 		const FixedSlabGeometry& geometry, const FixedSlabSweep& hit,
 		std::optional<float> radius);
+	// fixed_slabs is whether objects holds a fixed slab, when the caller knows
+	// it for this exact list; otherwise the sweep checks objects directly.
 	void resolve_sweep(const labrador::RectangleF& start,
 		const labrador::RectangleF& finish,
 		std::span<labrador::CollisionObject* const> objects, bool launch,
 		std::optional<bool> fixed_slabs = std::nullopt,
 		ProjectileBreakables breakables = {});
-	void resolve_fixed_slab_sweep(const labrador::RectangleF& start,
+	// Unified double-precision sweep for scenes with fixed slabs and/or movers.
+	void resolve_double_sweep(const labrador::RectangleF& start,
 		const labrador::RectangleF& finish,
 		std::span<labrador::CollisionObject* const> objects, bool launch,
-		ProjectileBreakables breakables = {});
-
-    void resolve_translating_contacts(const labrador::RectangleF& start,
-        const labrador::RectangleF& finish,
-        std::span<labrador::CollisionObject* const> objects, bool moving_ready,
-        ProjectileBreakables breakables);
+		MoverSweep movers, ProjectileBreakables breakables);
 	// Spend this shot on target, which its travel from start to finish enters
 	// over interval (a breakable that won the sweep): stop it just inside the
 	// face it entered, as cover stops a shot, retire it and hand target a hit.

@@ -91,8 +91,9 @@ public:
 		float layer_depth = 0.0f,
 		bool along_x = true, bool leading = true);
 	void draw(labrador::DrawList& draw_list) const override;
-	// Structures draw all airborne splashes before their opaque surface pass,
-	// so adjacent splashes stay behind neighboring team tints.
+	// StructurePaintable draws splashes after its surface and overhang passes,
+	// while FixedSlabPaintable draws rigid splashes before its merged opaque
+	// surface pass (and standalone PaintTile::draw draws splash then surface).
 	void draw_splash(labrador::DrawList& draw_list) const;
 	void draw_surface(labrador::DrawList& draw_list) const;
 	void draw_splash_rigid(labrador::DrawList& draw_list,

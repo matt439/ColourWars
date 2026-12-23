@@ -6,6 +6,15 @@
 
 using namespace labrador;
 
+namespace
+{
+	const PaintTuning* checked_paint(const PaintTuning* paint)
+	{
+		if (paint == nullptr) { throw std::invalid_argument("A paintable structure needs paint tuning."); }
+		return paint;
+	}
+}
+
 StructurePaintable::StructurePaintable(
 	const std::string& sheet_name,
 	const std::string& frame_name,
@@ -31,7 +40,7 @@ StructurePaintable::StructurePaintable(
 		flip, layer_depth, std::move(material)),
 		team_colours_(team_colours),
 		faces_(faces),
-		paint_(paint),
+		paint_(checked_paint(paint)),
 		preferences_(preferences),
 		splash_clips_(PaintSplashClips::resolve(*paint, *render_resources)),
 		runoff_sheet_(render_resources->resolve_sprite_sheet(paint->sheet)),

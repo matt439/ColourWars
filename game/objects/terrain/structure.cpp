@@ -71,10 +71,6 @@ CollisionTag Structure::tag() const
 {
 	return to_collision_tag(this->collision_type_);
 }
-CollisionObjectType Structure::collision_type() const
-{
-	return this->collision_type_;
-}
 const Shape* Structure::shape() const
 {
 	return this->collision_shape_.get();

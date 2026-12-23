@@ -143,7 +143,6 @@ protected:
 	float length() const;
 	float thickness() const;
 	bool vertical() const;
-	const labrador::RectangleF& rectangle() const;
 	// along, across, along size, across size -> a quad in world space.
 	void place(float along, float across, float along_size, float across_size,
 		TerrainRole role);
