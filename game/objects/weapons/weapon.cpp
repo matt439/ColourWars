@@ -120,9 +120,10 @@ void Weapon::draw(DrawList& draw_list, bool debug) const
     this->draw_mist_tail(draw_list);
     if (this->feedback_ != nullptr)
     {
+        const bool reduce_effects = this->preferences_ != nullptr && this->preferences_->reduce_effects;
         this->feedback_->draw(draw_list, this->nozzle_pos(), this->draw_pos(),
             this->rotation(), this->type(), this->paint_override_.value_or(this->team_colour()),
-            this->preferences_->reduce_effects,
+            reduce_effects,
             this->low_paint_cue());
     }
 
@@ -666,6 +667,14 @@ bool Weapon::spend_paint(float cost)
     this->set_ammo_timer(0.0f);
     // A tank the sub left too low for a shot sounds recovered when it refills.
     this->awaiting_recovery_ = this->awaiting_recovery_ || !this->can_afford_shot();
+    if (!this->low_warned_ && this->low_paint())
+    {
+        if (this->weapon_tuning_->feedback_sounds.low.has_value())
+        {
+            this->play_feedback_sound(this->low_sound_, *this->weapon_tuning_->feedback_sounds.low);
+        }
+        this->low_warned_ = true;
+    }
     return true;
 }
 

@@ -18,6 +18,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <iostream>
 #include <iterator>
 #include <limits>
@@ -113,6 +114,11 @@ namespace
 		}
 		require(percentage_text(68.46f) == L"68.4%" && percentage_tenths(68.46f) == 684,
 			"Displayed percentages stopped truncating to one decimal");
+		require(percentage_tenths(1e20f) == std::numeric_limits<int>::max() &&
+			percentage_tenths(-1e20f) == std::numeric_limits<int>::min() &&
+			percentage_tenths(std::numeric_limits<float>::max()) == std::numeric_limits<int>::max() &&
+			percentage_tenths(-std::numeric_limits<float>::max()) == std::numeric_limits<int>::min(),
+			"percentage_tenths did not saturate large finite floats without throwing");
 	}
 
 	void check_bookkeeping()

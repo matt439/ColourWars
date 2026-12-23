@@ -1,7 +1,7 @@
 #include "game/pch.h"
 #include "game/match/session.h"
 #include "game/match/match_rules.h"
-#include "game/config/presentation/presentation.h"
+#include "game/config/presentation/presentation_menu_text.h"
 
 Session::Session(int best_of) : best_of_(best_of)
 {
@@ -51,7 +51,9 @@ std::wstring Session::score_string(const MenuResultsText& text) const
 	return text.score_line(this->team_a_wins_, this->team_b_wins_, this->best_of_ / 2 + 1);
 }
 
-// Expects a finished round; an unfinished single match returns draw_no_win or series_continues.
+// Intended for a finished series round (production callers guard with is_series()).
+// An unfinished session returns draw_no_win; a finished single-match draw or solo
+// round (complete() with tied wins) falls through to series_team_b_wins.
 std::wstring Session::result_string(const MenuResultsText& text) const
 {
 	if (this->complete())

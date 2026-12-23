@@ -2,23 +2,35 @@
 #include "game/objects/level/level_end_info.h"
 #include "game/config/presentation/presentation_menu_text.h"
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <limits>
+#include <string>
 using namespace labrador;
 
 namespace
 {
-	// One decimal place, truncated rather than rounded.
-	std::wstring one_decimal(float percentage)
+	// One decimal place, truncated rather than rounded, independent of LC_NUMERIC.
+	std::string one_decimal_ascii(float percentage)
 	{
-		if (!std::isfinite(percentage)) { return L"0.0"; }
-		std::wstring result = std::to_wstring(percentage);
-		size_t decimal_point = result.find(L'.');
-		if (decimal_point != std::wstring::npos)
+		if (!std::isfinite(percentage)) { return "0.0"; }
+		char buffer[64]{};
+		const auto formatted = std::to_chars(buffer, buffer + sizeof(buffer),
+			static_cast<double>(percentage), std::chars_format::fixed, 6);
+		if (formatted.ec != std::errc{}) { return "0.0"; }
+		std::string result(buffer, formatted.ptr);
+		const size_t decimal_point = result.find('.');
+		if (decimal_point != std::string::npos)
 		{
 			result = result.substr(0, decimal_point + 2);
 		}
 		return result;
+	}
+
+	std::wstring one_decimal(float percentage)
+	{
+		const std::string ascii = one_decimal_ascii(percentage);
+		return std::wstring(ascii.begin(), ascii.end());
 	}
 }
 
@@ -30,17 +42,26 @@ std::wstring percentage_text(float percentage)
 int percentage_tenths(float percentage)
 {
 	if (!std::isfinite(percentage)) { return 0; }
-	std::wstring digits = one_decimal(percentage);
-	const size_t decimal_point = digits.find(L'.');
-	if (decimal_point != std::wstring::npos)
+	std::string digits = one_decimal_ascii(percentage);
+	const size_t decimal_point = digits.find('.');
+	if (decimal_point != std::string::npos)
 	{
 		digits.erase(decimal_point, 1);
 	}
 	else
 	{
-		digits += L'0';
+		digits += '0';
 	}
-	const long long parsed = std::stoll(digits);
+	long long parsed = 0;
+	const auto result = std::from_chars(digits.data(), digits.data() + digits.size(), parsed);
+	if (result.ec == std::errc::result_out_of_range)
+	{
+		return percentage < 0.0f ? std::numeric_limits<int>::min() : std::numeric_limits<int>::max();
+	}
+	if (result.ec != std::errc{} || result.ptr != digits.data() + digits.size())
+	{
+		return 0;
+	}
 	return static_cast<int>(std::clamp<long long>(
 		parsed, std::numeric_limits<int>::min(), std::numeric_limits<int>::max()));
 }

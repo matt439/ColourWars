@@ -473,6 +473,9 @@ int main(int argc, char** argv)
             check_roster(world, { { S::human, a }, { S::human, a }, { S::bot, a }, { S::human, b } }, "3 humans " + at);
             check_roster(world, { { S::human, a }, { S::human, a }, { S::human, b }, { S::human, a } }, "4 humans " + at);
         }
+        world.resolution.set_resolution_exactly(Vector2I(1281, 721));
+        check_roster(world, { { S::human, a }, { S::bot, a }, { S::human, a }, { S::bot, b } }, "2 humans 1281x721");
+        check_roster(world, { { S::human, a }, { S::human, a }, { S::human, b }, { S::human, a } }, "4 humans 1281x721");
         world.resolution.set_resolution(ScreenResolution::s_1280_720);
         check_fade(world);
         check_validation(content, std::filesystem::absolute(argv[0]).parent_path());

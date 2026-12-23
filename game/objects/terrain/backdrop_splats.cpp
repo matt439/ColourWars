@@ -39,46 +39,6 @@ namespace
 
 	constexpr Colour splat_ink(0.14f * 0.58f, 0.16f * 0.58f, 0.20f * 0.58f, 0.58f);
 	constexpr float splat_pen = 2.0f;
-	constexpr int max_splat_bands = 256;
-
-	template <typename Emit>
-	void emit_dome(const Vector2F& base_centre, const Vector2F& radius,
-		float step, const Colour& colour, Emit&& emit)
-	{
-		if (!(step > 0.0f && radius.x > 0.0f && radius.y > 0.0f) ||
-			!std::isfinite(step) || !std::isfinite(radius.x) || !std::isfinite(radius.y))
-		{
-			return;
-		}
-		const int bands = std::clamp(static_cast<int>(std::ceil(radius.y / step)), 1, max_splat_bands);
-		for (int band = 0; band < bands; ++band)
-		{
-			const float y = (static_cast<float>(band) + 0.5f) * step;
-			const float half = radius.x * std::sqrt(std::max(0.0f, 1.0f - (y * y) / (radius.y * radius.y)));
-			emit(RectangleF(base_centre.x - half,
-				base_centre.y - (band + 1) * step, half * 2.0f, step), colour);
-		}
-	}
-
-	template <typename Emit>
-	void emit_blob(const Vector2F& centre, const Vector2F& radius,
-		float step, const Colour& colour, Emit&& emit)
-	{
-		if (!(step > 0.0f && radius.x > 0.0f && radius.y > 0.0f) ||
-			!std::isfinite(step) || !std::isfinite(radius.x) || !std::isfinite(radius.y))
-		{
-			return;
-		}
-		emit_dome(centre, radius, step, colour, emit);
-		const int bands = std::clamp(static_cast<int>(std::ceil(radius.y / step)), 1, max_splat_bands);
-		for (int band = 0; band < bands; ++band)
-		{
-			const float y = (static_cast<float>(band) + 0.5f) * step;
-			const float half = radius.x * std::sqrt(std::max(0.0f, 1.0f - (y * y) / (radius.y * radius.y)));
-			emit(RectangleF(centre.x - half, centre.y + band * step,
-				half * 2.0f, step), colour);
-		}
-	}
 }
 
 BackdropSplats::BackdropSplats(const RectangleF& world_bounds,
@@ -176,20 +136,20 @@ void BackdropSplats::stamp(const Vector2F& world_pos, const Colour& team_colour,
 	{
 		for (const Lobe& lobe : cores)
 		{
-			emit_blob(lobe.pos, lobe.rad + Vector2F(pad), step, col, emit);
+			CrudeDrawing::blob(emit, lobe.pos, lobe.rad + Vector2F(pad), step, col);
 		}
 		for (const Drip& d : drips)
 		{
 			const float stem_w = std::max(4.0f, d.w - 2.0f) + pad * 2.0f;
 			const float bulb_r = d.w * 0.62f + pad;
 			emit(RectangleF(d.x - stem_w * 0.5f, d.top, stem_w, d.len), col);
-			emit_blob(Vector2F(d.x, d.top + d.len), Vector2F(bulb_r, bulb_r * 1.15f),
-				std::max(2.5f, step * 0.7f), col, emit);
+			CrudeDrawing::blob(emit, Vector2F(d.x, d.top + d.len), Vector2F(bulb_r, bulb_r * 1.15f),
+				std::max(2.5f, step * 0.7f), col);
 		}
 		for (const Lobe& drop : drops)
 		{
-			emit_blob(drop.pos, drop.rad + Vector2F(pad),
-				std::max(2.5f, step * 0.75f), col, emit);
+			CrudeDrawing::blob(emit, drop.pos, drop.rad + Vector2F(pad),
+				std::max(2.5f, step * 0.75f), col);
 		}
 	};
 
@@ -199,8 +159,8 @@ void BackdropSplats::stamp(const Vector2F& world_pos, const Colour& team_colour,
 
 	// Subtle glossy Paint.exe highlight crescent inside the upper-left core.
 	const float glint_r = r * 0.16f;
-	emit_blob(world_pos + Vector2F(-r * 0.26f, -r * 0.22f),
-		Vector2F(glint_r * 1.2f, glint_r * 0.75f), std::max(2.0f, step * 0.6f), shine_colour, emit);
+	CrudeDrawing::blob(emit, world_pos + Vector2F(-r * 0.26f, -r * 0.22f),
+		Vector2F(glint_r * 1.2f, glint_r * 0.75f), std::max(2.0f, step * 0.6f), shine_colour);
 
 	const bool wrapped = this->count_ == max_splats;
 	this->splats_[this->head_] = std::move(splat);

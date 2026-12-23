@@ -70,9 +70,9 @@ namespace colourwars_editor
         const Json& fields = member(object, key::motion);
         // One axis per mover (ROAD#28, E1), read as the game's loader reads it.
         const std::string type = string(fields, "type");
-        if (type != "horizontal" && type != "vertical") { fail("motion.type must be horizontal or vertical."); }
-        const bool vertical = type == "vertical";
-        for (const char* field : { "axis", vertical ? "travel_x" : "travel_y", "rotation" })
+        if (!motion::is_valid_type(type)) { fail("motion.type must be horizontal or vertical."); }
+        const bool vertical = type == motion::type_vertical;
+        for (const char* field : motion::refused_fields(vertical))
         {
             if (fields.HasMember(field)) { fail(std::string("Unsupported motion field: ") + field); }
         }

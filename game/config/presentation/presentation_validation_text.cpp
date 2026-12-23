@@ -37,7 +37,7 @@ void Presentation::Validation::check_menu_line(const std::string& key, const std
 
 Vector2F Presentation::Validation::check_menu_item(MenuItem item, const std::string& font, const Vector2F& position,
 	const RectangleF& paper, float row_spacing, const std::optional<float>& label_width,
-	const MenuPaperArtPresentation& art, bool uniform_fit) const
+	const MenuPaperArtPresentation& art) const
 {
 	const std::string where = this->presentation.source_path_ + ": menu_text.items." +
 		menu_item_keys[static_cast<size_t>(item)];
@@ -51,20 +51,14 @@ Vector2F Presentation::Validation::check_menu_item(MenuItem item, const std::str
 	const Vector2F padding = art.focus_padding;
 	if (label_width.has_value())
 	{
-		// Match the action's uniform fit or OptionRow's width-then-height
-		// fit; both retain all text within the available column and row.
+		// Match menu_geometry::fit_scale (used by OptionRow and fitted actions).
 		const float width = *label_width;
 		const float height = row_spacing - padding.y * 2.0f;
 		if (!std::isfinite(width) || !std::isfinite(height) || width <= 0.0f || height <= 0.0f)
 		{
 			throw std::runtime_error(where + " must leave a positive finite fitted label column and row height.");
 		}
-		float scale = uniform_fit ? std::min({ 1.0f, width / size.x, height / size.y }) : 1.0f;
-		if (!uniform_fit)
-		{
-			if (size.x > width) { scale = width / size.x; }
-			if (size.y * scale > height) { scale = height / size.y; }
-		}
+		const float scale = menu_geometry::fit_scale(size, Vector2F(width, height));
 		if (!std::isfinite(scale) || scale <= 0.0f)
 		{
 			throw std::runtime_error(where + " must leave a positive fitted label column and row height.");
@@ -96,15 +90,13 @@ RectangleF Presentation::Validation::check_setup_paper(const RectangleF& setup_i
 		// Transparent text shadows retain their original navigation extents.
 		// Include the entire paper card, its shade and the detached arrow.
 		bounds.inflate(main.setup_focus_padding);
+		const RectangleF arrow = menu_geometry::focus_arrow_bounds(bounds, main.art.keyline_width);
 		if (std::max(bounds.height + main.setup_shadow_offset,
-			main.art.keyline_width * 6.0f) > row_spacing)
+			arrow.height) > row_spacing)
 		{
 			throw std::runtime_error(this->presentation.source_path_ + ": " + key +
 				" must fit its setup row including paper padding and shade.");
 		}
-		const RectangleF arrow(bounds.x - main.art.keyline_width * 7.0f,
-			bounds.center().y - main.art.keyline_width * 3.0f,
-			main.art.keyline_width * 5.0f, main.art.keyline_width * 6.0f);
 		bounds = RectangleF::union_of(arrow, RectangleF::union_of(bounds,
 			RectangleF(bounds.position() + Vector2F(main.setup_shadow_offset), bounds.size())));
 	}
@@ -152,11 +144,8 @@ void Presentation::Validation::check_value(const char* role, const std::wstring&
 		throw std::runtime_error(this->presentation.source_path_ + ": " + key +
 			" must leave finite positive value width and row height.");
 	}
-	// Match OptionRow::set_value: reset to the authored font size, fit
-	// width first, then height. Supported long values remain valid.
-	float scale = 1.0f;
-	if (raw.x > limit.x) { scale = limit.x / raw.x; }
-	if (raw.y * scale > limit.y) { scale = limit.y / raw.y; }
+	// Match OptionRow::set_value via menu_geometry::fit_scale. Supported long values remain valid.
+	const float scale = menu_geometry::fit_scale(raw, limit);
 	const Vector2F fitted = raw * scale;
 	if (!std::isfinite(scale) || scale <= 0.0f || !std::isfinite(fitted.x) || !std::isfinite(fitted.y) ||
 		fitted.x <= 0.0f || fitted.y <= 0.0f)
@@ -214,7 +203,49 @@ RectangleF Presentation::Validation::check_stage_summary(const RectangleF& stage
 
 void Presentation::Validation::check_briefing_card(const RectangleF& stage_briefing, const std::string& key, RectangleF bounds) const
 {
-	const MainMenuPresentation& main = this->presentation.main_menu_;
+	check_stage_briefing_card(this->presentation, stage_briefing, key, bounds);
+}
+
+RectangleF Presentation::Validation::check_stage_hint_fit(const Presentation& presentation,
+	const labrador::RenderResources& render, const RectangleF& stage_briefing,
+	const std::string& key, const std::wstring& text)
+{
+	const StageSelectPresentation& stage = presentation.main_menu_.stage_select;
+	const std::string where = presentation.source_path_ + ": " + key;
+	drawable_text::check_font_can_draw(&render, presentation.menu_.brand_font, text, where);
+	const Vector2F size = render.measure_text(render.resolve_sprite_font(presentation.menu_.brand_font), text);
+	if (!std::isfinite(size.x) || !std::isfinite(size.y) || size.x <= 0.0f || size.y <= 0.0f)
+	{
+		throw std::runtime_error(where + " must have finite positive measured text bounds.");
+	}
+	const Vector2F shadow = presentation.menu_.detail_shadow_offset;
+	const RectangleF raw = RectangleF::union_of(RectangleF(Vector2F::zero, size), RectangleF(shadow, size));
+	const float width = stage.briefing.size.x - 2.0f * stage.briefing_padding.x;
+	if (!std::isfinite(width) || width <= 0.0f || !finite_rectangle(raw))
+	{
+		throw std::runtime_error(where +
+			" must have a finite positive hint width and text bounds including its shadow.");
+	}
+	// Match refresh: measure at scale one and fit only the full union's width.
+	const float scale = std::min(1.0f, width / raw.width);
+	const Vector2F position = stage.briefing.position + stage.briefing_padding + stage.briefing.spacing * 7.0f;
+	const Vector2F fitted = size * scale;
+	const RectangleF bounds = RectangleF::union_of(RectangleF(position, fitted),
+		RectangleF(position + shadow * scale, fitted));
+	if (!std::isfinite(scale) || scale <= 0.0f || !finite_rectangle(bounds) ||
+		!stage_briefing.contains(bounds) || !menu_geometry::design_area().contains(bounds) ||
+		bounds.bottom() > presentation.menu_.footer_y)
+	{
+		throw std::runtime_error(where +
+			" must fit its briefing panel and design area before the footer using width-only fitting, including its scaled shadow.");
+	}
+	return bounds;
+}
+
+void Presentation::Validation::check_stage_briefing_card(const Presentation& presentation,
+	const RectangleF& stage_briefing, const std::string& key, RectangleF bounds)
+{
+	const MainMenuPresentation& main = presentation.main_menu_;
 	const StageSelectPresentation& stage = main.stage_select;
 	// The page expands the briefing artwork around unscaled copy rather
 	// than fitting copy to its authored width. That expanded card must
@@ -224,15 +255,15 @@ void Presentation::Validation::check_briefing_card(const RectangleF& stage_brief
 	bounds.inflate(inset);
 	const RectangleF card = RectangleF::union_of(stage_briefing, bounds);
 	const RectangleF inside = menu_geometry::paper_interior(
-		menu_geometry::footer_paper(main.stage_box_size, this->presentation.menu_.footer_y),
+		menu_geometry::footer_paper(main.stage_box_size, presentation.menu_.footer_y),
 		menu_geometry::setup_art(main));
 	RectangleF preview(stage.preview_position, stage.preview_size);
-	preview.inflate(this->presentation.menu_.rule_height);
+	preview.inflate(presentation.menu_.rule_height);
 	if (!std::isfinite(edge) || !std::isfinite(inset) || !finite_rectangle(card) ||
 		!finite_rectangle(inside) || !finite_rectangle(preview) || !inside.contains(card) ||
 		overlaps(card, preview))
 	{
-		throw std::runtime_error(this->presentation.source_path_ + ": " + key +
+		throw std::runtime_error(presentation.source_path_ + ": " + key +
 			" must keep the expanded briefing card inside the Stage paper and separate from the preview edge, including its retained artwork and shadow.");
 	}
 }

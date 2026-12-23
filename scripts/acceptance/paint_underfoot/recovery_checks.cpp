@@ -9,7 +9,8 @@ namespace paint_underfoot_acceptance
     {
         using namespace labrador;
         constexpr WeaponType tools[]{ WeaponType::sprayer, WeaponType::sniper, WeaponType::roller,
-            WeaponType::mister, WeaponType::bucket };
+            WeaponType::mister, WeaponType::bucket, WeaponType::umbrella };
+        static_assert(std::size(tools) == tuned_weapon_count);
         auto update(Weapon& weapon, bool fire, float factor, bool default_argument = false, float elapsed = dt)
         {
             if (default_argument)

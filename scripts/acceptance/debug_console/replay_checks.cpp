@@ -8,6 +8,7 @@
 #include "game/debug/replay/replay.h"
 #include "game/debug/tune/tune_document.h"
 #include "game/debug/tune/tune_scope.h"
+#include "game/objects/weapons/round_shot_shape.h"
 #include "game/directory_consts.h"
 #include "engine/render/text_encoding.h"
 #include "engine/core/file_path.h"
@@ -275,11 +276,9 @@ namespace debug_console_acceptance
 			const auto old_directory = std::filesystem::current_path();
 			bool environment_restored = false;
 			{
-				const auto fresh = std::filesystem::temp_directory_path() /
-					(L"colourwars_dbg16_catalog_" + std::to_wstring(_getpid()));
-				require(fresh.is_absolute() && !std::filesystem::exists(fresh), "The catalog scratch root is new");
-				ScratchFolder catalog(L"dbg16_catalog");
-				require(catalog.root == fresh && catalog.root.parent_path() == fresh.parent_path(),
+				acceptance::ScratchDirectory catalog(L"dbg16_catalog");
+				require(catalog.root().is_absolute() && std::filesystem::is_directory(catalog.root()) &&
+					std::filesystem::equivalent(catalog.root().parent_path(), std::filesystem::temp_directory_path()),
 					"The owned catalog root is the expected private Temp child");
 				struct RestoreEnvironment
 				{
@@ -293,11 +292,11 @@ namespace debug_console_acceptance
 						restored = crt_result == 0 && windows_result != FALSE;
 					}
 				} restore{ old_crt, old_windows, environment_restored };
-				require(_wputenv_s(L"LOCALAPPDATA", catalog.root.c_str()) == 0, "Set the private CRT replay root");
-				require(SetEnvironmentVariableW(L"LOCALAPPDATA", catalog.root.c_str()) != FALSE, "Set the private Win32 replay root");
-				require(crt_environment() == catalog.root.wstring() && windows_environment() == catalog.root.wstring(),
+				require(_wputenv_s(L"LOCALAPPDATA", catalog.root().c_str()) == 0, "Set the private CRT replay root");
+				require(SetEnvironmentVariableW(L"LOCALAPPDATA", catalog.root().c_str()) != FALSE, "Set the private Win32 replay root");
+				require(crt_environment() == catalog.root().wstring() && windows_environment() == catalog.root().wstring(),
 					"Both environment views select only the owned catalog root");
-				const auto replay_root = catalog.root / L"ColourWars" / L"replays";
+				const auto replay_root = catalog.root() / L"ColourWars" / L"replays";
 				require(std::filesystem::path(labrador::widen(directory_consts::replay_directory())) == replay_root,
 					"Public replay commands resolve beneath the private LOCALAPPDATA");
 				const std::vector<std::pair<std::string, std::string>> tapes{
@@ -320,11 +319,11 @@ namespace debug_console_acceptance
 				const auto snapshot = [&]
 				{
 					std::map<std::filesystem::path, std::pair<bool, std::string>> tree;
-					for (const auto& entry : std::filesystem::recursive_directory_iterator(catalog.root))
+					for (const auto& entry : std::filesystem::recursive_directory_iterator(catalog.root()))
 					{
 						const bool directory = entry.is_directory();
 						require(directory || entry.is_regular_file(), "The owned catalog contains only ordinary files and directories");
-						tree.emplace(entry.path().lexically_relative(catalog.root),
+						tree.emplace(entry.path().lexically_relative(catalog.root()),
 							std::make_pair(directory, directory ? std::string() : read_text(entry.path())));
 					}
 					return tree;
@@ -674,6 +673,59 @@ namespace debug_console_acceptance
 		}
 		fresh.drawn_seed = 0;
 		{ std::error_code ignored_unseeded; std::filesystem::remove(unseeded_path, ignored_unseeded); }
+		// F025: record/record stop disarm clears its own restart, bare record
+		// disarms, overlapping armed/series requests and extra stop args fail.
+		{
+			require(impl.execute("record foo").ok && impl.request().restart,
+				"F025: arming a recording in a match queues a restart");
+			require(!impl.execute("record bar").ok,
+				"F025: arming a second recording while armed is refused");
+			require(!impl.execute("record stop extra").ok,
+				"F025: record stop rejects trailing arguments");
+			require(!impl.execute("play stop extra").ok,
+				"F025: play stop rejects trailing arguments");
+			require(impl.execute("record stop").ok && !impl.request().restart,
+				"F025: record stop disarms and clears the restart it queued");
+			require(impl.execute("record foo").ok && impl.request().restart &&
+				impl.execute("record").ok && !impl.request().restart,
+				"F025: bare record while armed disarms and clears the restart it queued");
+			require(impl.execute("record series_overlap").ok, "F025: arm series recording");
+			fresh.build();
+			require(impl.recording(), "F025: series recording started");
+			fresh.level->finish_immediately();
+			std::ignore = director.after_match_step(fresh);
+			require(!impl.recording() && impl.record_continues(),
+				"F025: round ending leaves a continuing record series");
+			require(!impl.execute("record other").ok &&
+				log_contains(log, "record stop first", DebugSeverity::error),
+				"F025: arming a new recording while a series waits is refused");
+			require(impl.execute("record stop").ok && !impl.record_continues(),
+				"F025: record stop ends the waiting series");
+			std::error_code ignored_series;
+			std::filesystem::remove(std::filesystem::path(labrador::widen(
+				directory_consts::replay_directory())) / L"series_overlap.json", ignored_series);
+		}
+		// F110: stage/players/weapon/seat clear an armed replay's request_.exact
+		// instead of leaving edits silently ignored.
+		{
+			impl.log().clear();
+			require(impl.execute("play cpu").ok && impl.request().exact.has_value(),
+				"F110: play cpu arms request_.exact");
+			require(impl.execute("stage movement_course").ok &&
+				!impl.request().exact.has_value() &&
+				impl.request().stage == "movement_course" &&
+				log_contains(log, "disarmed (replaced by a new match request)", DebugSeverity::warning),
+				"F110: stage clears an armed replay and preserves the queued stage");
+			impl.log().clear();
+			require(impl.execute("play cpu").ok && impl.request().exact.has_value(),
+				"F110: play cpu arms request_.exact before players");
+			require(impl.execute("players 2").ok &&
+				!impl.request().exact.has_value() &&
+				!impl.request().stage.has_value() &&
+				impl.request().players == 2 &&
+				log_contains(log, "disarmed (replaced by a new match request)", DebugSeverity::warning),
+				"F110: players clears an armed replay and its stage while queuing players");
+		}
 		director.detach_match(fresh);
 		impl.execute("bot off");
 		impl.execute("seed off");

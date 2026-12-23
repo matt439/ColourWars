@@ -29,6 +29,10 @@ bool DebugArgs::parse_int(std::string_view text, int& value)
 	if (!text.empty() && text.front() == '+')
 	{
 		text.remove_prefix(1);
+		if (text.empty() || text.front() == '-')
+		{
+			return false;
+		}
 	}
 	const char* end = text.data() + text.size();
 	const auto result = std::from_chars(text.data(), end, value);
@@ -43,6 +47,10 @@ namespace
 		if (!text.empty() && text.front() == '+')
 		{
 			text.remove_prefix(1);
+			if (text.empty() || text.front() == '-')
+			{
+				return false;
+			}
 		}
 		const char* end = text.data() + text.size();
 		const auto result = std::from_chars(text.data(), end, value);

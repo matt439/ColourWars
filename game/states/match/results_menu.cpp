@@ -2,6 +2,7 @@
 #include "game/states/menu_panel.h"
 #include "game/states/match/results_accent_artwork.h"
 #include "game/states/match/results_menu.h"
+#include "engine/render/colour.h"
 #include "game/carried/ui_text_drop_shadow.h"
 #include "game/states/player_label.h"
 
@@ -44,6 +45,61 @@ ResultsMenuInitial::ResultsMenuInitial(MenuContext* context,
 
 }
 
+ResultsMenuInitial::~ResultsMenuInitial()
+{
+	this->stop_fill_sound();
+}
+
+bool ResultsMenuInitial::fill_sound_should_play() const
+{
+	return !this->revealed_ && !this->winner_sound_played_ &&
+		!this->covered_ && this->context()->active();
+}
+
+void ResultsMenuInitial::start_fill_sound()
+{
+	if (!this->fill_sound_playing_ && this->fill_sound_should_play())
+	{
+		this->play_effect(this->fill_sound_, true, this->look().fill_sound.volume);
+		this->fill_sound_playing_ = true;
+	}
+}
+
+void ResultsMenuInitial::stop_fill_sound()
+{
+	if (this->fill_sound_playing_)
+	{
+		this->stop_effect(this->fill_sound_, true);
+		this->fill_sound_playing_ = false;
+	}
+}
+
+void ResultsMenuInitial::on_suspend()
+{
+	ResultsMenuPage::on_suspend();
+	this->covered_ = true;
+	this->stop_fill_sound();
+}
+
+void ResultsMenuInitial::on_resume()
+{
+	ResultsMenuPage::on_resume();
+	this->covered_ = false;
+	this->start_fill_sound();
+}
+
+void ResultsMenuInitial::on_deactivated()
+{
+	ResultsMenuPage::on_deactivated();
+	this->stop_fill_sound();
+}
+
+void ResultsMenuInitial::on_activated()
+{
+	ResultsMenuPage::on_activated();
+	this->start_fill_sound();
+}
+
 std::wstring ResultsMenuInitial::record_text(const RecordOutcome& record,
 	const MenuRecordText& text)
 {
@@ -65,7 +121,7 @@ std::wstring ResultsMenuInitial::record_text(const RecordOutcome& record,
 bool ResultsMenuInitial::debug_dismiss(bool /*leaving_match*/)
 {
 	// The fill loop stops on its own only once the reveal completes.
-	this->stop_effect(this->fill_sound_, true);
+	this->stop_fill_sound();
 	this->context()->pop();
 	return true;
 }
@@ -77,6 +133,8 @@ bool ResultsMenuInitial::debug_watch_replay()
 
 void ResultsMenuInitial::update_page(float dt)
 {
+	if (!this->context()->active()) { return; }
+	this->start_fill_sound();
 	const ResultsMenuPresentation& look = this->look();
 
 	std::vector<ProcessedMenuInput> menu_inputs = this->menu_inputs();
@@ -94,7 +152,7 @@ void ResultsMenuInitial::update_page(float dt)
 			if (!this->winner_sound_played_)
 			{
 				this->winner_sound_played_ = true;
-				this->stop_effect(this->fill_sound_, true);
+				this->stop_fill_sound();
 				this->play_wave(this->winner_sound_,
 					this->level_end_info().winning_team() == PlayerTeam::none
 						? look.draw_sound.volume : look.winner_sound.volume);
@@ -269,6 +327,7 @@ void ResultsMenuInitial::build_marks_and_containers(const MenuStyle& style,
 	this->accent_art_ = std::make_unique<ResultsAccentArtwork>(
 		this->box_->rectangle(), this->team_a_mark_->bounds(), this->team_b_mark_->bounds(),
 		team_a_percentage_panel, team_b_percentage_panel, this->winner_->bounds(),
+		this->heading_->bounds(), this->fill_box_->rectangle(),
 		end_info, &style, &look.art, this->render_resources());
 
 	this->texture_container_ = std::make_unique<UiContainer>("texture_container");
@@ -448,7 +507,7 @@ void ResultsMenuInitial::init()
 		this->reveal_details();
 		return;
 	}
-	this->play_effect(this->fill_sound_, true, look.fill_sound.volume);
+	this->start_fill_sound();
 }
 
 void ResultsMenuInitial::reveal_details()

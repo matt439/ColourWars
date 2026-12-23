@@ -22,9 +22,6 @@ public:
 	TuneTarget(const TuneTarget&) = delete;
 	TuneTarget& operator=(const TuneTarget&) = delete;
 
-	// "tuning" or "presentation".
-	virtual std::string_view file() const = 0;
-
 	// Parses `candidate` in memory (labrador::parse_json), constructs the
 	// reader's object from it and keeps it. Throws the reader's own message,
 	// which names `source_name`: the content file's own name for an edit
@@ -51,7 +48,6 @@ public:
 	TuningTarget(GameTuning* live, const Presentation* presentation);
 	~TuningTarget() override;
 
-	std::string_view file() const override { return "tuning"; }
 	void validate(std::string_view candidate, const std::string& source_name,
 		const GameData* context, bool checks_levels) override;
 	void apply(bool keep_live_toggle) override;
@@ -68,7 +64,6 @@ public:
 	PresentationTarget(Presentation* live, const GameTuning* tuning);
 	~PresentationTarget() override;
 
-	std::string_view file() const override { return "presentation"; }
 	void validate(std::string_view candidate, const std::string& source_name,
 		const GameData* context, bool checks_levels) override;
 	void apply(bool keep_live_toggle) override;

@@ -12,7 +12,7 @@
 // baked tiles from the terrain sheet laid along the span, the last one
 // cropped rather than stretched. It is drawn before every structure, so it
 // lands on the backdrop and never on terrain or paint. One object per span,
-// so each view culls it on its own (docs/polish-terrain.md).
+// so each view culls it on its own (docs/polish/polish-terrain.md).
 class AirbrushShadow final : public labrador::GameObject, public labrador::TextureObject
 {
 public:

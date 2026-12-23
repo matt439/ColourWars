@@ -152,6 +152,7 @@ public:
 	void match_suspended(DebugMatchTarget& match);
 	void match_resumed(DebugMatchTarget& match, const std::vector<PlayerInputData>& seats);
 	bool drives_slot(int slot) const;
+	bool drives_any_seat() const;
 	OpeningMode opening_mode(OpeningMode chosen) const;
 	unsigned int round_seed(unsigned int drawn);
 
@@ -393,6 +394,7 @@ private:
 	{
 		std::string name;
 		int limit = 0;
+		bool queued_restart = false;
 	};
 	std::optional<RecordRequest> record_armed_;
 	std::unique_ptr<ReplayRecorder> recorder_;
@@ -499,7 +501,9 @@ private:
 	// Binds: the F2-F7 and F9 defaults until `bind` changes them.
 	DebugBinds binds_;
 	bool binds_loading_ = false;
-	// A history.txt write failed; said once a session.
+	bool binds_read_failed_ = false;
+	// A history.txt read or write failed; avoid overwriting it this session.
+	bool history_read_failed_ = false;
 	bool history_write_failed_ = false;
 
 	// Screenshots: a folder under screens/ for a review set, and whether the
@@ -559,7 +563,7 @@ private:
 	// The page hook's share: one step toward Watch Replay for an armed
 	// time-lapse. True: the page should not run its own logic this frame.
 	bool advance_timelapse(DebugPageTarget& page);
-	// Disarms the time-lapse, logging why, unless it is playing.
+	// Clears the time-lapse and disarms the match, logging why when armed and `reason` is non-empty.
 	void drop_timelapse(const std::string& reason);
 };
 

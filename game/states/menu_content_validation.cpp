@@ -75,12 +75,10 @@ void validate_quick_match_body(RenderResources* render, const GameTuning& tuning
 	drawable_text::check_font_can_draw(render, style.detail_font, expanded,
 		"presentation.json: menu_text.quick_match.body");
 	const RectangleF paper = menu_geometry::footer_paper(main.credits_box_size, style.footer_y);
-	const Vector2F available(
-		menu_geometry::paper_text_right(paper, main.art) - main.quick_body_position.x,
-		main.quick_start_position.y - main.art.focus_padding.y - main.quick_body_position.y);
+	const Vector2F available = menu_geometry::quick_match_body_area(paper, main);
 	const Vector2F raw = render->measure_text(render->resolve_sprite_font(style.detail_font), expanded);
 	const float scale = menu_geometry::fit_scale(raw, available);
-	if (!std::isfinite(scale) || scale < 0.85f)
+	if (!std::isfinite(scale) || scale < menu_geometry::quick_match_min_scale)
 	{
 		throw std::runtime_error("presentation.json: main_menu.quick_match.body_position: "
 			"expanded duration/body must fit at least 85% of the detail font");

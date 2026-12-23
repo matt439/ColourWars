@@ -47,7 +47,6 @@ DebugMenuPage::~DebugMenuPage()
 
 void DebugMenuPage::init()
 {
-	this->input()->reset_actions();
 	const MenuStyle& style = this->menu_style();
 	const std::string& small_font = this->presentation().controls_settings().help_font;
 	this->focus_.set_style({ style.highlight, style.unhighlight, style.disabled });
@@ -93,14 +92,17 @@ void DebugMenuPage::request_close()
 	this->close();
 }
 
-void DebugMenuPage::close()
+void DebugMenuPage::close(bool play_cancel)
 {
 	if (this->closing_)
 	{
 		return;
 	}
 	this->closing_ = true;
-	this->play_wave(this->cancel_sound_);
+	if (play_cancel)
+	{
+		this->play_wave(this->cancel_sound_);
+	}
 	this->director_->log().info("debug menu: closed");
 	// The page beneath arms its own presses afresh.
 	this->input()->reset_actions();
@@ -132,6 +134,7 @@ void DebugMenuPage::rebuild(const std::vector<DebugMenuRow>& rows, std::size_t f
 	this->text_container_ = std::make_unique<UiContainer>("debug_text");
 	std::vector<std::unique_ptr<OptionRow>> built;
 	this->shown_labels_.clear();
+	this->shown_kinds_.clear();
 	for (std::size_t i = 0; i < rows.size(); ++i)
 	{
 		const float y = this->first_row_y_ + this->row_pitch_ * static_cast<float>(i);
@@ -141,6 +144,7 @@ void DebugMenuPage::rebuild(const std::vector<DebugMenuRow>& rows, std::size_t f
 			nullptr));
 		built.back()->set_value(widen(rows[i].value));
 		this->shown_labels_.push_back(rows[i].label);
+		this->shown_kinds_.push_back(rows[i].kind);
 	}
 	this->rows_ = std::move(built);
 
@@ -186,10 +190,12 @@ void DebugMenuPage::refresh()
 	}
 	else
 	{
+		this->shown_kinds_.resize(rows.size());
 		for (std::size_t i = 0; i < rows.size(); ++i)
 		{
 			this->rows_[i]->set_value(widen(rows[i].value));
 			this->focus_.set_enabled(this->rows_[i].get(), rows[i].enabled);
+			this->shown_kinds_[i] = rows[i].kind;
 		}
 	}
 
@@ -252,9 +258,13 @@ void DebugMenuPage::update_page(float /*dt*/)
 		}
 		else if (input.direction == Direction::left || input.direction == Direction::right)
 		{
-			this->play_wave(this->direction_sound_);
-			result = this->model_.step(this->focused_row(),
-				input.direction == Direction::right ? 1 : -1);
+			const std::size_t row = this->focused_row();
+			if (row < this->shown_kinds_.size() && this->shown_kinds_[row] == DebugMenuRow::Kind::variable)
+			{
+				this->play_wave(this->direction_sound_);
+				result = this->model_.step(row,
+					input.direction == Direction::right ? 1 : -1);
+			}
 		}
 		else if (input.direction == Direction::up || input.direction == Direction::down)
 		{
@@ -270,7 +280,7 @@ void DebugMenuPage::update_page(float /*dt*/)
 
 		if (result == DebugMenuModel::Result::close)
 		{
-			this->close();
+			this->close(false);
 			return;
 		}
 		this->refresh();

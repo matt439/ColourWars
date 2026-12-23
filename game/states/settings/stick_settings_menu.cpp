@@ -102,21 +102,13 @@ StickSettingsMenu::~StickSettingsMenu() = default;
 
 void StickSettingsMenu::init()
 {
-	this->input()->reset_actions();
 	this->selection_ = this->settings_session()->play_settings();
 	this->rumble_edited_.fill(false);
 	this->comfort_edited_.fill(false);
-	if (input_slots::is_pad(this->opening_slot())) { this->slot_ = this->opening_slot(); }
-	else
-	{
-		for (int slot = 0; slot < input_slots::pad_count; ++slot)
-		{
-			if (this->data()->gamepads()->connected(this->preview_device(slot))) { this->slot_ = slot; break; }
-		}
-	}
+	this->slot_ = this->initial_pad_slot();
 	const ControlsSettingsPresentation& look = this->panel_look();
 	const MenuStyle style = this->panel_style();
-	this->focus_.set_style({ look.art.focus_ink, look.art.ink, look.art.ink });
+	this->init_panel_focus();
 	this->set_prompts(MenuPrompt::sticks);
 	this->build_panel(style);
 	this->preview_ = std::make_unique<StickResponsePreview>(this->render_resources(), &style, &look);
@@ -133,8 +125,10 @@ void StickSettingsMenu::init()
 	};
 	this->pad_ = row("pad", this->text().item(MenuItem::pad), settings_rows::sticks_pad, [this](Direction direction)
 	{
-		this->slot_ = std::clamp(this->slot_ + (direction == Direction::right ? 1 : -1),
+		const int next = std::clamp(this->slot_ + (direction == Direction::right ? 1 : -1),
 			0, input_slots::pad_count - 1);
+		if (next == this->slot_) { return; }
+		this->slot_ = next;
 		this->refresh_values();
 	});
 	const auto adjust_deadzone = [this](bool movement, Direction direction)
@@ -143,9 +137,12 @@ void StickSettingsMenu::init()
 		int& value = movement ? settings.movement_deadzone : settings.aim_deadzone;
 		const float effective = movement ? this->selection_.movement_deadzone(this->slot_,
 			this->data()->tuning()->input().movement_deadzone) : this->selection_.aim_deadzone(this->slot_);
-		value = std::clamp(static_cast<int>(std::lround(effective * 100.0f)) +
+		const int current = static_cast<int>(std::lround(effective * 100.0f));
+		const int next = std::clamp(current +
 			(direction == Direction::right ? StickSettings::deadzone_step : -StickSettings::deadzone_step),
 			0, StickSettings::max_deadzone);
+		if (next == current) { return; }
+		value = next;
 		this->refresh_values();
 		this->set_status(this->text().status.sticks_pending);
 	};
@@ -157,7 +154,9 @@ void StickSettingsMenu::init()
 		[this](Direction direction)
 		{
 			const size_t slot = static_cast<size_t>(this->slot_);
-			this->selection_.pad_rumble[slot] = direction == Direction::right;
+			const bool next = direction == Direction::right;
+			if (next == this->selection_.pad_rumble[slot]) { return; }
+			this->selection_.pad_rumble[slot] = next;
 			this->rumble_edited_[slot] = true;
 			this->refresh_values();
 			this->set_status(this->text().status.sticks_pending);
@@ -170,9 +169,11 @@ void StickSettingsMenu::init()
 		{
 			const size_t slot = static_cast<size_t>(this->slot_);
 			SeatSwitch& value = this->selection_.pad_comfort[slot].*field;
-			value = static_cast<SeatSwitch>(std::clamp(static_cast<int>(value) +
+			const SeatSwitch next = static_cast<SeatSwitch>(std::clamp(static_cast<int>(value) +
 				(direction == Direction::right ? 1 : -1), static_cast<int>(SeatSwitch::off),
 				static_cast<int>(SeatSwitch::on)));
+			if (next == value) { return; }
+			value = next;
 			this->comfort_edited_[slot] = true;
 			this->refresh_values();
 			this->set_status(this->text().status.sticks_pending);
@@ -186,7 +187,9 @@ void StickSettingsMenu::init()
 		[this](Direction direction)
 		{
 			const size_t slot = static_cast<size_t>(this->slot_);
-			this->selection_.pad_comfort[slot].toggle_fire = direction == Direction::right;
+			const bool next = direction == Direction::right;
+			if (next == this->selection_.pad_comfort[slot].toggle_fire) { return; }
+			this->selection_.pad_comfort[slot].toggle_fire = next;
 			this->comfort_edited_[slot] = true;
 			this->refresh_values();
 			this->set_status(this->text().status.sticks_pending);
@@ -227,20 +230,11 @@ void StickSettingsMenu::init()
 	this->refresh_values();
 }
 
-void StickSettingsMenu::set_status(const std::wstring& text, bool warning)
-{
-	this->status_->set_text(text);
-	const ControlsSettingsPresentation& look = this->presentation().controls_settings();
-	this->status_->set_colour(warning ? this->presentation().main_menu().options_warning_colour : look.art.focus_ink);
-	fit_text(*this->status_, this->status_limit(this->panel_style()));
-}
-
 void StickSettingsMenu::refresh_values()
 {
 	// A pad wearing a profile edits the profile, so the row names it.
-	const int worn = this->settings_session()->worn_profile(this->slot_);
 	this->pad_->set_value(this->text().worn_profile_label(this->text().device_label(this->slot_),
-		worn < 0 ? std::string_view() : std::string_view(this->save()->profiles().list[static_cast<size_t>(worn)].name)));
+		this->settings_session()->worn_profile_name(this->slot_)));
 	this->movement_->set_value(this->text().setting_percentage(rounded_percent(this->selection_.movement_deadzone(this->slot_,
 		this->data()->tuning()->input().movement_deadzone))));
 	this->aim_->set_value(this->text().setting_percentage(rounded_percent(this->selection_.aim_deadzone(this->slot_))));
@@ -258,16 +252,11 @@ void StickSettingsMenu::refresh_values()
 	this->refresh_preview();
 }
 
-// A recovered seat keeps its logical profile while its input arrives on another
-// device. Unpaused Options read physical slots even if the shared setup kept a mapping.
-int StickSettingsMenu::preview_device(int slot) const
-{
-	return this->opening_slot() >= 0 ? this->level_settings()->device_slot(slot) : slot;
-}
-
 void StickSettingsMenu::refresh_preview()
 {
-	const GamepadState& pad = this->data()->gamepads()->state(this->preview_device(this->slot_));
+	const int device = this->paused_device_slot(this->slot_);
+	const GamepadState disconnected{};
+	const GamepadState& pad = device >= 0 ? this->data()->gamepads()->state(device) : disconnected;
 	const Vector2F left = pad.connected ? pad.left_stick : Vector2F::zero;
 	const Vector2F right = pad.connected ? pad.right_stick : Vector2F::zero;
 	const float authored = this->data()->tuning()->input().movement_deadzone;
@@ -330,10 +319,8 @@ void StickSettingsMenu::apply_settings()
 
 void StickSettingsMenu::update_page(float /*dt*/)
 {
-	if (!this->context()->active()) { return; }
 	this->refresh_preview();
-	std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
-	if (this->opening_slot() >= 0) { inputs = { this->opening_slot_input(inputs) }; }
+	const std::vector<ProcessedMenuInput> inputs = this->owner_inputs();
 	for (const ProcessedMenuInput& input : inputs)
 	{
 		if (input.action == MenuInputAction::back) { this->pop_page(); return; }
@@ -343,16 +330,9 @@ void StickSettingsMenu::update_page(float /*dt*/)
 		}
 		else if (input.direction == Direction::left || input.direction == Direction::right)
 		{
-			const OptionRow* option = dynamic_cast<const OptionRow*>(this->focus_.focused(0));
-			if (option != nullptr && this->focus_.enabled(option))
+			if (this->adjust_focused_option(input.direction) != nullptr)
 			{
-				const std::wstring before(option->value());
-				option->adjust(input.direction);
-				if (option->value() != before)
-				{
-					this->press_focus();
-					this->play_wave(this->direction_sound_);
-				}
+				this->play_wave(this->direction_sound_);
 			}
 		}
 		else if (this->focus_.move(0, input.direction)) { this->play_wave(this->direction_sound_); }

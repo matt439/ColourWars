@@ -54,7 +54,12 @@ StageDefinition read_stage_definition(const std::string& path, const std::string
 	info->validate();
 
 	// Validate authored display text now; the menu converts it again for display.
-	drawable_text::widen_drawable(info->display_name(), "the display_name in " + path);
+	const std::wstring display = drawable_text::widen_drawable(info->display_name(), "the display_name in " + path);
+	if (display.find_first_not_of(L' ') == std::wstring::npos ||
+		display.find_first_of(L"\r\n") != std::wstring::npos)
+	{
+		throw std::runtime_error("the display_name in " + path + ": must be nonblank and single-line.");
+	}
 
 	Stage stage{ name, info->display_name(), info->icon_frame(), info->include_in_random() };
 	return StageDefinition{ std::move(stage), std::move(info) };
@@ -111,7 +116,10 @@ UserStageScan load_user_stages(const std::filesystem::path& directory,
 	}
 
 	const LevelObjectBuilder builder(checks.render, checks.play_settings,
-		&checks.tuning->paint());
+		&checks.tuning->paint(), &checks.presentation->gate_permission(),
+		&checks.presentation->ferry_direction(),
+		&checks.presentation->menu_text().arena_gags,
+		checks.presentation->match().arena_caption_font);
 	for (const std::filesystem::path& file : files)
 	{
 		std::string label;
@@ -165,6 +173,7 @@ void UserStageFolder::attach(std::filesystem::path directory, const UserStageChe
 	this->audio_ = audio;
 	this->catalog_ = catalog;
 	this->latest_scan_ = {};
+	this->reported_.clear();
 }
 
 bool UserStageFolder::attached() const

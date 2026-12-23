@@ -300,7 +300,7 @@ cameras show clouds; it establishes no route or jump reachability. These are
 art/renderer checks; the author's later stage approval is recorded below.
 
 The probe first framed cloud_3. The selected C2 camera
-([polish-crossfeed.md](../arenas/crossfeed.md), 1280-unit minimum world width)
+([crossfeed.md](../arenas/crossfeed.md), 1280-unit minimum world width)
 shows 720 world units of height in each 4P 1080p pane, and Close Quarters'
 `camera_bounds` top is y 4300. A cloud's top therefore cannot project below
 `(y - 4300) * 0.75` px. cloud_3 (y 4414) stays at 85.5 px in every 4P
@@ -676,7 +676,14 @@ own doc: [Press Tower](../arenas/press-tower.md), [Slab Yard](../arenas/turbulen
   countryside kit or drifting clouds, so the cloud-drift crops above are a
   dated record of the old composition; Movement Course, King of the Hill and
   Turbulence keep the drifting clouds.
-- No arena carries lettering: signs and labels are blank boards (`POL#35`).
+- In the 2026-11-14 baseline, no arena carried lettering: signs and labels were blank boards (`POL#35`).
+- **Updated post-2026-12-13 (`POL#16` / `POL#35`).** Crossfeed now renders
+  `ArenaCanvasLayer` (the `#F2F2EC` drafting canvas) and `CrossfeedGagsLayer`
+  ([arena_backdrop.h](../../game/objects/terrain/arena_backdrop.h)) with six
+  localised `menu_text.arena_gags` captions (`cloud_marquee`, `slot_sixteen`,
+  `sun_label`, `ctrl_z_sign`, `drafts_label`, `untitled_bar` in
+  [presentation.json](../../game/content/presentation.json)), awaiting
+  `POL#16`/`POL#35` author review.
 - The author still needs to review these four backdrops on a real GPU and in
   play for props that read as platforms or cover.
 

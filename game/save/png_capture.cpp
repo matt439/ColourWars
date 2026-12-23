@@ -85,7 +85,7 @@ bool write_png(const std::filesystem::path& path, const ScreenCapture& image,
 	result = frame->SetPixelFormat(&format);
 	if (FAILED(result) || format != GUID_WICPixelFormat24bppBGR)
 	{
-		return failed("choosing 24-bit BGR", result);
+		return failed("choosing 24-bit BGR", FAILED(result) ? result : WINCODEC_ERR_UNSUPPORTEDPIXELFORMAT);
 	}
 	result = frame->WritePixels(static_cast<UINT>(image.height), stride,
 		static_cast<UINT>(bgr.size()), bgr.data());

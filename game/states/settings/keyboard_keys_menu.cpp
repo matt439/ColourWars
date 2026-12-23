@@ -18,13 +18,10 @@ KeyboardKeysMenu::~KeyboardKeysMenu()
 
 void KeyboardKeysMenu::init()
 {
-	this->input()->reset_actions();
 	this->selection_ = this->settings_session()->input_bindings();
 	const ControlsSettingsPresentation& look = this->panel_look();
 	const MenuStyle style = this->panel_style();
-	this->focus_.set_style({ look.art.focus_ink, look.art.ink, look.art.disabled_ink });
-	this->status_ink_ = look.art.focus_ink;
-	this->warning_ink_ = this->presentation().main_menu().options_warning_colour;
+	this->init_panel_focus();
 	this->set_prompts(MenuPrompt::select_back);
 	this->build_panel(style);
 	const auto& copy = this->text().keyboard_jump;
@@ -64,18 +61,10 @@ void KeyboardKeysMenu::init()
 	action("back", this->text().item(MenuItem::back), last + 2, [this] { this->pop_page(); });
 
 	this->help_limit_ = RectangleF(look.controls_position, look.controls_size);
-	this->status_limit_ = this->status_limit(style);
 	this->help_ = this->add_text("help", L"", look.help_font, this->help_limit_.position());
 	this->status_ = this->add_text("status", L"", look.help_font, this->status_limit_.position());
 	this->refresh_values();
 	this->set_status(copy.pending_status);
-}
-
-void KeyboardKeysMenu::set_status(const std::wstring& value, bool warning)
-{
-	this->status_->set_text(value);
-	this->status_->set_colour(warning ? this->warning_ink_ : this->status_ink_);
-	fit_text(*this->status_, this->status_limit_);
 }
 
 bool KeyboardKeysMenu::debug_collision() const
@@ -248,7 +237,6 @@ void KeyboardKeysMenu::on_suspend()
 void KeyboardKeysMenu::on_resume()
 {
 	SettingsPanelPage::on_resume();
-	this->input()->reset_actions();
 	this->refresh_values();
 }
 
@@ -266,11 +254,9 @@ void KeyboardKeysMenu::on_deactivated()
 
 void KeyboardKeysMenu::update_page(float /*dt*/)
 {
-	if (!this->context()->active()) { return; }
 	if (this->capture_active_) { this->update_capture(); return; }
 	this->refresh_values();
-	std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
-	if (this->opening_slot() >= 0) { inputs = { this->opening_slot_input(inputs) }; }
+	const std::vector<ProcessedMenuInput> inputs = this->owner_inputs();
 	for (const ProcessedMenuInput& input : inputs)
 	{
 		if (input.action == MenuInputAction::back) { this->pop_page(); return; }

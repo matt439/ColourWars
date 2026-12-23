@@ -2,7 +2,9 @@ import itertools
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+import matrix
 import umbrella
 
 
@@ -118,6 +120,31 @@ class UmbrellaQualification(unittest.TestCase):
                     self.assertIsNone(delta['half_width'])
             else:
                 self.assertNotIn('vs_grenade', group)
+
+    def test_run_cell_closes_process_even_when_cleanup_raises(self):
+        class FailingCleanupProcess:
+            def __init__(self):
+                self.closed = 0
+
+            def wait(self, timeout=None):
+                raise TimeoutError('timed out')
+
+            def terminate(self):
+                raise OSError('terminate failed')
+
+            def close(self):
+                self.closed += 1
+
+        fake = FailingCleanupProcess()
+        control = matrix.RunControl()
+        cell = umbrella.cells()[0]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            with mock.patch.object(umbrella, 'start_process', return_value=fake):
+                with self.assertRaisesRegex(OSError, 'terminate failed'):
+                    umbrella.run_cell(cell, root / 'cell', root / 'runner.exe', root / 'content', 1, control)
+        self.assertEqual(fake.closed, 1)
+        self.assertEqual(control.active, set())
 
 
 if __name__ == '__main__':

@@ -109,6 +109,20 @@ namespace debug_console_acceptance
 			log_contains(impl.log(), "replay.timelapse: ended early", DebugSeverity::info),
 			"A time-lapse ended by a press is over when a page is back on top");
 
+		// F026: skipped before its first timelapse_frame (armed cleared on End menu return).
+		impl.log().clear();
+		const int watch_before = page.watch_requests;
+		require(impl.execute("replay.timelapse 8").ok && impl.timelapse_pending() &&
+			impl.wait_context().timelapse_active,
+			"Armed before an immediate pre-first-frame skip");
+		match.armed_speed = 0;
+		match.timelapse_running = false;
+		require(!impl.wait_context().timelapse_active &&
+			!director.before_page_update(page, dt) &&
+			page.watch_requests == watch_before &&
+			log_contains(impl.log(), "replay.timelapse: ended early", DebugSeverity::info),
+			"Skipping before the first timelapse_frame clears the time-lapse instead of looping Watch Replay");
+
 		// Drops: off, a rebuild, raw keyboard capture, a spoiled tape at the End menu, the match ending.
 		page.watch_result = false;
 		require(impl.execute("replay.timelapse 8").ok && impl.execute("replay.timelapse off").ok &&
@@ -125,8 +139,9 @@ namespace debug_console_acceptance
 		director.begin_keyboard_capture();
 		director.end_keyboard_capture();
 		require(!impl.wait_context().timelapse_active && match.armed_speed == 0 &&
-			log_contains(impl.log(), "replay.timelapse: disarmed (raw keyboard capture)", DebugSeverity::warning),
-			"Raw keyboard capture drops an armed time-lapse that is the only queued work");
+			impl.log().lines().size() == 1 &&
+			log_contains(impl.log(), "keyboard capture: discarded queued developer work", DebugSeverity::warning),
+			"Raw keyboard capture drops an armed time-lapse with one notice");
 		require(impl.execute("replay.timelapse 8").ok, "Armed before the round ends spoiled");
 		match.finish_after = 0;
 		match.round_taped = false;

@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/movement/fixtures.h"
+#include "game/objects/projectiles/projectile_spray.h"
 
 #include <cmath>
 #include <iostream>
@@ -90,8 +91,10 @@ namespace movement_acceptance
 
         // Every tool enters the action through its actual paid-shot path. In
         // particular a roller's contact presentation is not a shot event.
-        for (const WeaponType tool : { WeaponType::sprayer, WeaponType::sniper,
-            WeaponType::mister, WeaponType::bucket, WeaponType::roller })
+        constexpr WeaponType action_tools[] = { WeaponType::sprayer, WeaponType::sniper,
+            WeaponType::mister, WeaponType::bucket, WeaponType::roller, WeaponType::umbrella };
+        static_assert(std::size(action_tools) == tuned_weapon_count);
+        for (const WeaponType tool : action_tools)
         {
             Course armed(tuning, feedback, presentation.combat_feedback(), redraw, render, audio, preferences,
                 0.0f, Vector2F::zero, { 0, -120 }, tool);
@@ -188,8 +191,7 @@ namespace movement_acceptance
             json["weapons"]["ammo_regen_delay"].SetFloat(1000.0f);
             json["weapons"]["ammo_regen_rate"].SetFloat(0.0f);
         });
-        for (const WeaponType tool : { WeaponType::sprayer, WeaponType::sniper,
-            WeaponType::mister, WeaponType::bucket, WeaponType::roller })
+        for (const WeaponType tool : action_tools)
         {
             Course empty(empty_tank, feedback, presentation.combat_feedback(), redraw, render, audio, preferences,
                 0.0f, Vector2F::zero, { 0, -120 }, tool);

@@ -9,20 +9,11 @@ PadButtonsMenu::PadButtonsMenu(MenuContext* context, int opening_slot) : Setting
 
 void PadButtonsMenu::init()
 {
-	this->input()->reset_actions();
 	this->selection_ = this->settings_session()->input_bindings();
-	if (input_slots::is_pad(this->opening_slot())) { this->slot_ = this->opening_slot(); }
-	else
-	{
-		for (int slot = 0; slot < input_slots::pad_count; ++slot)
-		{
-			const int device = this->opening_slot() >= 0 ? this->level_settings()->device_slot(slot) : slot;
-			if (this->data()->gamepads()->connected(device)) { this->slot_ = slot; break; }
-		}
-	}
+	this->slot_ = this->initial_pad_slot();
 	const ControlsSettingsPresentation& look = this->panel_look();
 	const MenuStyle style = this->panel_style();
-	this->focus_.set_style({ look.art.focus_ink, look.art.ink, look.art.disabled_ink });
+	this->init_panel_focus();
 	this->set_prompts(MenuPrompt::sticks);
 	this->build_panel(style);
 	const auto& copy = this->text().pad_buttons;
@@ -38,8 +29,10 @@ void PadButtonsMenu::init()
 	};
 	this->pad_ = row("pad", this->text().item(MenuItem::pad), 0, [this](Direction direction)
 	{
-		this->slot_ = std::clamp(this->slot_ + (direction == Direction::right ? 1 : -1),
+		const int next = std::clamp(this->slot_ + (direction == Direction::right ? 1 : -1),
 			0, input_slots::pad_count - 1);
+		if (next == this->slot_) { return; }
+		this->slot_ = next;
 		this->refresh_values();
 	});
 	const std::array<const char*, entry_count> names{ "jump", "jump_alternate", "shoot",
@@ -69,20 +62,11 @@ void PadButtonsMenu::init()
 	action("reset", copy.reset, last, [this] { this->reset_pending(); });
 	action("apply", this->text().item(MenuItem::apply), last + 1, [this] { this->apply_settings(); });
 	action("back", this->text().item(MenuItem::back), last + 2, [this] { this->pop_page(); });
-	this->status_limit_ = this->status_limit(style);
 	this->help_ = this->add_text("help", copy.help, look.help_font, look.controls_position);
 	fit_text(*this->help_, RectangleF(look.controls_position, look.controls_size));
 	this->status_ = this->add_text("status", L"", look.help_font, this->status_limit_.position());
 	this->refresh_values();
 	this->set_status(copy.pending_status);
-}
-
-void PadButtonsMenu::set_status(const std::wstring& value, bool warning)
-{
-	this->status_->set_text(value);
-	this->status_->set_colour(warning ? this->presentation().main_menu().options_warning_colour :
-		this->presentation().controls_settings().art.focus_ink);
-	fit_text(*this->status_, this->status_limit_);
 }
 
 void PadButtonsMenu::refresh_values()
@@ -92,9 +76,8 @@ void PadButtonsMenu::refresh_values()
 		if (!this->edited_[slot]) { this->selection_.pads[slot] = this->settings_session()->input_bindings().pads[slot]; }
 	}
 	// A pad wearing a profile edits the profile, so the row names it.
-	const int worn = this->settings_session()->worn_profile(this->slot_);
 	this->pad_->set_value(this->text().worn_profile_label(this->text().device_label(this->slot_),
-		worn < 0 ? std::string_view() : std::string_view(this->save()->profiles().list[static_cast<size_t>(worn)].name)));
+		this->settings_session()->worn_profile_name(this->slot_)));
 	const PadProfile& profile = this->pending_profile();
 	for (size_t entry = 0; entry < entry_count; ++entry)
 	{
@@ -127,9 +110,13 @@ void PadButtonsMenu::choose(size_t entry, Direction direction)
 	{
 		current = choices[static_cast<size_t>(index)];
 		this->edited_[this->slot_] = true;
+		this->refresh_values();
+		this->set_status(skipped ? this->text().pad_buttons.conflict_status : this->text().pad_buttons.pending_status, skipped);
 	}
-	this->refresh_values();
-	this->set_status(skipped ? this->text().pad_buttons.conflict_status : this->text().pad_buttons.pending_status, skipped);
+	else if (skipped)
+	{
+		this->set_status(this->text().pad_buttons.conflict_status, true);
+	}
 }
 
 void PadButtonsMenu::reset_pending()
@@ -157,10 +144,8 @@ void PadButtonsMenu::apply_settings()
 
 void PadButtonsMenu::update_page(float /*dt*/)
 {
-	if (!this->context()->active()) { return; }
 	this->refresh_values();
-	std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
-	if (this->opening_slot() >= 0) { inputs = { this->opening_slot_input(inputs) }; }
+	const std::vector<ProcessedMenuInput> inputs = this->owner_inputs();
 	for (const ProcessedMenuInput& input : inputs)
 	{
 		if (input.action == MenuInputAction::back) { this->pop_page(); return; }
@@ -170,16 +155,9 @@ void PadButtonsMenu::update_page(float /*dt*/)
 		}
 		else if (input.direction == Direction::left || input.direction == Direction::right)
 		{
-			const OptionRow* option = dynamic_cast<const OptionRow*>(this->focus_.focused(0));
-			if (option != nullptr && this->focus_.enabled(option))
+			if (this->adjust_focused_option(input.direction) != nullptr)
 			{
-				const std::wstring before(option->value());
-				option->adjust(input.direction);
-				if (option->value() != before)
-				{
-					this->press_focus();
-					this->play_wave(this->direction_sound_);
-				}
+				this->play_wave(this->direction_sound_);
 			}
 		}
 		else if (this->focus_.move(0, input.direction)) { this->play_wave(this->direction_sound_); }

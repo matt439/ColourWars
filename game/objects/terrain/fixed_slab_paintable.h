@@ -69,9 +69,9 @@ private:
     std::vector<std::pair<float, float>> exposed_bottom_;
     std::unique_ptr<const TerrainMaterial> local_material_;
     labrador::RenderResources::SpriteSheetHandle terrain_sheet_;
+    void recompute_cull_bounds();
     bool active_splashes_ = false;
-    mutable labrador::RectangleF cached_cull_bounds_ = labrador::RectangleF::zero;
-    mutable bool cull_bounds_dirty_ = true;
+    labrador::RectangleF cached_cull_bounds_ = labrador::RectangleF::zero;
 
     void draw_local(labrador::DrawList& draw_list,
         const labrador::RectangleF& rectangle, const labrador::Colour& colour) const;

@@ -53,7 +53,6 @@ MainMenuDisplayConfirmation::~MainMenuDisplayConfirmation()
 
 void MainMenuDisplayConfirmation::init()
 {
-	this->input()->reset_actions();
 	const MenuStyle& style = this->menu_style();
 	const PauseMenuPresentation& look = this->look_;
 	this->set_prompts(MenuPrompt::select_back);
@@ -237,7 +236,6 @@ void MainMenuDisplayConfirmation::on_resume()
 	if (this->destructing_) { return; }
 	this->covered_ = false;
 	MenuPage::on_resume();
-	this->input()->reset_actions();
 	this->close_if_finished();
 }
 

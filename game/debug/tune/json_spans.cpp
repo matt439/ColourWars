@@ -17,8 +17,8 @@ namespace
 	{
 	public:
 		SpanHandler(const rapidjson::StringStream& stream, std::vector<JsonLeaf>& leaves,
-			std::size_t& strings) :
-			stream_(stream), leaves_(leaves), strings_(strings)
+			std::size_t& strings, std::size_t bom = 0) :
+			stream_(stream), leaves_(leaves), strings_(strings), bom_(bom)
 		{
 		}
 
@@ -59,6 +59,7 @@ namespace
 		const rapidjson::StringStream& stream_;
 		std::vector<JsonLeaf>& leaves_;
 		std::size_t& strings_;
+		std::size_t bom_ = 0;
 		std::vector<Frame> frames_;
 		std::string key_;
 		std::set<std::string> seen_;
@@ -195,7 +196,8 @@ namespace
 			const std::string path = this->value_path();
 			if (!this->suppressed() && this->seen_.insert(path).second)
 			{
-				this->leaves_.push_back({ path, kind, begin, end, this->plain_value_path() });
+				this->leaves_.push_back({ path, kind, begin + this->bom_, end + this->bom_,
+					this->plain_value_path() });
 			}
 			this->advance();
 		}
@@ -228,14 +230,15 @@ JsonSpanDocument::JsonSpanDocument(std::string text, std::string name) :
 	{
 		throw std::runtime_error(this->name_ + ": contains a NUL byte");
 	}
-	rapidjson::StringStream stream(this->text_.c_str());
-	SpanHandler handler(stream, this->leaves_, this->string_count_);
+	const std::size_t bom = this->text_.starts_with("\xEF\xBB\xBF") ? 3 : 0;
+	rapidjson::StringStream stream(this->text_.c_str() + bom);
+	SpanHandler handler(stream, this->leaves_, this->string_count_, bom);
 	rapidjson::Reader reader;
 	const rapidjson::ParseResult result =
-		reader.Parse<rapidjson::kParseDefaultFlags>(stream, handler);
+		reader.Parse<rapidjson::kParseDefaultFlags | rapidjson::kParseIterativeFlag>(stream, handler);
 	if (result.IsError())
 	{
-		throw std::runtime_error(this->name_ + ": " + position(this->text_, result.Offset()) +
+		throw std::runtime_error(this->name_ + ": " + position(this->text_, bom + result.Offset()) +
 			": " + rapidjson::GetParseError_En(result.Code()));
 	}
 }

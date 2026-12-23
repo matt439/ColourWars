@@ -159,7 +159,7 @@ struct Presentation::Validation
 	void check_status(const StatusMessage& message, const std::string& font,
 		const Vector2F& position, const Vector2F& paper_size, const MenuPaperArtPresentation& art,
 		std::initializer_list<RectangleF> obstacles) const;
-	void check_controls_item(MenuItem item, int row, bool fitted_label) const;
+	Vector2F check_controls_item(MenuItem item, int row, bool fitted_label) const;
 	RectangleF check_settings_row(const std::string& key, const std::wstring& words,
 		const std::string& font, const Vector2F& position, bool row, bool option_label = false) const;
 	RectangleF check_help_fit(const std::string& key, const std::wstring& text,
@@ -169,7 +169,7 @@ struct Presentation::Validation
 		const std::string& font, const Vector2F& position, float bottom, const Vector2F& shadow) const;
 	Vector2F check_menu_item(MenuItem item, const std::string& font, const Vector2F& position,
 		const RectangleF& paper, float row_spacing, const std::optional<float>& label_width,
-		const MenuPaperArtPresentation& art, bool uniform_fit = false) const;
+		const MenuPaperArtPresentation& art) const;
 	RectangleF check_setup_paper(const RectangleF& setup_inside, const std::string& key, const std::wstring& words,
 		const std::string& font, const Vector2F& position, const Vector2F& shadow,
 		bool action, float row_spacing) const;
@@ -184,6 +184,10 @@ struct Presentation::Validation
 	RectangleF check_stage_summary(const RectangleF& stage_briefing, const Vector2F& stage_info, const char* role, const std::wstring& text, const std::string& font,
 		float line, float next_line) const;
 	void check_briefing_card(const RectangleF& stage_briefing, const std::string& key, RectangleF bounds) const;
+	static RectangleF check_stage_hint_fit(const Presentation& presentation, const labrador::RenderResources& render,
+		const RectangleF& stage_briefing, const std::string& key, const std::wstring& text);
+	static void check_stage_briefing_card(const Presentation& presentation,
+		const RectangleF& stage_briefing, const std::string& key, RectangleF bounds);
 	Vector2F options_value_position(int row) const;
 	std::wstring label_words(int player, int choice) const;
 	static std::string label_key(int slot);

@@ -48,6 +48,7 @@ void Presentation::Validation::validate_menu_chrome() const
 	check.font("results_menu.contribution_font", this->presentation.results_menu_.contribution_font);
 	check.font("main_menu.stage_select.record_font", this->presentation.main_menu_.stage_select.record_font);
 	check.font("prompt_bar.font", this->presentation.prompt_bar_.font);
+	check.font("match.arena_caption_font", this->presentation.match_.arena_caption_font);
 	check.font("debug_overlay.font", this->presentation.debug_overlay_.font);
 	check.font("debug_overlay.station_label.font", this->presentation.debug_overlay_.station_label.font);
 	check.font("hud.timer.font", this->presentation.hud_.timer_font);
@@ -76,7 +77,7 @@ void Presentation::Validation::validate_menu_chrome() const
 			design_resolution.y, this->presentation.prompt_bar_.shadow_offset);
 	}
 	const ArenaGagsText& gags = this->presentation.menu_text_.arena_gags;
-	const std::string& gag_font = this->presentation.debug_overlay_.font;
+	const std::string& gag_font = this->presentation.match_.arena_caption_font;
 	for (const auto& entry : {
 		std::pair{ "menu_text.arena_gags.cloud_marquee", &gags.cloud_marquee },
 		std::pair{ "menu_text.arena_gags.slot_sixteen", &gags.slot_sixteen },
@@ -118,12 +119,10 @@ void Presentation::Validation::validate_home_actions() const
 			menu_geometry::footer_paper(main.home_box_size, this->presentation.menu_.footer_y), main.home_spacing.y, std::nullopt, main.art);
         RectangleF action(main.home_position + Vector2F(0.0f, main.home_spacing.y * static_cast<float>(index + 2)),
             fixed_menu_size("Home action", this->presentation.menu_text_.item(home_items[index]), this->presentation.menu_.item_font));
-        RectangleF help(main.home_help_position, fixed_menu_size("How to play", this->presentation.menu_text_.item(MenuItem::how_to_play),
-            this->presentation.menu_.item_font));
-        action.inflate(main.art.focus_padding); help.inflate(main.art.focus_padding);
+        action.inflate(main.art.focus_padding);
         if(overlaps(action, quick)) throw std::runtime_error(this->presentation.source_path_ +
             ": main_menu.home_quick_position overlaps another Home action");
-        if (overlaps(action, help)) throw std::runtime_error(this->presentation.source_path_ + ": menu_text.items.how_to_play at main_menu.home_help_position: Home How to play overlaps another action");
+        if (overlaps(action, guide)) throw std::runtime_error(this->presentation.source_path_ + ": menu_text.items.how_to_play at main_menu.home_help_position: Home How to play overlaps another action");
 	}
 }
 
@@ -153,15 +152,35 @@ void Presentation::Validation::validate_credits_text() const
     RectangleF quick_heading(main.quick_heading_position, fixed_menu_size(quick_key,
         words.quick_title, style.heading_font));
     check_fixed_paper(quick_key + ".heading_position", quick_heading, main.credits_box_size, Vector2F::zero);
-    const Vector2F quick_available(menu_geometry::paper_text_right(paper, main.art)-main.quick_body_position.x,
-        main.quick_start_position.y-main.art.focus_padding.y-main.quick_body_position.y);
-    const Vector2F quick_raw=fixed_menu_size("menu_text.quick_match.body", words.quick_body, style.detail_font);
-    const float quick_scale=menu_geometry::fit_scale(quick_raw,quick_available);
-    if(quick_available.x<=0 || quick_available.y<=0 || !std::isfinite(quick_scale) || quick_scale<0.85f)
+    const Vector2F quick_available = menu_geometry::quick_match_body_area(paper, main);
+    if(!std::isfinite(quick_available.x) || !std::isfinite(quick_available.y) ||
+        quick_available.x<=0.0f || quick_available.y<=0.0f)
         throw std::runtime_error(this->presentation.source_path_+": "+quick_key+
             ".body_position: menu_text.quick_match.body must fit at least 85% of the detail font");
-    RectangleF quick_body(main.quick_body_position,quick_raw*quick_scale);
-    check_fixed_paper(quick_key+".body_position",quick_body,main.credits_box_size,Vector2F::zero);
+    std::wstring quick_literal;
+    try
+    {
+        quick_literal=format_label_template(words.quick_body, {{ L"{duration}", L"" }}, true);
+    }
+    catch(const std::invalid_argument& error)
+    {
+        throw std::runtime_error(this->presentation.source_path_+": menu_text.quick_match.body: "+error.what());
+    }
+    drawable_text::check_font_can_draw(&render, style.detail_font, quick_literal,
+        this->presentation.source_path_+": menu_text.quick_match.body");
+    RectangleF quick_body(main.quick_body_position, Vector2F::zero);
+    const Vector2F quick_measured=quick_literal.empty() ? Vector2F::zero :
+        render.measure_text(render.resolve_sprite_font(style.detail_font), quick_literal);
+    if(!quick_literal.empty() && quick_measured.x>0.0f && quick_measured.y>0.0f)
+    {
+        const Vector2F quick_raw=fixed_menu_size("menu_text.quick_match.body", quick_literal, style.detail_font);
+        const float quick_scale=menu_geometry::fit_scale(quick_raw, quick_available);
+        if(!std::isfinite(quick_scale) || quick_scale<menu_geometry::quick_match_min_scale)
+            throw std::runtime_error(this->presentation.source_path_+": "+quick_key+
+                ".body_position: menu_text.quick_match.body must fit at least 85% of the detail font");
+        quick_body=RectangleF(main.quick_body_position, quick_raw*quick_scale);
+    }
+    check_fixed_paper(quick_key+".body_position", quick_body, main.credits_box_size, Vector2F::zero);
     RectangleF previous=quick_heading;
     if(previous.bottom()>quick_body.y) throw std::runtime_error(this->presentation.source_path_+
         ": "+quick_key+".body_position overlaps heading_position");
@@ -296,9 +315,11 @@ Presentation::Validation::StatusBacks Presentation::Validation::status_back_card
 	const MainMenuPresentation& main = this->presentation.main_menu_;
 	const ControlsSettingsPresentation& controls = this->presentation.controls_settings_;
 	const auto& options_art = setup.options_art;
-	const RectangleF options_back = padded_back(main.options_position + Vector2F(0.0f, main.options_spacing.y * 8.0f),
+	const RectangleF options_back = padded_back(main.options_position +
+		Vector2F(0.0f, main.options_spacing.y * static_cast<float>(settings_rows::options_back)),
 		main.options_font, options_art);
-	const RectangleF controls_back = padded_back(controls.layout.position + Vector2F(0.0f, controls.layout.spacing.y * 10.0f),
+	const RectangleF controls_back = padded_back(controls.layout.position +
+		Vector2F(0.0f, controls.layout.spacing.y * static_cast<float>(settings_rows::controls_back)),
 		controls.item_font, controls.art);
 	// Pad Buttons: the Pad row, its entries, Reset and Apply, then Back.
 	const RectangleF pad_buttons_back = padded_back(controls.layout.position + Vector2F(0.0f,

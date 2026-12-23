@@ -4,6 +4,7 @@ param([string] $OutputDirectory)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'lib/check-path.ps1')
+. (Join-Path $PSScriptRoot 'check-painter/hash.ps1')
 . (Join-Path $PSScriptRoot 'check-painter/evidence.ps1')
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '../out/validation/painter-evidence' }
 $scratch = Join-Path (Resolve-CheckFileSystemPath $OutputDirectory) ([Guid]::NewGuid().ToString('N'))
@@ -62,4 +63,32 @@ finally { $bitmap.Dispose() }
 $decoded = [Drawing.Bitmap]::new([IO.Path]::ChangeExtension($path, '.png'))
 try { Require-Evidence ($decoded.GetPixel(1,0).G -eq 255 -and $decoded.GetPixel(1,0).B -eq 128) 'Saved PNG changed native RGB.' }
 finally { $decoded.Dispose() }
+$pngPath = [IO.Path]::ChangeExtension($path, '.png')
+$rgbPayload = [byte[]]@(255,0,0,0,255,128)
+$ppmSha = Get-PainterSha256 $bytes
+$rgbSha = Get-PainterSha256 $rgbPayload
+$matched = Assert-PainterPngMatchesPpm -PpmPath $path -PngPath $pngPath -ExpectedWidth 2 -ExpectedHeight 1 `
+    -ExpectedPpmSha256 $ppmSha -ExpectedRgbSha256 $rgbSha -Label 'Fixture' -PpmHeaderBytes $header.Length
+Require-Evidence ($matched.decoded_rgb_matches_ppm -and $matched.alpha_opaque -and $matched.pixels -eq 2 -and
+    $matched.decoded_rgb_sha256 -ceq $rgbSha) 'Valid PNG/PPM parity check failed.'
+$pngContext = [ordered]@{
+    directory = [IO.Path]::GetFullPath($scratch)
+    inputs = @([ordered]@{ path = $path; sha256 = (Get-FileHash -LiteralPath $path).Hash })
+    ppms = @([ordered]@{ name = 'sample.ppm'; width = 2; height = 1; header_bytes = $header.Length; sha256 = $ppmSha; rgb_payload_sha256 = $rgbSha })
+}
+$completed = @(Complete-PainterPngEvidence -Directory $scratch -Context $pngContext -PngFilter 'sample*.png' `
+    -Label 'Fixture' -ExpectedCount 1 -WriteMetadata -Scope 'unit-test')
+Require-Evidence ($completed.Count -eq 1 -and $completed[0].scope -ceq 'unit-test' -and
+    (Test-Path -LiteralPath "$pngPath.metadata.json" -PathType Leaf)) 'Complete-PainterPngEvidence did not emit metadata.'
+$truncatedPng = Join-Path $scratch 'truncated.png'
+[IO.File]::WriteAllBytes($truncatedPng, [byte[]]@(137,80,78,71))
+Reject-Evidence { Assert-PainterPngMatchesPpm -PpmPath $path -PngPath $truncatedPng -ExpectedWidth 2 -ExpectedHeight 1 -ExpectedPpmSha256 $ppmSha -ExpectedRgbSha256 $rgbSha -Label 'Fixture' }
+$badSigPng = Join-Path $scratch 'badsig.png'
+$pngBytes = [IO.File]::ReadAllBytes($pngPath); $badSigBytes = [byte[]]$pngBytes.Clone(); $badSigBytes[0] = 0
+[IO.File]::WriteAllBytes($badSigPng, $badSigBytes)
+Reject-Evidence { Assert-PainterPngMatchesPpm -PpmPath $path -PngPath $badSigPng -ExpectedWidth 2 -ExpectedHeight 1 -ExpectedPpmSha256 $ppmSha -ExpectedRgbSha256 $rgbSha -Label 'Fixture' }
+Reject-Evidence { Assert-PainterPngMatchesPpm -PpmPath $path -PngPath $pngPath -ExpectedWidth 1 -ExpectedHeight 2 -ExpectedPpmSha256 $ppmSha -ExpectedRgbSha256 $rgbSha -Label 'Fixture' }
+Reject-Evidence { Assert-PainterPngMatchesPpm -PpmPath $path -PngPath $pngPath -ExpectedWidth 2 -ExpectedHeight 1 -ExpectedPpmSha256 ('0' * 64) -ExpectedRgbSha256 $rgbSha -Label 'Fixture' }
+Reject-Evidence { Assert-PainterPngMatchesPpm -PpmPath $path -PngPath $pngPath -ExpectedWidth 2 -ExpectedHeight 1 -ExpectedPpmSha256 $ppmSha -ExpectedRgbSha256 ('0' * 64) -Label 'Fixture' }
+Reject-Evidence { Complete-PainterPngEvidence -Directory $scratch -Context $pngContext -PngFilter 'sample*.png' -Label 'Fixture' -ExpectedCount 2 }
 Write-Host "PASS painter evidence contracts; scratch: $scratch"

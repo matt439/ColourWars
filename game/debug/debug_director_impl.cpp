@@ -149,21 +149,18 @@ void DebugDirectorImpl::run_launch_statements(const std::vector<std::string>& st
 		if (std::filesystem::is_regular_file(path, ignored))
 		{
 			bool too_big = false;
-			constexpr std::size_t max_autoexec_bytes = 256u * 1024u;
-			const std::string text = debug_files::read_file(path, max_autoexec_bytes, too_big);
+			bool ok = false;
+			const std::string text = debug_files::read_file(path, debug_script::max_bytes, too_big, ok);
 			if (too_big)
 			{
-				this->log_.error("autoexec: file exceeds 256 KiB; not run");
+				this->log_.error("autoexec: file exceeds " +
+					std::to_string(debug_script::max_bytes / 1024u) + " KiB; not run");
 			}
-			else if (text.empty())
+			else if (!ok)
 			{
-				std::error_code size_error;
-				if (std::filesystem::file_size(path, size_error) != 0 || size_error)
-				{
-					this->log_.error("autoexec: could not read " + labrador::path_to_utf8(path) + "; not run");
-				}
+				this->log_.error("autoexec: could not read " + labrador::path_to_utf8(path) + "; not run");
 			}
-			else
+			else if (!text.empty())
 			{
 				const ParsedScript parsed = parse_script("autoexec.cfg", text, {});
 				if (!parsed.ok)

@@ -18,14 +18,13 @@
 #include <iostream>
 #include <sstream>
 
-// Inspect the real Scene-owned roster without adding test-only game APIs. The
+// Inspect the real Scene-owned roster through Level's public accessors. The
 // match routes inject no state, position, velocity, contact or effect. A separate
 // controlled matrix calls the public cosmetic producers to isolate their art.
-#define private public
+#include "game/ai/bot_world.h"
 #include "game/objects/level/level_builder.h"
 #include "scripts/acceptance/support/probe.h"
 #include "scripts/acceptance/support/slot_seats.h"
-#undef private
 
 #pragma comment(lib, "d3d11.lib")
 
@@ -197,9 +196,10 @@ namespace
             "comparison frame sizes differ");
         const RectangleI rectangle = viewport.pixel_rect();
         std::vector<RectangleF> effect_bounds;
-        for (const Player* player : level.players_)
+        for (int index = 0; index < level.player_count(); ++index)
         {
-            RectangleF projected = level.players_[view]->camera().calculate_view_rectangle(player->bounds());
+            RectangleF projected = level.player(view).camera().calculate_view_rectangle(
+                level.player(index).bounds());
             // Rasterization can cover the last partial pixel at an edge.
             projected.x += static_cast<float>(rectangle.x) - 1;
             projected.y += static_cast<float>(rectangle.y) - 1;
@@ -248,9 +248,10 @@ namespace
 
     std::vector<float> simulation_state(const Level& level)
     {
-        std::vector<float> state{ level.timer_ };
-        for (const Player* player : level.players_)
+        std::vector<float> state{ level.bot_world().match_time_remaining() };
+        for (int index = 0; index < level.player_count(); ++index)
         {
+            const Player* player = &level.player(index);
             const RectangleF& rectangle = player->rectangle();
             state.insert(state.end(), { rectangle.x, rectangle.y, rectangle.width,
                 rectangle.height, player->velocity().x, player->velocity().y });
@@ -294,7 +295,7 @@ namespace
             Vector2I(2560, 1440) })
         {
             resize(app, level, size);
-            const Vector2F extent = level.players_.front()->camera().visible_rectangle(
+            const Vector2F extent = level.player(0).camera().visible_rectangle(
                 app.viewport_manager()->player_viewport(0)).size();
             if (reference_extent == Vector2F::zero) { reference_extent = extent; }
             require((extent - reference_extent).length() < 0.01f,
@@ -468,8 +469,9 @@ namespace
         resize(app, *level, { 1280, 720 });
 
         std::vector<RouteRunner> runners;
-        for (const Player* player : level->players_)
+        for (int index = 0; index < level->player_count(); ++index)
         {
+            const Player* player = &level->player(index);
             require(player->state() == PlayerState::alive && grounded(*player),
                 "route spawn did not settle alive on support");
             RouteRunner runner;
@@ -498,7 +500,7 @@ namespace
             for (size_t index = 0; index < runners.size(); ++index)
             {
                 RouteRunner& runner = runners[index];
-                const Player& player = *level->players_[index];
+                const Player& player = level->player(static_cast<int>(index));
                 PlayerInputData& input = inputs.at(static_cast<size_t>(player.player_num()));
                 // Sweep aim through a full turn every 90 ticks.
                 input.shoot_angle = static_cast<float>(tick) * 2.0f * pi / 90.0f;
@@ -536,7 +538,7 @@ namespace
             for (size_t index = 0; index < runners.size(); ++index)
             {
                 RouteRunner& runner = runners[index];
-                const Player& player = *level->players_[index];
+                const Player& player = level->player(static_cast<int>(index));
                 require(player.state() == PlayerState::alive, "the route killed a player");
                 if (runner.jump_tick >= 0 && runner.takeoff_tick < 0)
                 {
@@ -589,7 +591,7 @@ namespace
                 const auto pane = app.viewport_manager()->player_viewport(view).pixel_rect();
                 require(changed * 100 < static_cast<size_t>(pane.width) * static_cast<size_t>(pane.height),
                     "route feedback changed more than one percent of a pane");
-                const Player& player = *level->players_[static_cast<size_t>(view)];
+                const Player& player = level->player(view);
                 route_records << count << ',' << tick << ',' << view + 1
                     << ',' << player.center().x << ',' << player.rectangle().bottom()
                     << ',' << player.camera().translation.x << ',' << player.camera().translation.y
@@ -776,8 +778,9 @@ int wmain(int argc, wchar_t** argv)
             }
             require(level->state() == LevelState::active, "countdown did not reach active play");
             for (int tick = 0; tick < 60; ++tick) { level->update(acceptance::slot_seats(*level, inputs), dt); }
-            for (const Player* player : level->players_)
+            for (int index = 0; index < level->player_count(); ++index)
             {
+                const Player* player = &level->player(index);
                 require(player->state() == PlayerState::alive && grounded(*player),
                     "authored spawn did not settle alive on support");
             }
@@ -802,15 +805,16 @@ int wmain(int argc, wchar_t** argv)
                     input.jump_held = tick < 30;
                 }
                 level->update(acceptance::slot_seats(*level, inputs), dt);
-                for (const Player* player : level->players_)
+                for (int index = 0; index < level->player_count(); ++index)
                 {
-                    require(player->state() == PlayerState::alive, "scripted jump killed a player");
+                    require(level->player(index).state() == PlayerState::alive, "scripted jump killed a player");
                 }
                 if (tick == 0)
                 {
-                    for (const Player* player : level->players_)
+                    for (int index = 0; index < level->player_count(); ++index)
                     {
-                        require(!grounded(*player) && player->velocity().y < 0,
+                        const Player& player = level->player(index);
+                        require(!grounded(player) && player.velocity().y < 0,
                             "scripted jump did not take off");
                     }
                     capture_phase(app, *level, presentation, output, count, "takeoff", tick, records);
@@ -819,8 +823,12 @@ int wmain(int argc, wchar_t** argv)
                 {
                     capture_phase(app, *level, presentation, output, count, "takeoff-mid", tick, records);
                 }
-                if (!landed && tick > 0 && std::all_of(level->players_.begin(), level->players_.end(),
-                    [](const Player* player) { return grounded(*player); }))
+                bool all_grounded = true;
+                for (int index = 0; index < level->player_count(); ++index)
+                {
+                    if (!grounded(level->player(index))) { all_grounded = false; break; }
+                }
+                if (!landed && tick > 0 && all_grounded)
                 {
                     landed = true;
                     landing_tick = tick;
@@ -834,9 +842,9 @@ int wmain(int argc, wchar_t** argv)
                 if (landed && tick == landing_tick + landing_expiry)
                 {
                     expired = true;
-                    for (const Player* player : level->players_)
+                    for (int index = 0; index < level->player_count(); ++index)
                     {
-                        require(player->movement_feedback().effects().empty(),
+                        require(level->player(index).movement_feedback().effects().empty(),
                             "movement feedback did not expire");
                     }
                     capture_phase(app, *level, presentation, output, count, "expired", tick, records, false);

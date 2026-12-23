@@ -119,12 +119,16 @@ namespace
 
         void update(const ProjectileTuning& tuning, float wind_stop_factor, float dt)
         {
-            // This is the previous gameplay formula, including its strict
-            // cutoff, drag-before-clamp order and first-sweep lifetime grace.
+            // Non-positive or non-finite steps are no-ops; drag snaps to zero
+            // instead of reversing direction when wind_stop_factor < dt.
+            if (!(dt > 0.0f) || !std::isfinite(dt)) { return; }
             velocity.y += tuning.details.gravity * dt;
             if (velocity.y > tuning.max_velocity.y) { velocity.y = tuning.max_velocity.y; }
             else if (velocity.y < -tuning.max_velocity.y) { velocity.y = -tuning.max_velocity.y; }
-            if (std::fabs(velocity.x) > tuning.details.wind_resistance * wind_stop_factor)
+            const float stop_speed = std::max(
+                tuning.details.wind_resistance * wind_stop_factor,
+                tuning.details.wind_resistance * dt);
+            if (std::fabs(velocity.x) > stop_speed)
             {
                 if (velocity.x > 0.0f) { velocity.x += -tuning.details.wind_resistance * dt; }
                 else { velocity.x += tuning.details.wind_resistance * dt; }
@@ -164,6 +168,16 @@ namespace
                             "Actual projectile integrator changed strict wind cutoff, gravity, clamps, displacement or lifetime");
                     }
                 }
+            }
+            IntegratorProbe guarded(&record, type, { 120.0f, -40.0f }, &world.render);
+            const Vector2F saved_vel = guarded.current_velocity();
+            const RectangleF saved_bounds = guarded.bounds();
+            for (const float bad_dt : { -0.05f, std::numeric_limits<float>::quiet_NaN() })
+            {
+                guarded.update(bad_dt);
+                require(guarded.current_velocity() == saved_vel && guarded.bounds() == saved_bounds &&
+                    guarded.age() == 0.0f && !guarded.for_deletion(),
+                    "Negative or non-finite dt mutated projectile integrator state");
             }
             IntegratorProbe lifetime(&record, type, Vector2F::zero, &world.render);
             lifetime.update(record.details.delete_timer);
@@ -353,6 +367,7 @@ namespace
                 d["subs"][name]["body"]["wind_resistance"].SetInt(1);
                 d["subs"][name]["burst"]["wind_resistance"].SetInt(1);
             }
+            d["elimination_burst"]["drop"]["wind_resistance"].SetInt(1);
         });
         require(max_factor.projectile(ProjectileType::spray).wind_stop_factor == boundary_factor,
             "Finite wind product at the float boundary was rejected");
@@ -650,7 +665,10 @@ int main(int argc, char** argv)
                 (type == ProjectileType::mist || defaults.projectile(type).spread_step == 0.0f),
                 "Shared wind factor or non-mist spread defaults were not loaded correctly");
         }
-        for (const WeaponType type : { WeaponType::sprayer, WeaponType::sniper, WeaponType::mister, WeaponType::bucket })
+        constexpr WeaponType non_roller_tools[] = { WeaponType::sprayer, WeaponType::sniper,
+            WeaponType::mister, WeaponType::bucket, WeaponType::umbrella };
+        static_assert(std::size(non_roller_tools) == tuned_weapon_count - 1);
+        for (const WeaponType type : non_roller_tools)
         {
             require(defaults.weapon(type).aim_tilt == 0.0f, "Unrelated weapons acquired a roller-only aim tilt");
         }

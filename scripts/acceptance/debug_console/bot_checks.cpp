@@ -96,9 +96,21 @@ namespace debug_console_acceptance
 		require(match.last_filter != nullptr, "With bots, the update gets a seat filter");
 		require(impl.execute("bot 1 off").ok && impl.status_strip().find("BOTS 3x paint") != std::string::npos,
 			"bot all paint drives only the three idle dummies: " + impl.status_strip());
-		require(!director.drives_slot(input_slots::keyboard_and_mouse), "bot 1 off hands the seat back");
-		require(impl.execute("bot off").ok && impl.status_strip().find("BOTS") == std::string::npos,
-			"bot off clears every bot");
+		require(!director.drives_slot(input_slots::keyboard_and_mouse) && director.drives_any_seat(),
+			"F048: bot all on device-less dummy seats still reports drives_any_seat()");
+		require(impl.execute("bot off").ok && impl.status_strip().find("BOTS") == std::string::npos &&
+			!director.drives_any_seat(),
+			"bot off clears every bot and drives_any_seat()");
+		// F048: overriding a shipping bot seat (num == -1) also suppresses save writes.
+		match.settings.set_player_bot(1, BotDifficulty::normal);
+		require(impl.execute("bot 2 paint").ok, "bot 2 paint overrides shipping bot seat");
+		director.after_level_build(match);
+		require(!director.drives_slot(match.settings.player_settings()[1].num) && director.drives_any_seat(),
+			"F048: Debug bot on a shipping bot seat reports drives_any_seat()");
+		require(impl.execute("bot off").ok && !director.drives_any_seat(),
+			"Clearing Debug bot on a shipping bot seat clears drives_any_seat()");
+		match.settings = planned(4);
+		director.after_level_build(match);
 		update_match(director, match, inputs, 1.0f / 60.0f);
 		require(match.last_filter == nullptr, "Without bots the update gets no seat filter");
 		require(!impl.execute("bot 1 dance").ok && !impl.execute("bot 9 walk").ok && !impl.execute("bot 2").ok,

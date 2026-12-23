@@ -93,16 +93,26 @@ namespace user_stages_acceptance
 		{
 			const auto path = scratch / (std::string("diagnostic-") + name + ".json");
 			write_level(base, path, edit);
+			bool rejected = false;
+			std::string message;
 			try
 			{
 				const Presentation candidate(path_to_utf8(path).c_str());
 				candidate.validate_resources(fixture.world->render, fixture.world->audio);
-				require(refusal.empty(), std::string(name) + " unexpectedly passed");
 			}
 			catch (const std::exception& error)
 			{
-				require(!refusal.empty() && std::string(error.what()).find(refusal) != std::string::npos,
-					std::string(name) + ": " + error.what());
+				rejected = true;
+				message = error.what();
+			}
+			if (refusal.empty())
+			{
+				require(!rejected, std::string(name) + ": " + message);
+			}
+			else
+			{
+				require(rejected, std::string(name) + " unexpectedly passed");
+				require(message.find(refusal) != std::string::npos, std::string(name) + ": " + message);
 			}
 		};
 		check("legacy-defaults", [](auto& d) {

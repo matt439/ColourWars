@@ -547,18 +547,15 @@ namespace presentation_read
 		text.countdown.get_ready = read_menu_line(countdown, "get_ready");
 		text.countdown.resuming = read_menu_line(countdown, "resuming");
 		text.countdown.replay = read_menu_line(countdown, "replay");
-		if (json.has("arena_gags"))
-		{
-			const JsonValue gags = json.object("arena_gags");
-			content_value::require_known_keys(gags, { "cloud_marquee", "slot_sixteen",
-				"sun_label", "ctrl_z_sign", "drafts_label", "untitled_bar" });
-			text.arena_gags.cloud_marquee = read_menu_line(gags, "cloud_marquee");
-			text.arena_gags.slot_sixteen = read_menu_line(gags, "slot_sixteen");
-			text.arena_gags.sun_label = read_menu_line(gags, "sun_label");
-			text.arena_gags.ctrl_z_sign = read_menu_line(gags, "ctrl_z_sign");
-			text.arena_gags.drafts_label = read_menu_line(gags, "drafts_label");
-			text.arena_gags.untitled_bar = read_menu_line(gags, "untitled_bar");
-		}
+		const JsonValue gags = json.object("arena_gags");
+		content_value::require_known_keys(gags, { "cloud_marquee", "slot_sixteen",
+			"sun_label", "ctrl_z_sign", "drafts_label", "untitled_bar" });
+		text.arena_gags.cloud_marquee = read_menu_line(gags, "cloud_marquee");
+		text.arena_gags.slot_sixteen = read_menu_line(gags, "slot_sixteen");
+		text.arena_gags.sun_label = read_menu_line(gags, "sun_label");
+		text.arena_gags.ctrl_z_sign = read_menu_line(gags, "ctrl_z_sign");
+		text.arena_gags.drafts_label = read_menu_line(gags, "drafts_label");
+		text.arena_gags.untitled_bar = read_menu_line(gags, "untitled_bar");
 		const JsonValue headings = json.object("headings");
 		for (size_t index = 0; index < text.headings.size(); ++index)
 		{
@@ -666,7 +663,7 @@ namespace presentation_read
 	MenuText read_menu_text(const JsonValue& root)
 	{
 		const JsonValue json = root.object("menu_text");
-		// stage_scan is optional, so a misspelt key must fail rather than be skipped.
+		// stage_scan and arena_gags are optional, so a misspelt key must fail rather than be skipped.
 		content_value::require_known_keys(json, { "brand", "solo_practice_hint", "practice_tool", "practice_sub",
 			"quick_match", "learn", "graphics", "options_palette_timing", "title", "home_subtitle", "display_trial_countdown", "help",
 			"keyboard_jump", "pad_buttons", "profiles", "status", "values", "confirmations", "end",
@@ -758,7 +755,12 @@ std::wstring MenuText::practice_tool_label(std::wstring_view tool) const
 
 std::wstring MenuText::practice_sub_label(SubType sub) const
 {
-	return format_label_template(this->practice_sub, { { L"{sub}", this->subs.names.at(static_cast<size_t>(sub)) } });
+	const size_t index = static_cast<size_t>(sub);
+	if (index >= sub_count)
+	{
+		throw std::out_of_range("Practice sub label requires a concrete sub weapon.");
+	}
+	return format_label_template(this->practice_sub, { { L"{sub}", this->subs.names[index] } });
 }
 
 std::wstring MenuText::pause_title_for_player(int number) const

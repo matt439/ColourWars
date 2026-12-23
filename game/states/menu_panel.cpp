@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "game/states/menu_panel.h"
 #include "game/states/menu_focus_motion.h"
+#include "game/config/presentation/menu_geometry.h"
 #include "game/config/play_settings.h"
 #include "game/objects/terrain/crude_drawing.h"
 
@@ -235,7 +236,8 @@ void MenuPaperArtwork::draw(DrawList& list) const
 		// relying on text colour, including on the always-present card.
 		const float pen = this->art_->keyline_width;
 		const float inward = animate ? this->motion_->arrow_offset() * pen : 0.0f;
-		const Vector2F tip(row.x - pen * 3.0f + inward, row.center().y);
+		const RectangleF arrow = menu_geometry::focus_arrow_bounds(row, pen);
+		const Vector2F tip(arrow.x + pen * 4.0f + inward, arrow.center().y);
 		this->fill(list, RectangleF(tip.x - pen * 4.0f, tip.y - pen,
 			pen * 4.0f, pen * 2.0f), this->art_->ink);
 		for (int step = 0; step < 3; ++step)

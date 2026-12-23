@@ -389,11 +389,6 @@ bool OrientedTerrainMaterial::vertical() const
 	return this->vertical_;
 }
 
-const RectangleF& OrientedTerrainMaterial::rectangle() const
-{
-	return this->rectangle_;
-}
-
 void OrientedTerrainMaterial::place(float along, float across, float along_size,
 	float across_size, TerrainRole role)
 {

@@ -25,17 +25,6 @@ namespace
 {
 	using acceptance::require;
 
-	bool same(const PlayerInputData& left, const PlayerInputData& right)
-	{
-		return left.x_movement == right.x_movement && left.jump_pressed == right.jump_pressed &&
-			left.jump_held == right.jump_held && left.shoot_angle == right.shoot_angle &&
-			left.shoot_direction == right.shoot_direction &&
-			left.shoot_direction_requested == right.shoot_direction_requested &&
-			left.primary_shoot == right.primary_shoot && left.drop_through == right.drop_through &&
-			left.connected == right.connected && left.left_analog_stick == right.left_analog_stick &&
-			left.right_analog_stick == right.right_analog_stick;
-	}
-
 	void ordinary(const PlayerInputData& input)
 	{
 		require(input.connected && !input.toggle_debug, "A shipping bot emitted a menu/debug action or disconnected");
@@ -102,8 +91,9 @@ namespace
 				require(resumed, "A recovered bot never resumed firing");
 				view.alive = false;
 				input = bot.think(view); ordinary(input);
-				require(!input.primary_shoot && !input.jump_held && !input.jump_pressed &&
-					input.x_movement == 0.0f && !input.drop_through, "A dead bot kept a gameplay decision");
+				PlayerInputData dead_neutral;
+				dead_neutral.connected = true;
+				require(input == dead_neutral, "A dead bot kept a gameplay decision");
 				view.alive = true;
 				for (int step = 0; step < reaction - 1; ++step)
 				{
@@ -172,9 +162,9 @@ namespace
 				(void)interleaved.think(view);
 				const PlayerInputData second = right.think(view);
 				ordinary(first); ordinary(second);
-				require(same(first, second), "Equal private seeds diverged when another bot was interleaved");
+				require(first == second, "Equal private seeds diverged when another bot was interleaved");
 				const PlayerInputData different_seed = other.think(view);
-				differs = differs || !same(first, different_seed);
+				differs = differs || first != different_seed;
 			}
 			require(differs, "Different bot seeds never changed a decision sequence");
 			require(std::rand() == expected_random, "Bot decisions consumed the game's global random stream");
@@ -424,7 +414,7 @@ namespace
 						{
 							const PlayerInputData expected = ordinary_bot.think(supplied);
 							input = endless.think(unlimited); ordinary(input);
-							require(same(expected, input) && !endless.refilling(),
+							require(expected == input && !endless.refilling(),
 								"Disabled refill changed firing, aiming, movement or reaction against a full-reserve control");
 						}
 						require(input.primary_shoot && input.x_movement > 0.0f,
@@ -467,7 +457,7 @@ namespace
 			{
 				const PlayerInputData expected = moving.think(supplied);
 				const PlayerInputData actual = unlimited_moving.think(unlimited);
-				require(same(expected, actual), "An endless-paint bot extended a stalled moving-support hold");
+				require(expected == actual, "An endless-paint bot extended a stalled moving-support hold");
 				dropped = dropped || actual.drop_through;
 			}
 			require(dropped, "The endless-paint moving-support control never exhausted its stalled hold");
@@ -660,6 +650,39 @@ int wmain(int argc, wchar_t** argv)
 		bot_ascent_acceptance::check(tuning);
 		bot_ascent_approach_acceptance::check(tuning);
 		bot_ramp_acceptance::check(tuning);
+		// Wide int spans (> INT_MAX) must not overflow signed int (F098).
+		{
+			BotRandom rng(123456789ull);
+			bool saw_high = false;
+			for (int i = 0; i < 64; ++i)
+			{
+				const int value = rng.between(-2000000000, 2000000000);
+				require(value >= -2000000000 && value <= 2000000000,
+					"BotRandom::between overflowed wide signed int range");
+				if (value > 147483647) { saw_high = true; }
+			}
+			require(saw_high, "BotRandom::between wide-span test did not exercise offset > INT_MAX");
+		}
+		// Negative participant_count() must clamp to zero without calling body() (F100).
+		{
+			struct NegativeWorld final : BotWorld
+			{
+				int participant_count() const override { return -1; }
+				BotBody body(int) const override { throw std::runtime_error("body() called on negative count"); }
+				std::vector<PlayerTeam> gate_permissions() const override { return {}; }
+				std::vector<PaintSurfaceSample> paint_surfaces() const override { return {}; }
+				std::vector<RectangleF> obstacles(PlayerTeam) const override { return {}; }
+				std::vector<MatchBotSupport> supports(PlayerTeam) const override { return {}; }
+				std::vector<MatchBotRamp> ramps() const override { return {}; }
+				std::optional<PlayerTeam> top_paint_team(Vector2F, PlayerTeam) const override { return std::nullopt; }
+				std::vector<BotPlantedSub> planted_subs() const override { return {}; }
+				bool line_of_sight(Vector2F, Vector2F) const override { return false; }
+				bool traversal_line_of_sight(Vector2F, Vector2F, PlayerTeam) const override { return false; }
+			} negative_world;
+			MatchBotDriver driver(&tuning, { BotDifficulty::normal }, 77);
+			std::vector<PlayerInputData> seats(1);
+			driver.drive(seats, negative_world);
+		}
 		std::cout << "PASS shipping bot policy: all difficulties/six tools reaction, accuracy, ordinary inputs, reserve hysteresis/full-shot gate, endless paint bypasses refill holds/retreats/ground scans, refill retreat only within an enemy's reach, refill off enemy paint with paint underfoot (walking on, holding only before enemy paint ahead), bounded moving-support paint hold, death/respawn, jump/turn/drop and territory decisions, separate paint aim/standing targets, safe known-support descent, private seeded streams and contextual tuning rejection\n";
 		return 0;
 	});

@@ -63,13 +63,12 @@ bool MainMenuModeSelect::setup_row_fits(const OptionRow& row_widget,
 	const RectangleF inside = menu_geometry::paper_interior(panel, art);
 	RectangleF row = row_widget.bounds();
 	row.inflate(art.focus_padding);
-	const RectangleF arrow(row.x - pen * 7.0f, row.center().y - pen * 3.0f,
-		pen * 5.0f, pen * 6.0f);
+	const RectangleF arrow = menu_geometry::focus_arrow_bounds(row, pen);
 	const RectangleF ornament = RectangleF::union_of(arrow, RectangleF::union_of(row,
 		RectangleF(row.position() + Vector2F(shade), row.size())));
 	return std::isfinite(row.x) && std::isfinite(row.y) && std::isfinite(row.width) && std::isfinite(row.height) &&
 		row.width > 0.0f && row.height > 0.0f && std::isfinite(row_spacing) && row_spacing > 0.0f &&
-		inside.contains(ornament) && std::max(row.height + shade, pen * 6.0f) <= row_spacing;
+		inside.contains(ornament) && std::max(row.height + shade, arrow.height) <= row_spacing;
 }
 
 void MainMenuModeSelect::check_duration_row(const OptionRow& row,
@@ -189,6 +188,7 @@ void MainMenuModeSelect::cycle_variant(Direction direction)
 
 void MainMenuModeSelect::update_page(float /*dt*/)
 {
+	if (!this->context()->active()) { return; }
 	for (const ProcessedMenuInput& input : this->menu_inputs())
 	{
 		if (input.action == MenuInputAction::back)

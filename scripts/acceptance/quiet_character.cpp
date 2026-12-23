@@ -145,7 +145,7 @@ namespace
             player = scene.add(std::make_unique<Player>(body, &world.tuning,
                 &world.presentation.movement_feedback(), &world.presentation.combat_feedback(),
                 &world.presentation.respawn_redraw(), &world.render, &world.audio, &this->preferences,
-                0, PlayerTeam::a, type, std::move(weapon), WeaponType::none, Colour::white,
+                0, PlayerTeam::a, std::move(weapon), Colour::white,
                 Viewport{}, body.position(), Vector2F::zero, 0.0f, Vector2F::zero,
                 SpriteFlip::none, 0.0f, 0, figure));
             add_structure(RectangleF(-10000.0f, 0.0f, 20000.0f, 100.0f), world.render);
@@ -163,8 +163,10 @@ namespace
         bool seen_rest = false;
         bool seen_lean = false;
         size_t shots = 0;
-        for (const auto type : { WeaponType::sprayer, WeaponType::sniper, WeaponType::roller,
-            WeaponType::mister, WeaponType::bucket })
+        constexpr WeaponType tools[] = { WeaponType::sprayer, WeaponType::sniper, WeaponType::roller,
+            WeaponType::mister, WeaponType::bucket, WeaponType::umbrella };
+        static_assert(std::size(tools) == tuned_weapon_count);
+        for (const auto type : tools)
         {
             Course animated(world, &world.presentation.figure(), type);
             Course plain(world, &world.presentation.figure(), type);

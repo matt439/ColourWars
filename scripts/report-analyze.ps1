@@ -34,9 +34,15 @@ if (-not $logPath) {
 function Invoke-Logged([string[]] $Arguments, [string] $LogPath) {
     # Windows PowerShell represents native stderr as ErrorRecord instances.
     # The executable's exit code decides success; preserve both streams.
+    $savedPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    $output = & cmake @Arguments 2>&1 | ForEach-Object { "$_" }
-    $code = $LASTEXITCODE
+    try {
+        $output = & cmake @Arguments 2>&1 | ForEach-Object { "$_" }
+        $code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $savedPreference
+    }
     $output | Out-File -LiteralPath $LogPath -Encoding utf8
     if ($code -ne 0) {
         $output | Select-Object -Last 40 | ForEach-Object { Write-Host $_ }

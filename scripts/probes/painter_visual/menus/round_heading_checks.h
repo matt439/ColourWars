@@ -192,7 +192,8 @@ void round_heading_checks(Application& app, const Canvas& canvas, GameTuning& tu
         const MenuPaperArtwork paper(panel, app.render_resources(), &style, &look.art, &empty_focus);
         paper.draw(list);
         draw_results_accents_reference(list, app.render_resources(), style, look.art, panel, fixture.info, details_visible,
-            {}, {}, {}, {}, results_winner_bounds_reference(app.render_resources(), snapshot, fixture.info));
+            {}, {}, {}, {}, results_winner_bounds_reference(app.render_resources(), snapshot, fixture.info),
+            heading.bounds(), menu_geometry::results_fill_box(look));
         list.set_filter(TextureFilter::linear);
         heading.draw(list); score.draw(list); outcome.draw(list); basis.draw(list);
         require(readbacks < 81, "Round heading reference exceeded its fixed readback budget");

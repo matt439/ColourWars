@@ -26,8 +26,8 @@ namespace
     const float dt = simulation::seconds_per_step;
 
     constexpr WeaponType tools[] = { WeaponType::sprayer, WeaponType::sniper,
-        WeaponType::roller, WeaponType::mister, WeaponType::bucket };
-    constexpr const char* names[] = { "sprayer", "sniper", "roller", "mister", "bucket" };
+        WeaponType::roller, WeaponType::mister, WeaponType::bucket, WeaponType::umbrella };
+    static_assert(std::size(tools) == tuned_weapon_count);
 
     PlayerInputData input(bool held)
     {
@@ -88,15 +88,15 @@ namespace
             const float expected = std::min(full, std::max(low.supply_fraction * full, low.shots * cost));
             const float rearm = std::min(full, expected + std::max(low.rearm_fraction * full, cost));
             require(weapon->low_paint_rearm_level() == rearm && (rearm > expected || expected >= full),
-                std::string(names[static_cast<size_t>(type)]) + " rearm line is not a band or a shot above the low line");
+                std::string(weapon_name(type)) + " rearm line is not a band or a shot above the low line");
             require(weapon->low_paint_level() == expected,
-                std::string(names[static_cast<size_t>(type)]) + " low line is not the larger of the tank share and shot reserve");
+                std::string(weapon_name(type)) + " low line is not the larger of the tank share and shot reserve");
             require(!weapon->low_paint() && !weapon->low_paint_warned() && weapon->low_paint_elapsed() == 0.0f,
                 "A full tank started low or warned");
             require(world.tuning.weapon(type).feedback_sounds.low.has_value(),
-                std::string(names[static_cast<size_t>(type)]) + " has no low-paint sound");
+                std::string(weapon_name(type)) + " has no low-paint sound");
         }
-        std::cout << "PASS low paint: five-tool lines are the larger of the tank share and shot reserve; full tanks are quiet\n";
+        std::cout << "PASS low paint: six-tool lines are the larger of the tank share and shot reserve; full tanks are quiet\n";
     }
 
     // Hold fire from full to dry: exactly one warning, raised by a paid shot
@@ -106,7 +106,7 @@ namespace
         const float full = world.tuning.starting_ammo();
         for (const WeaponType type : tools)
         {
-            const std::string name = names[static_cast<size_t>(type)];
+            const std::string name = weapon_name(type);
             auto weapon = world.weapon(type);
             int warnings = 0;
             int shots_after_warning = 0;
@@ -187,7 +187,7 @@ namespace
             }
             require(warnings == 1, name + " did not warn again exactly once after recovery");
         }
-        std::cout << "PASS low paint: five tools warn once per descent with a paid shot still to come, hold through dry fire and rearm only past recovery\n";
+        std::cout << "PASS low paint: six tools warn once per descent with a paid shot still to come, hold through dry fire and rearm only past recovery\n";
     }
 
     // Partial recovery inside the rearm band must not let held fire chatter.
@@ -195,7 +195,7 @@ namespace
     {
         for (const WeaponType type : tools)
         {
-            const std::string name = names[static_cast<size_t>(type)];
+            const std::string name = weapon_name(type);
             auto weapon = world.weapon(type);
             const float rearm = weapon->low_paint_rearm_level();
             int warnings = 0;
@@ -234,7 +234,7 @@ namespace
     {
         for (const WeaponType type : tools)
         {
-            const std::string name = names[static_cast<size_t>(type)];
+            const std::string name = weapon_name(type);
             auto weapon = world.weapon(type);
             for (int tick = 0; tick < 60 * 60 && !weapon->low_paint_warned(); ++tick)
             {
@@ -271,6 +271,44 @@ namespace
                 weapon->low_paint_elapsed() == 0.0f, name + " refill retained the warning");
         }
         std::cout << "PASS low paint: frozen updates keep the warning; refill clears it; the tank stays inside draw bounds\n";
+    }
+
+    void check_sub_drain(World& world)
+    {
+        const float full = world.tuning.starting_ammo();
+        for (const WeaponType type : tools)
+        {
+            const std::string name = weapon_name(type);
+            auto weapon = world.weapon(type);
+            const float low_line = weapon->low_paint_level();
+            require(low_line > 0.0f, name + " low line must be positive for sub-drain check");
+            const float cost = full - low_line * 0.5f;
+            require(weapon->spend_paint(cost), name + " could not pay sub drain across low line");
+            require(weapon->low_paint() && weapon->low_paint_warned(),
+                name + " sub drain crossing low line did not latch warning");
+            for (int held = 0; held < 120; ++held)
+            {
+                std::ignore = update(*weapon, true);
+                require(weapon->low_paint_warned(), name + " dropped its sub-drain warning while still low");
+                if (weapon->low_paint() && weapon->readiness() != WeaponReadiness::empty) { break; }
+            }
+            const float rearm = weapon->low_paint_rearm_level();
+            for (int tick = 0; tick < 60 * 30 && weapon->ammo() < full; ++tick)
+            {
+                std::ignore = update(*weapon, false);
+                if (weapon->ammo() < rearm)
+                {
+                    require(weapon->low_paint_warned(), name + " sub-drain warning rearmed below its rearm line");
+                }
+                else
+                {
+                    require(!weapon->low_paint_warned(), name + " sub-drain warning stayed warned past its rearm line");
+                }
+            }
+            require(weapon->ammo() == full && !weapon->low_paint() && !weapon->low_paint_warned(),
+                name + " did not recover quietly after sub drain");
+        }
+        std::cout << "PASS low paint: sub drains crossing the low line latch the warning, hold through dry fire and rearm only past recovery\n";
     }
 
     // Writes an edited copy and expects its loader to reject it with a
@@ -325,6 +363,7 @@ int main(int argc, char** argv)
         check_warning(world);
         check_no_chatter(world);
         check_refill_and_frozen(world);
+        check_sub_drain(world);
         check_validation(content);
         return 0;
     });

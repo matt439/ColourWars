@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/paint_underfoot/fixtures.h"
+#include "game/objects/projectiles/projectile_jet.h"
 #include "engine/math/triangle.h"
 #include <iostream>
 

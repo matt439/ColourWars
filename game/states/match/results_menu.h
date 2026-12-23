@@ -3,7 +3,6 @@
 #include "game/objects/level/level_end_info.h"
 #include "game/match/session.h"
 #include "game/save/match_records.h"
-#include "engine/render/colour.h"
 #include "game/states/menu_page.h"
 #include "game/states/ui_player_badge.h"
 #include "game/carried/ui_text_drop_shadow.h"
@@ -34,24 +33,36 @@ class ResultsMenuInitial final : public ResultsMenuPage
 {
 public:
 	// `revealed`: the match already showed the winner and the coverage on
-	// the person's monitor, so this page keeps only the percentages.
+	// the person's monitor, so this page skips the fill animation and fill
+	// loop and shows the full team bars, swatch chips, winner headline,
+	// accents, percentages and details immediately.
 	// `record`: what this result did to the stage's record; the default
 	// (nothing recorded) shows no record line.
 	ResultsMenuInitial(MenuContext* context, const LevelEndInfo& end_info,
 		const Session& session = Session(), bool revealed = false,
 		const RecordOutcome& record = RecordOutcome(), std::function<bool()> save_arena = {});
+	~ResultsMenuInitial() override;
 	// The record line's text, or empty when the page shows none.
 	static std::wstring record_text(const RecordOutcome& record, const MenuRecordText& text);
 	void init() override;
 	void update_page(float dt) override;
+	void on_suspend() override;
+	void on_resume() override;
+	void on_deactivated() override;
+	void on_activated() override;
 	// Proceeds as a confirm would; the match then opens the end menu.
 	bool debug_dismiss(bool leaving_match) override;
 	// Toward an armed time-lapse: closes as debug_dismiss does.
 	bool debug_watch_replay() override;
 private:
 	bool shows_focus_backing() const override { return false; }
+	bool fill_sound_should_play() const;
+	void start_fill_sound();
+	void stop_fill_sound();
 	Session session_;
 	bool revealed_ = false;
+	bool covered_ = false;
+	bool fill_sound_playing_ = false;
 	RecordOutcome record_;
 	std::function<bool()> save_arena_;
 	MenuPaperArtPresentation action_art_;

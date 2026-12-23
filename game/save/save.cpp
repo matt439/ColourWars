@@ -5,6 +5,7 @@
 #include "engine/assets/json.h"
 #include "engine/core/file_path.h"
 #include "engine/math/vector2i.h"
+#include "engine/render/resolution_manager.h"
 #include "game/directory_consts.h"
 #include <chrono>
 #include <cstdio>
@@ -26,42 +27,35 @@ namespace
 {
     ScreenResolution convert_ivec_to_resolution(const Vector2I& vec)
     {
-        if (vec.x == 1280 && vec.y == 720)
+        ResolutionManager manager;
+        for (int index = 0; index <= static_cast<int>(ScreenResolution::max); ++index)
         {
-            return ScreenResolution::s_1280_720;
+            const auto preset = static_cast<ScreenResolution>(index);
+            manager.set_resolution(preset);
+            if (manager.resolution_ivec() == vec)
+            {
+                return preset;
+            }
         }
-        else if (vec.x == 1920 && vec.y == 1080)
-        {
-            return ScreenResolution::s_1920_1080;
-        }
-        else if (vec.x == 2560 && vec.y == 1440)
-        {
-            return ScreenResolution::s_2560_1440;
-        }
-        else if (vec.x == 3840 && vec.y == 2160)
-        {
-            return ScreenResolution::s_3840_2160;
-        }
-        else
-        {
-            return SaveData{}.resolution;
-        }
+        return SaveData{}.resolution;
     }
 
     Vector2I convert_resolution_to_ivec(ScreenResolution resolution)
     {
-        switch (resolution)
+        const int index = static_cast<int>(resolution);
+        if (index < 0 || index > static_cast<int>(ScreenResolution::max))
         {
-        case ScreenResolution::s_1280_720:
-            return {1280, 720};
-        case ScreenResolution::s_1920_1080:
-            return {1920, 1080};
-        case ScreenResolution::s_2560_1440:
-            return {2560, 1440};
-        case ScreenResolution::s_3840_2160:
-            return {3840, 2160};
-        default:
-            return {-1, -1};
+            return { -1, -1 };
+        }
+        try
+        {
+            ResolutionManager manager;
+            manager.set_resolution(resolution);
+            return manager.resolution_ivec();
+        }
+        catch (const std::invalid_argument&)
+        {
+            return { -1, -1 };
         }
     }
 
@@ -373,7 +367,7 @@ namespace
     // Best effort, like keep_unreadable_save: a failed copy is reported and
     // the write goes ahead, since refusing it would leave every later setting
     // unsaved.
-    void keep_newer_save(const std::filesystem::path& save, int saved_version)
+    bool keep_newer_save(const std::filesystem::path& save, int saved_version)
     {
         const std::string from = path_to_utf8(save);
         std::error_code ec;
@@ -381,11 +375,12 @@ namespace
         {
             fprintf(stderr, "save: %s is save_version %d; kept a copy at %s before writing version %d.\n",
                 from.c_str(), saved_version, path_to_utf8(*aside).c_str(), Save::version);
-            return;
+            return true;
         }
         fprintf(stderr, "save: %s is save_version %d and could not be copied aside (%s); "
             "writing version %d drops what this build does not know.\n",
             from.c_str(), saved_version, ec ? ec.message().c_str() : "no free copy name", Save::version);
+        return false;
     }
 
     // The player's own stages folder, made on a save write so the player never
@@ -406,10 +401,13 @@ SaveData Save::load_from_json(const char* json_path, int& saved_version) const
     // A file this build cannot have written still loads what it knows. The
     // next save copies it aside, then writes this version without the newer
     // sections.
+    // Validate that the root is an object before swallowing version-field errors,
+    // so non-object JSON triggers keep_unreadable_save() in load_save_file().
+    const bool has_version = root.has("save_version");
     saved_version = 0;
     try
     {
-        const int saved = root.has("save_version") ? root.integer("save_version") : 0;
+        const int saved = has_version ? root.integer("save_version") : 0;
         if (saved > Save::version)
         {
             saved_version = saved;
@@ -447,9 +445,10 @@ Save::Save(ScreenResolution initial_resolution, bool initial_fullscreen,
     {
         throw std::invalid_argument("Invalid initial display resolution");
     }
-    this->save_data_.resolution = initial_resolution;
-    this->save_data_.fullscreen = initial_fullscreen;
-    this->save_data_.play.reduce_effects = initial_reduce_effects;
+    this->initial_defaults_.resolution = initial_resolution;
+    this->initial_defaults_.fullscreen = initial_fullscreen;
+    this->initial_defaults_.play.reduce_effects = initial_reduce_effects;
+    this->save_data_ = this->initial_defaults_;
 }
 
 // Only a file that is not there is missing. One that is there but will not
@@ -491,6 +490,10 @@ void Save::load_save_file()
                     "place and the settings start from defaults.\n", legacy.c_str(), error.what());
                 this->save_data_ = SaveData();
             }
+        }
+        else
+        {
+            this->save_data_ = this->initial_defaults_;
         }
 
         // The first save runs at startup, before any page could show a status
@@ -544,15 +547,20 @@ bool Save::write_save_file(const SaveData& data) const
     const std::filesystem::path path = path_from_utf8(save_file_path());
     if (this->newer_save_version_ > Save::version)
     {
-        // Once per load: after this write the file is this build's version.
-        keep_newer_save(path, this->newer_save_version_);
-        this->newer_save_version_ = 0;
+        // Once per load: if copying aside succeeds, avoid duplicate backups on
+        // later retries; if both backup and write fail, keep the flag so the
+        // next retry backs up the untouched newer file first.
+        if (keep_newer_save(path, this->newer_save_version_))
+        {
+            this->newer_save_version_ = 0;
+        }
     }
     // A failed write leaves the existing settings as they were.
     if (!replace_file_atomically(path, std::string_view(buffer.GetString(), buffer.GetSize())))
     {
         return false;
     }
+    this->newer_save_version_ = 0;
     ensure_user_stage_directory();
     return true;
 }

@@ -4,6 +4,8 @@
 #include "game/objects/sub_type.h"
 #include "engine/render/colour.h"
 
+class TranslatingStructurePaintable;
+
 // A sub that sticks where it lands (ROAD#11): the sprinkler and the paint
 // wall. In flight it is a paint ball on the sub's body record, until that
 // body first meets cover. There it plants: it stops, touches nothing (its
@@ -36,6 +38,7 @@ public:
 	void update(float dt) override;
 	void draw(labrador::DrawList& draw_list) const override;
 	labrador::RectangleF bounds() const override;
+	labrador::RectangleF cull_bounds(float units_per_pixel) const override;
 	const labrador::Shape* shape() const override;
 	labrador::CollisionMask mask() const override;
 
@@ -47,6 +50,7 @@ public:
 	void take_hit(float damage = Projectile::breakable_damage_unit) override;
 	// This, while it takes hits.
 	const ProjectilePlanted* planted_sub() const override;
+	bool is_planted_sub() const noexcept override { return true; }
 	// Which planted sub it is, for the bots' query (BotPlantedSub).
 	virtual SubType sub_type() const = 0;
 
@@ -71,6 +75,8 @@ protected:
 	std::unique_ptr<Projectile> drop(const labrador::Vector2F& centre,
 		const labrador::Vector2F& velocity) const;
 	const SubTuning& sub() const { return *this->sub_; }
+	void offset_rectangle(const labrador::Vector2F& delta)
+	{ this->rectangle_.offset(delta.x, delta.y); }
 
 private:
 	void set_rectangle(const labrador::RectangleF& rectangle) override;
@@ -79,6 +85,8 @@ private:
 	labrador::RenderResources* render_resources_ = nullptr;
 	labrador::RenderResources::SheetStrip spray_strip_;
 	const SubTuning* sub_ = nullptr;
+	const TranslatingStructurePaintable* carrier_ = nullptr;
+	labrador::RectangleF carrier_anchor_ = labrador::RectangleF::zero;
 	bool planted_ = false;
 	// Seconds planted left, and until the next release (the first is at once).
 	float life_left_ = 0.0f;

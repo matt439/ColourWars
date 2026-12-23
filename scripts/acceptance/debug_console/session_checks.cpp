@@ -58,10 +58,10 @@ namespace debug_console_acceptance
 			"binds.reset).\n// Only the differences from the default binds; this file is exec-able.\n",
 			"The defaults save as the header alone");
 
-		ScratchFolder scratch(L"binds");
+		acceptance::ScratchDirectory scratch(L"binds");
 		TestDirector test(tuning, presentation);
 		DebugDirectorImpl& impl = test.impl;
-		impl.set_user_directory(scratch.root);
+		impl.set_user_directory(scratch.root());
 		test.director.run_launch_arguments({});
 		require(!impl.execute("bind grave echo x").ok && any_line(impl.log(), "bind: grave is reserved (the console)") &&
 			!impl.execute("bind f10 echo x").ok && !impl.execute("bind shift+f11 echo x").ok,
@@ -76,7 +76,7 @@ namespace debug_console_acceptance
 			"shift+f5 fires only with Shift held");
 		require(impl.execute("unbind shift+f5").ok && impl.execute("unbind f4").ok &&
 			impl.execute("bind f12 \"overlay perf\"").ok, "unbind f4; bind f12");
-		const std::string saved = read_text(scratch.root / L"binds.cfg");
+		const std::string saved = read_text(scratch.root() / L"binds.cfg");
 		require(saved.substr(saved.find("exec-able.\n") + 11) == "unbind f4\nbind f12 \"overlay perf\"\n",
 			"binds.cfg holds exactly the two differences, got '" + saved + "'");
 		require(impl.execute("bind f8 echo bound f8").ok && impl.binds().find(KeyChord{ Key::f8 }) != nullptr &&
@@ -91,23 +91,23 @@ namespace debug_console_acceptance
 			"help lists the binds as they are now, got '" + keys + "'");
 
 		TestDirector reloaded(tuning, presentation);
-		reloaded.impl.set_user_directory(scratch.root);
+		reloaded.impl.set_user_directory(scratch.root());
 		reloaded.director.run_launch_arguments({});
 		require(reloaded.impl.binds() == impl.binds(), "A new session reads the same table from binds.cfg");
 		require(reloaded.impl.execute("binds").ok && any_line(reloaded.impl.log(), "F12       overlay perf  *") &&
 			any_line(reloaded.impl.log(), "F4  (unbound; default overlay paint)"), "binds lists it");
 		require(reloaded.impl.execute("binds.reset").ok && reloaded.impl.binds() == DebugBinds::defaults() &&
-			!std::filesystem::exists(scratch.root / L"binds.cfg"), "binds.reset deletes binds.cfg");
+			!std::filesystem::exists(scratch.root() / L"binds.cfg"), "binds.reset deletes binds.cfg");
 
 		// binds.cfg is read as a script: '$' and '//' in a bound line survive.
 		require(reloaded.impl.execute("bind f5 \"echo cost $1 $$ 5\"").ok &&
 			reloaded.impl.execute("bind f6 echo//x").ok, "bind lines with $ and //");
-		const std::string escaped = read_text(scratch.root / L"binds.cfg");
+		const std::string escaped = read_text(scratch.root() / L"binds.cfg");
 		require(escaped.find("bind f5 \"echo cost $$1 $$$$ 5\"\n") != std::string::npos &&
 			escaped.find("bind f6 \"echo//x\"\n") != std::string::npos,
 			"binds.cfg escapes $ and quotes //, got '" + escaped + "'");
 		TestDirector third(tuning, presentation);
-		third.impl.set_user_directory(scratch.root);
+		third.impl.set_user_directory(scratch.root());
 		third.director.run_launch_arguments({});
 		require(third.impl.binds() == reloaded.impl.binds() &&
 			*third.impl.binds().find(KeyChord{ Key::f5 }) == "echo cost $1 $$ 5" &&
@@ -115,40 +115,40 @@ namespace debug_console_acceptance
 
 		// A hand-written binds.cfg that starts with binds.reset keeps itself.
 		const std::string by_hand = "binds.reset\nbind f12 echo by-hand\n";
-		write_text(scratch.root / L"binds.cfg", by_hand);
+		write_text(scratch.root() / L"binds.cfg", by_hand);
 		TestDirector fourth(tuning, presentation);
-		fourth.impl.set_user_directory(scratch.root);
+		fourth.impl.set_user_directory(scratch.root());
 		fourth.director.run_launch_arguments({});
 		require(fourth.impl.binds().find(KeyChord{ Key::f12 }) != nullptr &&
-			read_text(scratch.root / L"binds.cfg") == by_hand,
+			read_text(scratch.root() / L"binds.cfg") == by_hand,
 			"binds.reset inside binds.cfg does not delete the file being read");
 
 		// Any other line is skipped, and the warning names all three it reads.
-		write_text(scratch.root / L"binds.cfg", "echo stray\nbind f12 echo by-hand\n");
+		write_text(scratch.root() / L"binds.cfg", "echo stray\nbind f12 echo by-hand\n");
 		TestDirector stray(tuning, presentation);
-		stray.impl.set_user_directory(scratch.root);
+		stray.impl.set_user_directory(scratch.root());
 		stray.director.run_launch_arguments({});
 		require(log_contains(stray.impl.log(), "only bind, unbind and binds.reset lines are read",
 			DebugSeverity::warning) && stray.impl.binds().find(KeyChord{ Key::f12 }) != nullptr,
 			"A stray line in binds.cfg is skipped with a warning naming binds.reset");
 
 		// One that does not parse is moved aside, not overwritten by the next bind.
-		write_text(scratch.root / L"binds.cfg", "bind f12 \"unterminated\n");
+		write_text(scratch.root() / L"binds.cfg", "bind f12 \"unterminated\n");
 		TestDirector fifth(tuning, presentation);
-		fifth.impl.set_user_directory(scratch.root);
+		fifth.impl.set_user_directory(scratch.root());
 		fifth.director.run_launch_arguments({});
 		require(fifth.impl.binds() == DebugBinds::defaults() &&
-			std::filesystem::exists(scratch.root / L"binds.cfg.bad") &&
-			!std::filesystem::exists(scratch.root / L"binds.cfg"),
+			std::filesystem::exists(scratch.root() / L"binds.cfg.bad") &&
+			!std::filesystem::exists(scratch.root() / L"binds.cfg"),
 			"An unreadable binds.cfg keeps the defaults and is kept as binds.cfg.bad");
 	}
 
 	void check_history(GameTuning& tuning, Presentation& presentation)
 	{
-		ScratchFolder scratch(L"history");
+		acceptance::ScratchDirectory scratch(L"history");
 		TestDirector test(tuning, presentation);
 		DebugDirectorImpl& impl = test.impl;
-		impl.set_user_directory(scratch.root);
+		impl.set_user_directory(scratch.root());
 		test.director.run_launch_arguments({});
 		const auto submit = [&impl](const std::string& line)
 			{
@@ -161,13 +161,13 @@ namespace debug_console_acceptance
 		}
 		submit("echo same");
 		submit("echo same");
-		const std::string text = read_text(scratch.root / L"history.txt");
+		const std::string text = read_text(scratch.root() / L"history.txt");
 		require(count_of(text, "\n") == DebugTextField::history_capacity &&
 			text.rfind("echo h7\n", 0) == 0 && text.find("echo same\necho same") == std::string::npos,
 			"history.txt keeps the last 64 lines and collapses repeats");
 
 		TestDirector next(tuning, presentation);
-		next.impl.set_user_directory(scratch.root);
+		next.impl.set_user_directory(scratch.root());
 		next.director.run_launch_arguments({});
 		require(next.impl.field().history() == impl.field().history(), "The next session reads it back");
 		DebugKeyEvents up;
@@ -189,36 +189,45 @@ namespace debug_console_acceptance
 					input.connected = true;
 					input.x_movement = 1.0f;
 					input.jump_pressed = input.jump_held = true;
+					input.shoot_angle = 1.25f;
+					input.shoot_direction = { 0.6f, -0.8f };
+					input.shoot_direction_requested = true;
 					input.primary_shoot = true;
+					input.sub_pressed = true;
 					input.drop_through = true;
 					input.toggle_debug = true;
+					input.left_analog_stick = { 0.25f, -0.5f };
+					input.right_analog_stick = { -0.5f, 0.75f };
 					input.toggle_pause_menu = true;
+					input.pause_held = true;
+					input.skip_intro = true;
 				}
 				return inputs;
 			};
+		SlotInput expected_blank;
+		expected_blank.connected = true;
+		const SlotInput expected_busy = busy()[kbm];
 		std::vector<SlotInput> inputs = busy();
 		test.director.filter_match_inputs(inputs);
-		require(inputs[kbm].x_movement == 1.0f && inputs[kbm].toggle_pause_menu,
+		require(inputs[kbm] == expected_busy,
 			"With no live console the keyboard seat is untouched");
 
 		impl.set_live_console_open(true);
 		inputs = busy();
 		test.director.filter_match_inputs(inputs);
-		const SlotInput& keys = inputs[kbm];
-		require(keys.connected && keys.x_movement == 0.0f && !keys.jump_pressed && !keys.jump_held &&
-			!keys.primary_shoot && !keys.drop_through && !keys.toggle_debug && !keys.toggle_pause_menu,
+		require(inputs[kbm] == expected_blank,
 			"While it is open the keyboard seat is connected and idle");
-		require(inputs[0].x_movement == 1.0f && inputs[0].toggle_pause_menu,
+		require(inputs[0] == expected_busy,
 			"Pad seats keep their input");
 
 		impl.set_live_console_open(false);
 		inputs = busy();
 		test.director.filter_match_inputs(inputs);
-		require(!inputs[kbm].toggle_pause_menu && inputs[kbm].x_movement == 0.0f,
+		require(inputs[kbm] == expected_blank,
 			"The frame it closes on is blank too (its Escape release is the pause key)");
 		inputs = busy();
 		test.director.filter_match_inputs(inputs);
-		require(inputs[kbm].toggle_pause_menu && inputs[kbm].x_movement == 1.0f, "The next frame is live");
+		require(inputs[kbm] == expected_busy, "The next frame is live");
 
 		impl.set_live_console_open(true);
 		FakePage page;

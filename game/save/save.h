@@ -129,6 +129,7 @@ public:
 	bool remember_match_setup_and_save(const LastMatchSetup& setup);
 private:
 	SaveData save_data_ = SaveData();
+	SaveData initial_defaults_ = SaveData();
 	bool first_run_ = false;
 	// The file's save_version, when it is newer than this build's: the first
 	// write copies the file aside before dropping what it does not know, then

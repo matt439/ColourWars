@@ -16,13 +16,16 @@
 // Duration words depend on actual tuning, not a Presentation-only sample.
 void validate_mode_durations(labrador::RenderResources* render,
 	const GameTuning& tuning, const Presentation& presentation);
+// Quick Match body expanded with actual tuning.match.duration.
+void validate_quick_match_body(labrador::RenderResources* render,
+	const GameTuning& tuning, const Presentation& presentation);
 // The Series stage row (ROAD#20), checked like the duration row for every rule.
 void validate_mode_stage_rules(labrador::RenderResources* render, const Presentation& presentation);
 // The named Variant row (ROAD#22), including each complete captured value.
 void validate_mode_variants(labrador::RenderResources* render, const Presentation& presentation);
 
 // Everything startup checks before the first menu: validate_game_content, then
-// the three Mode row checks above, after all of its diagnostics. Shared by
+// the four shell checks above, after all of its diagnostics. Shared by
 // wWinMain and the Debug `reload` and level-checking `tune` commands.
 void validate_shell_content(const GameTuning& tuning, const Presentation& presentation,
 	labrador::RenderResources* render, const labrador::AudioResources* audio,

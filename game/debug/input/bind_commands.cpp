@@ -10,7 +10,6 @@
 #include "game/debug/commands/debug_tokenizer.h"
 #include "game/game_data.h"
 #include "game/input/input_bindings.h"
-#include "game/save/save.h"
 
 // Phase 4 binds: bind, unbind, binds and binds.reset, and binds.cfg in the
 // debug user directory (only the differences from the default binds).
@@ -28,7 +27,15 @@ void DebugDirectorImpl::load_binds(const std::filesystem::path& directory)
 		return;
 	}
 	bool too_big = false;
-	const std::string text = debug_files::read_file(path, debug_script::max_bytes, too_big);
+	bool ok = false;
+	const std::string text = debug_files::read_file(path, debug_script::max_bytes, too_big, ok);
+	if (!too_big && !ok)
+	{
+		this->binds_read_failed_ = true;
+		this->log_.warning("binds: cannot read " + labrador::path_to_utf8(path) +
+			"; keeping the default keys and leaving binds.cfg untouched for this session");
+		return;
+	}
 	const ParsedScript parsed = parse_script("binds.cfg", text, {});
 	if (too_big || !parsed.ok)
 	{
@@ -78,6 +85,11 @@ void DebugDirectorImpl::save_binds()
 {
 	if (this->binds_loading_)
 	{
+		return;
+	}
+	if (this->binds_read_failed_)
+	{
+		this->log_.warning("binds: binds.cfg could not be read at startup; keeping the change for this session without overwriting it");
 		return;
 	}
 	const std::optional<std::filesystem::path> directory = this->user_directory();

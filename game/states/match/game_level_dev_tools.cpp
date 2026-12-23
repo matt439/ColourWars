@@ -54,6 +54,11 @@ bool GameLevel::debug_round_taped() const
 		(this->tape_.started() || this->tape_.playable());
 }
 
+bool GameLevel::debug_timelapse_armed() const
+{
+	return this->timelapse_speed_ > 0 && !this->post_match_timelapse_;
+}
+
 bool GameLevel::debug_timelapse_running() const
 {
 	return this->replay_phase_ != ReplayPhase::none && this->timelapse_speed_ > 0 &&
@@ -73,7 +78,7 @@ void GameLevel::debug_apply_gap(const RoundTape::Gap& gap)
 void GameLevel::debug_sync_audio()
 {
 	const SuspensionGate gate = this->gate();
-	this->data()->debug().sync_background_audio(gate.focused);
+	this->sync_audio_groups(gate.focused);
 	this->sync_rumble(gate);
 	if (this->results_audio_)
 	{
@@ -82,6 +87,18 @@ void GameLevel::debug_sync_audio()
 			this->results_audio_->resume();
 		}
 		else { this->results_audio_->suspend(); }
+	}
+	if (this->replay_phase_ != ReplayPhase::none)
+	{
+		if (gate.focused && !gate.clock_paused && !this->replay_silenced())
+		{
+			this->level_->resume();
+		}
+		else
+		{
+			this->level_->pause_audio();
+		}
+		return;
 	}
 	if (this->suspension_.audio_may_play(gate))
 	{
@@ -126,9 +143,9 @@ void GameLevel::debug_background_changed()
 std::vector<std::string> GameLevel::debug_status() const
 {
 	std::vector<std::string> lines;
-	for (int view = 0; view < this->level_->player_count(); ++view)
+	for (int participant = 0; participant < this->level_->player_count(); ++participant)
 	{
-		const Player& player = this->level_->player(view);
+		const Player& player = this->level_->player(participant);
 		const labrador::Vector2F centre = player.center();
 		char position[64] = {};
 		std::snprintf(position, sizeof(position), "at (%.0f, %.0f) ",

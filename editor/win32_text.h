@@ -3,9 +3,11 @@
 #include <windows.h>
 
 #include <climits>
+#include <cstring>
 #include <cwchar>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace colourwars_editor
 {
@@ -27,6 +29,65 @@ namespace colourwars_editor
         MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
             length, result.data(), count);
         return result;
+    }
+
+    // Diagnostic-only conversion for catch blocks and error UI: never throws,
+    // accepting UTF-8 first, then CP_ACP (MSVC filesystem_error/system_error),
+    // then ASCII-safe replacement.
+    inline std::wstring wide_diagnostic(const char* value) noexcept
+    {
+        try
+        {
+            const char* raw = value != nullptr && value[0] != '\0' ? value : "Unexpected error.";
+            const size_t raw_length = std::strlen(raw);
+            if (raw_length > static_cast<size_t>(INT_MAX))
+            {
+                return L"Unexpected error (diagnostic text too long).";
+            }
+            const int length = static_cast<int>(raw_length);
+            for (const std::pair<UINT, DWORD>& attempt : {
+                std::pair<UINT, DWORD>{ CP_UTF8, MB_ERR_INVALID_CHARS },
+                std::pair<UINT, DWORD>{ CP_ACP, 0 } })
+            {
+                const int count = MultiByteToWideChar(attempt.first, attempt.second,
+                    raw, length, nullptr, 0);
+                if (count > 0)
+                {
+                    std::wstring result(static_cast<size_t>(count), L'\0');
+                    const int written = MultiByteToWideChar(attempt.first, attempt.second,
+                        raw, length, result.data(), count);
+                    if (written > 0)
+                    {
+                        result.resize(static_cast<size_t>(written));
+                        return result;
+                    }
+                }
+            }
+            std::wstring fallback;
+            fallback.reserve(raw_length);
+            for (size_t index = 0; index < raw_length; ++index)
+            {
+                const unsigned char ch = static_cast<unsigned char>(raw[index]);
+                fallback.push_back(ch >= 0x20 && ch <= 0x7E ? static_cast<wchar_t>(ch) : L'?');
+            }
+            return fallback;
+        }
+        catch (...)
+        {
+            return {};
+        }
+    }
+
+    inline void show_error_dialog(HWND owner, const char* message) noexcept
+    {
+        const std::wstring text = wide_diagnostic(message);
+        if (!text.empty())
+        {
+            MessageBoxW(owner, text.c_str(), L"ColourWars Level Editor", MB_OK | MB_ICONERROR);
+            return;
+        }
+        const char* raw = message != nullptr && message[0] != '\0' ? message : "Unexpected error.";
+        MessageBoxA(owner, raw, "ColourWars Level Editor", MB_OK | MB_ICONERROR);
     }
 
     inline std::string narrow(const std::wstring& value)

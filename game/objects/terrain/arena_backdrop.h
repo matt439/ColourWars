@@ -4,6 +4,7 @@
 #include "engine/render/render_resources.h"
 #include "engine/core/game_object.h"
 #include "game/objects/terrain/crude_drawing.h"
+#include <optional>
 #include <string>
 
 struct ArenaGagsText;
@@ -31,6 +32,13 @@ private:
 	labrador::RectangleF bounds_ = labrador::RectangleF::zero;
 };
 
+struct CrossfeedGagAnchors
+{
+	std::optional<labrador::RectangleF> cloud_a;
+	std::optional<labrador::RectangleF> sun;
+	std::optional<labrador::RectangleF> palette;
+};
+
 // Deadpan MS-Paint style-board backdrop gags (POL#35) for Crossfeed:
 // dashed selection marquee & resize handles around the cloud and palette,
 // Slot 16 palette strip, Sun notice, CTRL+Z wooden signboard, grey sketch
@@ -41,7 +49,8 @@ class CrossfeedGagsLayer final : public labrador::GameObject, private CrudeDrawi
 public:
 	CrossfeedGagsLayer(const labrador::RectangleF& canvas_bounds,
 		const ArenaGagsText* gags, const std::string& font_name,
-		labrador::RenderResources* render_resources);
+		labrador::RenderResources* render_resources,
+		CrossfeedGagAnchors anchors = {});
 
 	void update(float dt) override;
 	void draw(labrador::DrawList& draw_list) const override;
@@ -55,6 +64,7 @@ private:
 
 	labrador::RectangleF bounds_ = labrador::RectangleF::zero;
 	const ArenaGagsText* gags_ = nullptr;
+	CrossfeedGagAnchors anchors_;
 	labrador::FontHandle font_;
 	labrador::Vector2F cloud_marquee_size_ = labrador::Vector2F::zero;
 	labrador::Vector2F sun_label_size_ = labrador::Vector2F::zero;

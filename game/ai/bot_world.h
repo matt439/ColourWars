@@ -105,7 +105,9 @@ public:
 	// The team whose paint covers a flat support's top at this foot point (a
 	// body's bottom centre), as paint underfoot reads it: none where the top is
 	// unpainted or two supports disagree, nullopt where no support top lies.
-	virtual std::optional<PlayerTeam> top_paint_team(labrador::Vector2F foot) const = 0;
+	// A permitted team's open gates are excluded, matching supports(permitted).
+	virtual std::optional<PlayerTeam> top_paint_team(labrador::Vector2F foot,
+		PlayerTeam permitted) const = 0;
 	// Every standing planted sub, either team's, in Scene order.
 	virtual std::vector<BotPlantedSub> planted_subs() const = 0;
 	// Projectile cover includes every gate, even one the bot can walk through.

@@ -144,7 +144,7 @@ void options_defaults_matrix(Application& app, const Canvas& canvas, GameTuning&
         const Camera camera = Camera::frame(design, app.viewport_manager()->fullscreen_viewport());
         const std::string stem = "options-defaults-" + name + (device == keyboard ? "-keyboard-" : "-pad3-") + std::to_string(actual.width) + 'x' + std::to_string(actual.height);
         if (actual.pixels != expected_frame.pixels) { save(actual, output / (stem + "-failure-actual.ppm")); save(expected_frame, output / (stem + "-failure-expected.ppm")); const auto delta = foreground_delta_bounds(actual, expected_frame); std::cerr << "OPTIONS DEFAULTS " << name << " row=" << row << " delta=" << delta.x << ',' << delta.y << ',' << delta.width << ',' << delta.height << '\n'; }
-        require(stack.depth() == 2 && actual.pixels == expected_frame.pixels, "Actual Options defaults differs from independent complete eight-row paper/text/value/status reference");
+        require(stack.depth() == 2 && actual.pixels == expected_frame.pixels, "Actual Options defaults differs from independent complete nine-row paper/text/value/status reference");
         std::srand(7567); const int next = std::rand(); std::srand(7567); require(actual.pixels == frame().pixels && actual.pixels == frame().pixels && std::rand() == next, "Frozen Options defaults changed pixels or draw RNG");
         if (capture) { save(actual, output / (stem + ".ppm")); save(foreground_crop(actual, pixel_bounds(camera.calculate_view_rectangle(paper)), 0), output / (stem + "-detail.ppm")); }
         records << name << ',' << actual.width << ',' << actual.height << ',' << device << ',' << row << ',' << staged << ',' << saved_fullscreen << ',' << status << ",true\n"; return actual;
@@ -211,5 +211,5 @@ void options_defaults_matrix(Application& app, const Canvas& canvas, GameTuning&
     require(vsync_saved.vsync() && vsync_saved.resolution() == ScreenResolution::s_1280_720 && vsync_saved.team_palette() == TeamColourPair::blue_yellow,
         "Vsync-only Apply persisted the wrong display choices");
     require(records.good(), "Options defaults evidence write failed");
-    std::cout << "PASS Options defaults independent complete eight rows; staged/no-write restore, repeat/discard/Controls merge, hidden windowed Apply/reload/failure/recovery, Vsync-only direct Apply, all preserved play/pad fields and keyboard/sparse-pad rearming\n";
+    std::cout << "PASS Options defaults independent complete nine rows; staged/no-write restore, repeat/discard/Controls merge, hidden windowed Apply/reload/failure/recovery, Vsync-only direct Apply, all preserved play/pad fields and keyboard/sparse-pad rearming\n";
 }

@@ -38,8 +38,15 @@ namespace colourwars_editor
         }
     }
 
+    fs::path stage_folder_of(const fs::path& file)
+    {
+        if (file.empty()) return {};
+        return fs::absolute(file).lexically_normal().parent_path();
+    }
+
     bool same_stage_folder(const fs::path& first, const fs::path& second)
     {
+        if (first.empty() || second.empty()) return false;
         const auto normal = [](const fs::path& path)
         {
             fs::path result = fs::absolute(path).lexically_normal();
@@ -66,7 +73,7 @@ namespace colourwars_editor
     UserStageTarget check_user_stage_target(const fs::path& folder, const fs::path& chosen,
         const std::vector<std::string>& shipped)
     {
-        if (!same_stage_folder(chosen.parent_path(), folder))
+        if (!same_stage_folder(stage_folder_of(chosen), folder))
             throw std::runtime_error("Save to My Stages saves directly in " + path_text(folder) +
                 ", which the game reads at startup and when Stage Select opens. "
                 "Use Save As for any other folder.");
@@ -87,7 +94,8 @@ namespace colourwars_editor
         if (folder_status.type() == fs::file_type::not_found) return target;
         if (error)
             throw std::runtime_error("Cannot inspect " + path_text(folder) + ": " + error.message());
-        if (folder_status.type() != fs::file_type::directory) return target;
+        if (folder_status.type() != fs::file_type::directory)
+            throw std::runtime_error(path_text(folder) + " is not a directory; move it out of the way first.");
         for (fs::directory_iterator entries(folder, error); !error && entries != fs::directory_iterator();
             entries.increment(error))
         {

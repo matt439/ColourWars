@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "game/config/crt_trial.h"
 #include "game/states/menu_page.h"
+#include "engine/render/viewport.h"
 
 using namespace labrador;
 
@@ -12,7 +13,7 @@ MenuPage::MenuPage(MenuContext* context) :
 	focus_motion_(context->data()->presentation()->menu().motion),
 	context_(context)
 {
-	this->input()->reset_directions();
+	this->input()->reset_actions();
 	const MenuStyle& style = this->menu_style();
 	this->text_ = this->presentation().menu_text();
 	this->prompt_look_ = this->presentation().prompt_bar();
@@ -42,11 +43,26 @@ void MenuPage::update(float dt)
 		return;
 	}
 	this->data()->debug().sync_background_audio(this->context()->active());
-	if (!this->context()->active() && this->data()->debug().background_scripts())
+	if (!this->context()->active())
 	{
-		this->menu_context()->suspend_music();
+		if (this->data()->debug().background_scripts())
+		{
+			this->menu_context()->suspend_music();
+			this->reset_menu_motion();
+			return;
+		}
 		this->reset_menu_motion();
-		return;
+		if (!this->updates_while_inactive())
+		{
+			if (raw_keyboard_owned) { this->input()->reset_directions(); }
+			else
+			{
+				const MenuStyle& style = this->menu_style();
+				this->input()->update_directions(0.0f, style.repeat_delay, style.repeat_interval,
+					this->accepts_stick_navigation());
+			}
+			return;
+		}
 	}
 	this->focus_motion_.observe(this->motion_focus());
 	this->focus_motion_.update(this->context()->active() ? dt : 0.0f,
@@ -62,7 +78,8 @@ void MenuPage::update(float dt)
 	if (raw_keyboard_owned) { this->input()->reset_directions(); }
 	else
 	{
-		this->input()->update_directions(dt, style.repeat_delay, style.repeat_interval,
+		this->input()->update_directions(this->context()->active() ? dt : 0.0f,
+			style.repeat_delay, style.repeat_interval,
 			this->accepts_stick_navigation());
 	}
 	if (dt > 0.0f && this->context()->active())
@@ -85,13 +102,14 @@ void MenuPage::on_suspend()
 
 void MenuPage::on_resume()
 {
-	this->input()->reset_directions();
+	this->input()->reset_actions();
 	this->reset_menu_motion();
 }
 
 void MenuPage::on_deactivated()
 {
 	this->data()->debug().sync_background_audio(false);
+	this->input()->reset_actions();
 	this->reset_menu_motion();
 }
 

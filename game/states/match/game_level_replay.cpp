@@ -14,10 +14,12 @@ using namespace labrador;
 // confirm, back or pause press ends it early. Afterwards the End menu opens
 // again over the replay's last frame, which is the moment time ran out.
 //
-// The Debug time-lapse (`replay.timelapse`, docs/debug-console.md) is the same
-// replay armed with a speed: it plays the whole tape from its first step,
-// that many taped steps a frame, silent, in Level's arena view (one camera on
-// the stage's overview, no HUD) and with no banner. Release never arms it.
+// The Debug time-lapse (`replay.timelapse`, docs/debug-console.md; no banner,
+// Debug-only stills) and the shipping post-match CRT time-lapse (REV#48; shows
+// the replay banner, armed in both Debug and Release) reuse the same replay
+// armed with a speed: it plays the whole tape from its first step, that many
+// taped steps a frame, silent, in Level's arena view (one camera on the stage's
+// overview, no HUD).
 
 namespace
 {
@@ -206,8 +208,9 @@ bool GameLevel::update_replay(float dt, const SuspensionGate& gate)
 	}
 
 	// One taped step per fixed step: the replay runs at the round's own rate.
-	// A time-lapse runs its speed's worth, then lets the developer tools take
-	// any still that is due (inert in Release, which never arms one).
+	// A time-lapse (Debug `replay.timelapse` or shipping post-match) runs its
+	// speed's worth, then lets the developer tools take any still that is due
+	// for a Debug time-lapse (debug().timelapse_frame is inert in Release).
 	const int steps = std::max(1, this->timelapse_speed_);
 	for (int run = 0; run < steps && !this->replay_player_->finished(); ++run)
 	{
@@ -265,6 +268,24 @@ void GameLevel::end_replay()
 	// A build ends a replay with its level already gone.
 	if (this->level_ != nullptr) { this->level_->set_arena_view(false); }
 	sound_groups::apply(*this->data()->audio_resources(), this->data()->settings_session()->play_settings());
+}
+
+bool GameLevel::replay_silenced() const noexcept
+{
+	return this->replay_phase_ == ReplayPhase::preparing ||
+		(this->replay_phase_ != ReplayPhase::none && this->timelapse_speed_ > 0);
+}
+
+void GameLevel::sync_audio_groups(bool focused) const
+{
+	this->data()->debug().sync_background_audio(focused);
+	if (this->replay_silenced())
+	{
+		PlaySettings silent = this->data()->settings_session()->play_settings();
+		silent.music_volume = 0;
+		silent.sfx_volume = 0;
+		sound_groups::apply(*this->data()->audio_resources(), silent);
+	}
 }
 
 void GameLevel::suspend_level()

@@ -1891,7 +1891,7 @@ station (`REV#56`).
 
 **Sub lesson, 2026-11-13.** The Movement Course gained a `sub` station and
 lesson at the right runway's far end (`REV#56`,
-[polish-movement-course.md](arenas/movement-course.md#practice-workshop)).
+[movement-course.md](arenas/movement-course.md#practice-workshop)).
 
 **Nightly follow-up, 2026-11-10.** No scheduled nightly ran between the
 slices. The first after them failed eight Release painter leaves, one Debug
@@ -2249,6 +2249,10 @@ or adjusting the provisional six-tool balance and mix.
   `ROAD#2` session that would have observed the limit was waived. It resumes
   when a non-XInput pad is in hand to show the failure, or when a store
   release is chosen (`REV#68`), which decides whether Steam Input answers it.
+  **Updated 2026-12-16:** Labrador `v0.5.0` migrated pad input from XInput to
+  SDL3 (`SDL_Gamepad`), removing the XInput engine-report blocker (`ENG#PARKED`)
+  and leaving physical non-Xbox pad qualification and non-Xbox button prompts
+  (matching `TODO.md`).
 - **Pad aim assist (`ROAD#24`).** One mouse player can join pad players, and
   mouse aim is much more precise. Relates to `POL#3`, `POL#18` and the
   `ROAD#5` handicaps. Story B8 holds it: raise and scope it if a couch session
@@ -2265,8 +2269,10 @@ or adjusting the provisional six-tool balance and mix.
 
 The author left out the gaps rated low or low-to-medium value: respawn travel
 to a teammate (Splatoon Super Jump), automatic catch-up for the team behind
-(TowerFall autobalance), a last-minute music change, quick signals ("This
-way!"), a lifetime stats screen, and cosmetics or unlocks. New modes
+(TowerFall autobalance), quick signals ("This
+way!"), a lifetime stats screen, and cosmetics or unlocks. (PR #105 shipped
+looping `music.hurry_up` at 30 seconds remaining, pending `REV#42` listening
+sign-off.) New modes
 (Splatoon's objective modes, Tricolor and Salmon Run, free-for-all painting,
 TowerFall's elimination and co-op modes, INVERSUS arcade, Smash stock
 battles) stay excluded by the [match scope decisions](#match-scope-decisions-2026-10-15).
@@ -2652,15 +2658,15 @@ re-resolution. Every row still held; only line numbers had moved, mostly by
 | Capability note | `game/objects/terrain/translating_structure_paintable.h:23-24` | "not a lift or a rotating body" | the note rewritten for the accepted axis |
 | Engine-free spec | `game/contracts/horizontal_motion_contract.h:32-40` (`Spec::travel_x`) | one travel along +x | a vertical travel (see answer E1) |
 | Spec validation | `game/contracts/horizontal_motion_contract.h:91-110` | the endpoint is `anchor.x + travel_x` and must exceed `anchor.x` | the same distinct-endpoint check on y |
-| Offset scalar *(new)* | `game/contracts/horizontal_motion_contract.h:112-116` (`offset_at`), `game/objects/player/horizontal_motion.cpp:12-16` (`contract_spec`) | the triangular offset scales `travel_x` | the axis's travel |
+| Offset scalar *(new)* | `game/contracts/horizontal_motion_contract.h:112-116` (`offset_at`), `game/objects/terrain/horizontal_motion.cpp:12-16` (`contract_spec`) | the triangular offset scales `travel_x` | the axis's travel |
 | Paint-drive heading | `game/contracts/horizontal_motion_contract.h:26-75` (`team_a_heading`, `decode_drive`, `validate_drive`) | headings are `right`/`left`; phase 0 is the left end | `up`/`down` naming, if a lift is paint-driven (option G3) |
-| Pose | `game/contracts/horizontal_motion_contract.h:159-165`, `game/objects/player/horizontal_motion.cpp:59-64` | an offset adds to x only | an offset adds to y for a lift |
+| Pose | `game/contracts/horizontal_motion_contract.h:159-165`, `game/objects/terrain/horizontal_motion.cpp:59-64` | an offset adds to x only | an offset adds to y for a lift |
 | Path | `game/contracts/horizontal_motion_contract.h:167-174` | the path keeps the anchor's top and bottom and widens left/right | widen top/bottom instead |
 | Standing corridor | `game/contracts/horizontal_motion_contract.h:176-184` | one body height above a fixed `path.top`; its pad scale reads only `path.top` | the corridor rises with the highest pose (answer E3) |
-| Motion state | `game/objects/player/horizontal_motion.h:22-60` | `HorizontalMotionSpec::travel_x`; segments carry `from_x`/`to_x` | segment offsets on the lift's axis; `Vector2F` offsets already hold a y that is always 0 |
-| Offset construction *(new)* | `game/objects/player/horizontal_motion.cpp:45`, `:66-69`, `:109`, `:131`, `:155` | the constructor, `bounds()` and both prepare paths build `{ x, 0 }` or read `.x` | the offset on the lift's axis |
-| Segment building | `game/objects/player/horizontal_motion.cpp:97-103`, `:142-149` | reads `current_offset.x` | read the lift's axis |
-| Carry step | `game/objects/player/horizontal_motion.h:71-77` (`HorizontalCarryStep::displacement_x`) | x displacement only | a y displacement (answer E2) |
+| Motion state | `game/objects/terrain/horizontal_motion.h:22-60` | `HorizontalMotionSpec::travel_x`; segments carry `from_x`/`to_x` | segment offsets on the lift's axis; `Vector2F` offsets already hold a y that is always 0 |
+| Offset construction *(new)* | `game/objects/terrain/horizontal_motion.cpp:45`, `:66-69`, `:109`, `:131`, `:155` | the constructor, `bounds()` and both prepare paths build `{ x, 0 }` or read `.x` | the offset on the lift's axis |
+| Segment building | `game/objects/terrain/horizontal_motion.cpp:97-103`, `:142-149` | reads `current_offset.x` | read the lift's axis |
+| Carry step | `game/objects/terrain/horizontal_motion.h:71-77` (`HorizontalCarryStep::displacement_x`) | x displacement only | a y displacement (answer E2) |
 | Admission | `game/objects/level/level_structures.cpp:47-61`, `:230-270` | pose/path are horizontal; standing envelope and obstacle refusals use that path; nothing is checked below the path | the lift's path and corridor, same refusals, and the new clearance below the lowest pose (E3a as amended) |
 | Displacement budget | `game/objects/level/level_structures.cpp:272-340`, refusals at `:334-338` | mover travel enters only the horizontal bound; the vertical bound counts the player's own y speed | the lift's per-step travel added to the vertical bound (E6) |
 | Frame preparation | `game/objects/level/level_structures.cpp:354-366` (displacement `:362-363`), zero step `:378-396` *(new)* | carrier displacement is `after.x - before.x`; the zero step carries x 0 | `after.y - before.y` too, and a zero y |
@@ -4003,7 +4009,7 @@ not performed):
 **Threat markers are not drawn (decided 2026-11-05).** Marking enemies off-screen would
 show every player where the other team is, a change to the game's information
 model: rear threats are currently found by looking and listening (the `POL#3`
-C2 rear-threat recognition review in [polish-crossfeed.md](arenas/crossfeed.md)).
+C2 rear-threat recognition review in [crossfeed.md](arenas/crossfeed.md)).
 On 2026-11-05 the author decided that threats get no marker of any kind, which
 keeps the withheld-score decision (gap audit 1.1) on whose grounds the author
 declined a live overview map (`ROAD#17`, 2026-11-03). Only teammates are

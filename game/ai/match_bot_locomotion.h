@@ -14,10 +14,11 @@ struct MatchBotGroundRates
 	float top = 0.0f;
 };
 
-// The bot's model of its own movement under paint underfoot. It mirrors
-// the player: the underfoot multipliers scale the ground rates only on a
-// support's paint, and every airborne step uses the base rates. Every number
-// comes from tuning; with paint underfoot off each footing answers the base rates.
+// The bot's model of its own movement under paint underfoot. Ground rates
+// mirror the player's underfoot multipliers; airborne steps are conservatively
+// modelled at the base rates (omitting Player's air_own_paint_momentum_
+// carryover from own paint). Every number comes from tuning; with paint
+// underfoot off each footing answers the base rates.
 class MatchBotLocomotion
 {
 public:

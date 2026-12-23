@@ -343,8 +343,6 @@ PlayerTeam MainMenuTeamSelect::selected_team(int player) const
 
 void MainMenuTeamSelect::init()
 {
-	// A button held on the preceding page cannot shuffle or confirm this one.
-	this->input()->reset_actions();
 	const MainMenuPresentation& look = this->look();
 	const MenuStyle& style = this->menu_style();
 	this->setup_art_ = menu_geometry::setup_art(look);
@@ -406,6 +404,9 @@ void MainMenuTeamSelect::init()
 	this->text_container_->add_child(this->both_teams_needed_.get());
 
 
+	const RectangleF inside = menu_geometry::paper_interior(this->paper_->rectangle(), this->setup_art_);
+	float previous_bottom = this->heading_->bounds().bottom();
+	const float warning_top = this->both_teams_needed_->bounds().y;
 	for (int i = 0; i < this->player_count(); i++)
 	{
 		this->confirmations_.push_back(ConfirmationState::unconfirmed);
@@ -413,28 +414,19 @@ void MainMenuTeamSelect::init()
 		auto widgets = std::make_unique<PlayerWidgets>(this->menu_style().motion);
 
 		std::string name = "player_" + std::to_string(i + 1);
-		std::wstring label_text = worn_player_label(*this->level_settings(), i, this->text(),
+		const std::wstring plain_label = player_label(*this->level_settings(), i, this->text());
+		const std::wstring worn_label = worn_player_label(*this->level_settings(), i, this->text(),
 			*this->settings_session());
 
 		widgets->player = std::make_unique<colourwars::UiTextDropShadow>(
 			name,
-			label_text,
+			worn_label,
 			this->menu_style().detail_font,
 			this->calculate_widget_position(0, i + 2),
 			this->render_resources(),
 			this->setup_art_.ink,
 			clear_shadow,
 			this->menu_style().item_shadow_offset);
-		// A worn profile's name shows only while the label still ends before
-		// the team icons' canvas, where startup validation holds the plain
-		// label; a longer one falls back to it (REV#35).
-		if (widgets->player->bounds().right() > this->calculate_widget_position(2, i + 2).x)
-		{
-			widgets->player->set_text(player_label(*this->level_settings(), i, this->text()));
-		}
-		widgets->badge = std::make_unique<UiPlayerBadge>(name + "_badge",
-			UiPlayerBadge::before(widgets->player->bounds(), this->presentation().player_identity()),
-			i, &this->presentation().player_identity(), this->render_resources());
 
 		widgets->player_a = std::make_unique<MenuChoiceIcon>(
 			name + "_a",
@@ -460,20 +452,45 @@ void MainMenuTeamSelect::init()
 			RectangleF(widgets->player_center->rectangle().position() + move,
 				this->look().team_select.size),
 			this->render_resources(), &widgets->motion, &this->settings_session()->play_settings());
-		RectangleF row = RectangleF::union_of(widgets->player->bounds(), widgets->badge->bounds());
-		row = RectangleF::union_of(row, widgets->player_a->bounds());
-		row = RectangleF::union_of(row, widgets->player_center->bounds());
-		row = RectangleF::union_of(row, widgets->player_b->bounds());
 		const Vector2F status_position = menu_geometry::team_status_position(this->calculate_widget_position(0, i + 2), look);
 		widgets->status = std::make_unique<UiText>(name + "_status", this->setup_text_.choose_team,
 			style.detail_font, status_position, this->render_resources(), this->setup_art_.ink);
 		// Give every readiness state room on the same card.
+		RectangleF base_row = RectangleF::union_of(widgets->player_a->bounds(), widgets->player_center->bounds());
+		base_row = RectangleF::union_of(base_row, widgets->player_b->bounds());
 		const FontHandle status_font = this->render_resources()->resolve_sprite_font(style.detail_font);
 		for (const std::wstring* words : { &this->setup_text_.choose_team, &this->setup_text_.confirm_team, &this->setup_text_.ready })
 		{
-			row = RectangleF::union_of(row, RectangleF(status_position, this->render_resources()->measure_text(status_font, *words)));
+			base_row = RectangleF::union_of(base_row, RectangleF(status_position, this->render_resources()->measure_text(status_font, *words)));
 		}
-		row.inflate(this->setup_art_.focus_padding);
+
+		widgets->badge = std::make_unique<UiPlayerBadge>(name + "_badge",
+			UiPlayerBadge::before(widgets->player->bounds(), this->presentation().player_identity()),
+			i, &this->presentation().player_identity(), this->render_resources());
+		const auto row_card = [&]() -> RectangleF
+		{
+			RectangleF card = RectangleF::union_of(base_row, widgets->player->bounds());
+			card = RectangleF::union_of(card, widgets->badge->bounds());
+			card.inflate(this->setup_art_.focus_padding);
+			return card;
+		};
+		RectangleF row = row_card();
+		// A worn profile's name shows only while its label clears the team
+		// icons' actual bounds and its full card stays within the paper and
+		// vertical row slot; otherwise fall back to the plain label (REV#35).
+		if (worn_label != plain_label &&
+			(widgets->player->bounds().right() > widgets->player_a->bounds().x ||
+				!menu_geometry::fits(row, inside) ||
+				row.y < previous_bottom ||
+				row.bottom() > warning_top))
+		{
+			widgets->player->set_text(plain_label);
+			widgets->badge = std::make_unique<UiPlayerBadge>(name + "_badge",
+				UiPlayerBadge::before(widgets->player->bounds(), this->presentation().player_identity()),
+				i, &this->presentation().player_identity(), this->render_resources());
+			row = row_card();
+		}
+		previous_bottom = row.bottom();
 		widgets->paper = std::make_unique<MenuPaperArtwork>(row,
 			this->render_resources(), &style, &this->row_art_, &this->focus_);
 

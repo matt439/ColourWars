@@ -515,7 +515,8 @@
             "size": { "x": 100.0, "y": 100.0 },
             "collision_size": { "x": 100.0, "y": 100.0 },
             "sheet": "paint_fx",
-            "animation": "shot_ball"
+            "animation": "shot_ball",
+            "backdrop_splat_radius": 46.0
         },
 
         "pellet": {
@@ -631,6 +632,23 @@
             "sound_bank": "paint_exe",
             "throw_sound": { "name": "sub.wall.set", "volume": 0.3 },
             "empty_sound": { "name": "weapon.empty", "volume": 0.8 }
+        }
+    },
+
+    "elimination_burst": {
+        "_comment": "Pure attacker-paint burst spawned on fatal projectile eliminations (REV#50).",
+        "burst_count": 12,
+        "burst_speed": 650.0,
+        "backdrop_splat_radius": 74.0,
+        "drop": {
+            "gravity": 2500.0,
+            "wind_resistance": 20.0,
+            "delete_timer": 0.45,
+            "player_damage": 0.0,
+            "size": { "x": 42.0, "y": 42.0 },
+            "collision_size": { "x": 42.0, "y": 42.0 },
+            "sheet": "paint_fx",
+            "animation": "shot_ball"
         }
     }
 }

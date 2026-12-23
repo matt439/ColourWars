@@ -471,6 +471,19 @@ void results_menu_matrix(Application& app, const Canvas& canvas, GameTuning& tun
         const float expected_width = camera().scale * look.team_fill_size.x * info.coverage_ratio();
         require(painted.width > 0 && std::abs(static_cast<float>(painted.width) - expected_width) < 2.0f,
             "Solo results bar no longer shows actual arena coverage");
+        // F049: a 0%-painted solo match still never draws the absent team's colour.
+        LevelEndInfo solo_empty = info;
+        solo_empty.team_a_area = 0.0f;
+        solo_empty.team_b_area = 0.0f;
+        solo_empty.player_areas = {};
+        open(solo_empty, single, false); finish();
+        const Frame empty_normal = stack_frame(app);
+        LevelEndInfo solo_empty_absent = solo_empty;
+        if (team_b) { solo_empty_absent.team_colours.team_a = Colour(1.0f, 0.0f, 1.0f); }
+        else { solo_empty_absent.team_colours.team_b = Colour(1.0f, 0.0f, 1.0f); }
+        open(solo_empty_absent, single, false); finish();
+        require(empty_normal.pixels == stack_frame(app).pixels,
+            "0%-painted solo results rendered an absent team's colour");
     }
     // The stage record: one contribution-font line right-aligned to the score
     // bar on the contribution heading's row, hidden until the details reveal.

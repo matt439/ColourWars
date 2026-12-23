@@ -1,9 +1,12 @@
 #include "editor/stage_registration.h"
+#include "editor/json_parse.h"
 #include "editor/manifest_asset_kinds.h"
 #include "editor/content_catalog.h"
 #include "editor/level_document.h"
 #include "editor/path_text.h"
 #include "editor/prepared_file.h"
+#include "game/contracts/drawable_text_contract.h"
+#include "game/contracts/level_format.h"
 #include "game/contracts/user_stage_contract.h"
 
 #ifndef NOMINMAX
@@ -134,34 +137,76 @@ namespace colourwars_editor
             return found.front();
         }
 
-        const Json& field(const Json& object, const char* name)
+        const Json& field(const Json& object, const char* name, const char* source = "manifest.json")
         {
-            if (!object.IsObject()) fail("Manifest group is not an object");
+            if (!object.IsObject()) fail(std::string(source) + " entry is not an object");
             const Json* value = nullptr;
             for (auto member = object.MemberBegin(); member != object.MemberEnd(); ++member)
             {
                 if (std::string_view(member->name.GetString(), member->name.GetStringLength()) != name) continue;
-                if (value) fail(std::string("Duplicate manifest field: ") + name);
+                if (value) fail(std::string("Duplicate ") + source + " field: " + name);
                 value = &member->value;
             }
-            if (!value) fail(std::string("Missing manifest field: ") + name);
+            if (!value) fail(std::string("Missing ") + source + " field: " + name);
             return *value;
         }
 
-        std::string text(const Json& value, const char* name)
+        std::string text(const Json& value, const char* name, const char* source = "manifest.json")
         {
-            if (!value.IsString()) fail(std::string("Manifest ") + name + " must be a string");
+            if (!value.IsString()) fail(std::string(source) + " " + name + " must be a string");
             return { value.GetString(), value.GetStringLength() };
+        }
+
+        std::string utf8_code_point(char32_t code_point)
+        {
+            std::string result;
+            if (code_point <= 0x7F)
+            {
+                result += static_cast<char>(code_point);
+            }
+            else if (code_point <= 0x7FF)
+            {
+                result += static_cast<char>(0xC0 | ((code_point >> 6) & 0x1F));
+                result += static_cast<char>(0x80 | (code_point & 0x3F));
+            }
+            else
+            {
+                result += static_cast<char>(0xE0 | ((code_point >> 12) & 0x0F));
+                result += static_cast<char>(0x80 | ((code_point >> 6) & 0x3F));
+                result += static_cast<char>(0x80 | (code_point & 0x3F));
+            }
+            return result;
+        }
+
+        bool is_blank_after_transliteration(std::string_view value)
+        {
+            static const std::vector<std::string> spaces = []
+            {
+                std::vector<std::string> result;
+                for (const drawable_text_contract::Transliteration& entry : drawable_text_contract::transliterations)
+                {
+                    if (!entry.ascii.empty() && entry.ascii.find_first_not_of(' ') == std::string_view::npos)
+                    {
+                        result.push_back(utf8_code_point(entry.code_point));
+                    }
+                }
+                return result;
+            }();
+            while (!value.empty())
+            {
+                if (value.front() == ' ') { value.remove_prefix(1); continue; }
+                const auto match = std::find_if(spaces.begin(), spaces.end(),
+                    [value](const std::string& candidate) { return value.starts_with(candidate); });
+                if (match == spaces.end()) { return false; }
+                value.remove_prefix(match->size());
+            }
+            return true;
         }
 
         rapidjson::Document json_document(const std::string& source, const std::string& label)
         {
-            std::string_view bytes = source;
-            if (bytes.starts_with("\xEF\xBB\xBF")) bytes.remove_prefix(3);
-            rapidjson::Document document;
-            document.Parse<rapidjson::kParseValidateEncodingFlag>(bytes.data(), bytes.size());
-            if (document.HasParseError()) fail("Invalid " + label + " JSON at byte " +
-                std::to_string(document.GetErrorOffset()) + ": " + rapidjson::GetParseError_En(document.GetParseError()));
+            rapidjson::Document document = parse_json_strict<StageRegistrationError>(
+                source, "Invalid " + label + " JSON");
             if (!document.IsObject()) fail(label + " must be an object");
             return document;
         }
@@ -347,12 +392,13 @@ namespace colourwars_editor
             }
             bool Key(const char* value, rapidjson::SizeType length, bool)
             { frames_.back().key.assign(value, length); return true; }
-            bool StartObject() { open(false); return true; }
-            bool StartArray() { open(true); return true; }
+            bool StartObject() { return open(false); }
+            bool StartArray() { return open(true); }
             bool EndObject(rapidjson::SizeType) { close(); return true; }
             bool EndArray(rapidjson::SizeType)
             {
-                if (frames_.back().path == wanted_) closing = stream_.Tell() - 1;
+                // Under kParseIterativeFlag, EndArray fires before consuming ']'.
+                if (frames_.back().path == wanted_) closing = stream_.Tell();
                 close(); return true;
             }
             std::vector<std::pair<std::size_t, std::size_t>> strings;
@@ -370,7 +416,12 @@ namespace colourwars_editor
                     "/k" + std::to_string(top.key.size()) + ":" + top.key);
             }
             void advance() { if (!frames_.empty() && frames_.back().array) ++frames_.back().index; }
-            void open(bool array) { frames_.push_back({ path(), {}, 0, array }); }
+            bool open(bool array)
+            {
+                if (frames_.size() >= level_format::limit::max_nesting) return false;
+                frames_.push_back({ path(), {}, 0, array });
+                return true;
+            }
             void close() { frames_.pop_back(); advance(); }
         };
 
@@ -380,7 +431,7 @@ namespace colourwars_editor
             rapidjson::StringStream stream(source.c_str() + bom);
             NamesSpan handler(stream, group);
             rapidjson::Reader reader;
-            if (!reader.Parse<rapidjson::kParseValidateEncodingFlag>(stream, handler) ||
+            if (!reader.Parse<rapidjson::kParseIterativeFlag | rapidjson::kParseValidateEncodingFlag>(stream, handler) ||
                 handler.closing == std::string::npos || handler.strings.empty())
                 fail("Cannot locate the existing manifest level names array");
             const std::size_t first = bom + handler.strings.front().first;
@@ -431,11 +482,12 @@ namespace colourwars_editor
                 frames_.back().key.assign(value, length);
                 return true;
             }
-            bool StartObject() { scalar(); open(); return true; }
-            bool StartArray() { scalar(); open(); return true; }
+            bool StartObject() { scalar(); return open(); }
+            bool StartArray() { scalar(); return open(); }
             bool EndObject(rapidjson::SizeType)
             {
-                if (frames_.back().path == wanted_) { closing = stream_.Tell() - 1; ++found; }
+                // Under kParseIterativeFlag, EndObject fires before consuming '}'.
+                if (frames_.back().path == wanted_) { closing = stream_.Tell(); ++found; }
                 frames_.pop_back(); return true;
             }
             bool EndArray(rapidjson::SizeType) { frames_.pop_back(); return true; }
@@ -451,11 +503,13 @@ namespace colourwars_editor
             bool inside() const { return !frames_.empty() && frames_.back().path == wanted_; }
             void scalar() { if (inside()) other = true; }
             // Array elements are never under the wanted object's path.
-            void open()
+            bool open()
             {
+                if (frames_.size() >= level_format::limit::max_nesting) return false;
                 const std::string path = frames_.empty() ? std::string() :
                     frames_.back().path + "/k" + std::to_string(frames_.back().key.size()) + ":" + frames_.back().key;
                 frames_.push_back({ path, {} });
+                return true;
             }
         };
 
@@ -480,7 +534,7 @@ namespace colourwars_editor
             rapidjson::StringStream stream(source.c_str() + bom);
             StageNamesSpan handler(stream);
             rapidjson::Reader reader;
-            if (!reader.Parse<rapidjson::kParseValidateEncodingFlag>(stream, handler) || handler.found != 1 ||
+            if (!reader.Parse<rapidjson::kParseIterativeFlag | rapidjson::kParseValidateEncodingFlag>(stream, handler) || handler.found != 1 ||
                 handler.closing == std::string::npos)
                 fail("Cannot locate presentation.json's menu_text.stage_names object");
             if (handler.other) fail("presentation.json menu_text.stage_names may hold only text");
@@ -604,12 +658,13 @@ namespace colourwars_editor
         const fs::path locale_index = content / "locales" / "locales.json";
         if (fs::exists(locale_index))
         {
-            const rapidjson::Document locales = manifest_document(read(safe_existing(locale_index, false)));
-            const Json& list = field(locales, "locales");
+            const rapidjson::Document locales = json_document(
+                read(safe_existing(locale_index, false)), "locales/locales.json");
+            const Json& list = field(locales, "locales", "locales/locales.json");
             if (!list.IsArray()) fail("locales/locales.json locales must be an array");
             expected.push_back("locales/locales.json");
             for (const Json& entry : list.GetArray())
-                expected.push_back("locales/" + text(field(entry, "tag"), "locales/locales.json tag") + ".json");
+                expected.push_back("locales/" + text(field(entry, "tag", "locales/locales.json"), "tag", "locales/locales.json") + ".json");
         }
         const auto tokens = cmake_tokens(result.runtime_assets.original);
         const AssetList runtime = literal_list(tokens, "COLOURWARS_RUNTIME_ASSETS");
@@ -669,9 +724,10 @@ namespace colourwars_editor
         if (!unresolved.empty()) fail("Stage resource validation failed: " + unresolved.front());
         // The game draws a shipped stage by its stage_names entry, whose base
         // English must be the level's display_name byte for byte, on one line.
-        const rapidjson::Document level = json_document(result.stage_original, path_text(result.stage.filename()));
-        const std::string display_name = text(field(level, "display_name"), "display_name");
-        if (display_name.find_first_not_of(' ') == std::string::npos ||
+        const std::string stage_label = path_text(result.stage.filename());
+        const rapidjson::Document level = json_document(result.stage_original, stage_label);
+        const std::string display_name = text(field(level, "display_name", stage_label.c_str()), "display_name", stage_label.c_str());
+        if (is_blank_after_transliteration(display_name) ||
             display_name.find_first_of("\r\n") != std::string::npos)
             fail("A shipped stage's display_name must be one nonblank line: "
                 "presentation.json's menu_text.stage_names carries it as the stage's title");

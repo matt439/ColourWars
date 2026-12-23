@@ -6,13 +6,15 @@
 #include "engine/collision/collision_object.h"
 #include <cstdint>
 #include <memory>
+#include <string>
 #include "game/objects/terrain/structure_paintable.h"
-#include "engine/render/visual.h"
 #include "engine/render/viewport_manager.h"
 
+struct ArenaGagsText;
 struct GatePermissionPresentation;
 struct FerryDirectionPresentation;
 class FixedSlabPaintable;
+class LevelLoadedInfo;
 
 class LevelObjectBuilder
 {
@@ -22,7 +24,9 @@ public:
 		const PlaySettings* preferences,
 		const PaintTuning* paint,
 		const GatePermissionPresentation* gate_cue = nullptr,
-		const FerryDirectionPresentation* ferry_cue = nullptr);
+		const FerryDirectionPresentation* ferry_cue = nullptr,
+		const ArenaGagsText* arena_gags = nullptr,
+		std::string arena_caption_font = {});
 
 	// `hand` is the match's person (MatchRandom::hand): which of the drawing's
 	// slips they made. 0, the house hand, is what previews and validation draw.
@@ -32,6 +36,11 @@ public:
 
 	std::vector<std::unique_ptr<labrador::GameObject>>
 		build_non_collision_objects(const labrador::JsonValue& json) const;
+
+	// Build non-collision scenery plus any authored arena backdrop layers
+	// (shared by LevelBuilder, StagePreview and startup validation).
+	std::vector<std::unique_ptr<labrador::GameObject>>
+		build_scenery(const LevelLoadedInfo& level) const;
 
 	// The airbrush speckle under every exposed underside of a flat structure
 	// that wears a material. Scene draws plain objects before collision
@@ -52,22 +61,36 @@ public:
 	// temporary object is discarded immediately; no scene or sounds are run.
 	void validate_objects(const labrador::JsonValue& collision_objects,
 		const labrador::JsonValue& non_collision_objects) const;
+	void validate_objects(const LevelLoadedInfo& level) const;
+
+	struct RampTriangle
+	{
+		float corner_x = 0.0f;
+		float corner_y = 0.0f;
+		float horiz_x = 0.0f;
+		float vert_y = 0.0f;
+		labrador::RectangleF box = labrador::RectangleF::zero;
+	};
 
 private:
 	const PaintTuning* paint_ = nullptr;
 	const GatePermissionPresentation* gate_cue_ = nullptr;
 	const FerryDirectionPresentation* ferry_cue_ = nullptr;
+	const ArenaGagsText* arena_gags_ = nullptr;
+	std::string arena_caption_font_;
 	labrador::RenderResources* render_resources_ = nullptr;
 	const PlaySettings* preferences_ = nullptr;
 
 	// What every object in a stage needs from the others: the flat rectangles
-	// that bury paint, everything that buries an outline (ramps too: a ramp's
-	// leg against a face makes one surface, though paint passes through it),
-	// the x of the stage's mirror line and whose hand drew it.
+	// that bury paint, the flat rectangles and exact ramp triangles that bury
+	// outlines/shadows (a ramp's legs bury adjacent faces without clipping
+	// across its empty air half), the diagonal slabs, the stage's mirror line,
+	// and whose hand drew it.
 	struct StageContext
 	{
 		std::vector<labrador::RectangleF> flat;
 		std::vector<labrador::RectangleF> solid;
+		std::vector<RampTriangle> ramps;
 		std::vector<PaintPolygon> slabs;
 		float mirror_x = 0.0f;
 		std::uint64_t hand = 0;

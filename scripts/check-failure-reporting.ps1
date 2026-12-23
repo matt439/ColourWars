@@ -16,9 +16,15 @@ if (-not $OutputDirectory) {
 
 function Invoke-Logged {
     param([string] $Command, [string[]] $Arguments, [string] $LogPath)
+    $savedPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    $output = & $Command @Arguments 2>&1
-    $code = $LASTEXITCODE
+    try {
+        $output = & $Command @Arguments 2>&1
+        $code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $savedPreference
+    }
     $output | Out-File -LiteralPath $LogPath -Encoding utf8
     if ($code -ne 0) {
         $output | ForEach-Object { Write-Host $_ }

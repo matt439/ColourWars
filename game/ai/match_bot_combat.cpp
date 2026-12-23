@@ -8,14 +8,6 @@
 
 using namespace labrador;
 
-namespace
-{
-	float top_up_threshold(BotDifficulty difficulty) noexcept
-	{
-		return difficulty == BotDifficulty::hard ? 0.88f : 0.76f;
-	}
-}
-
 std::optional<float> MatchBot::sub_use(const MatchBotObservation& view,
 	const MatchBotObservation::Enemy* enemy, bool engaging, float movement) const
 {
@@ -78,7 +70,7 @@ std::optional<float> MatchBot::roller_throw(const MatchBotObservation& view, boo
 	// The roller throws along its tilt, on the side the bot faces this step.
 	if (view.weapon != WeaponType::roller) { return std::nullopt; }
 	const float tilt = this->tuning_->weapon(WeaponType::roller).aim_tilt;
-	return right ? -tilt : pi + tilt;
+	return right ? -tilt : tilt - pi;
 }
 
 const MatchBotObservation::Enemy* MatchBot::select_enemy(const MatchBotObservation& view,
@@ -244,11 +236,7 @@ void MatchBot::apply_sub_decision(const MatchBotObservation& view,
 	}
 	if (const std::optional<float> throw_angle = this->sub_use(view, enemy, engaging, this->decision_.x_movement))
 	{
-		const float angle = *throw_angle + this->aim_error_;
-		this->decision_.shoot_angle = angle;
-		this->decision_.shoot_direction = Vector2F(std::cos(angle), std::sin(angle));
-		this->decision_.shoot_direction_requested = true;
-		this->decision_.right_analog_stick = this->decision_.shoot_direction;
+		set_aim(this->decision_, *throw_angle + this->aim_error_);
 		this->decision_.sub_pressed = true;
 		this->decision_.primary_shoot = false;
 	}

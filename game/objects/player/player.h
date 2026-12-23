@@ -1,6 +1,6 @@
 #pragma once
 
-#include "game/objects/player/horizontal_motion.h"
+#include "game/objects/terrain/horizontal_motion.h"
 #include "game/objects/projectiles/projectile_target_flags.h"
 #include "game/objects/weapons/shot_retirements.h"
 
@@ -71,11 +71,10 @@ struct ShooterHitEvent
 // Launch-obstructed grenade/ball event forwarded to Level for burst SFX & splats.
 struct LaunchBurstEvent
 {
-    ProjectileType type = ProjectileType::spray;
     PlayerTeam team = PlayerTeam::none;
     int owner = -1;
     labrador::Vector2F center = labrador::Vector2F::zero;
-    float width = 0.0f;
+    float backdrop_splat_radius = 0.0f;
     bool is_grenade = false;
     bool has_burst = false;
 };
@@ -152,8 +151,6 @@ class Player final : public colourwars::MovingObject,
 public:
     // Borrowed tuning and presentation must outlive the player. The builder supplies the spawn
     // rectangle; tuning supplies movement and health parameters.
-    // secondary is accepted but ignored: the sub weapon (ROAD#11) arrives
-    // through set_sub_weapon, from SubType rather than WeaponType.
     // The builder supplies sound_index as the roster participant, independently
     // of sparse input slots and device-less bots or Debug dummy players.
     // The match variant captures the weapon's supply policy for this player.
@@ -167,9 +164,7 @@ public:
         const PlaySettings* preferences,
         int player_num,
         PlayerTeam team,
-        WeaponType primary,
         std::unique_ptr<Weapon> primary_weapon,
-        WeaponType secondary,
         const labrador::Colour& team_colour,
         const labrador::Viewport& view_port,
         const labrador::Vector2F& respawn_position,
@@ -339,7 +334,7 @@ public:
     void reset_tool_motion();
 
     // Registers the tool's loop voice, then the redraw voice, so the match
-    // pauses, resumes and stops them with its own (game/objects/match_voices.h).
+    // pauses, resumes and stops them with its own (game/objects/level/match_voices.h).
     void add_voices(MatchVoices& voices);
 
 	std::string player_move_state_string() const;

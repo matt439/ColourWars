@@ -112,6 +112,8 @@ public:
 	bool spend_paint(float cost);
 	// Whether spend_paint(cost) would pay now, without spending.
 	bool can_pay(float cost) const;
+	// Minimum interval between dry-fire audio cues for this weapon's tank.
+	float empty_repeat_delay() const { return this->weapon_tuning_->feedback_sounds.empty_repeat_delay; }
 	// Where a thrown sub leaves along this tool's aim: the aim itself, which
 	// keeps the last direction asked for. The roller, whose aim is its fixed
 	// downward tilt, throws forward and up instead.
@@ -130,8 +132,8 @@ public:
 	bool low_paint() const;
 	// Simulated seconds continuously low; zero otherwise. Drives the blink.
 	float low_paint_elapsed() const;
-	// Set by the one warning a paid shot raises on entering low paint, and
-	// cleared only by recovery past the rearm line or a refill.
+	// Set by the one warning a paid shot or sub drain raises on entering low
+	// paint, and cleared only by recovery past the rearm line or a refill.
 	bool low_paint_warned() const;
 	// What the tank mark draws from; an inactive cue when not low.
 	LowPaintCue low_paint_cue() const;

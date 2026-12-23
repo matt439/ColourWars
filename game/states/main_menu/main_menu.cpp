@@ -196,19 +196,17 @@ MainMenuTitle::MainMenuTitle(MenuContext* context) :
 
 void MainMenuTitle::update_page(float dt)
 {
+	if (!this->context()->active()) { return; }
 	if (dt > 0.0f && std::isfinite(dt) && !this->settings_session()->play_settings().reduce_effects)
 	{
 		this->anim_time_ += dt;
-		if (auto* art = dynamic_cast<MenuPaintBackdrop*>(this->backdrop_art_.get()))
+		if (this->backdrop_art_)
 		{
-			art->set_time(this->anim_time_);
+			this->backdrop_art_->set_time(this->anim_time_);
 		}
 	}
 	const std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
-	if (this->context()->active())
-	{
-		this->no_pad_->set_hidden(!title_shows_no_controller(inputs));
-	}
+	this->no_pad_->set_hidden(!title_shows_no_controller(inputs));
 	if (std::any_of(inputs.begin(), inputs.end(),
 		[](const ProcessedMenuInput& input) { return input.action == MenuInputAction::proceed; }))
 	{
@@ -246,15 +244,22 @@ void MainMenuTitle::init()
 	}
 	this->focus_.add(this->start_.get());
 	const RectangleF paper_rect = menu_geometry::footer_paper(look.title_box_size, style.footer_y);
+	RectangleF start_card = this->start_->bounds();
+	start_card.inflate(look.art.focus_padding);
+	RectangleF content_bounds = RectangleF::union_of(this->title_->bounds(), this->subtitle_->bounds());
+	content_bounds = RectangleF::union_of(content_bounds, start_card);
+	content_bounds = RectangleF::union_of(content_bounds, this->no_pad_->bounds());
+	content_bounds = RectangleF::union_of(content_bounds, this->build_id_->bounds());
 	this->backdrop_art_ = std::make_unique<MenuPaintBackdrop>(paper_rect, style.footer_y,
-		&style, &look.art, &this->settings_session()->play_settings(),
-		this->render_resources());
+		&style, &look.art, &this->presentation().team_palette(),
+		&this->data()->tuning()->player().running, &look.weapon_select_art,
+		&this->settings_session()->play_settings(), this->render_resources());
 	this->paper_ = std::make_unique<MenuPaperArtwork>(
 		paper_rect,
 		this->render_resources(), &style, &look.art, &this->focus_, this->start_.get(),
 		&this->focus_motion_, &this->settings_session()->play_settings());
 	this->paper_drips_ = std::make_unique<MenuPaperPaintTrim>(paper_rect, &style, &look.art,
-		this->render_resources());
+		&this->presentation().team_palette(), content_bounds, this->render_resources());
 
 	this->texture_container_ = std::make_unique<UiContainer>("texture_container");
 	this->texture_container_->add_child(this->background_.get());
@@ -281,12 +286,13 @@ MainMenuHome::MainMenuHome(MenuContext* context, InitialFocus initial_focus) :
 
 void MainMenuHome::update_page(float dt)
 {
+	if (!this->context()->active()) { return; }
 	if (dt > 0.0f && std::isfinite(dt) && !this->settings_session()->play_settings().reduce_effects)
 	{
 		this->anim_time_ += dt;
-		if (auto* art = dynamic_cast<MenuPaintBackdrop*>(this->backdrop_art_.get()))
+		if (this->backdrop_art_)
 		{
-			art->set_time(this->anim_time_);
+			this->backdrop_art_->set_time(this->anim_time_);
 		}
 	}
 	// Read focus for each device so later inputs see earlier navigation
@@ -342,15 +348,25 @@ void MainMenuHome::init()
 	this->exit_ = std::make_unique<UiText>("exit", this->text().item(MenuItem::exit), style.item_font,
 		this->calculate_widget_position(0, 5), this->render_resources(), look.art.ink);
 	const RectangleF paper_rect = menu_geometry::footer_paper(look.home_box_size, style.footer_y);
+	RectangleF play_card = this->play_->bounds();
+	play_card.inflate(look.art.focus_padding);
+	RectangleF content_bounds = RectangleF::union_of(this->heading_->bounds(), this->subtitle_->bounds());
+	content_bounds = RectangleF::union_of(content_bounds, play_card);
+	for (const UiText* item : { this->learn_.get(), this->quick_.get(),
+		this->options_.get(), this->credits_.get(), this->exit_.get() })
+	{
+		content_bounds = RectangleF::union_of(content_bounds, item->bounds());
+	}
 	this->backdrop_art_ = std::make_unique<MenuPaintBackdrop>(paper_rect, style.footer_y,
-		&style, &look.art, &this->settings_session()->play_settings(),
-		this->render_resources());
+		&style, &look.art, &this->presentation().team_palette(),
+		&this->data()->tuning()->player().running, &look.weapon_select_art,
+		&this->settings_session()->play_settings(), this->render_resources());
 	this->paper_ = std::make_unique<MenuPaperArtwork>(
 		paper_rect,
 		this->render_resources(), &style, &look.art, &this->focus_, nullptr,
 		&this->focus_motion_, &this->settings_session()->play_settings());
 	this->paper_drips_ = std::make_unique<MenuPaperPaintTrim>(paper_rect, &style, &look.art,
-		this->render_resources());
+		&this->presentation().team_palette(), content_bounds, this->render_resources());
 
 	this->texture_container_ = std::make_unique<UiContainer>("texture_container");
 	this->texture_container_->add_child(this->background_.get());

@@ -146,3 +146,197 @@ function ConvertFrom-PainterPpm {
     }
     catch { $bitmap.Dispose(); throw }
 }
+
+function Assert-PainterPngMatchesPpm {
+    param(
+        [Parameter(Mandatory)][string] $PpmPath,
+        [Parameter(Mandatory)][string] $PngPath,
+        [Parameter(Mandatory)][int] $ExpectedWidth,
+        [Parameter(Mandatory)][int] $ExpectedHeight,
+        [Parameter(Mandatory)][string] $ExpectedPpmSha256,
+        [Parameter(Mandatory)][string] $ExpectedRgbSha256,
+        [Parameter(Mandatory)][string] $Label,
+        [int] $PpmHeaderBytes = 0
+    )
+    if (-not (Test-Path -LiteralPath $PpmPath -PathType Leaf)) {
+        throw "$Label PPM changed between initial validation and PNG completion"
+    }
+    $ppmBytes = [IO.File]::ReadAllBytes($PpmPath)
+    if ((Get-PainterSha256 $ppmBytes) -cne $ExpectedPpmSha256) {
+        throw "$Label PPM changed before PNG decode"
+    }
+    if (-not (Test-Path -LiteralPath $PngPath -PathType Leaf)) {
+        throw "$Label PNG missing"
+    }
+    $bytes = [IO.File]::ReadAllBytes($PngPath)
+    $signature = @(137, 80, 78, 71, 13, 10, 26, 10)
+    if ($bytes.Length -lt 33) { throw "$Label PNG header truncated" }
+    for ($index = 0; $index -lt 8; ++$index) {
+        if ($bytes[$index] -ne $signature[$index]) { throw "$Label PNG signature differs" }
+    }
+    if (($bytes[8..11] -join ',') -cne '0,0,0,13' -or
+        [Text.Encoding]::ASCII.GetString($bytes, 12, 4) -cne 'IHDR') {
+        throw "$Label PNG initial IHDR differs"
+    }
+    $width = 0L; $height = 0L
+    for ($index = 0; $index -lt 4; ++$index) {
+        $width = $width * 256 + $bytes[16 + $index]
+        $height = $height * 256 + $bytes[20 + $index]
+    }
+    if ($width -ne $ExpectedWidth -or $height -ne $ExpectedHeight -or
+        $bytes[24] -ne 8 -or $bytes[25] -notin @(2, 6) -or
+        $bytes[26] -ne 0 -or $bytes[27] -ne 0 -or $bytes[28] -notin @(0, 1)) {
+        throw "$Label PNG native dimensions/8bit RGB-RGBA IHDR differs"
+    }
+    $pixels = $ExpectedWidth * $ExpectedHeight
+    $rgbLength = $pixels * 3
+    $headerBytes = if ($PpmHeaderBytes -gt 0) { $PpmHeaderBytes } else { $ppmBytes.Length - $rgbLength }
+    if ($headerBytes -le 0 -or $ppmBytes.Length -ne $headerBytes + $rgbLength) {
+        throw "$Label PPM payload size differs from expected header and RGB bytes"
+    }
+    try { $bitmap = [Drawing.Bitmap]::new($PngPath) } catch { throw "$Label PNG decode failed" }
+    try {
+        if ($bitmap.Width -ne $ExpectedWidth -or $bitmap.Height -ne $ExpectedHeight) {
+            throw "$Label decoded PNG native dimensions differ"
+        }
+        $rgb = [byte[]]::new($rgbLength)
+        for ($y = 0; $y -lt $ExpectedHeight; ++$y) {
+            for ($x = 0; $x -lt $ExpectedWidth; ++$x) {
+                $pixel = $bitmap.GetPixel($x, $y)
+                if ($pixel.A -ne 255) { throw "$Label decoded PNG alpha is not opaque" }
+                $at = ($y * $ExpectedWidth + $x) * 3
+                $rgb[$at] = $pixel.R
+                $rgb[$at + 1] = $pixel.G
+                $rgb[$at + 2] = $pixel.B
+            }
+        }
+    }
+    finally { $bitmap.Dispose() }
+    for ($index = 0; $index -lt $rgbLength; ++$index) {
+        if ($rgb[$index] -ne $ppmBytes[$headerBytes + $index]) {
+            throw "$Label decoded PNG RGB differs from retained PPM"
+        }
+    }
+    $digest = Get-PainterSha256 $rgb
+    if ($digest -cne $ExpectedRgbSha256) {
+        throw "$Label decoded PNG RGB fingerprint differs"
+    }
+    return [ordered]@{
+        name = [IO.Path]::GetFileName($PngPath)
+        width = $ExpectedWidth
+        height = $ExpectedHeight
+        pixels = $pixels
+        bit_depth = [int]$bytes[24]
+        colour_type = [int]$bytes[25]
+        png_bytes = $bytes.Length
+        png_sha256 = (Get-PainterSha256 $bytes)
+        ppm_sha256 = $ExpectedPpmSha256
+        decoded_rgb_sha256 = $digest
+        decoded_rgb_matches_ppm = $true
+        alpha_opaque = $true
+    }
+}
+
+function Complete-PainterPngEvidence {
+    param(
+        [Parameter(Mandatory)][string] $Directory,
+        [Parameter(Mandatory)] $Context,
+        [Parameter(Mandatory)][string] $PngFilter,
+        [Parameter(Mandatory)][string] $Label,
+        [int] $ExpectedCount = -1,
+        [int] $Width = 0,
+        [int] $Height = 0,
+        [int] $PpmHeaderBytes = 0,
+        [string] $DigestProperty = 'rgb_payload_sha256',
+        [switch] $WriteMetadata,
+        $Scope = $null,
+        [scriptblock] $ExtraFields = $null
+    )
+    if ($null -eq $Context -or
+        ![StringComparer]::OrdinalIgnoreCase.Equals([IO.Path]::GetFullPath($Directory), $Context.directory)) {
+        throw "$Label PNG completion directory differs from initial verified evidence"
+    }
+    foreach ($inputFile in $Context.inputs) {
+        if (!(Test-Path -LiteralPath $inputFile.path -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $inputFile.path).Hash -cne $inputFile.sha256) {
+            throw "$Label verified input changed before PNG completion"
+        }
+    }
+    $pngs = @(Get-ChildItem -LiteralPath $Directory -Filter $PngFilter -File | Sort-Object Name)
+    $expected = @($Context.ppms | ForEach-Object { [IO.Path]::ChangeExtension($_.name, '.png') })
+    $wantedCount = if ($ExpectedCount -ge 0) { $ExpectedCount } else { $expected.Count }
+    if ($pngs.Count -ne $wantedCount -or
+        (($pngs.Name | Sort-Object) -join '|') -cne (($expected | Sort-Object) -join '|')) {
+        throw "$Label exact PNG inventory differs"
+    }
+    Add-Type -AssemblyName System.Drawing
+    $evidence = @(foreach ($ppm in $Context.ppms) {
+        $ppmPath = Join-Path $Directory $ppm.name
+        $pngPath = [IO.Path]::ChangeExtension($ppmPath, '.png')
+        $itemWidth = if ($Width -gt 0) { $Width } else { [int]$ppm.width }
+        $itemHeight = if ($Height -gt 0) { $Height } else { [int]$ppm.height }
+        $itemHeader = if ($PpmHeaderBytes -gt 0) {
+            $PpmHeaderBytes
+        } elseif ($ppm -is [Collections.IDictionary] -and $ppm.Contains('header_bytes')) {
+            [int]$ppm.header_bytes
+        } elseif ($ppm.PSObject.Properties.Match('header_bytes').Count -gt 0) {
+            [int]$ppm.header_bytes
+        } else {
+            0
+        }
+        $expectedDigest = [string]$ppm.$DigestProperty
+        $checked = Assert-PainterPngMatchesPpm -PpmPath $ppmPath -PngPath $pngPath `
+            -ExpectedWidth $itemWidth -ExpectedHeight $itemHeight `
+            -ExpectedPpmSha256 $ppm.sha256 -ExpectedRgbSha256 $expectedDigest `
+            -Label $Label -PpmHeaderBytes $itemHeader
+        if ($WriteMetadata) {
+            $itemScope = if ($Scope -is [scriptblock]) { & $Scope $ppm } else { $Scope }
+            $metadata = [ordered]@{
+                name = $checked.name
+                source_ppm = $ppm.name
+                scope = $itemScope
+                width = $checked.width
+                height = $checked.height
+                pixels = $checked.pixels
+                bit_depth = $checked.bit_depth
+                colour_type = $checked.colour_type
+                ppm_sha256 = $checked.ppm_sha256
+                png_sha256 = $checked.png_sha256
+                decoded_rgb_sha256 = $checked.decoded_rgb_sha256
+                decoded_rgb_matches_ppm = $true
+                alpha_opaque = $true
+            }
+            if ($null -ne $ExtraFields) {
+                $extras = & $ExtraFields $ppm
+                if ($extras -is [Collections.IDictionary]) {
+                    foreach ($extraKey in $extras.Keys) { $metadata[$extraKey] = $extras[$extraKey] }
+                }
+            }
+            $metadata | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$pngPath.metadata.json" -Encoding utf8
+            $metadata
+        } else {
+            $entry = [ordered]@{
+                name = $checked.name
+                width = $checked.width
+                height = $checked.height
+                pixels = $checked.pixels
+                bit_depth = $checked.bit_depth
+                colour_type = $checked.colour_type
+                png_bytes = $checked.png_bytes
+                png_sha256 = $checked.png_sha256
+                ppm_sha256 = $checked.ppm_sha256
+                decoded_rgb_sha256 = $checked.decoded_rgb_sha256
+                decoded_rgb_matches_ppm = $true
+                alpha_opaque = $true
+            }
+            if ($null -ne $ExtraFields) {
+                $extras = & $ExtraFields $ppm
+                if ($extras -is [Collections.IDictionary]) {
+                    foreach ($extraKey in $extras.Keys) { $entry[$extraKey] = $extras[$extraKey] }
+                }
+            }
+            $entry
+        }
+    })
+    return $evidence
+}

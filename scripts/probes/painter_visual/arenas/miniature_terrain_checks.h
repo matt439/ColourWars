@@ -442,13 +442,15 @@ void miniature_stage_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
     const GameTuning& tuning, const Presentation& presentation, PlaySettings& preferences, const std::filesystem::path& output,
     std::ofstream& records)
 {
-    const LevelObjectBuilder builder(app.render_resources(), &preferences, &tuning.paint());
+    const LevelObjectBuilder builder(app.render_resources(), &preferences, &tuning.paint(),
+        &presentation.gate_permission(), &presentation.ferry_direction(),
+        &presentation.menu_text().arena_gags, presentation.match().arena_caption_font);
     size_t changed_overviews = 0;
     for (const char* stage : miniature_stages)
     {
         const LevelLoadedInfo* info = levels.get(stage);
         Scene scene(app.thread_pool(), app.partitioner()); std::vector<GameObject*> scenery;
-        for (auto& object : builder.build_non_collision_objects(info->non_collision_objects_json()))
+        for (auto& object : builder.build_scenery(*info))
         { scenery.push_back(scene.add(std::move(object))); }
         for (auto& object : builder.build_shadows(info->collision_objects_json()))
         { scenery.push_back(scene.add(std::move(object))); }

@@ -100,8 +100,8 @@ namespace movement_acceptance
                 this->player = this->scene.add(std::make_unique<Player>(body, &suite.tuning,
                     &suite.feedback, &suite.presentation.combat_feedback(),
                     &suite.presentation.respawn_redraw(), &suite.render, &suite.audio,
-                    &suite.preferences, 0, PlayerTeam::a, WeaponType::sprayer, std::move(weapon),
-                    WeaponType::none, Colour::white, Viewport{}, body.position()));
+                    &suite.preferences, 0, PlayerTeam::a, std::move(weapon),
+                    Colour::white, Viewport{}, body.position()));
                 this->scene.end_tick();
                 for (int tick = 0; tick < 8; ++tick) { this->tick(); }
                 require(supported(*this->player) && this->player->velocity() == Vector2F::zero &&

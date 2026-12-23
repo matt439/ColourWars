@@ -19,7 +19,6 @@ $crackSourcePins = @{
     'right/rgba128' = @('2CDEB329F9286136E261A4E9ACC021603379115EE210FAE1F5DEC2CF13CF89F4', '0BC0DF11F5E9D10DBAE2D9BD6B02F3171574A339EB4A2235A81C20D069C322E0')
     'right/alpha0' = @('1F78A117CFAF0204B221C0E2A2EA9C9804024F19BCB0B6A2BB8695D6064BE20F', '79157A1C43865724C2C804AA7763B16A1424F50F4FDD891450FB617A7EA811E9')
 }
-function Get-CrackSha([byte[]]$Bytes) { Get-PainterSha256 $Bytes }
 
 function Assert-CrackRoi($Object, [string]$Key, [int[]]$Expected) {
     $value = @($Object.$Key)
@@ -35,42 +34,10 @@ function Assert-CrackPairs($Rows, [string[]]$States, [string[]]$Contexts) {
 function Complete-CrackTuneColourEvidence {
     param([Parameter(Mandatory)][string]$Directory)
     $context = $script:crackVerifiedContext
-    if ($null -eq $context -or ![StringComparer]::OrdinalIgnoreCase.Equals([IO.Path]::GetFullPath($Directory), $context.directory)) { throw 'Crack PNG completion directory differs from initial verified evidence' }
-    foreach ($inputFile in $context.inputs) {
-        if (!(Test-Path -LiteralPath $inputFile.path -PathType Leaf) -or (Get-FileHash -LiteralPath $inputFile.path).Hash -cne $inputFile.sha256) { throw 'Crack verified input changed before PNG completion' }
-    }
-    $pngs = @(Get-ChildItem -LiteralPath $Directory -Filter 'crack-colour-*.png' -File | Sort-Object Name)
-    $expected = @($context.ppms | ForEach-Object { [IO.Path]::ChangeExtension($_.name, '.png') })
-    if ($pngs.Count -ne 8 -or (($pngs.Name | Sort-Object) -join '|') -cne (($expected | Sort-Object) -join '|')) { throw 'Crack exact PNG inventory differs' }
-    Add-Type -AssemblyName System.Drawing
-    $pngEvidence = @(foreach ($ppm in $context.ppms) {
-        $ppmPath = Join-Path $Directory $ppm.name
-        if (!(Test-Path -LiteralPath $ppmPath -PathType Leaf)) { throw 'Crack PPM changed between initial validation and PNG completion' }
-        $ppmBytes = [IO.File]::ReadAllBytes($ppmPath)
-        if ((Get-CrackSha $ppmBytes) -cne $ppm.sha256) { throw 'Crack PPM changed between initial validation and PNG completion' }
-        $path = [IO.Path]::ChangeExtension($ppmPath, '.png'); $bytes = [IO.File]::ReadAllBytes($path)
-        $signature = @(137,80,78,71,13,10,26,10)
-        if ($bytes.Length -lt 33) { throw 'Crack PNG header truncated' }
-        for ($index = 0; $index -lt 8; ++$index) { if ($bytes[$index] -ne $signature[$index]) { throw 'Crack PNG signature differs' } }
-        if (($bytes[8..11] -join ',') -cne '0,0,0,13' -or [Text.Encoding]::ASCII.GetString($bytes,12,4) -cne 'IHDR') { throw 'Crack PNG initial IHDR differs' }
-        $width = 0L; $height = 0L
-        for ($index = 0; $index -lt 4; ++$index) { $width = $width * 256 + $bytes[16+$index]; $height = $height * 256 + $bytes[20+$index] }
-        if ($width -ne 115 -or $height -ne 34 -or $bytes[24] -ne 8 -or $bytes[25] -notin @(2,6) -or $bytes[26] -ne 0 -or $bytes[27] -ne 0 -or $bytes[28] -notin @(0,1)) { throw 'Crack PNG native dimensions/8bit RGB-RGBA IHDR differs' }
-        try { $bitmap = [Drawing.Bitmap]::new($path) } catch { throw 'Crack PNG decode failed' }
-        try {
-            if ($bitmap.Width -ne 115 -or $bitmap.Height -ne 34) { throw 'Crack decoded PNG native dimensions differ' }
-            $rgb = [byte[]]::new(11730)
-            for ($y = 0; $y -lt 34; ++$y) { for ($x = 0; $x -lt 115; ++$x) {
-                $pixel = $bitmap.GetPixel($x,$y); $at = ($y*115+$x)*3
-                if ($pixel.A -ne 255) { throw 'Crack PNG decoded alpha is not opaque' }
-                $rgb[$at]=$pixel.R; $rgb[$at+1]=$pixel.G; $rgb[$at+2]=$pixel.B
-            } }
-        } finally { $bitmap.Dispose() }
-        for ($index = 0; $index -lt 11730; ++$index) { if ($rgb[$index] -ne $ppmBytes[14+$index]) { throw 'Crack PNG decoded RGB differs from retained PPM' } }
-        $digest = Get-CrackSha $rgb
-        if ($digest -cne $ppm.source_payload_sha256) { throw 'Crack PNG complete RGB source digest differs' }
-        [ordered]@{name=[IO.Path]::GetFileName($path);width=115;height=34;pixels=3910;bit_depth=[int]$bytes[24];colour_type=[int]$bytes[25];png_bytes=$bytes.Length;png_sha256=(Get-CrackSha $bytes);ppm_sha256=$ppm.sha256;decoded_rgb_sha256=$digest;decoded_rgb_matches_ppm=$true;alpha_opaque=$true;matched_models='F_AF|Q_AF|F_AQ|Q_AQ'}
-    })
+    $pngEvidence = Complete-PainterPngEvidence -Directory $Directory -Context $context `
+        -PngFilter 'crack-colour-*.png' -Label 'Crack' -ExpectedCount 8 `
+        -Width 115 -Height 34 -PpmHeaderBytes 14 -DigestProperty 'source_payload_sha256' `
+        -ExtraFields { [ordered]@{ matched_models = 'F_AF|Q_AF|F_AQ|Q_AQ' } }
     $context.observed.png_crops = $pngEvidence
     $context.observed.png_count = 8
     $context.observed.png_pixels = 31280
@@ -130,7 +97,7 @@ $crackPpmEvidence = @(foreach ($context in $crackContexts) { foreach ($state in 
     $name="crack-colour-$context-$state.ppm"; $path=Join-Path $captures $name; $bytes=[IO.File]::ReadAllBytes($path)
     Assert-PainterPpm -Bytes $bytes -Header $crackHeader
     $payload=[byte[]]::new(11730); [Array]::Copy($bytes,14,$payload,0,11730)
-    $payloadHash=Get-CrackSha $payload; $p6Hash=Get-CrackSha $bytes; $pin=$crackSourcePins["$context/$state"]
+    $payloadHash=Get-PainterSha256 $payload; $p6Hash=Get-PainterSha256 $bytes; $pin=$crackSourcePins["$context/$state"]
     if ($payloadHash -cne $pin[0] -or $p6Hash -cne $pin[1]) { throw "Crack complete retained RGB/P6 differs from frozen source: $context/$state" }
     [ordered]@{name=$name;width=115;height=34;pixels=3910;bytes=11744;sha256=$p6Hash;context=$context;state=$state;source_payload_sha256=$payloadHash;
         matching_source_models='F_AF|Q_AF|F_AQ|Q_AQ';source_model_equivalence_class=$payloadHash+':F_AF|Q_AF|F_AQ|Q_AQ';admission='exact whole3910RGB source ROI; no tolerance or fitting'}

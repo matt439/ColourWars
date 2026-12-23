@@ -19,7 +19,8 @@ namespace colourwars_editor
         {
             namespace fs = std::filesystem;
             constexpr std::size_t limit = level_format::limit::max_user_stage_files;
-            const fs::path folder = file.parent_path();
+            const fs::path folder = stage_folder_of(file);
+            if (folder.empty()) return {};
             std::error_code error;
             if (!fs::exists(folder, error) && !error) return {};
 
@@ -56,7 +57,7 @@ namespace colourwars_editor
         const std::string& display_name)
     {
         if (destination.empty() || !catalog.manifest_read || !user_stage_contract::has_json_extension(destination) ||
-            !same_stage_folder(destination.parent_path(), source_levels))
+            !same_stage_folder(stage_folder_of(destination), source_levels))
             return {};
         const std::string name = path_text(destination.stem());
         const auto registered = std::find_if(catalog.stages.begin(), catalog.stages.end(),
@@ -85,7 +86,7 @@ namespace colourwars_editor
         {
             return L"Save to My Stages to play without rebuilding, or save in source levels and register new filenames.";
         }
-        if (my_stages && same_stage_folder(destination.parent_path(), *my_stages))
+        if (my_stages && same_stage_folder(stage_folder_of(destination), *my_stages))
         {
             if (!catalog.manifest_read)
             {
@@ -104,7 +105,7 @@ namespace colourwars_editor
                 return L"The game cannot discover this file as a user stage. Use Save to My Stages to choose a valid name.";
             }
         }
-        if (user_stage_contract::has_json_extension(destination) && same_stage_folder(destination.parent_path(), source_levels))
+        if (user_stage_contract::has_json_extension(destination) && same_stage_folder(stage_folder_of(destination), source_levels))
         {
             const std::string name = path_text(destination.stem());
             const bool registered = catalog.manifest_read && std::any_of(catalog.stages.begin(), catalog.stages.end(),
@@ -116,7 +117,7 @@ namespace colourwars_editor
             }
             if (catalog.manifest_read)
             {
-                return saved ? L"Register this new source filename in the manifest and runtime assets (see Help), then rebuild the game." :
+                return saved ? L"Register this new source filename in the manifest, runtime assets and presentation.json stage_names (see Help), then rebuild the game." :
                     L"Save changes, register this new source filename (see Help), then rebuild the game.";
             }
             return saved ? L"Check registration of this source filename (see Help), then rebuild the game." :

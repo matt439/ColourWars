@@ -90,21 +90,33 @@ void Presentation::Validation::validate_stage_select_briefing(StageGeometry& geo
 	briefing_rows.emplace_back("solo_mode", check_stage_briefing(stage_briefing, stage_info, "solo_mode", this->presentation.menu_text_.stage.solo_mode, this->presentation.menu_.detail_font, 1.0f, 2.0f));
 	briefing_rows.emplace_back("single_match_mode", check_stage_briefing(stage_briefing, stage_info, "single_match_mode", this->presentation.menu_text_.stage.single_match_mode, this->presentation.menu_.detail_font, 1.0f, 2.0f));
 	// Stage records share the navigation row, right-aligned to the preview,
-	// and the page shrinks a line to the room beside the arena counter. The
-	// copy must draw in its font and the row must sit below the preview edge
-	// and above the footer.
+	// and the page shrinks a line to the room beside the arena counter. Every
+	// copy variant (best solo/versus and played-only) must draw in its font and
+	// stay below the preview edge and above the footer, including signed shadows.
+	// Paper containment runs in Phase 8 (validate_stage_summaries) to preserve
+	// existing diagnostic ordering.
 	const RectangleF record_preview(stage.preview_position, stage.preview_size);
-	for (const bool solo : { false, true })
+	const float preview_bottom = record_preview.bottom() + this->presentation.menu_.rule_height;
+	const Vector2F record_shadow = this->presentation.menu_.detail_shadow_offset;
+	const std::array<std::wstring, 3> record_lines{
+		this->presentation.menu_text_.records.best_line(false, L"100.0%", 99),
+		this->presentation.menu_text_.records.best_line(true, L"100.0%", 99),
+		this->presentation.menu_text_.records.played_line(99)
+	};
+	for (const std::wstring& line : record_lines)
 	{
-		const std::wstring line = this->presentation.menu_text_.records.best_line(solo, L"100.0%", 99);
-		const Vector2F size = fixed_menu_size("menu_text.records", line, stage.record_font) +
-			this->presentation.menu_.detail_shadow_offset;
-		if (stage.record_y < record_preview.bottom() + this->presentation.menu_.rule_height ||
-			stage.record_y + size.y > this->presentation.menu_.footer_y)
+		const Vector2F size = fixed_menu_size("menu_text.records", line, stage.record_font);
+		const RectangleF record_bounds = RectangleF::union_of(
+			RectangleF(Vector2F(0.0f, stage.record_y), size),
+			RectangleF(Vector2F(record_shadow.x, stage.record_y + record_shadow.y), size));
+		if (!std::isfinite(record_shadow.x) || !std::isfinite(record_shadow.y) ||
+			!std::isfinite(this->presentation.menu_.footer_y) || !finite_rectangle(record_bounds) ||
+			record_bounds.top() < preview_bottom ||
+			record_bounds.bottom() > this->presentation.menu_.footer_y)
 		{
 			throw std::runtime_error(this->presentation.source_path_ +
 				": main_menu.stage_select.record_y and record_font must place menu_text.records "
-				"below the preview edge and above the footer.");
+				"below the preview edge and above the footer, including its shadow.");
 		}
 	}
 	// The Random mark is drawn unscaled and centred on the preview with the
@@ -132,7 +144,6 @@ void Presentation::Validation::validate_stage_select_navigation(StageGeometry& g
 	const MainMenuPresentation& main = this->presentation.main_menu_;
 	const StageSelectPresentation& stage = main.stage_select;
 	const RectangleF& stage_briefing = geometry.stage_briefing;
-	const Vector2F& stage_info = geometry.stage_info;
 	std::vector<std::pair<const char*, RectangleF>>& briefing_rows = geometry.briefing_rows;
 	const std::string navigation_key = "menu_text.stage.random_navigation";
 	const Vector2F navigation_size = fixed_menu_size(navigation_key, this->presentation.menu_text_.stage.random_navigation,
@@ -153,32 +164,10 @@ void Presentation::Validation::validate_stage_select_navigation(StageGeometry& g
 		throw std::runtime_error(this->presentation.source_path_ + ": " + navigation_key +
 			" must fit unscaled inside the design area before the footer without overlapping the preview edge or briefing panel, including its shadow.");
 	}
-	const Vector2F stage_hint_position = stage_info + stage.briefing.spacing * 7.0f;
-	const float stage_hint_width = stage.briefing.size.x - 2.0f * stage.briefing_padding.x;
 	const auto check_stage_hint = [&](const char* role, const std::wstring& text) -> RectangleF
 	{
-		const std::string key = std::string("menu_text.stage.") + role;
-		const Vector2F size = fixed_menu_size(key, text, this->presentation.menu_.brand_font);
-		const RectangleF raw = RectangleF::union_of(RectangleF(Vector2F::zero, size),
-			RectangleF(stage_detail_shadow, size));
-		if (!std::isfinite(stage_hint_width) || stage_hint_width <= 0.0f || !finite_rectangle(raw))
-		{
-			throw std::runtime_error(this->presentation.source_path_ + ": " + key +
-				" must have a finite positive hint width and text bounds including its shadow.");
-		}
-		// Match refresh: measure at scale one and fit only the full union's width.
-		const float scale = std::min(1.0f, stage_hint_width / raw.width);
-		const Vector2F fitted_size = size * scale;
-		const RectangleF bounds = RectangleF::union_of(RectangleF(stage_hint_position, fitted_size),
-			RectangleF(stage_hint_position + stage_detail_shadow * scale, fitted_size));
-		if (!std::isfinite(scale) || scale <= 0.0f || !finite_rectangle(bounds) ||
-			!stage_briefing.contains(bounds) || !menu_geometry::design_area().contains(bounds) ||
-			bounds.bottom() > this->presentation.menu_.footer_y)
-		{
-			throw std::runtime_error(this->presentation.source_path_ + ": " + key +
-				" must fit its briefing panel and design area before the footer using width-only fitting, including its scaled shadow.");
-		}
-		return bounds;
+		return check_stage_hint_fit(this->presentation, this->render, stage_briefing,
+			std::string("menu_text.stage.") + role, text);
 	};
 	briefing_rows.emplace_back("locked_hint", check_stage_hint("locked_hint", this->presentation.menu_text_.stage.locked_hint));
 	briefing_rows.emplace_back("browse_hint", check_stage_hint("browse_hint", this->presentation.menu_text_.stage.browse_hint));
@@ -254,6 +243,28 @@ void Presentation::Validation::validate_stage_summaries(const StageGeometry& sta
 	// whole card: a row widening it and another deepening it can together
 	// reach a preview sitting diagonally from the briefing.
 	check_briefing_card(stage_briefing, "menu_text.stage briefing rows shown together", shown_together);
+	const StageSelectPresentation& stage = main.stage_select;
+	const Vector2F record_shadow = this->presentation.menu_.detail_shadow_offset;
+	const std::array<std::wstring, 3> record_lines{
+		this->presentation.menu_text_.records.best_line(false, L"100.0%", 99),
+		this->presentation.menu_text_.records.best_line(true, L"100.0%", 99),
+		this->presentation.menu_text_.records.played_line(99)
+	};
+	for (const std::wstring& line : record_lines)
+	{
+		const Vector2F size = fixed_menu_size("menu_text.records", line, stage.record_font);
+		const RectangleF record_bounds = RectangleF::union_of(
+			RectangleF(Vector2F(0.0f, stage.record_y), size),
+			RectangleF(Vector2F(record_shadow.x, stage.record_y + record_shadow.y), size));
+		if (!finite_rectangle(stage_inside) || !finite_rectangle(record_bounds) ||
+			record_bounds.top() < stage_inside.top() ||
+			record_bounds.bottom() > stage_inside.bottom())
+		{
+			throw std::runtime_error(this->presentation.source_path_ +
+				": main_menu.stage_select.record_y and record_font must place menu_text.records "
+				"inside the Stage paper below the preview edge, including its shadow.");
+		}
+	}
 	// Only glyph coverage is independent of the stage catalog. Count-aware
 	// geometry is checked after the actual total and eligibility are known.
 	std::ignore = fixed_menu_size("menu_text.stage.numbered_navigation",

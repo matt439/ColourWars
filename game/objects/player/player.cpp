@@ -75,9 +75,7 @@ Player::Player(const RectangleF& rectangle,
     const PlaySettings* preferences,
     int player_num,
     PlayerTeam team,
-    WeaponType /*primary*/,
     std::unique_ptr<Weapon> primary_weapon,
-    WeaponType /*secondary*/,
     const Colour& team_colour,
     const Viewport& view_port,
     const labrador::Vector2F& respawn_position,
@@ -188,6 +186,7 @@ Player::Player(const RectangleF& rectangle,
         // Startup validation holds every band to this size. A band tuned since
         // then no longer fits the baked faces, so draw the authored face whole
         // rather than stretch them.
+        bool mismatched = false;
         for (const std::vector<RectangleI>& bands : this->face_bands_)
         {
             for (const RectangleI& face : bands)
@@ -195,10 +194,15 @@ Player::Player(const RectangleF& rectangle,
                 if (static_cast<float>(face.width) != this->face_band_texels_.width ||
                     static_cast<float>(face.height) != this->face_band_texels_.height)
                 {
-                    this->face_bands_ = {};
+                    mismatched = true;
                     break;
                 }
             }
+            if (mismatched) { break; }
+        }
+        if (mismatched)
+        {
+            this->face_bands_ = {};
         }
     }
     if (player.idle.frame_time.has_value())
@@ -208,6 +212,7 @@ Player::Player(const RectangleF& rectangle,
 
     this->health_ = player.starting_health;
     this->respawn_timer_ = player.respawn_delay;
+    this->damage_sound_timer_ = player.damage_sound_delay;
 
     this->damage_sound_ =
         this->resolve_wave(player.damage_sound.name);
@@ -786,12 +791,7 @@ std::optional<Player::PaintedSupport> Player::painted_support() const
         const RectangleF surface = support->shape()->bounding_box();
         const float left = std::max(this->rectangle_.left(), surface.left());
         const float right = std::min(this->rectangle_.right(), surface.right());
-        // Later contacts may have separated the feet from this surface. Use
-        // a few representable float steps, rather than a world-sized margin.
-        const float tolerance = 4.0f * std::numeric_limits<float>::epsilon() *
-            std::max({ 1.0f, std::abs(surface.top()), std::abs(this->rectangle_.y),
-                this->rectangle_.height, std::abs(this->rectangle_.bottom()) });
-        if (left < right && std::abs(this->rectangle_.bottom() - surface.top()) <= tolerance)
+        if (left < right && feet_at(this->rectangle_, surface.top()))
         {
             const float sample_x = left + (right - left) / 2.0f;
             if (const std::optional<Colour> colour = support->top_paint_colour(sample_x))
@@ -885,9 +885,15 @@ void Player::on_solid_contact(const Structure& other,
         {
             this->hit_ceiling_this_tick_ = true;
         }
-        this->set_move_state(normal.y > 0.0f ?
-            PlayerMoveState::on_ground : PlayerMoveState::on_ceiling);
-        if (normal.y > 0.0f) { this->remember_flat_support(other); }
+        if (normal.y > 0.0f)
+        {
+            this->set_move_state(PlayerMoveState::on_ground);
+            this->remember_flat_support(other);
+        }
+        else if (!this->supported_this_tick_)
+        {
+            this->set_move_state(PlayerMoveState::on_ceiling);
+        }
     }
     else
     {
@@ -1019,6 +1025,10 @@ void Player::on_jump_through_contact(const Structure& other)
             std::min(this->rectangle_.right(), other_rect.right())) / 2.0f, other_rect.top() };
         this->set_move_state(PlayerMoveState::on_drop_down_ground);
         this->supported_this_tick_ = true;
+        if (other.holds_flat_top_paint())
+        {
+            this->paint_supports_.push_back(&other);
+        }
         this->remember_flat_support(other);
     }
 }
@@ -1078,6 +1088,7 @@ void Player::update(float dt)
         // Damage arrives during contacts, after update. Retire input before the
         // next movement tick so a fatal hit cannot produce a final jump.
         this->state_ = PlayerState::dead;
+        this->respawn_timer_ = this->player_tuning().respawn_delay;
         this->flight_time_ = 0.0f;
         this->primary_->reset_motion();
         this->movement_audio_.reset();
@@ -1138,7 +1149,6 @@ void Player::update(float dt)
         if (this->respawn_timer_ <= 0.0f)
         {
             this->respawn();
-            this->respawn_timer_ = this->player_tuning().respawn_delay;
         }
     }
 	else
@@ -1247,15 +1257,12 @@ std::vector<std::unique_ptr<Projectile>>
         }
         auto burst = projectile.take_burst();
         const bool has_burst = !burst.empty();
-        if (projectile.for_deletion() &&
-            ((projectile.is_grenade() && has_burst) ||
-             (!projectile.is_grenade() && projectile.projectile_type() == ProjectileType::ball &&
-              projectile.bounds().width >= 70.0f)))
+        const float splat_radius = projectile.is_grenade() ? 0.0f : projectile.backdrop_splat_radius();
+        if (projectile.for_deletion() && ((projectile.is_grenade() && has_burst) || splat_radius > 0.0f))
         {
-            this->pending_launch_bursts_.push_back({ projectile.projectile_type(),
-                projectile.team(), projectile.player_num(), projectile.bounds().center(),
-                projectile.bounds().width,
-                projectile.is_grenade(), has_burst });
+            this->pending_launch_bursts_.push_back({ projectile.team(),
+                projectile.player_num(), projectile.bounds().center(),
+                splat_radius, projectile.is_grenade(), has_burst });
         }
         for (auto& drop : burst)
         {
@@ -1377,10 +1384,10 @@ void Player::update_movement(float dt)
 	{
 		colourwars::MovingObject::alter_velocity_y(this->player_tuning().gravity * dt);
     }
-    if (colourwars::MovingObject::velocity_y() > this->player_tuning().max_velocity.y)
-    {
-        colourwars::MovingObject::set_velocity_y(this->player_tuning().max_velocity.y);
-    }
+    colourwars::MovingObject::set_velocity_y(std::clamp(
+        colourwars::MovingObject::velocity_y(),
+        -this->player_tuning().max_velocity.y,
+        this->player_tuning().max_velocity.y));
 
     // dropping_down lasts for one update.
     if (move_state == PlayerMoveState::dropping_down)
@@ -1477,10 +1484,10 @@ void Player::do_jump(float dt)
 		this->alter_air_time(dt);
 	}
 
-    if (this->velocity_y() < -this->player_tuning().max_velocity.y)
-    {
-        this->set_velocity_y(-this->player_tuning().max_velocity.y);
-    }
+    this->set_velocity_y(std::clamp(
+        this->velocity_y(),
+        -this->player_tuning().max_velocity.y,
+        this->player_tuning().max_velocity.y));
 }
 
 void Player::start_jump()
@@ -1503,8 +1510,10 @@ void Player::start_jump()
     this->had_ground_support_ = false;
     this->jump_buffer_remaining_ = 0.0f;
     this->ledge_grace_remaining_ = 0.0f;
-    colourwars::MovingObject::set_velocity_y(std::max(this->player_tuning().jump_launch_velocity,
-        -this->player_tuning().max_velocity.y));
+    colourwars::MovingObject::set_velocity_y(std::clamp(
+        this->player_tuning().jump_launch_velocity,
+        -this->player_tuning().max_velocity.y,
+        this->player_tuning().max_velocity.y));
     this->set_air_time(0.0f);
     this->set_move_state(PlayerMoveState::jumping);
     const float pitch = colourwars::deterministic_pitch_offset(
@@ -1639,6 +1648,7 @@ void Player::place_at(const Vector2F& top_left)
     this->quiet_character_.reset();
     this->combat_feedback_.clear();
     this->primary_->reset_motion();
+    this->primary_->reset_canopy();
     this->action_.reset();
     this->action_age_ = 0.0f;
     this->set_animation_state(PlayerAnimationState::idle);
@@ -1693,6 +1703,7 @@ void Player::respawn()
     this->health_ = this->player_tuning().starting_health;
     this->health_regen_timer_ = 0.0f;
     this->damage_sound_timer_ = this->player_tuning().damage_sound_delay;
+    this->respawn_timer_ = this->player_tuning().respawn_delay;
     this->primary_->reset_ammo();
     this->primary_->reset_canopy();
     if (this->sub_ != nullptr) { this->sub_->reset(); }
@@ -1703,6 +1714,7 @@ void Player::reset_tool_motion()
 {
     this->view_shake_.clear();
     this->primary_->reset_motion();
+    this->primary_->reset_canopy();
     this->quiet_character_.reset();
 }
 void Player::set_move_state(PlayerMoveState state)
@@ -1752,9 +1764,7 @@ float Player::longest_airtime() const
 
 void Player::update_flight(float dt)
 {
-    const PlayerMoveState move = this->move_state();
-    if (move == PlayerMoveState::jumping || move == PlayerMoveState::in_air ||
-        move == PlayerMoveState::dropping_down)
+    if (!this->grounded())
     {
         this->flight_time_ += std::max(dt, 0.0f);
         return;

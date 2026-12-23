@@ -1,7 +1,7 @@
 {
     "format": 1,
     "_comment": [
-        "Original research-led Crossfeed prototype; design and validation: docs/polish-crossfeed.md.",
+        "Original research-led Crossfeed prototype; design and validation: docs/arenas/crossfeed.md.",
         "Required route: drop from home and walk over the central ramp/plinth. Higher routes are optional.",
         "Ramps support players but pass paint. Home floors and roofs are one-way player supports, solid to projectiles.",
         "Ordinary exposed ground and platform tops accept paint, including one-way home and upper supports; ramps remain the traversal exception.",
@@ -10,6 +10,7 @@
     ],
     "display_name": "Crossfeed",
     "include_in_random": true,
+    "backdrop": "crossfeed_canvas",
     "icon_frame": "stage_close_quarters",
     "sound": {
         "sound_bank_name": "paint_exe",

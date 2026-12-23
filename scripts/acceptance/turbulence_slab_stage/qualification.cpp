@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/turbulence_slab_stage/fixtures.h"
+#include "game/ai/bot_world.h"
 #include "game/objects/level/level_builder.h"
 #include "game/objects/level/stage.h"
 #include <array>
@@ -54,7 +55,7 @@ namespace turbulence_slab_stage_acceptance
             for (auto field = original.MemberBegin(); field != original.MemberEnd(); ++field)
             {
                 const std::string name = field->name.GetString();
-                // The backdrop is the arena's own (POL#16, docs/polish-turbulence.md):
+                // The backdrop is the arena's own (POL#16, docs/arenas/turbulence.md):
                 // the mover trial keeps its paper-only blockout backing.
                 if (name == "display_name" || name == "include_in_random" || name == "collision_objects" ||
                     name == "non_collision_objects") { continue; }
@@ -254,6 +255,18 @@ namespace turbulence_slab_stage_acceptance
             }
             require(level->state() == LevelState::finished && active_at == 181 && time_up_at > active_at &&
                 overview_at > time_up_at && updates > overview_at, "Registered slab short match did not traverse count-in/time-up/overview/finish within its bound");
+            if (count == 1)
+            {
+                // F002: fixed_slab_a top runs (1240,880)-(1400,800). Upper-left
+                // AABB corner (1240..1290,810) is empty air; (1310..1330,852) is solid.
+                const BotWorld& bw = level->bot_world();
+                require(bw.line_of_sight({ 1245.0f, 810.0f }, { 1290.0f, 810.0f }) &&
+                    bw.traversal_line_of_sight({ 1245.0f, 810.0f }, { 1290.0f, 810.0f }, PlayerTeam::a),
+                    "Fixed slab AABB empty air blocked LevelBotWorld line of sight");
+                require(!bw.line_of_sight({ 1310.0f, 852.0f }, { 1330.0f, 852.0f }) &&
+                    !bw.traversal_line_of_sight({ 1310.0f, 852.0f }, { 1330.0f, 852.0f }, PlayerTeam::a),
+                    "Fixed slab solid body failed to block LevelBotWorld line of sight");
+            }
             require(initial == static_paint(), "Neutral registered ending changed static/slab paint geometry or ownership");
             const auto final_movers = level->horizontal_structure_states();
             require(final_movers.size() == initial_movers.size(), "Registered short ending lost an original mover");
@@ -287,7 +300,8 @@ namespace turbulence_slab_stage_acceptance
         guard.check();
         std::ofstream summary(evidence / "registered-slab-summary.json");
         summary << "{\"outcome\":\"passed\",\"scope\":\"registered-public-LevelBuilder-short-endings-CPU\","
-            "\"explicit_stages\":" << stages.size() << ",\"random_stages\":4,\"fresh_levels\":4,\"player_counts\":[1,2,3,4],"
+            "\"explicit_stages\":" << stages.size() << ",\"random_stages\":" << random_stage_indices(stages).size() <<
+            ",\"fresh_levels\":4,\"player_counts\":[1,2,3,4],"
             "\"actual_level_updates\":" << updates << ",\"maximum_level_updates\":4000,\"source_objects\":24,\"preserved_original_objects\":22,"
             "\"original_movers\":2,\"random_eligible\":true,\"source_staged_identity\":true,\"source_writes\":false,"
             "\"native_ending_pixels_measured\":false,\"human_balance_acceptance\":false}\n";

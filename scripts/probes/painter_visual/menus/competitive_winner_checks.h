@@ -195,7 +195,8 @@ void competitive_winner_checks(Application& app, const Canvas& canvas, GameTunin
         const MenuPaperArtwork paper(panel, app.render_resources(), &style, &look.art, &empty_focus);
         paper.draw(list);
         draw_results_accents_reference(list, app.render_resources(), style, look.art, panel,
-            fixture.info, details_visible, {}, {}, {}, {}, winner_bounds);
+            fixture.info, details_visible, {}, {}, {}, {}, winner_bounds,
+            heading.bounds(), menu_geometry::results_fill_box(look));
         list.set_filter(TextureFilter::linear);
         heading.draw(list); winner.draw(list); score.draw(list); outcome.draw(list);
         require(readbacks < 99, "Competitive winner reference exceeded its fixed readback budget");

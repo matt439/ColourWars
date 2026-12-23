@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/objects/terrain/drifting_visual.h"
+#include "game/contracts/level_format.h"
 #include "engine/render/sprite_geometry.h"
 
 #include <numbers>
@@ -14,15 +15,15 @@ DriftingVisual::DriftingVisual(const std::string& sheet_name, const std::string&
 	preferences_(preferences), anchor_(anchor), distance_(distance),
 	period_(period), phase_(phase)
 {
-	if (!std::isfinite(distance) || distance <= 0.0f || distance > 256.0f)
+	if (!level_format::drift::valid_distance(distance))
 	{
 		throw std::invalid_argument("drift.distance must be finite, greater than zero and at most 256");
 	}
-	if (!std::isfinite(period) || period < 1.0f || period > 3600.0f)
+	if (!level_format::drift::valid_period(period))
 	{
 		throw std::invalid_argument("drift.period must be finite and between 1 and 3600 seconds");
 	}
-	if (!std::isfinite(phase) || phase < 0.0f || phase >= 1.0f)
+	if (!level_format::drift::valid_phase(phase))
 	{
 		throw std::invalid_argument("drift.phase must be finite, at least zero and less than one");
 	}

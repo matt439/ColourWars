@@ -13,9 +13,14 @@
 // dialog. Nothing here reads or writes the player's save.
 namespace colourwars_editor
 {
+    // Parent folder of a non-empty file path resolved against the current
+    // working directory (so bare relative filenames do not lose their folder).
+    // Returns empty when `file` is empty.
+    std::filesystem::path stage_folder_of(const std::filesystem::path& file);
+
     // Folder matching used by destination validation and save guidance.
     // Resolves relative segments and uses Windows ordinal case rules; neither folder needs
-    // to exist and nothing is created.
+    // to exist and nothing is created. Empty paths never match.
     bool same_stage_folder(const std::filesystem::path& first, const std::filesystem::path& second);
 
     // %LOCALAPPDATA%\ColourWars\stages, the game's user_stage_directory. Throws

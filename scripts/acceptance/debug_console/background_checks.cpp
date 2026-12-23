@@ -40,15 +40,6 @@ namespace debug_console_acceptance
 			~DetachMatch() { this->director.detach_match(this->match); }
 		};
 
-		auto input_state(const PlayerInputData& input)
-		{
-			return std::tuple{ input.x_movement, input.jump_pressed, input.jump_held, input.shoot_angle,
-				input.shoot_direction.x, input.shoot_direction.y, input.shoot_direction_requested,
-				input.primary_shoot, input.drop_through, input.toggle_debug, input.connected,
-				input.left_analog_stick.x,
-				input.left_analog_stick.y, input.right_analog_stick.x, input.right_analog_stick.y };
-		}
-
 		void require_neutral_seats(const std::vector<PlayerInputData>& seats)
 		{
 			require(seats.size() == 2, "The background input fixture must retain two by-view seats");
@@ -56,7 +47,7 @@ namespace debug_console_acceptance
 			{
 				PlayerInputData expected;
 				expected.connected = seat == 0;
-				require(input_state(seats[seat]) == input_state(expected),
+				require(seats[seat] == expected,
 					"Background input retained a physical field or changed truthful device presence");
 			}
 		}
@@ -76,6 +67,7 @@ namespace debug_console_acceptance
 				seats[0].shoot_direction = { -0.6f, 0.8f };
 				seats[0].shoot_direction_requested = true;
 				seats[1].jump_pressed = true;
+				seats[1].sub_pressed = true;
 			}
 		private:
 			const Level& expected_;
@@ -100,7 +92,7 @@ namespace debug_console_acceptance
 			physical.jump_pressed = physical.jump_held = physical.shoot_direction_requested = true;
 			physical.shoot_angle = 1.25f;
 			physical.shoot_direction = { 0.6f, -0.8f };
-			physical.primary_shoot = physical.drop_through = physical.toggle_debug = true;
+			physical.primary_shoot = physical.sub_pressed = physical.drop_through = physical.toggle_debug = true;
 			physical.left_analog_stick = { 0.25f, -0.5f };
 			physical.right_analog_stick = { -0.5f, 0.75f };
 			std::vector<PlayerInputData> adversarial(2, physical);
@@ -140,8 +132,8 @@ namespace debug_console_acceptance
 			expected_a.shoot_direction = { -0.6f, 0.8f };
 			PlayerInputData expected_b;
 			expected_b.jump_pressed = true;
-			require(spy.calls == 1 && input_state(seats[0]) == input_state(expected_a) &&
-				input_state(seats[1]) == input_state(expected_b),
+			expected_b.sub_pressed = true;
+			require(spy.calls == 1 && seats[0] == expected_a && seats[1] == expected_b,
 				"A delegate must see neutral physical input and retain the effective input it supplies afterward");
 			wrapper.set_next(nullptr);
 			seats = adversarial;
@@ -208,7 +200,7 @@ namespace debug_console_acceptance
 
 		void check_inactive_script_stop(GameTuning& tuning, Presentation& presentation)
 		{
-			ScratchFolder scratch(L"background_gate");
+			acceptance::ScratchDirectory scratch(L"background_gate");
 			struct ScriptCase { const char* name; const char* text; const char* sentinel; bool queued; };
 			const std::array cases{
 				ScriptCase{ "off_before_restart", "script.background 0; echo off-before-restart; restart\n",
@@ -219,7 +211,7 @@ namespace debug_console_acceptance
 			const float dt = 1.0f / 60.0f;
 			for (const auto& script : cases)
 			{
-				write_text(scratch.root / (std::string(script.name) + ".cfg"), script.text);
+				write_text(scratch.root() / (std::string(script.name) + ".cfg"), script.text);
 				TestDirector test(tuning, presentation);
 				auto& director = test.director;
 				auto& impl = test.impl;
@@ -227,7 +219,7 @@ namespace debug_console_acceptance
 				match.settings = planned(2);
 				director.attach_match(match);
 				const DetachMatch detach{ director, match };
-				impl.set_script_directories({ scratch.root });
+				impl.set_script_directories({ scratch.root() });
 				impl.set_background_probe([] { return DebugBackgroundState{ true, false, false }; });
 				require(impl.execute("script.background 1").ok && impl.execute(std::string("exec ") + script.name).ok,
 					"The background OFF-batch fixture must queue its actual script");
@@ -245,9 +237,9 @@ namespace debug_console_acceptance
 			}
 
 			// Default-off inactive menu ticking is an intentional legacy boundary.
-			write_text(scratch.root / L"legacy_menu.cfg", "echo legacy-inactive-menu\n");
+			write_text(scratch.root() / L"legacy_menu.cfg", "echo legacy-inactive-menu\n");
 			TestDirector menu(tuning, presentation);
-			menu.impl.set_script_directories({ scratch.root });
+			menu.impl.set_script_directories({ scratch.root() });
 			FakePage page;
 			require(menu.impl.execute("exec legacy_menu").ok, "The legacy menu fixture queues a script");
 			menu.director.before_page_update(page, dt, false);

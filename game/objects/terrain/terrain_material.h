@@ -15,7 +15,7 @@
 
 // The Muted Day roles the terrain sheet carries as `swatch_<role>` frames.
 // Hues live in those texels; every authored JSON tint stays grey
-// (docs/polish-terrain.md). Order is the swatch table, not a ranking.
+// (docs/polish/polish-terrain.md). Order is the swatch table, not a ranking.
 enum class TerrainRole
 {
 	keyline, paper, bg_far, bg_mid, bg_line, bg_detail,
@@ -143,7 +143,6 @@ protected:
 	float length() const;
 	float thickness() const;
 	bool vertical() const;
-	const labrador::RectangleF& rectangle() const;
 	// along, across, along size, across size -> a quad in world space.
 	void place(float along, float across, float along_size, float across_size,
 		TerrainRole role);

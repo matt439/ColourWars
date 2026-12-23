@@ -14,8 +14,10 @@
 #include "game/debug/replay/bot_driver.h"
 #include "game/game_data.h"
 #include "game/config/sound_groups.h"
+#include "game/match/match_rules.h"
 #include "game/objects/weapons/round_shot_shape.h"
 #include <filesystem>
+#include <initializer_list>
 
 using namespace labrador;
 
@@ -38,17 +40,41 @@ namespace
 	}
 
 	using Form = DebugMenuTraits::Form;
+
+	std::vector<std::string> seat_words(std::initializer_list<const char*> prefix = {})
+	{
+		std::vector<std::string> words;
+		words.reserve(prefix.size() + static_cast<std::size_t>(max_players));
+		for (const char* word : prefix)
+		{
+			words.emplace_back(word);
+		}
+		for (int seat = 1; seat <= max_players; ++seat)
+		{
+			words.push_back(std::to_string(seat));
+		}
+		return words;
+	}
 }
 
 void DebugDirectorImpl::register_commands()
 {
 	using Args = const DebugArgs&;
 	DebugRegistry& registry = this->registry_;
+	const auto clear_armed_replay = [this]()
+	{
+		if (this->request_.exact)
+		{
+			this->request_ = MatchRequest();
+			this->waiting_notice_shown_ = false;
+			this->disarm_play("replaced by a new match request");
+		}
+	};
 	// Match plan ------------------------------------------------------------
 
 	registry.add_command("stage", "start or switch to a stage (in a match: rebuilds it)",
 		{ { "name|next|prev|random", false, [this] { return this->planner().stage_words(); } } },
-		[this](Args args, DebugLog&)
+		[this, clear_armed_replay](Args args, DebugLog&)
 		{
 			const std::string& word = args.text(0);
 			if (!this->planner().is_stage_word(word))
@@ -60,21 +86,22 @@ void DebugDirectorImpl::register_commands()
 				}
 				return DebugStatus::failure("unknown stage '" + word + "'; one of:" + known);
 			}
+			clear_armed_replay();
 			this->request_.stage = word;
 			return DebugStatus::success("stage " + word +
 				(this->match_ != nullptr ? this->rebuild_note() : ": starting a match"), true);
 		}, DebugMenuTraits::of("match", Form::pick, true));
 
-	registry.add_command("players", "seats 1-4: pads in slot order, then keyboard/mouse, then idle dummies; "
-		"a second word puts that bot on every idle dummy (players 4 paint)",
-		{ { "1-4", false, [] { return std::vector<std::string>{ "1", "2", "3", "4" }; } },
+	registry.add_command("players", "seats " + player_count_range() + ": pads in slot order, then keyboard/mouse, then idle dummies; "
+		"a second word puts that bot on every idle dummy (players " + std::to_string(max_players) + " paint)",
+		{ { player_count_range(), false, [] { return seat_words(); } },
 			{ "bot", true, [] { return Bot::behaviours(); } } },
-		[this](Args args, DebugLog& log)
+		[this, clear_armed_replay](Args args, DebugLog& log)
 		{
 			int players = 0;
-			if (!DebugArgs::parse_int(args.text(0), players) || players < 1 || players > 4)
+			if (!DebugArgs::parse_int(args.text(0), players) || !valid_player_count(players))
 			{
-				return DebugStatus::failure("players: expected 1-4, got '" + args.text(0) + "'");
+				return DebugStatus::failure("players: expected " + player_count_range() + ", got '" + args.text(0) + "'");
 			}
 			if (args.has(1) && !Bot::is_behaviour(args.text(1)))
 			{
@@ -92,6 +119,7 @@ void DebugDirectorImpl::register_commands()
 				this->dummy_bot_ = args.text(1) == "idle" ? std::string() : args.text(1);
 				log.info("bots: every idle dummy " + args.text(1));
 			}
+			clear_armed_replay();
 			this->request_.players = players;
 			if (this->match_ != nullptr)
 			{
@@ -106,18 +134,18 @@ void DebugDirectorImpl::register_commands()
 				": stored for 'stage <name>'; a match started from the menus drops it");
 		}, DebugMenuTraits::of("match", Form::pick, true));
 
-	registry.add_command("weapon", "choose a seat's weapon (seat 1-4 or all)",
-		{ { "seat|all", false, [] { return std::vector<std::string>{ "all", "1", "2", "3", "4" }; } },
+	registry.add_command("weapon", "choose a seat's weapon (seat " + player_count_range() + " or all)",
+		{ { "seat|all", false, [] { return seat_words({ "all" }); } },
 			{ "sprayer|sniper|roller|mister|bucket|umbrella|random", false, [] { return MatchPlanner::weapon_names(); } } },
-		[this](Args args, DebugLog&)
+		[this, clear_armed_replay](Args args, DebugLog&)
 		{
 			MatchRequest::WeaponChoice choice;
 			if (args.text(0) != "all")
 			{
 				int seat = 0;
-				if (!DebugArgs::parse_int(args.text(0), seat) || seat < 1 || seat > 4)
+				if (!DebugArgs::parse_int(args.text(0), seat) || !valid_player_count(seat))
 				{
-					return DebugStatus::failure("weapon: seat must be 1-4 or all");
+					return DebugStatus::failure("weapon: seat must be " + player_count_range() + " or all");
 				}
 				choice.seat = seat - 1;
 			}
@@ -127,6 +155,7 @@ void DebugDirectorImpl::register_commands()
 				return DebugStatus::failure("weapon: unknown weapon '" + args.text(1) + "'");
 			}
 			choice.weapon = args.text(1);
+			clear_armed_replay();
 			this->request_.weapons.push_back(choice);
 			const bool applies = this->match_ != nullptr || this->request_.stage.has_value();
 			return DebugStatus::success("weapon " + args.text(0) + " " + args.text(1) +
@@ -136,19 +165,19 @@ void DebugDirectorImpl::register_commands()
 		}, DebugMenuTraits::of("match", Form::pick, true, 1, "all"));
 
 	// Console only: three words per seat do not fit one picker.
-	registry.add_command("seat", "set a seat's team, shipping bot, Boost or sub: seat <1-4> team a|b, "
-		"seat <2-4> bot easy|normal|hard, seat <2-4> human, seat <1-4> boost 0|1|2, "
-		"seat <1-4> sub grenade|sprinkler|wall|random "
+	registry.add_command("seat", "set a seat's team, shipping bot, Boost or sub: seat <" + player_count_range() + "> team a|b, "
+		"seat <2-" + std::to_string(max_players) + "> bot easy|normal|hard, seat <2-" + std::to_string(max_players) + "> human, seat <" + player_count_range() + "> boost 0|1|2, "
+		"seat <" + player_count_range() + "> sub grenade|sprinkler|wall|random "
 		"(bot <seat> <behaviour> only drives a seat's input)",
-		{ { "1-4", false, [] { return std::vector<std::string>{ "1", "2", "3", "4" }; } },
+		{ { player_count_range(), false, [] { return seat_words(); } },
 			{ "team|bot|human|boost|sub", false, [] { return MatchPlanner::seat_fields(); } },
 			{ "value", true, [] { return MatchPlanner::seat_values(); } } },
-		[this](Args args, DebugLog&)
+		[this, clear_armed_replay](Args args, DebugLog&)
 		{
 			MatchRequest::SeatChoice choice;
-			if (!DebugArgs::parse_int(args.text(0), choice.seat) || choice.seat < 1 || choice.seat > 4)
+			if (!DebugArgs::parse_int(args.text(0), choice.seat) || !valid_player_count(choice.seat))
 			{
-				return DebugStatus::failure("seat: seat must be 1-4, got '" + args.text(0) + "'");
+				return DebugStatus::failure("seat: seat must be " + player_count_range() + ", got '" + args.text(0) + "'");
 			}
 			const std::string error = MatchPlanner::parse_seat_choice(args.text(1),
 				args.has(2) ? args.text(2) : std::string(), choice);
@@ -161,6 +190,7 @@ void DebugDirectorImpl::register_commands()
 				return DebugStatus::failure("seat: seat 1 stays human: it is the setup host");
 			}
 			--choice.seat;
+			clear_armed_replay();
 			this->request_.seats.push_back(choice);
 			const std::string line = "seat " + args.text(0) + " " + args.text(1) +
 				(choice.value.empty() ? std::string() : " " + choice.value);

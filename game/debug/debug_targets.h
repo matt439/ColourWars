@@ -11,7 +11,7 @@
 class Level;
 
 // Paint coverage as the developer overlay shows it: areas in world units,
-// seats in view order, including device-less players driven by bots.
+// seats in participant order, including device-less players driven by bots.
 struct MatchPaint
 {
 	float team_a = 0.0f;
@@ -41,7 +41,7 @@ public:
 	// null while the match is attached.
 	virtual const Level* debug_level() const = 0;
 
-	// One line per view: device, position, move state.
+	// One line per participant: device, position, move state.
 	virtual std::vector<std::string> debug_status() const = 0;
 	// Authored stations, then spawn_a and spawn_b.
 	virtual std::vector<LevelStation> debug_stations() const = 0;
@@ -62,6 +62,8 @@ public:
 	// and no replay is showing it. Untimed practice keeps no tape; a Debug
 	// place, respawn, kill or late cheat change spoils one (round_tape.h).
 	virtual bool debug_round_taped() const { return false; }
+	// A time-lapse is armed for the next Watch Replay.
+	virtual bool debug_timelapse_armed() const { return false; }
 	// A time-lapse is playing the round's tape.
 	virtual bool debug_timelapse_running() const { return false; }
 
@@ -112,7 +114,7 @@ protected:
 };
 
 // Immediate edits of the live level: the overlay, cheat and player commands
-// and the HUD's seat labels. Seats are views (0-based).
+// and the HUD's seat labels. Seats are 0-based participant indices.
 class DebugMatchEdits
 {
 public:
@@ -128,7 +130,7 @@ public:
 	virtual bool debug_respawn(int seat) = 0;
 	virtual bool debug_kill(int seat) = 0;
 	// What each seat's HUD says instead of its device ("Bot: paint",
-	// "Replay"), by view; an empty string or a short list keeps the device.
+	// "Replay"), by participant; an empty string or a short list keeps the device.
 	virtual void debug_set_seat_labels(const std::vector<std::wstring>& labels) = 0;
 
 protected:

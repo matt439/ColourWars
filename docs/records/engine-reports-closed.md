@@ -1170,6 +1170,107 @@ would be a real exhibit: client code restating an undocumented rule that broke.
 
 ---
 
+## 30. A device-unavailable startup failure can be classified only by its message text - **draft with string-match exhibit**
+
+**Answered and consumed.** See [the pin record](../review/engine-reports.md#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection). The filing and prior pin notes below are preserved as records.
+
+**Filed 2026-11-05** as [labrador#123](https://github.com/matt439/Labrador/issues/123) (Engine request), checked against master `6189072`.
+
+**Partial API in `v0.4.0`, checked 2026-11-17.** `28ae5a6e` adds
+[`RenderDeviceUnavailable`](../../external/labrador/engine/render/device_unavailable.h),
+derived from `std::runtime_error`, but no backend yet throws it. OCA-120's
+backend classification and qualification remain open. A type existing does
+not replace the client's string match until the actual refusal uses it, so
+`FatalReport` and the sandbox checks keep their workaround. Issue #123 has
+no tracker response. The older filing below records the state before this
+partial API.
+
+**Author's decision 2026-11-03: file now as an Engine request.** The exhibit
+spans four places in two languages, and the failure record and the sandbox
+receipt depend on it; CI stopped doing so on 2026-11-04, when it dropped the
+missing-adapter skip. The filing states the cost more exactly than the draft
+below: what fails quietly is `last-error.log` on players' machines, which
+stops recording `no_hardware_device`, and a change of backend does the same.
+The ask is narrow, matches the engine's own T6 "refuse loudly with a named
+reason" (`STORIES.md:1707`, `:1713`), and helps adopters whom the release guide
+teaches to match on prose. Not posted yet. Rechecked 2026-11-03 at master
+`aa8f5a2`: device creation unchanged since `47be5a3`; the client `strcmp` is
+at `game/fatal_report.cpp:117`. Rechecked 2026-11-05 at master `11292fa`:
+unanswered; `2474720` edited only the comment above the Vulkan throw
+(`vulkan/device_resources.cpp:558-559`), and the cited engine lines and the
+client `strcmp` still hold. **Reopen** and hold the filing if the engine
+signals it is reworking device creation under T6 (for example a WARP or
+software-fallback policy change), then file against the new shape. Drop it if
+the author decides ColourWars will only ever ship D3D11 and accepts patching
+three files on a rewording.
+
+**Checked against upstream master `47be5a3` (2026-10-30): still unanswered.**
+That is 214 commits past the pin `1e60fb2` (`v0.2.0`). The Direct3D 11 backend
+still refuses a machine with no hardware adapter by throwing a plain
+`std::runtime_error("No Direct3D hardware device found")` in Release
+(`engine/render/d3d11/device_resources.cpp:161-165` on master; `:164` at the
+pin). The other backends' equivalent refusals are also plain
+`std::runtime_error`s, each with different text:
+- `engine/render/d3d12/device_resources.cpp:226`: `No Direct3D 12 hardware device found`
+- `engine/render/vulkan/device_resources.cpp:560`: `This machine has a Vulkan loader but no Vulkan device. ...`
+- `engine/render/vulkan/device_resources.cpp:667` (`:647` at the pin): `No Vulkan device on this machine can run this backend:` plus one line per device
+- the OpenGL backend's driver refusals in `engine/render/gl/wgl_context.cpp`, each with its own message
+
+No exception type, error code or category marks "no usable device". The one
+engine exception subclass on this path, `com_exception`
+(`engine/render/throw_if_failed.h:50`), carries a COM `HRESULT` for any failed
+call, and its own comment says a catch site cannot tell one from another.
+`Renderer::device_info()` (`engine/render/SEAM.md:85-88`) classifies a device
+as hardware, software or null only after one has been created. The engine's
+own release guide (`website/src/content/docs/docs/guides/windows-release.mdx:225-238`)
+tabulates the refusals by their message text, so the text is the only
+interface there is. Nothing in master's `CHANGES.md`, `docs/product/BACKLOG.md`
+or `docs/design` plans a typed refusal. `GAP-REGISTER.md:2741` mentions the
+D3D11 refusal only as a raw string the sample shows in a message box. Two
+read-only `gh` issue listings on Labrador (all states, and a search for
+"device") exited 0 with no rows. Filing still needs separate author
+authorization.
+
+**Exhibit** (client at `f5303302`). This repository has to tell one startup
+failure apart from the rest, in two places:
+
+- [`FatalReport::capture`](../../game/fatal_report.cpp) at `:115-118` compares
+  `what()` with `std::strcmp` against `"No Direct3D hardware device found"`. On
+  a match it records `cause_0_reason=no_hardware_device` in `last-error.log`.
+  `scripts/acceptance/fatal_report.cpp:108-112` pins that match.
+- `scripts/sandbox/logon.ps1` holds the same literal at `:193` and compares
+  against it at `:218` and `:248`. The literal is also in
+  [docs/failure-reporting.md](../failure-reporting.md) (`:34-38`).
+
+**What happens.** The classification depends on English prose that the engine
+is free to reword, and nothing tells the client when it does. If the wording
+changes, the reason quietly disappears from the failure record. Switching
+backend has the same
+effect. A `d3d12` build refuses with `No Direct3D 12 hardware device found`,
+and a Vulkan build refuses with one of two other messages, so none of them is
+recognised. Release has no WARP fallback by design (T6), so this refusal is the
+failure a player without a usable GPU will actually see. That makes it the one
+a client most needs to recognise.
+
+**The ask.** Let a consumer recognise "no usable graphics device", whatever
+the backend, without reading the message text. For example, each backend's
+device-creation refusal could throw a distinct exception type or carry a
+`std::error_code` in an engine category. The `what()` text can stay as it is.
+The spelling, and whether a missing audio device shares the same type, are
+engine decisions.
+
+**What an answer lets this repository delete.** The `strcmp` at
+`game/fatal_report.cpp:115` goes, and a type or code test replaces it. The
+exact-text checks at `scripts/sandbox/logon.ps1:218` and `:248` also go. In
+their place the script would read the `cause_0_reason` that `last-error.log`
+already records, which it does not check today. (`check-startup.ps1` held the
+same match until CI stopped allowing the skip it served.) The acceptance check
+would test the reason instead
+of the literal. Filing is authorized (2026-11-03); the public issue is drafted
+from this text with a synthetic repro.
+
+---
+
 ## 31. ~~`JsonValue` cannot report keys nobody read, so a misspelled optional key is silent~~ — `e166dcc`
 
 Drafted 2026-10-30. The exhibit was `tuning.json`'s optional `has()` reads: a
@@ -1255,6 +1356,148 @@ descriptions are single-spaced, so none of them reach content:
 The draft missed the last three. Client code still wraps by width in one place:
 `stage_scan_diagnostics::pages` breaks inside over-long tokens and paginates,
 which `Font::wrap` does not do, so it stays.
+
+---
+
+## 33. `on_contact` hands the other party over `const` - **draft with const_cast exhibit**
+
+**Answered and consumed.** See [the pin record](../review/engine-reports.md#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection). The filing below describes the removed cast.
+
+**Filed 2026-11-05** as [labrador#124](https://github.com/matt439/Labrador/issues/124) (Engine request), checked against master `6189072`; the cast is now at `game/objects/projectiles/projectile_contacts.cpp:557`.
+
+**Rechecked at `v0.4.0`, 2026-11-17.** The local upstream PI-25 decision
+selects mutable `other` with deterministic dispatch and deferred lifetime
+rules, but the public callback still takes `const CollisionObject&` in this
+tag. The client cast remains, and issue #124 has no tracker response. The
+original draft below records the earlier absence of that plan.
+
+**Author's decision 2026-11-03: file now as an Engine request.** The exhibit is
+small, live and the single exception to the rule `HYG#49` just enforced
+everywhere else; a grep on 2026-11-03 still finds it the only `const_cast` in
+`game/`. A client side channel is not taken instead: it is the worst answer for
+an OOP client, because it moves a pairwise response out of the virtual where it
+belongs. The engine may decline under T8 or the "told exactly once" rule. A
+decline closes this report and settles `HYG#49`'s exception: the `const_cast`
+stays for good, and the comments at `game/objects/terrain/collider.cpp:24-26` and
+`projectile.h:88-93` say so instead of pointing here. Filing now, beside the
+engine's open IDEA#9 contact-helper decision, lets it weigh both contact-shape
+questions together. Not posted yet. Rechecked 2026-11-03 at master `aa8f5a2`:
+nothing touches `engine/collision`. Rechecked 2026-11-05 at master `11292fa`:
+unanswered; only `narrow_phase` changed (`f6752ca`, OCA-80 circles). IDEA#9 is
+still an open decision there, and the engine's
+`docs/2026-11-04-decision-recommendations.md` advises deferring it until a
+second client, so this filing should not count on the two being weighed
+together. **Reopen** and withdraw it if the author
+decides the one documented `const_cast` is acceptable for good. Hold it, and
+attach it to that discussion, if Labrador opens IDEA#9 or contact-manifold work
+that would change `on_contact`'s shape anyway.
+
+**Drafted 2026-10-30. Upstream checked the same day at master `47be5a3` (2026-10-30): not raised or planned upstream.** On master, `CollisionObject::on_contact` (`engine/collision/collision_object.h:49-50`) is still `on_contact(const CollisionObject& other, const Vector2F& normal, float penetration)`. The pin `1e60fb2` (`v0.2.0`) has the same parameter. Since the pin, only `e0536cc` (constant spelling) and `afac4a9` (2026-10-27, which moved the math library into `namespace labrador`, so `mattmath::Vector2F` became `Vector2F`) have touched `collision_object.h`, `contacts.h` or `contacts.cpp`. Neither changes `other`. Master's `CHANGES.md`, `docs/product/BACKLOG.md` and `docs/product/STORIES.md` mention neither `on_contact` nor a mutable other party. Master's other `on_contact` mentions don't plan such a change either: `docs/api-teachability.md:143`, `docs/product/JOURNEYS.md:91`, `docs/review/all-findings.md:3750`, the rtcd notes on pair-once and NaN normals, and the website guides (`guides/your-collision.mdx:88,187,435`, `concepts/game.mdx`, `concepts/tick.mdx`). A `gh` search of `matt439/Labrador` issues for `on_contact` and `const_cast` returned nothing. This is a local draft, not a filed issue. Line numbers in this repository are at ColourWars `f5303302`.
+
+### Exhibit
+
+The one `const_cast` in `game/` is in [`Projectile::answer_paint_contact`](../../game/objects/projectiles/projectile_contacts.cpp). It is declared at `game/objects/projectiles/projectile.h:94` and defined at `game/objects/projectiles/projectile_contacts.cpp:540-544`, with the cast at `:543`:
+
+```cpp
+void Projectile::answer_paint_contact(const Projectile& toucher,
+    bool painted, bool captured)
+{
+    const_cast<Projectile&>(toucher).note_paint_contact(painted, captured);
+}
+```
+
+Before `HYG#49` (`de2b6195`, 2026-10-30), the same answer reached `mutable` flags through a `const` `note_paint_contact`. That commit made the game's rule "const means draw-safe" and removed every `mutable` member. That left this cast as the one place where the game breaks the rule on purpose.
+
+### What happens
+
+A paint shot hits a paintable surface. Only the surface knows the outcome: whether it painted any tiles, and whether it took any from the other team. `StructurePaintable::on_projectile_contact` (`game/objects/terrain/structure_paintable.cpp:140`, answer at `:243`) and `FixedSlabPaintable::on_projectile_contact` (`game/objects/terrain/fixed_slab_paintable.cpp:191`, answer at `:210`) work that out while they paint. The projectile needs the outcome for two things. It decides its impact sound in `Projectile::flush_paint_audio` (`projectile_contacts.cpp:565`), which runs only once the contact batch is complete (`projectile.h:85-86`). It also decides whether to draw a blocked-shot mark in `take_blocked_contact` (`:556`).
+
+The game's contacts reach the engine through `Level` -> `scene_->resolve()` (`game/objects/level/level.cpp:453`) -> `dispatch_contacts`. That calls `on_contact` once on each party (`engine/collision/contacts.cpp:112-115` on master, `:113-116` at the pin). Each side receives the other as `const CollisionObject&`. The projectile's own half, `Projectile::on_structure_contact` (`projectile_contacts.cpp:518-528`), can see that it hit geometry, but not what the surface painted. The surface keeps no per-shot result, and only its own half sees the outcome while it paints. So the answer has to cross to the projectile inside that call, and the signature only allows that through a cast.
+
+The write is defined, because every projectile is owned non-const by its scene or by a probe. The caller holds both parties mutably too. `Contact::a`/`b` are non-const `CollisionObject*` (`engine/collision/contacts.h:21-22`), and the game's own sweeps call both halves on non-const objects (`projectile_contacts.cpp:438-439`, `:514-515`). The pair is mutable up to the call and becomes `const` only at the virtual's signature.
+
+**Reproduction.** Take any two `CollisionObject`s where the response to a contact changes both parties and only one party can compute it, for example a surface that absorbs a shot and tells the shot how much it absorbed. The responding party is handed `const CollisionObject& other`. The contact gives it no defined way to change `other`. What is left is a `const_cast`, `mutable` state on `other`'s class, or a side channel outside the contact (the answer queued by identity and settled by the game after `resolve`).
+
+### The ask
+
+A defined way for a contact response to change the other party, through the contact itself. It might be a non-const `other` in `on_contact`, or a separate hook for responses that reach across the pair. Whether that is a signature change, an overload or a contact object, and how it fits the "each is told exactly once" rule (`collision_object.h:39-41`), are engine decisions. The ask is only that a game can answer a contact on both sides without a `const_cast`, `mutable` state, or a side channel of its own.
+
+### What an answer lets this repository delete
+
+- `Projectile::answer_paint_contact` and its `const_cast`. The two surface callers would call `note_paint_contact` on the other party directly.
+- The paragraph at `projectile.h:88-93`.
+- The exception named in `Collider::on_contact`'s comment (`game/objects/terrain/collider.cpp:24-26`).
+
+After that, the game has no `const_cast` and no `mutable`.
+
+Filing is authorized (2026-11-03); the public issue is drafted from this text
+with the synthetic absorber-and-shot repro. This draft itself does not file,
+comment on or open anything upstream.
+
+---
+
+## 34. `RenderDeviceKind::hardware` describes a software rasteriser - **draft with hosted-runner exhibit**
+
+**Answered and consumed.** See [the pin record](../review/engine-reports.md#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection). The filing below describes the earlier adapter selection.
+
+**Filed 2026-11-05** as the Bug [labrador#125](https://github.com/matt439/Labrador/issues/125), checked against master `6189072`; the filing asks the engine not to keep the current behaviour for this client's sake.
+
+**Exhibit.** A GitHub `windows-latest` runner has no GPU. Every retained run
+of `check-movement-feedback.ps1` there logs
+`DEVICE ... kind=hardware ... name=Microsoft Basic Render Driver vendor=5140 device=140`:
+the D3D11 backend sets the kind from `DXGI_ADAPTER_FLAG_SOFTWARE` alone
+(`external/labrador/engine/render/d3d11/renderer.cpp:53-54`), and that adapter
+does not set the flag. Vendor 5140 is 0x1414, Microsoft. Release's refusal of
+software adapters skips only flagged ones
+(`engine/render/d3d11/device_resources.cpp:480-484`), so Release starts there.
+
+**What happens.** `device_info()` tells a client it has hardware when it has a
+CPU rasteriser. A game that picks quality from the kind picks wrongly, and any
+receipt that records the kind says `hardware` for a machine with no GPU. The
+engine already treats this adapter as software elsewhere: the GL backend's
+`names_software` (`engine/render/gl/renderer.cpp:42-55`) matches
+`microsoft basic render`, and Vulkan's matches llvmpipe, lavapipe and
+SwiftShader, while D3D11 and D3D12 (`d3d12/renderer.cpp:69-70`) read only
+`DXGI_ADAPTER_FLAG_SOFTWARE`. So the same machine reports `software` under
+`gl` and `hardware` under `d3d11`. Checked 2026-11-05 at master `11292fa`:
+unanswered; `2474720` runs the GL and Vulkan device tests on software
+rasterisers in CI but leaves the Direct3D kind alone.
+
+**The catch for this client.** Our coverage relies on the label. Release
+startup and Release movement feedback pass on the runner only because of it,
+so a fix that reclassifies this adapter stops every pull request at the pin
+bump, loudly, because CI no longer allows a skip. The strict gates at
+`scripts/acceptance/painter_visual.cpp:452` and
+`scripts/acceptance/paint_fx_visual.cpp:621` (since moved under `scripts/probes/` in PR #109) would fail the nightly the same
+way. `scripts/acceptance/frame_pacing.cpp:206` (also moved under `scripts/probes/` in PR #109) has the gate too, but is only
+compiled on hosted runners. This repository has to decide what those gates
+accept before such a fix lands.
+
+**2026-11-15 integration answer.** The new pin includes the correct classification.
+PR CI now has a separate explicit hosted-software movement-functional lane,
+with unchanged pixel assertions and truthful device evidence; strict default
+hardware checks remain, with Debug/Release real-GPU qualification mandatory
+for this pin/renderer change. See [adapter evidence policy](../crt-trial.md#adapter-evidence-policy).
+Nightly painter/paint-fx policy remains unchanged and needs separate work;
+this does not claim those hosted hardware-only gates pass.
+
+**Rechecked at `v0.4.0`, 2026-11-17.** The classification fix was already
+consumed at the previous pin `d44101a0`. Both movement configurations and
+the nightly painter/paint-fx now use explicit hosted-software functional
+lanes; ordinary local probes remain strict hardware-only, under the
+[adapter evidence policy](../crt-trial.md#adapter-evidence-policy). The
+remaining upstream SM-98 decision selects ordinary Release refusal of known
+software with explicit test opt-in, but that selection implementation is
+not in this tag. The earlier 2026-11-15 paragraph records that integration's
+scope, rather than the present nightly policy. Issue #125 remains open.
+
+**The ask.** Report the Basic Render Driver as software (or add a kind that says
+what it is), and say in `SEAM.md` what the kind promises. Whether Release should
+still start on it is the engine's call under T6.
+
+**What an answer lets this repository delete.** Nothing yet: it replaces an
+accident with a stated policy. The comment at the movement check in `ci.yml` and
+the `AGENTS.md` note go.
 
 ---
 

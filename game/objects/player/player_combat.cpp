@@ -115,8 +115,9 @@ void Player::on_projectile_contact(Projectile& source,
 					-max_vel.y, max_vel.y);
 				colourwars::MovingObject::set_velocity_x(new_vx);
 				colourwars::MovingObject::set_velocity_y(new_vy);
-				if (lift < 0.0f) { this->knockback_lifted_this_tick_ = true; }
-				if (lift < 0.0f && this->grounded())
+				const bool lifted = lift < 0.0f && new_vy < 0.0f;
+				if (lifted) { this->knockback_lifted_this_tick_ = true; }
+				if (lifted && this->grounded())
 				{
 					this->supported_this_tick_ = false;
 					this->projected_ramp_support_ = false;
@@ -237,7 +238,6 @@ std::optional<EliminationBurst> Player::take_elimination_burst() noexcept
 void Player::force_respawn()
 {
 	this->respawn();
-	this->respawn_timer_ = this->player_tuning().respawn_delay;
 }
 
 void Player::kill()

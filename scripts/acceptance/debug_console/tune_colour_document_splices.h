@@ -88,4 +88,24 @@
 		const TuneSplice number_string = number.splice(R"({"number":"1"})", true);
 		require(number_string.written == 0 && number_string.conflicts.size() == 1,
 			"Scanning general strings does not make an on-disk numeric-to-string change force-writable");
+		const std::string number_to_bool_disk = R"({"number":true})";
+		const TuneSplice number_bool = number.splice(number_to_bool_disk, true);
+		require(number_bool.written == 0 && number_bool.conflicts.size() == 1 &&
+			number_bool.text == number_to_bool_disk,
+			"Even force rejects an on-disk number-to-boolean type change");
+		TuneDocument flag("tuning", R"({"flag":true})");
+		flag.commit(flag.edited(require_leaf(flag, "flag"), "false"), "flag");
+		const std::string bool_to_number_disk = R"({"flag":1})";
+		const TuneSplice bool_number = flag.splice(bool_to_number_disk, true);
+		require(bool_number.written == 0 && bool_number.conflicts.size() == 1 &&
+			bool_number.text == bool_to_number_disk,
+			"Even force rejects an on-disk boolean-to-number type change");
+		for (const char* colour_disk : { R"({"movement_feedback":{"colour":1}})",
+			R"({"movement_feedback":{"colour":true}})" })
+		{
+			const TuneSplice colour_kind = alias_edits.splice(colour_disk, true);
+			require(colour_kind.written == 0 && colour_kind.conflicts.size() == 1 &&
+				colour_kind.text == colour_disk,
+				"Even force rejects an on-disk colour-string type change to number or boolean");
+		}
 	}

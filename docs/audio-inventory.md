@@ -718,7 +718,11 @@ three sub cues of 2026-11-09 (`ROAD#11`). On 2026-11-20 `ROAD#13` added the
 umbrella shot, canopy opening, block and break to the end of the bank. Those four
 masters await attended listening. Two full builds reproduced the 110-wave
 23,007,316-byte bank while preserving every previous wave index, format, loop
-and encoded sample payload. Its SHA-256, encoded music
+and encoded sample payload. PR #105 then added `music.crossfeed`,
+`music.hurry_up`, `paint.fill_burst`, `player.step_enemy` and
+`sub.grenade.burst` (indices 110–114) and wired `player.hit_confirm` (index 95),
+bringing the tracked bank to 115 waves and 31,876,876 bytes. Its SHA-256,
+encoded music
 hashes, padding and decoded measurements are retained in
 [runtime-bank.json](../scripts/audio/runtime-bank.json). The build validates it before staging it; the
 normal Release ZIP includes this bank, provenance and CC0 terms. The bank can
@@ -738,14 +742,14 @@ legacy names do not make them migration inputs.
 
 | Binding | Integrated replacement |
 |---|---|
-| Menu and arena music | `music.menu`, `music.close_quarters`, `music.king_of_the_hill`, `music.turbulence`; Movement Course has no music |
-| Player | `player.jump`, `player.hurt`, `player.pop` through the existing `death` slot, and `player.respawn` |
-| Movement (2026-10-15) | Four impact-scaled landing variants, six distance-driven footstep variants, and a latched high-speed reversal skid, all from completed contacts |
+| Menu and arena music | `music.menu`, `music.close_quarters`, `music.king_of_the_hill`, `music.turbulence`, `music.crossfeed`, `music.hurry_up`; Movement Course has no music |
+| Player | `player.jump`, `player.hurt`, `player.hit_confirm`, `player.pop` through the existing `death` slot, and `player.respawn` |
+| Movement (2026-10-15) | Four impact-scaled landing variants, six distance-driven footstep variants, `player.step_enemy`, and a latched high-speed reversal skid, all from completed contacts |
 | Redraw and painted support (2026-10-15) | Four independent redraw voices follow the visible pen phase; four wet variants replace dry steps/landings on exposed painted top tiles |
-| Weapons and paint | Sprayer, roller and mister start cues play once per held-fire edge, with independent per-player loop voices; `sniper.shot`, `bucket.throw`, and the first `paint.splash` variant |
-| Weapon feedback (2026-10-15) | Sprayer/roller/mister stop edges; all five tools' empty/recovered cues; sniper cooldown-ready cue; roller lift/settle on completed ground contacts |
-| Low paint (2026-10-27) | All five tools play `tool.drip` once as a paid shot crosses the low line (`POL#38`); accepted 2026-11-05 without a listening pass, about 9 dB RMS under the other weapon cues |
-| Paint feedback (2026-10-15) | Six rotating splashes, all five tools' impacts, neutral/enemy capture and retiring bare-geometry duds, bounded per paint owner across all surfaces |
+| Weapons and paint | Sprayer, roller and mister start cues play once per held-fire edge, with independent per-player loop voices; `sniper.shot`, `bucket.throw`, `umbrella.shot`, `umbrella.open`, `umbrella.block`, `umbrella.break`, `sub.grenade.burst`, and the first `paint.splash` variant |
+| Weapon feedback (2026-10-15) | Sprayer/roller/mister stop edges; all six tools' empty/recovered cues; sniper cooldown-ready cue; roller lift/settle on completed ground contacts |
+| Low paint (2026-10-27) | All six tools play `tool.drip` once as a paid shot crosses the low line (`POL#38`); accepted 2026-11-05 without a listening pass, about 9 dB RMS under the other weapon cues |
+| Paint feedback (2026-10-15) | Six rotating splashes, `paint.fill_burst`, the five earlier tools' impacts (`paint.impact.*`), neutral/enemy capture and retiring bare-geometry duds, bounded per paint owner across all surfaces |
 | Menus and results | Direction, confirm, cancel, error, ready, pause-open, results fill, winner and distinct draw use their replacement cues |
 | Menu feedback (2026-10-15) | Distinct unready, pending SFX-volume preview, participating-pad lost/back and completed-series cues |
 | Match start/end | Repeated `match.count_beat` edges and one `match.go`; separate time-up and glass-out voices replace the whistle |
@@ -930,7 +934,9 @@ reset happens before content reload can replace its bank. Winner/draw and
 completed-series SFX retain their independent cues. The four new effect instances
 refer to already accepted bank waves; masters, production inventory and XWB bytes
 are unchanged. The later screen-music increment adds entry/exit fades; listening
-balance remains unqualified.
+balance remains unqualified. *(PR #105 later changed `ResultsAudio` from a
+nonlooping coda to a looping victory groove with `loop = true` that recovers on
+outside stops; see `scripts/acceptance/story_audio/music_recovery_checks.h`.)*
 
 The arena-mix increment (2026-10-15) reads fade-in/out durations, pause gain,
 duck time and restore time from `presentation.json`'s `music_mix`. The arena
@@ -968,7 +974,9 @@ and pending content reload. Returning from a match creates a fresh owner from
 the current presentation.
 
 ResultsAudio uses the same ramp while retaining its nonlooping coda and shared
-ownership across Results and End. Results-to-End navigation preserves its
+ownership across Results and End. *(PR #105 later changed it to a looping
+victory groove with `loop = true` that recovers on outside stops; see
+`scripts/acceptance/story_audio/music_recovery_checks.h`.)* Results-to-End navigation preserves its
 position; only Rematch, setup or main-menu exit starts its fade out. A natural
 ending, muted music or missing bank completes the handoff immediately. Neither
 focus return nor repeated exit input restarts a finished voice. Focus loss and
@@ -1265,6 +1273,8 @@ these voices, so nothing changes in play until that bump.
   (`restart_lost_loop`, `game/states/screen_music.cpp`). `resume` still revives
   only a paused voice, and `finished` is unchanged. The results coda
   (`loop` false), an exit (`leaving_`) and a silent bank keep their stopped voice.
+  *(PR #105 later changed `ResultsAudio` to `loop = true`, so outside stops now
+  restart it; see `scripts/acceptance/story_audio/music_recovery_checks.h`.)*
 - `Level::update_music` does the same for the arena loop (it forwards to
   `MatchAudio::restart_lost_music`, `game/objects/level/match_audio.cpp`), but only
   after the countdown has started it,
@@ -1286,7 +1296,8 @@ Menu music stopped while suspended comes back on the next positive tick only.
 The arena loop comes back in the countdown, in live play and under a ducked
 pause page, then restores after `resume`. No replay happens for a leaving menu
 loop, the one-shot results coda, an ending arena loop, the Movement Course, or
-silent menu and arena banks. One existing `music_mix_checks.h` assertion
+silent menu and arena banks. *(PR #105 later changed `ResultsAudio` to loop and
+recover on outside stops.)* One existing `music_mix_checks.h` assertion
 expected an outside-stopped arena loop to stay stopped. It now checks only that
 `resume_music` leaves it stopped. A negative build that disabled the arena
 restart failed the case at the countdown assertion. Debug and Release build

@@ -96,6 +96,60 @@ namespace debug_console_acceptance
 		const std::size_t kbm = static_cast<std::size_t>(input_slots::keyboard_and_mouse);
 		require(inputs[kbm].toggle_debug && inputs[kbm].toggle_pause_menu,
 			"The keyboard keeps F1 and Escape");
+
+		// Reclaimed pads: logical slot 0 reads physical device 2, and logical
+		// slot 1 reads physical device 0.
+		FakeMatch match(test.director);
+		match.settings = planned(2);
+		match.settings.begin_input_claims(0);
+		require(match.settings.claim_input_slot(1), "Claim logical slot 1 for pad reclaim check");
+		require(match.settings.move_to_device(0, 2), "Move logical slot 0 to physical device 2");
+		require(match.settings.move_to_device(1, 0), "Move logical slot 1 to physical device 0");
+		test.director.attach_match(match);
+		const auto make_inputs = []()
+		{
+			std::vector<SlotInput> result(input_slots::count);
+			for (SlotInput& input : result)
+			{
+				input.toggle_debug = true;
+				input.toggle_pause_menu = true;
+				input.skip_intro = true;
+			}
+			return result;
+		};
+		test.impl.chord().reset();
+		DebugChord::Pads moved_pads{};
+		moved_pads[2].connected = true;
+		moved_pads[2].back = moved_pads[2].start = true;
+		test.impl.chord().update(moved_pads, 1.0f / 60.0f);
+		std::vector<SlotInput> moved_inputs = make_inputs();
+		test.director.filter_match_inputs(moved_inputs);
+		require(!moved_inputs[0].toggle_debug && !moved_inputs[0].toggle_pause_menu &&
+			!moved_inputs[0].skip_intro &&
+			!moved_inputs[2].toggle_debug && !moved_inputs[2].toggle_pause_menu &&
+			!moved_inputs[2].skip_intro,
+			"After pad reclaim, suppressing device 2 clears every logical slot reading device 2");
+		require(moved_inputs[1].toggle_debug && moved_inputs[1].toggle_pause_menu &&
+			moved_inputs[1].skip_intro &&
+			moved_inputs[3].toggle_debug && moved_inputs[3].toggle_pause_menu &&
+			moved_inputs[3].skip_intro &&
+			moved_inputs[kbm].toggle_debug && moved_inputs[kbm].toggle_pause_menu &&
+			moved_inputs[kbm].skip_intro,
+			"After pad reclaim, slots reading other devices and keyboard stay untouched");
+		test.impl.chord().reset();
+		DebugChord::Pads device0_pads{};
+		device0_pads[0].connected = true;
+		device0_pads[0].back = device0_pads[0].start = true;
+		test.impl.chord().update(device0_pads, 1.0f / 60.0f);
+		moved_inputs = make_inputs();
+		test.director.filter_match_inputs(moved_inputs);
+		require(!moved_inputs[1].toggle_debug && !moved_inputs[1].toggle_pause_menu &&
+			!moved_inputs[1].skip_intro,
+			"After pad reclaim, suppressing device 0 clears logical slot 1");
+		require(moved_inputs[0].toggle_debug && moved_inputs[0].toggle_pause_menu &&
+			moved_inputs[0].skip_intro,
+			"After pad reclaim, logical slot 0 moved off device 0 stays untouched");
+		test.director.detach_match(match);
 	}
 
 	void check_registry_menu_traits(GameTuning& tuning, Presentation& presentation)

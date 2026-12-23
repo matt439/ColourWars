@@ -189,6 +189,17 @@ namespace level_editor_acceptance
         refused([&] { check_user_stage_target(folder, folder / "Taken.json", shipped); },
             "is not a file", "A folder in the way of the name must be refused");
 
+        // A regular file occupying the My Stages folder path itself must be refused (F163).
+        {
+            const fs::path blocked_root = scratch / "blocked-stages-parent";
+            fs::remove_all(blocked_root);
+            fs::create_directories(blocked_root);
+            const fs::path blocked_folder = blocked_root / "stages";
+            write_text(blocked_folder, "not a directory");
+            refused([&] { check_user_stage_target(blocked_folder, blocked_folder / "my_arena.json", shipped); },
+                "is not a directory", "A regular file occupying My Stages folder path must be refused");
+        }
+
         require(!fs::exists(isolated.save_path()), "The editor must never write the player's save");
         std::cout << "PASS Save to My Stages: game folder and name rules, shipped-name refusal, overwrite warning, "
             "folder created only on save, no save file\n";

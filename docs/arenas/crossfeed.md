@@ -842,7 +842,7 @@ reference-match finish review (`POL#24`). The input device and player count
 were not stated; this machine has no pad. The author then asked for Crossfeed
 in Random, so `crossfeed.json` sets `"include_in_random": true` and the
 `stage_selection` acceptance case now requires it among the Random candidates.
-Press Tower ([polish-press-tower.md](press-tower.md)) took its place as
+Press Tower ([press-tower.md](press-tower.md)) took its place as
 the stage under evaluation, and joined Random itself on 2026-11-05.
 
 **Decided 2026-11-05.** The author accepted the remaining calls without further
@@ -937,8 +937,16 @@ swapped the jar for the tube and redrew the empty well, and the `terrain` case
 failed as it should when the tube was moved 4 units.
 
 **Still a human check.** How the props look on a real GPU, and whether they
-help or crowd the panes in play, especially the jar behind a fight on the left
+help or crowd the panes in play, especially the paint tube behind a fight on the left
 baffle and the palette behind the right home's roof.
+
+**Updated post-2026-12-13 (`POL#16` / `POL#35`).** Crossfeed now also renders
+`ArenaCanvasLayer` (the `#F2F2EC` drafting canvas) and `CrossfeedGagsLayer`
+([arena_backdrop.h](../../game/objects/terrain/arena_backdrop.h)) with six
+localised `menu_text.arena_gags` captions (`cloud_marquee`, `slot_sixteen`,
+`sun_label`, `ctrl_z_sign`, `drafts_label`, `untitled_bar` in
+[presentation.json](../../game/content/presentation.json)), awaiting author
+review under `POL#16`/`POL#35`.
 
 ## Coupled movement and five-tool comparison (2026-10-20)
 

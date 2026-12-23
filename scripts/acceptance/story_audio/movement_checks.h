@@ -109,8 +109,8 @@
 			Player* player = this->scene.add(std::make_unique<Player>(rectangle, &this->tuning,
 				&this->world.presentation.movement_feedback(), &this->world.presentation.combat_feedback(), &this->world.presentation.respawn_redraw(),
 				&this->world.render, &this->world.audio, &this->world.preferences, index, team,
-				WeaponType::sprayer, this->world.weapon(this->tuning, WeaponType::sprayer, index, team),
-				WeaponType::none, Colour::blue, Viewport{}, rectangle.top_left(), Vector2F(speed, 0.0f)));
+				this->world.weapon(this->tuning, WeaponType::sprayer, index, team),
+				Colour::blue, Viewport{}, rectangle.top_left(), Vector2F(speed, 0.0f)));
 			this->players.push_back(player);
 			this->scene.end_tick();
 			return *player;

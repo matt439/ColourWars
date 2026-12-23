@@ -345,9 +345,115 @@ namespace sub_weapons_acceptance
                 enemy_wall->hits_left() < before_hits,
                 "A weapon pressed flush against an enemy ProjectileWall shot through it");
         }
+        // F005: a deployed wall must not self-delete on an enemy between owner
+        // and reach, must clear overhead jump-through platforms and low ceilings,
+        // must stop flush before a side wall without planting mid-air, and must
+        // plant when standing on top of a jump-through platform.
+        {
+            const Vector2F wsize = tuning.body.details.col_rect_size;
+            const RectangleF floor_rect(-500.0f, 300.0f, 1500.0f, 80.0f);
+            auto floor_obj = std::make_unique<Structure>("sprite_sheet_1", "square_white_4",
+                floor_rect, std::make_unique<RectangleF>(floor_rect),
+                &world.assets.render, CollisionObjectType::structure);
+            const auto make_wall = [&](Vector2F centre)
+            {
+                return std::make_unique<ProjectileWall>(RectangleF(centre, wsize),
+                    Vector2F(0.0f, tuning.throw_speed), PlayerTeam::a, 0, Colour::white,
+                    &world.assets.render, strip(tuning.body), strip(tuning.burst), &tuning);
+            };
+            const Vector2F owner_centre(100.0f, floor_rect.top() - game.player().size.y / 2.0f);
+            const Vector2F drop_centre(owner_centre.x + tuning.reach,
+                floor_rect.top() - wsize.y / 2.0f - 1.0f);
+            // Enemy between owner and reach: wall must survive launch and plant.
+            {
+                MatchSetup duel = setup(MatchVariant::standard, false);
+                duel.set_player_sub(0, SubType::wall);
+                auto players_vec = world.players(duel);
+                Player& enemy = *players_vec[1];
+                const float enemy_hp = enemy.health();
+                enemy.place_at(Vector2F(owner_centre.x + tuning.reach * 0.5f - game.player().size.x / 2.0f,
+                    floor_rect.top() - game.player().size.y));
+                auto w = make_wall(drop_centre);
+                std::array<CollisionObject*, 2> targets{ floor_obj.get(), &enemy };
+                w->resolve_launch_obstruction(w->launch_origin(owner_centre), targets);
+                require(!w->for_deletion() && !w->planted() && enemy.health() == enemy_hp,
+                    "ProjectileWall deleted itself or harmed an enemy during launch");
+                for (int i = 0; !w->planted() && i < 60; ++i)
+                {
+                    w->update(dt);
+                    w->resolve_movement_contacts(targets);
+                }
+                require(w->planted() && !w->for_deletion() &&
+                    close_to(w->bounds().bottom(), floor_rect.top(), 2.0f),
+                    "ProjectileWall did not plant on the floor past a nearby enemy");
+            }
+            // Side wall between owner and reach: stops flush without planting mid-air, then drops to floor.
+            {
+                const RectangleF side_rect(owner_centre.x + 80.0f, floor_rect.top() - 320.0f, 40.0f, 220.0f);
+                auto side_wall = std::make_unique<Structure>("sprite_sheet_1", "square_white_4",
+                    side_rect, std::make_unique<RectangleF>(side_rect),
+                    &world.assets.render, CollisionObjectType::structure);
+                auto w = make_wall(drop_centre);
+                std::array<CollisionObject*, 2> targets{ floor_obj.get(), side_wall.get() };
+                w->resolve_launch_obstruction(w->launch_origin(owner_centre), targets);
+                require(!w->for_deletion() && !w->planted() && w->bounds().right() <= side_rect.left() + 0.05f,
+                    "ProjectileWall planted mid-air or penetrated a side wall during launch");
+                for (int i = 0; !w->planted() && i < 60; ++i)
+                {
+                    w->update(dt);
+                    w->resolve_movement_contacts(targets);
+                }
+                require(w->planted() && close_to(w->bounds().bottom(), floor_rect.top(), 2.0f),
+                    "ProjectileWall did not drop onto the floor after stopping before a side wall");
+            }
+            // Jump-through platform 130 units above floor: ignored when launched underneath; planted on from above.
+            {
+                const RectangleF plat_rect(owner_centre.x - 100.0f, floor_rect.top() - 130.0f, 400.0f, 20.0f);
+                auto platform = std::make_unique<Structure>("sprite_sheet_1", "square_white_4",
+                    plat_rect, std::make_unique<RectangleF>(plat_rect),
+                    &world.assets.render, CollisionObjectType::structure_jump_through);
+                std::array<CollisionObject*, 2> targets{ floor_obj.get(), platform.get() };
+                auto under = make_wall(drop_centre);
+                under->resolve_launch_obstruction(under->launch_origin(owner_centre), targets);
+                require(!under->for_deletion() && !under->planted(),
+                    "ProjectileWall snagged or deleted on an overhead jump-through platform during launch");
+                for (int i = 0; !under->planted() && i < 60; ++i)
+                {
+                    under->update(dt);
+                    under->resolve_movement_contacts(targets);
+                }
+                require(under->planted() && close_to(under->bounds().bottom(), floor_rect.top(), 2.0f),
+                    "ProjectileWall planted on an overhead jump-through platform instead of the floor");
+
+                const Vector2F on_plat_owner(owner_centre.x, plat_rect.top() - game.player().size.y / 2.0f);
+                const Vector2F on_plat_drop(on_plat_owner.x + tuning.reach,
+                    plat_rect.top() - wsize.y / 2.0f - 1.0f);
+                auto above = make_wall(on_plat_drop);
+                above->resolve_launch_obstruction(above->launch_origin(on_plat_owner), targets);
+                for (int i = 0; !above->planted() && i < 60; ++i)
+                {
+                    above->update(dt);
+                    above->resolve_movement_contacts(targets);
+                }
+                require(above->planted() && close_to(above->bounds().bottom(), plat_rect.top(), 2.0f),
+                    "ProjectileWall did not plant on top of a jump-through platform");
+            }
+            // Low solid ceiling: must not plant hanging from the ceiling during launch.
+            {
+                const RectangleF ceil_rect(owner_centre.x - 100.0f, floor_rect.top() - 190.0f, 400.0f, 40.0f);
+                auto ceiling = std::make_unique<Structure>("sprite_sheet_1", "square_white_4",
+                    ceil_rect, std::make_unique<RectangleF>(ceil_rect),
+                    &world.assets.render, CollisionObjectType::structure);
+                std::array<CollisionObject*, 2> targets{ floor_obj.get(), ceiling.get() };
+                auto under_ceil = make_wall(drop_centre);
+                under_ceil->resolve_launch_obstruction(under_ceil->launch_origin(owner_centre), targets);
+                require(!under_ceil->for_deletion() && !under_ceil->planted(),
+                    "ProjectileWall planted on or deleted by a low ceiling during launch");
+            }
+        }
         std::cout << "PASS wall: set down " << tuning.reach << " to either side at the player's feet; it stands, "
             "stops enemy shots and not its own team's, paints beneath, goes after its lifetime and on its "
             << tuning.hits << "th hit; a shot meets it along its path, not by its travel's box, and before "
-            "a player behind its face\n";
+            "a player behind its face; survives nearby enemies and clears side walls, overhead platforms and low ceilings\n";
     }
 }

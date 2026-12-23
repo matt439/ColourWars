@@ -27,7 +27,7 @@ namespace umbrella_acceptance
         const Vector2F wall_centre(face.right() - size.x * 0.5f, face.center().y);
         ProjectileWall wall(RectangleF(wall_centre, size), {}, PlayerTeam::a, 0, Colour::white, &assets.render,
             resolve_projectile_strip(sub.body, assets.render), resolve_projectile_strip(sub.burst, assets.render), &sub);
-        wall.on_structure_contact(*cover, {}, 0);
+        wall.on_structure_contact(*cover, { 0.0f, 1.0f }, 0);
         require(wall.planted() && wall.bounds().right() == face.right(), "Planted wall and canopy lack the same entry face");
         const int jet_cost = Projectile::breakable_hit_cost(
             assets.tuning.projectile(ProjectileType::jet).details.player_damage);
@@ -42,7 +42,7 @@ namespace umbrella_acceptance
             player.prepare_canopy(dt);
             ProjectileWall fresh_wall(RectangleF(wall_centre, size), {}, PlayerTeam::a, 0, Colour::white, &assets.render,
                 resolve_projectile_strip(sub.body, assets.render), resolve_projectile_strip(sub.burst, assets.render), &sub);
-            fresh_wall.on_structure_contact(*cover, {}, 0);
+            fresh_wall.on_structure_contact(*cover, { 0.0f, 1.0f }, 0);
             const std::array<Projectile*, 1> fresh_planted{ &fresh_wall };
             const auto sweep = [&](std::span<CollisionObject* const> targets,
                 std::span<Projectile* const> subs, PlayerTeam team)

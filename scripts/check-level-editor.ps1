@@ -21,9 +21,15 @@ function Invoke-Logged {
 
     # Windows PowerShell wraps native stderr in ErrorRecord. The process exit
     # code decides success; retain both streams in the evidence directory.
+    $savedPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    $output = & $Command @Arguments 2>&1
-    $code = $LASTEXITCODE
+    try {
+        $output = & $Command @Arguments 2>&1
+        $code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $savedPreference
+    }
     $output | Out-File -LiteralPath $LogPath -Encoding utf8
     $output | ForEach-Object { Write-Host $_ }
     if ($code -ne 0) {

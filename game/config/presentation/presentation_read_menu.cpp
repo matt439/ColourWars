@@ -34,13 +34,13 @@ namespace
 		return result;
 	}
 
-	WidgetLayout read_layout(const JsonValue& parent, const char* key)
+	WidgetLayout read_layout(const JsonValue& parent, const char* key, bool positive_size = false)
 	{
 		const JsonValue json = parent.object(key);
 
 		WidgetLayout layout;
 		layout.position = read_vector_unchecked(json, "position");
-		layout.size = read_vector_unchecked(json, "size");
+		layout.size = positive_size ? read_positive_vector(json, "size") : read_vector_unchecked(json, "size");
 		layout.spacing = read_vector_unchecked(json, "spacing");
 		return layout;
 	}
@@ -65,13 +65,11 @@ namespace
 		return "(" + number_text(size.x) + "," + number_text(size.y) + ")";
 	}
 
-	SelectPresentation read_select(const JsonValue& parent, const char* key)
+	SelectPresentation read_select(const JsonValue& json)
 	{
-		const JsonValue json = parent.object(key);
-
 		SelectPresentation select;
-		select.spacing = read_vector_unchecked(json, "spacing");
-		select.size = read_vector_unchecked(json, "size");
+		select.spacing = read_positive_vector(json, "spacing");
+		select.size = read_positive_vector(json, "size");
 		select.selected = read_colour(json, "selected");
 		select.unselected = read_colour(json, "unselected");
 		return select;
@@ -434,7 +432,7 @@ namespace presentation_read
 			throw std::runtime_error(json.where() + ": options_value_x must follow the label inside options_box_size.");
 		}
 		if (menu.options_heading_position.y >= menu.options_position.y ||
-			menu.options_position.y + menu.options_spacing.y * 8.0f >= menu.options_status_position.y ||
+			menu.options_position.y + menu.options_spacing.y * static_cast<float>(settings_rows::options_back) >= menu.options_status_position.y ||
 			menu.options_spacing.y <= options_art.focus_padding.y * 2.0f ||
 			menu.options_spacing.x > design_resolution.x)
 		{
@@ -471,10 +469,8 @@ namespace presentation_read
 		menu.mode_select_spacing = read_vector_unchecked(json, "mode_select_spacing");
 		menu.player_count_spacing = read_vector_unchecked(json, "player_count_spacing");
 
-		menu.team_select = read_select(json, "team_select");
 		const JsonValue team_select = json.object("team_select");
-		menu.team_select.spacing = read_positive_vector(team_select, "spacing");
-		menu.team_select.size = read_positive_vector(team_select, "size");
+		menu.team_select = read_select(team_select);
 		menu.team_warning_position = read_vector(team_select, "warning_position");
 		if (menu.team_warning_position.x < 0.0f || menu.team_warning_position.x > design_resolution.x ||
 			menu.team_warning_position.y < 0.0f || menu.team_warning_position.y > content_height)
@@ -500,10 +496,8 @@ namespace presentation_read
 					roles[index] + "' must not be empty.");
 			}
 		}
-		menu.weapon_select = read_select(json, "weapon_select");
 		const JsonValue weapon_select = json.object("weapon_select");
-		menu.weapon_select.spacing = read_positive_vector(weapon_select, "spacing");
-		menu.weapon_select.size = read_positive_vector(weapon_select, "size");
+		menu.weapon_select = read_select(weapon_select);
 		WeaponSelectArtworkPresentation& artwork = menu.weapon_select_art;
 		artwork.sheet = weapon_select.identifier("sheet");
 		artwork.fill_frame = weapon_select.identifier("fill_frame");
@@ -537,8 +531,7 @@ namespace presentation_read
 		menu.stage_select.navigation_position = read_vector_unchecked(stage, "navigation_position");
 		menu.stage_select.record_y = read_number_in(stage, "record_y", 0.0f, design_resolution.y);
 		menu.stage_select.record_font = stage.string("record_font");
-		menu.stage_select.briefing = read_layout(stage, "briefing");
-		menu.stage_select.briefing.size = read_positive_vector(stage.object("briefing"), "size");
+		menu.stage_select.briefing = read_layout(stage, "briefing", true);
 		menu.stage_select.briefing_padding = read_positive_vector(stage, "briefing_padding");
 		menu.stage_select.selected = read_colour(stage, "selected");
 		menu.stage_select.unselected = read_colour(stage, "unselected");
@@ -618,6 +611,7 @@ namespace
 		MenuPaperArtPresentation drawing;
 		const JsonValue art = json.object("art");
 		drawing.ink = read_colour(art, "ink");
+		drawing.disabled_ink = drawing.ink;
 		drawing.paper = read_colour(art, "paper");
 		drawing.shade = read_colour(art, "shade");
 		drawing.focus_fill = read_colour(art, "focus_fill");
@@ -675,6 +669,7 @@ namespace presentation_read
 				" pixels above and below within menu_style.chrome.footer_y.");
 		}
 		menu.art = read_menu_paper(json, menu.box_size);
+		menu.art.disabled_ink = read_disabled_ink(json, menu.art);
 		menu.heading_position = read_vector(json, "heading_position");
 		menu.controls_position = read_vector(json, "controls_position");
 		menu.controls_size = read_positive_vector(json, "controls_size");
@@ -714,7 +709,7 @@ namespace presentation_read
 		// Five settings, Pad Sticks/Keyboard Keys/Pad Buttons/Profiles and Apply/Back share the left
 		// column. Reserve their authored size, focus card and shadow before the help and status text.
 		const Vector2F last_row_bottom = menu.layout.position + menu.layout.size +
-			Vector2F(menu.layout.spacing.x, menu.layout.spacing.y * 10.0f);
+			Vector2F(menu.layout.spacing.x, menu.layout.spacing.y * static_cast<float>(settings_rows::controls_back));
 		const Vector2F rows_bottom = last_row_bottom + menu.art.focus_padding + Vector2F(menu.art.shadow_offset);
 		if (rows_bottom.x >= menu.controls_position.x || rows_bottom.y >= bottom.y ||
 			menu.layout.spacing.x <= menu.layout.size.x + menu.art.focus_padding.x ||

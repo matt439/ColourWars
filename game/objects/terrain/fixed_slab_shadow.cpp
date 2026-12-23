@@ -7,9 +7,14 @@ using namespace labrador;
 FixedSlabShadow::FixedSlabShadow(const FixedSlabGeometry& geometry,
     std::span<const std::pair<float, float>> exposed_bottom, RenderResources* resources) :
     TextureObject(TerrainMaterial::sheet_name, AirbrushShadow::first_tile, resources),
-    geometry_(geometry), intervals_(exposed_bottom.begin(), exposed_bottom.end()),
+    geometry_(geometry),
     tiles_(AirbrushShadow::tiles(*this->sprite_sheet())), bounds_(geometry.bounds())
 {
+    this->intervals_.reserve(exposed_bottom.size());
+    for (const auto& interval : exposed_bottom)
+    {
+        if (interval.second > interval.first) { this->intervals_.push_back(interval); }
+    }
     for (const auto& [begin, end] : this->intervals_)
     {
         const RectangleF local(begin, FixedSlabGeometry::normal_thickness,

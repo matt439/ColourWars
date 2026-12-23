@@ -12,12 +12,11 @@ GraphicsSettingsMenu::GraphicsSettingsMenu(MenuContext* context, int opening_slo
 
 void GraphicsSettingsMenu::init()
 {
-    this->input()->reset_actions();
     this->selection_ = this->settings_session()->play_settings().crt_monitor;
     const auto& look = this->panel_look();
     const auto& copy = this->text().graphics;
     const MenuStyle style = this->panel_style();
-    this->focus_.set_style({look.art.focus_ink, look.art.ink, look.art.ink});
+    this->init_panel_focus();
     this->set_prompts(MenuPrompt::controls);
     this->build_panel(style);
     this->add_text("heading", copy.heading, style.heading_font, look.heading_position);
@@ -25,10 +24,13 @@ void GraphicsSettingsMenu::init()
         menu_geometry::settings_action_width(look, this->calculate_widget_position(1, 0).x),
         look.layout.spacing.y - look.art.focus_padding.y * 2.0f);
     this->crt_ = std::make_unique<OptionRow>("crt_monitor", this->text().item(MenuItem::crt_monitor),
-        this->calculate_widget_position(0, 0), this->calculate_widget_position(1, 0),
+        this->calculate_widget_position(0, settings_rows::graphics_crt),
+        this->calculate_widget_position(1, settings_rows::graphics_crt),
         style, look.art.ink, this->render_resources(), [this](Direction direction)
         {
-            this->selection_ = direction == Direction::right;
+            const bool next = direction == Direction::right;
+            if (next == this->selection_) { return; }
+            this->selection_ = next;
             this->refresh_value();
             this->set_status(this->text().graphics.pending);
         }, &look.art, value_limit);
@@ -42,15 +44,15 @@ void GraphicsSettingsMenu::init()
     const auto& launch = overridden ? (enabled ? copy.override_on : copy.override_off) :
         (enabled ? copy.launch_on : copy.launch_off);
     UiText* active = this->add_text("crt_launch", launch, look.help_font,
-        this->calculate_widget_position(0, 2));
+        this->calculate_widget_position(0, settings_rows::graphics_launch));
     fit_text(*active, RectangleF(active->bounds().position(), Vector2F(
         menu_geometry::settings_action_width(look, active->bounds().x), look.layout.spacing.y)));
     UiText* help = this->add_text("graphics_help", copy.help, look.help_font, look.controls_position);
     fit_text(*help, RectangleF(look.controls_position, look.controls_size));
     UiText* apply = this->add_text("apply", this->text().item(MenuItem::apply), style.item_font,
-        this->calculate_widget_position(0, 4));
+        this->calculate_widget_position(0, settings_rows::graphics_apply));
     UiText* back = this->add_text("back", this->text().item(MenuItem::back), style.item_font,
-        this->calculate_widget_position(0, 5));
+        this->calculate_widget_position(0, settings_rows::graphics_back));
     for (UiText* action : {apply, back})
     {
         fit_text(*action, RectangleF(action->bounds().position(), Vector2F(
@@ -68,14 +70,6 @@ void GraphicsSettingsMenu::refresh_value()
     this->crt_->set_value(this->selection_ ? this->text().values.on : this->text().values.off);
 }
 
-void GraphicsSettingsMenu::set_status(const std::wstring& text, bool warning)
-{
-    this->status_->set_text(text);
-    this->status_->set_colour(warning ? this->presentation().main_menu().options_warning_colour :
-        this->panel_look().art.focus_ink);
-    fit_text(*this->status_, this->status_limit(this->panel_style()));
-}
-
 void GraphicsSettingsMenu::apply_settings()
 {
     const bool saved = this->settings_session()->set_crt_monitor_and_save(this->selection_);
@@ -88,9 +82,7 @@ void GraphicsSettingsMenu::apply_settings()
 
 void GraphicsSettingsMenu::update_page(float /*dt*/)
 {
-    if (!this->context()->active()) { return; }
-    std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
-    if (this->opening_slot() >= 0) { inputs = {this->opening_slot_input(inputs)}; }
+    const std::vector<ProcessedMenuInput> inputs = this->owner_inputs();
     for (const auto& input : inputs)
     {
         if (input.action == MenuInputAction::back) { this->pop_page(); return; }
@@ -100,11 +92,8 @@ void GraphicsSettingsMenu::update_page(float /*dt*/)
         }
         else if (input.direction == Direction::left || input.direction == Direction::right)
         {
-            const auto* row = dynamic_cast<const OptionRow*>(this->focus_.focused(0));
-            if (row != nullptr && this->focus_.enabled(row))
+            if (this->adjust_focused_option(input.direction) != nullptr)
             {
-                row->adjust(input.direction);
-                this->press_focus();
                 this->play_wave(this->direction_sound_);
             }
         }

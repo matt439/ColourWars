@@ -61,10 +61,11 @@ RectangleF ArenaCanvasLayer::bounds() const
 
 CrossfeedGagsLayer::CrossfeedGagsLayer(const RectangleF& canvas_bounds,
 	const ArenaGagsText* gags, const std::string& font_name,
-	RenderResources* render_resources) :
+	RenderResources* render_resources, CrossfeedGagAnchors anchors) :
 	CrudeDrawing(primitive_frame::sheet, primitive_frame::pixel, render_resources),
 	bounds_(canvas_bounds),
 	gags_(gags),
+	anchors_(anchors),
 	font_(render_resources->resolve_sprite_font(font_name))
 {
 	if (this->gags_ != nullptr)
@@ -142,9 +143,17 @@ void CrossfeedGagsLayer::draw(DrawList& draw_list) const
 	const Colour muted = premultiplied(gag_muted);
 	const Colour sketch = premultiplied(sketch_grey);
 
-	// Gag 1: Dashed MS-Paint selection marquee + 8 resize handles around cloud_a
-	// (crossfeed.json: x=400, y=640, w=384, h=128) + "^ DO NOT MOVE THIS CLOUD".
-	this->draw_dashed_marquee(draw_list, RectangleF(392.0f, 632.0f, 400.0f, 144.0f), true);
+	const auto inflated = [](RectangleF rect, float pad) -> RectangleF
+	{
+		rect.inflate(Vector2F(pad, pad));
+		return rect;
+	};
+
+	// Gag 1: Dashed MS-Paint selection marquee + 8 resize handles around cloud_a.
+	if (this->anchors_.cloud_a)
+	{
+		this->draw_dashed_marquee(draw_list, inflated(*this->anchors_.cloud_a, 8.0f), true);
+	}
 
 	// Gag 2: Upper-left-mid MS-Paint 16-swatch greyscale palette with dashed Slot 16
 	// + "SLOT 16: VACANT SINCE 1998" (positioned clear of the top-left HUD card).
@@ -175,9 +184,11 @@ void CrossfeedGagsLayer::draw(DrawList& draw_list) const
 		}
 	}
 
-	// Gag 3: Smiling sun (x=2800, y=612, 160x160) with subtle dashed marquee
-	// + "ART. 1: SUN (YELLOW IS TAKEN)" centred cleanly beneath the sun.
-	this->draw_dashed_marquee(draw_list, RectangleF(2792.0f, 604.0f, 176.0f, 176.0f), false);
+	// Gag 3: Smiling sun with subtle dashed marquee.
+	if (this->anchors_.sun)
+	{
+		this->draw_dashed_marquee(draw_list, inflated(*this->anchors_.sun, 8.0f), false);
+	}
 
 	// Gag 4: Hand-drawn Paint.exe wooden signboard behind the central arena
 	// ("CTRL+Z (DO NOT SAY IT ALOUD)") auto-sized to its measured caption width.
@@ -227,7 +238,7 @@ void CrossfeedGagsLayer::draw(DrawList& draw_list) const
 
 	// Gag 6: Paint.exe file/window badge ("UNTITLED.BMP (NOT SAVED)") positioned
 	// in open upper-right sky clear of the HUD, auto-sized to its caption width,
-	// plus subtle MS-Paint dashed selection handles around cf_palette (3136, 712).
+	// plus subtle MS-Paint dashed selection handles around cf_palette.
 	const float badge_w = std::max(360.0f, this->untitled_size_.x + 64.0f);
 	const float badge_h = std::max(44.0f, this->untitled_size_.y + 18.0f);
 	const RectangleF badge(2160.0f, 528.0f, badge_w, badge_h);
@@ -241,17 +252,31 @@ void CrossfeedGagsLayer::draw(DrawList& draw_list) const
 	this->fill(draw_list, RectangleF(badge.x + 10.0f, icon_y, 24.0f, 24.0f), ink);
 	this->fill(draw_list, RectangleF(badge.x + 12.0f, icon_y + 2.0f, 20.0f, 20.0f),
 		Colour(0.14f, 0.36f, 0.78f, 1.0f));
-	this->draw_dashed_marquee(draw_list, RectangleF(3128.0f, 704.0f, 400.0f, 272.0f), true);
+	if (this->anchors_.palette)
+	{
+		this->draw_dashed_marquee(draw_list, inflated(*this->anchors_.palette, 8.0f), true);
+	}
 
 	// Batch all caption draws under one linear filter switch.
 	draw_list.set_filter(TextureFilter::linear);
-	this->draw_caption(draw_list, this->gags_->cloud_marquee,
-		Vector2F(592.0f - this->cloud_marquee_size_.x * 0.5f, 788.0f), 1.25f, gag_ink);
+	if (this->anchors_.cloud_a)
+	{
+		this->draw_caption(draw_list, this->gags_->cloud_marquee,
+			Vector2F(this->anchors_.cloud_a->center().x - this->cloud_marquee_size_.x * 0.5f,
+				this->anchors_.cloud_a->bottom() + 20.0f), 1.25f, gag_ink);
+	}
 	this->draw_caption(draw_list, this->gags_->slot_sixteen,
 		Vector2F(px, py + bar_h + 10.0f), 1.2f, gag_ink);
-	this->draw_caption(draw_list, this->gags_->sun_label,
-		Vector2F(std::min(2880.0f - this->sun_label_size_.x * 0.5f,
-			3106.0f - this->sun_label_size_.x), 790.0f), 1.12f, gag_ink);
+	if (this->anchors_.sun)
+	{
+		const float palette_clear_x = this->anchors_.palette
+			? (this->anchors_.palette->left() - 30.0f)
+			: (this->anchors_.sun->right() + 146.0f);
+		this->draw_caption(draw_list, this->gags_->sun_label,
+			Vector2F(std::min(this->anchors_.sun->center().x - this->sun_label_size_.x * 0.5f,
+				palette_clear_x - this->sun_label_size_.x),
+				this->anchors_.sun->bottom() + 18.0f), 1.12f, gag_ink);
+	}
 	this->draw_caption(draw_list, this->gags_->ctrl_z_sign,
 		Vector2F(board.center().x - this->ctrl_z_size_.x * 0.5f,
 			board.center().y - this->ctrl_z_size_.y * 0.5f), 1.2f, gag_ink);

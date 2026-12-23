@@ -40,12 +40,13 @@ public:
 	std::function<void()> changed;
 
 	static LRESULT CALLBACK observe(HWND window, UINT message, WPARAM wparam,
-		LPARAM lparam, UINT_PTR, DWORD_PTR reference)
+		LPARAM lparam, UINT_PTR subclass_id, DWORD_PTR reference)
 	{
 		Impl& self = *reinterpret_cast<Impl*>(reference);
 		bool changed = false;
 		if (message == WM_NCDESTROY)
 		{
+			RemoveWindowSubclass(window, &Impl::observe, subclass_id);
 			// Application dies before the director. No later destructor or
 			// query may use the window, or the Application that used to own it.
 			self.window = nullptr;

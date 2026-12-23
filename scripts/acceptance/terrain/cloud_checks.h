@@ -8,12 +8,12 @@ namespace
 		float distance, const RectangleF& cull, const std::string& where)
 	{
 		const RectangleF r = cloud.rectangle();
-		require(std::isfinite(r.x) && std::abs(r.x - anchor.x) <= distance + 2.0f + EPSILON,
+		require(std::isfinite(r.x) && std::abs(r.x - anchor.x) <= distance + 2.0f + epsilon,
 			where + ": cloud left its finite horizontal excursion");
 		require(r.y == anchor.y && r.width == anchor.width && r.height == anchor.height,
 			where + ": cloud changed its height or size");
 		const float cells = (r.x - anchor.x) / 4.0f;
-		require(std::abs(cells - std::round(cells)) <= EPSILON,
+		require(std::abs(cells - std::round(cells)) <= epsilon,
 			where + ": cloud drift is not on the four-unit art grid");
 		require(inside(r, cloud.bounds()) && inside(cloud.bounds(), cull),
 			where + ": current geometry escaped its bounds or cull extent");

@@ -13,7 +13,6 @@ public:
     void update_page(float dt) override;
 private:
     void refresh_value();
-    void set_status(const std::wstring& text, bool warning = false);
     void apply_settings();
     bool selection_ = false;
     std::unique_ptr<OptionRow> crt_;

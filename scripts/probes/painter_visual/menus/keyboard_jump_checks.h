@@ -146,6 +146,8 @@ void keyboard_jump_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
         const bool action_copy = std::string_view(name) == "entry" || std::string_view(name) == "held-entry" ||
             std::string_view(name) == "moved-values";
         std::vector<std::unique_ptr<UiWidget>> actions;
+        require(art.disabled_ink.a == 1.0f && art.disabled_ink != art.paper,
+            "Controls disabled_ink must be opaque and distinct from paper");
         FocusGroup focus;
         focus.set_style({ art.focus_ink, art.ink, art.disabled_ink });
         if (action_copy)

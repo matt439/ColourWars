@@ -123,17 +123,17 @@ void first_match_flow(Application& app, GameTuning& tuning, Presentation& presen
                 proposed.begin_input_claims(pad ? 0 : input_slots::keyboard_and_mouse);
                 proposed.set_player_team(0,PlayerTeam::a); proposed.set_player_team(1,PlayerTeam::b);
                 reference_input.reset_actions();
-                stack.push(std::make_unique<MainMenuJoin>(&reference_context,true)); tick(); tick();
+                stack.push(std::make_unique<MainMenuJoin>(&reference_context)); tick(); tick();
                 if(scenario==0) tap(GamepadButton::b); // Back retains the complete Count route.
                 if(scenario==1) { tap(GamepadButton::dpad_right); tap(GamepadButton::a); } // Hard bot -> full Team.
                 if(scenario==2) { tap(GamepadButton::dpad_right); tap(GamepadButton::dpad_right); tap(GamepadButton::a); } // Unclaimed human cannot continue.
-                if(scenario==3) { tap(GamepadButton::a); tap(GamepadButton::b); } // Arena Back -> full tools.
+                if(scenario==3) { tap(GamepadButton::a); tap(GamepadButton::b); } // Team Back -> Player Count.
                 if(scenario==4) {
                     if(pad) painter_scripted_pads::states[0].buttons=static_cast<uint16_t>(1u<<static_cast<unsigned int>(GamepadButton::a));
                     else app.keyboard()->on_key_down(Key::enter);
                     for(int held=0;held<30;++held) tick();
                     painter_scripted_pads::states[0].buttons=0; app.keyboard()->on_key_up(Key::enter); tick(); tick();
-                } // A held Join confirm must not also confirm/launch the arena.
+                } // A held Join confirm must not also confirm Team Select.
                 if(scenario==5) {
                     painter_scripted_pads::states[0].connected=false; tick(); tick();
                     const Frame waiting=stack_frame(app);
@@ -144,14 +144,12 @@ void first_match_flow(Application& app, GameTuning& tuning, Presentation& presen
                 }
                 const Frame observed=stack_frame(app);
                 StateContext destination;
-                if(scenario==0) destination.push(std::make_unique<MainMenuPlayerCount>(&reference_context));
-                if(scenario==1) destination.push(std::make_unique<MainMenuTeamSelect>(&reference_context));
-                if(scenario==2) destination.push(std::make_unique<MainMenuJoin>(&reference_context,true));
-                if(scenario==3) destination.push(std::make_unique<MainMenuWeaponSelect>(&reference_context));
-                if(scenario==4 || scenario==5) destination.push(std::make_unique<MainMenuStageSelect>(&reference_context));
+                if(scenario==0 || scenario==3) destination.push(std::make_unique<MainMenuPlayerCount>(&reference_context));
+                if(scenario==1 || scenario==4 || scenario==5) destination.push(std::make_unique<MainMenuTeamSelect>(&reference_context));
+                if(scenario==2) destination.push(std::make_unique<MainMenuJoin>(&reference_context));
                 app.renderer()->begin_frame(); destination.draw(*app.renderer()); const Frame expected_destination=read(*app.renderer());
                 save(observed,output/(prefix+"-interruption-"+std::to_string(scenario)+".ppm"));
-                require(observed.pixels==expected_destination.pixels,"Reviewed Join interruption differs from independent full-route destination");
+                require(observed.pixels==expected_destination.pixels,"Join interruption differs from independent full-route destination");
                 require(!preferences.last_match_setup(),"Join interruption committed an unstarted match");
                 destination.clear(); stack.clear();
             }

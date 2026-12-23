@@ -1,5 +1,5 @@
 #include "game/pch.h"
-#include "game/objects/player/horizontal_motion.h"
+#include "game/objects/terrain/horizontal_motion.h"
 #include "game/contracts/simulation.h"
 #include "game/contracts/horizontal_motion_contract.h"
 #include <cmath>

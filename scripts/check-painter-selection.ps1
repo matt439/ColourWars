@@ -498,6 +498,19 @@ try {
     foreach ($trialSelector in $trialSelectors) {
         Check-PainterPaths ($trialSelector + '-relative-path-provider-location') $true $trialSelector
     }
+    $evidenceRecordPath = Join-Path $PSScriptRoot 'check-painter/evidence-record.ps1'
+    $evidenceRecordText = [IO.File]::ReadAllText($evidenceRecordPath)
+    $runnerAst = Read-PainterAst $painterRunner
+    $missingEvidenceBranches = @(Get-OnlySwitches $runnerAst | Where-Object {
+        $evidenceRecordText -cnotmatch ('(?m)^\s*(?:else)?if\s*\(\$' + [regex]::Escape($_) + '\)\s*\{')
+    })
+    $selectionChecks.Add([ordered]@{
+        name = 'evidence-record-branch-coverage'
+        outcome = if ($missingEvidenceBranches.Count -eq 0) { 'passed' } else { 'failed' }
+        missing = $missingEvidenceBranches
+    })
+    Require-Selection ($missingEvidenceBranches.Count -eq 0) `
+        ("Focused painter switch(es) lack explicit evidence-record.ps1 branch(es): " + ($missingEvidenceBranches -join ', '))
     Require-Selection ($selectionFailures.Count -eq 0) ("Painter selection failed:" + [Environment]::NewLine + ($selectionFailures -join [Environment]::NewLine))
     $selectionResult.outcome='passed'
 } catch {

@@ -1,5 +1,7 @@
 #include "game/pch.h"
 #include "game/objects/level/level_object_builder.h"
+#include "game/objects/level/level_loaded_info.h"
+#include "game/objects/terrain/arena_backdrop.h"
 #include "game/carried/removed_members.h"
 #include "engine/math/triangle.h"
 #include "game/objects/terrain/airbrush_shadow.h"
@@ -16,6 +18,7 @@
 #include "game/contracts/paint_face_geometry.h"
 #include "game/contracts/fixed_slab_paint_geometry.h"
 #include "engine/collision/narrow_phase.h"
+#include "engine/render/visual.h"
 #include <cmath>
 #include <initializer_list>
 #include <optional>
@@ -174,12 +177,12 @@ namespace
 		// One axis per mover (ROAD#28, E1): a horizontal mover reads travel_x
 		// from its leftmost anchor, a vertical lift travel_y from its topmost.
 		const std::string type = motion.string("type");
-		if (type != "horizontal" && type != "vertical")
+		if (!horizontal_motion_contract::is_valid_type(type))
 		{
 			throw std::runtime_error(motion.where() + ": motion type must be 'horizontal' or 'vertical'");
 		}
-		const bool vertical = type == "vertical";
-		for (const char* field : { "axis", vertical ? "travel_x" : "travel_y", "rotation" })
+		const bool vertical = type == horizontal_motion_contract::type_vertical;
+		for (const char* field : horizontal_motion_contract::refused_fields(vertical))
 		{
 			if (motion.has(field))
 			{
@@ -263,9 +266,60 @@ namespace
 
 namespace
 {
-	// The faces of `rectangle` nothing in `flat` covers (paint_face_geometry.h).
+	// Subtract exact ramp-triangle cross-sections so adjacent faces are clipped
+	// only where a ramp's solid half touches them, never across its empty air half.
+	std::vector<std::pair<float, float>> clip_ramps(
+		const std::vector<std::pair<float, float>>& intervals, float edge,
+		bool along_x, bool leading, std::span<const LevelObjectBuilder::RampTriangle> ramps)
+	{
+		auto result = intervals;
+		for (const auto& ramp : ramps)
+		{
+			float covered_low = 0.0f;
+			float covered_high = 0.0f;
+			if (along_x)
+			{
+				const bool reaches = leading
+					? (edge > ramp.box.top() && edge <= ramp.box.bottom())
+					: (edge >= ramp.box.top() && edge < ramp.box.bottom());
+				if (!reaches || ramp.corner_y == ramp.vert_y) { continue; }
+				const float t = std::clamp((edge - ramp.vert_y) / (ramp.corner_y - ramp.vert_y), 0.0f, 1.0f);
+				const float hx = ramp.corner_x + t * (ramp.horiz_x - ramp.corner_x);
+				covered_low = std::min(ramp.corner_x, hx);
+				covered_high = std::max(ramp.corner_x, hx);
+			}
+			else
+			{
+				const bool reaches = leading
+					? (edge > ramp.box.left() && edge <= ramp.box.right())
+					: (edge >= ramp.box.left() && edge < ramp.box.right());
+				if (!reaches || ramp.corner_x == ramp.horiz_x) { continue; }
+				const float t = std::clamp((edge - ramp.horiz_x) / (ramp.corner_x - ramp.horiz_x), 0.0f, 1.0f);
+				const float hy = ramp.corner_y + t * (ramp.vert_y - ramp.corner_y);
+				covered_low = std::min(ramp.corner_y, hy);
+				covered_high = std::max(ramp.corner_y, hy);
+			}
+			if (!(covered_low < covered_high)) { continue; }
+			std::vector<std::pair<float, float>> next;
+			for (const auto& [begin, end] : result)
+			{
+				if (covered_high <= begin || covered_low >= end)
+				{
+					next.emplace_back(begin, end);
+					continue;
+				}
+				if (begin < covered_low) { next.emplace_back(begin, covered_low); }
+				if (covered_high < end) { next.emplace_back(covered_high, end); }
+			}
+			result = std::move(next);
+		}
+		return result;
+	}
+
+	// The faces of `rectangle` nothing in `flat`, `slabs`, or `ramps` covers.
 	TerrainFaces exposed_faces(const RectangleF& rectangle, std::span<const RectangleF> flat,
-		std::span<const PaintPolygon> slabs = {})
+		std::span<const PaintPolygon> slabs = {},
+		std::span<const LevelObjectBuilder::RampTriangle> ramps = {})
 	{
 		std::vector<PaintFaceRectangle> obstacles;
 		obstacles.reserve(flat.size());
@@ -289,6 +343,13 @@ namespace
 			faces.left = clip_paint_polygons(faces.left, { rectangle.left(), 0.0 }, { 0.0, 1.0 }, slabs);
 			faces.right = clip_paint_polygons(faces.right, { rectangle.right(), 0.0 }, { 0.0, 1.0 }, slabs);
 		}
+		if (!ramps.empty())
+		{
+			faces.top = clip_ramps(faces.top, rectangle.top(), true, true, ramps);
+			faces.bottom = clip_ramps(faces.bottom, rectangle.bottom(), true, false, ramps);
+			faces.left = clip_ramps(faces.left, rectangle.left(), false, true, ramps);
+			faces.right = clip_ramps(faces.right, rectangle.right(), false, false, ramps);
+		}
 		return faces;
 	}
 
@@ -296,7 +357,8 @@ namespace
 	std::unique_ptr<const TerrainMaterial> material_of(const JsonValue& json,
 		CollisionObjectType type, const Shape& shape, std::span<const RectangleF> flat,
 		float mirror_x, std::uint64_t hand, RenderResources* render_resources,
-		std::span<const PaintPolygon> slabs = {})
+		std::span<const PaintPolygon> slabs = {},
+		std::span<const LevelObjectBuilder::RampTriangle> ramps = {})
 	{
 		if (!json.has(key::material))
 		{
@@ -305,7 +367,7 @@ namespace
 		try
 		{
 			return TerrainMaterial::make(json.string(key::material), type, shape,
-				exposed_faces(shape.bounding_box(), flat, slabs), mirror_x, render_resources, hand);
+				exposed_faces(shape.bounding_box(), flat, slabs, ramps), mirror_x, render_resources, hand);
 		}
 		catch (const std::invalid_argument& error)
 		{
@@ -381,8 +443,10 @@ namespace
 LevelObjectBuilder::LevelObjectBuilder(RenderResources* render_resources,
 	const PlaySettings* preferences,
 	const PaintTuning* paint, const GatePermissionPresentation* gate_cue,
-	const FerryDirectionPresentation* ferry_cue) :
+	const FerryDirectionPresentation* ferry_cue,
+	const ArenaGagsText* arena_gags, std::string arena_caption_font) :
 	paint_(paint), gate_cue_(gate_cue), ferry_cue_(ferry_cue),
+	arena_gags_(arena_gags), arena_caption_font_(std::move(arena_caption_font)),
 	render_resources_(render_resources)
 {
 	this->preferences_ = preferences;
@@ -419,7 +483,7 @@ std::unique_ptr<CollisionObject>
 			SpriteFlip::none,
 			0.0f,
 			material_of(json, collision_type, rectangle, context.solid, context.mirror_x, context.hand,
-				this->render_resources_, context.slabs));
+				this->render_resources_, context.slabs, context.ramps));
 	}
 	if (type == object_type::structure_paintable)
 	{
@@ -456,7 +520,7 @@ std::unique_ptr<CollisionObject>
 					this->render_resources_, this->preferences_, this->paint_,
 					team_colours, faces, context.flat, colour_of(json),
 					material_of(json, collision_type, rectangle, context.solid, context.mirror_x, context.hand,
-						this->render_resources_, context.slabs), context.slabs, this->gate_cue_);
+						this->render_resources_, context.slabs, context.ramps), context.slabs, this->gate_cue_);
 			}
 			catch (const std::invalid_argument& error)
 			{
@@ -482,7 +546,7 @@ std::unique_ptr<CollisionObject>
 			SpriteFlip::none,
 			0.0f,
 			material_of(json, collision_type, rectangle, context.solid, context.mirror_x, context.hand,
-				this->render_resources_, context.slabs), context.slabs);
+				this->render_resources_, context.slabs, context.ramps), context.slabs);
 	}
 	if (type == object_type::structure_ramp)
 	{
@@ -509,7 +573,7 @@ std::unique_ptr<CollisionObject>
 			flip,
 			0.0f,
 			material_of(json, collision_type, triangle, context.solid, context.mirror_x, context.hand,
-				this->render_resources_));
+				this->render_resources_, context.slabs, context.ramps));
 	}
 
 	throw std::runtime_error(json.where() +
@@ -583,7 +647,34 @@ LevelObjectBuilder::StageContext
 		}
 		else if (type == object_type::structure_ramp)
 		{
-			context.solid.push_back(decode_triangle(object).bounding_box());
+			const TriangleRightAxisAligned triangle = decode_triangle(object);
+			int corner_index = -1;
+			for (int i = 0; i < 3; ++i)
+			{
+				const Vector2F p = triangle.points[i];
+				const Vector2F u = triangle.points[(i + 1) % 3];
+				const Vector2F v = triangle.points[(i + 2) % 3];
+				const bool u_vert = std::abs(u.x - p.x) <= 1e-3f;
+				const bool u_horiz = std::abs(u.y - p.y) <= 1e-3f;
+				const bool v_vert = std::abs(v.x - p.x) <= 1e-3f;
+				const bool v_horiz = std::abs(v.y - p.y) <= 1e-3f;
+				if ((u_vert && v_horiz) || (u_horiz && v_vert))
+				{
+					corner_index = i;
+					break;
+				}
+			}
+			if (corner_index >= 0)
+			{
+				const Vector2F corner = triangle.points[corner_index];
+				const Vector2F a = triangle.points[(corner_index + 1) % 3];
+				const Vector2F b = triangle.points[(corner_index + 2) % 3];
+				const bool a_horiz = std::abs(a.y - corner.y) <= std::abs(a.x - corner.x);
+				const Vector2F horiz = a_horiz ? a : b;
+				const Vector2F vert = a_horiz ? b : a;
+				context.ramps.push_back(RampTriangle{
+					corner.x, corner.y, horiz.x, vert.y, triangle.bounding_box() });
+			}
 		}
 		else if (type == object_type::fixed_slab_paintable)
 		{
@@ -687,8 +778,12 @@ std::vector<std::unique_ptr<GameObject>>
 		}
 		const auto exposed = exposed_paint_intervals(rectangle.left(),
 			rectangle.right(), rectangle.bottom(), true, false, obstacles);
-		const auto intervals = context.slabs.empty() ? exposed : clip_paint_polygons(exposed,
+		auto intervals = context.slabs.empty() ? exposed : clip_paint_polygons(exposed,
 			{ 0.0, rectangle.bottom() }, { 1.0, 0.0 }, context.slabs);
+		if (!context.ramps.empty())
+		{
+			intervals = clip_ramps(intervals, rectangle.bottom(), true, false, context.ramps);
+		}
 		for (const auto& [low, high] : intervals)
 		{
 			shadows.push_back(std::make_unique<AirbrushShadow>(
@@ -736,6 +831,65 @@ std::vector<std::unique_ptr<GameObject>>
 			build_non_collision_object(json.at(index)));
 	}
 	return non_collision_objects;
+}
+
+std::vector<std::unique_ptr<GameObject>>
+	LevelObjectBuilder::build_scenery(const LevelLoadedInfo& level) const
+{
+	const JsonValue non_collision_json = level.non_collision_objects_json();
+	std::vector<std::unique_ptr<GameObject>> scenery =
+		this->build_non_collision_objects(non_collision_json);
+	if (level.backdrop() == level_format::ArenaBackdrop::crossfeed_canvas)
+	{
+		std::optional<size_t> paper_sky_index;
+		CrossfeedGagAnchors anchors;
+		for (size_t index = 0; index < non_collision_json.size(); ++index)
+		{
+			const JsonValue entry = non_collision_json.at(index);
+			if (!entry.has(key::name)) { continue; }
+			const std::string name = entry.string(key::name);
+			if (!paper_sky_index && name == "paper_sky")
+			{
+				paper_sky_index = index;
+			}
+			else if (name == "cloud_a")
+			{
+				anchors.cloud_a = decode_rectangle(entry);
+			}
+			else if (name == "sun")
+			{
+				anchors.sun = decode_rectangle(entry);
+			}
+			else if (name == "cf_palette")
+			{
+				anchors.palette = decode_rectangle(entry);
+			}
+		}
+		const size_t insert_at = paper_sky_index ? (*paper_sky_index + 1) : 0;
+		const RectangleF camera_bounds = level.camera_bounds_rectangle();
+		scenery.insert(scenery.begin() + static_cast<std::ptrdiff_t>(insert_at),
+			std::make_unique<ArenaCanvasLayer>(camera_bounds, this->render_resources_));
+		if (this->arena_gags_ != nullptr)
+		{
+			if (this->arena_caption_font_.empty())
+			{
+				throw std::invalid_argument("Crossfeed backdrop requires arena_caption_font");
+			}
+			scenery.push_back(std::make_unique<CrossfeedGagsLayer>(
+				camera_bounds, this->arena_gags_, this->arena_caption_font_,
+				this->render_resources_, anchors));
+		}
+	}
+	return scenery;
+}
+
+void LevelObjectBuilder::validate_objects(const LevelLoadedInfo& level) const
+{
+	this->validate_objects(level.collision_objects_json(), level.non_collision_objects_json());
+	if (level.backdrop() != level_format::ArenaBackdrop::none)
+	{
+		std::ignore = this->build_scenery(level);
+	}
 }
 
 void LevelObjectBuilder::validate_objects(const JsonValue& collision_objects,

@@ -15,10 +15,6 @@ MainMenuPlayerCount::MainMenuPlayerCount(MenuContext* context) :
 }
 void MainMenuPlayerCount::update_page(float /*dt*/)
 {
-	if (!this->context()->active())
-	{
-		return;
-	}
 	const std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
 	for (int slot = 0; slot < static_cast<int>(inputs.size()); ++slot)
 	{
@@ -201,7 +197,7 @@ void MainMenuPlayerCount::start_join(int players)
 #pragma endregion MainMenuPlayerCount
 
 #pragma region MainMenuJoin
-MainMenuJoin::MainMenuJoin(MenuContext* context, bool reviewed_preset) : RosterSetupPage(context), reviewed_preset_(reviewed_preset)
+MainMenuJoin::MainMenuJoin(MenuContext* context) : RosterSetupPage(context)
 {
 }
 
@@ -279,17 +275,42 @@ void MainMenuJoin::refresh_players(const std::vector<ProcessedMenuInput>& inputs
 {
 	bool ready = this->level_settings()->input_roster_complete();
 	const std::vector<SeatSetup>& players = this->level_settings()->player_settings();
+	const RectangleF inside = menu_geometry::paper_interior(this->paper_->rectangle(), this->setup_art_);
 	float previous_bottom = this->heading_->bounds().bottom();
 	for (int player = 0; player < this->player_count(); ++player)
 	{
 		const bool connected = inputs[player].connected;
 		JoinMotionRow& motion = *this->join_motion_[player];
+		const std::wstring previous_text = this->players_[player]->text();
 		// A reserved pad's reconnect note takes the place of its profile's name.
-		const std::wstring label = (connected ? worn_player_label(*this->level_settings(), player,
+		const std::wstring suffix = (!connected && players[player].num >= 0) ?
+			this->text().connection.join_reconnect_suffix : std::wstring();
+		const std::wstring plain_label = player_label(*this->level_settings(), player, this->text()) + suffix;
+		const std::wstring candidate_label = (connected ? worn_player_label(*this->level_settings(), player,
 			this->text(), *this->settings_session()) : player_label(*this->level_settings(), player, this->text())) +
-			(!connected && players[player].num >= 0 ? this->text().connection.join_reconnect_suffix : L"");
+			suffix;
+		if (this->players_[player]->text() != candidate_label)
+		{
+			this->players_[player]->set_text(candidate_label);
+		}
+		if (connected && candidate_label != plain_label)
+		{
+			const RectangleF candidate_row = RectangleF::union_of(
+				this->players_[player]->bounds(), motion.accent->bounds());
+			const float next_top = (player + 1 < this->player_count())
+				? (this->calculate_widget_position(0, player + 3).y +
+					std::min(0.0f, this->menu_style().item_shadow_offset.y))
+				: (this->calculate_widget_position(0, 7).y +
+					std::min(0.0f, this->menu_style().detail_shadow_offset.y));
+			if (!menu_geometry::fits(candidate_row, inside) ||
+				candidate_row.y < previous_bottom ||
+				candidate_row.bottom() > next_top)
+			{
+				this->players_[player]->set_text(plain_label);
+			}
+		}
 		const bool row_changed = motion.slot != players[player].num || motion.connected != connected ||
-			this->players_[player]->text() != label;
+			this->players_[player]->text() != previous_text;
 		if (row_changed)
 		{
 			// Device changes settle quietly; only accepted join/leave actions
@@ -299,13 +320,6 @@ void MainMenuJoin::refresh_players(const std::vector<ProcessedMenuInput>& inputs
 		motion.slot = players[player].num;
 		motion.connected = connected;
 		ready = ready && connected;
-		// The label follows only the row's seat and connection. Init labels each
-		// row for its starting record (slot -1, disconnected), which carries no
-		// reconnect suffix, so an unchanged row already shows the right text.
-		if (row_changed)
-		{
-			this->players_[player]->set_text(label);
-		}
 		this->players_[player]->set_colour(connected ?
 			this->setup_art_.focus_ink : this->setup_art_.disabled_ink);
 		const RectangleF row = this->check_paper_bounds(*this->players_[player], "player row", motion.accent.get());
@@ -343,14 +357,14 @@ void MainMenuJoin::refresh_players(const std::vector<ProcessedMenuInput>& inputs
 	}
 }
 
-void MainMenuJoin::change_host_row(Direction direction)
+bool MainMenuJoin::change_host_row(Direction direction)
 {
 	MatchSetup& settings = *this->level_settings();
-	if (this->host_row_ <= 0 || this->host_row_ >= this->player_count()) { return; }
+	if (this->host_row_ <= 0 || this->host_row_ >= this->player_count()) { return false; }
 	const auto& seat = settings.player_settings()[static_cast<size_t>(this->host_row_)];
 	if (seat.controller == PlayerController::human)
 	{
-		if (seat.num >= 0) { return; }
+		if (seat.num >= 0) { return false; }
 		settings.set_player_bot(this->host_row_, BotDifficulty::normal);
 	}
 	else if (direction == Direction::left && seat.difficulty == BotDifficulty::hard)
@@ -372,6 +386,7 @@ void MainMenuJoin::change_host_row(Direction direction)
 	else { settings.set_player_human(this->host_row_); }
 	settings.set_screen_layout(layout_for_humans(settings.human_count()));
 	this->play_wave(this->direction_sound_);
+	return true;
 }
 
 void RosterSetupPage::take_profile_boost(int slot)
@@ -389,10 +404,6 @@ void RosterSetupPage::take_profile_boost(int slot)
 
 void MainMenuJoin::update_page(float /*dt*/)
 {
-	if (!this->context()->active())
-	{
-		return;
-	}
 	MatchSetup* settings = this->level_settings();
 	const std::vector<ProcessedMenuInput> players = this->input()->player_inputs(*settings);
 	const std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
@@ -416,8 +427,10 @@ void MainMenuJoin::update_page(float /*dt*/)
 		}
 		else if (host.direction == Direction::left || host.direction == Direction::right)
 		{
-			this->change_host_row(host.direction);
-			roster_changed = true;
+			if (this->change_host_row(host.direction))
+			{
+				roster_changed = true;
+			}
 		}
 	}
 	for (int slot = 0; slot < static_cast<int>(inputs.size()); ++slot)
@@ -468,14 +481,7 @@ void MainMenuJoin::update_page(float /*dt*/)
 	if (continue_requested && !roster_changed)
 	{
 		this->play_wave(this->confirm_sound_);
-		if (this->reviewed_preset_ && settings->player_count()==2 && settings->human_count()==1 &&
-            settings->player_settings()[1].controller==PlayerController::bot &&
-            settings->player_settings()[1].difficulty==BotDifficulty::normal &&
-            settings->player_team(0)==PlayerTeam::a && settings->player_team(1)==PlayerTeam::b)
-        {
-            this->go_to(MainMenuScreen::stage_select);
-        }
-        else if (this->player_count() == 1)
+		if (this->player_count() == 1)
 		{
 			this->go_to(MainMenuScreen::weapon_select);
 		}

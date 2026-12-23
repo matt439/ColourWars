@@ -18,6 +18,7 @@
 // team_gate_contract.h (gates), horizontal_motion_contract.h (a mover's drive)
 // and fixed_slab_paint_geometry.h with paint_polygon_geometry.h (slab shapes).
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <optional>
 #include <stdexcept>
@@ -39,6 +40,7 @@ namespace level_format
 		inline constexpr const char* display_name = "display_name";
 		inline constexpr const char* icon_frame = "icon_frame";
 		inline constexpr const char* include_in_random = "include_in_random";
+		inline constexpr const char* backdrop = "backdrop";
 
 		inline constexpr const char* spawn_locations = "spawn_locations";
 		inline constexpr const char* team_a = "team_a";
@@ -244,6 +246,23 @@ namespace level_format
 
 	inline constexpr const char* fixed_slab_material = material_name::eraser;
 
+	enum class ArenaBackdrop
+	{
+		none,
+		crossfeed_canvas,
+	};
+
+	namespace backdrop_name
+	{
+		inline constexpr const char* crossfeed_canvas = "crossfeed_canvas";
+	}
+
+	inline std::optional<ArenaBackdrop> backdrop_named(std::string_view name)
+	{
+		if (name == backdrop_name::crossfeed_canvas) { return ArenaBackdrop::crossfeed_canvas; }
+		return std::nullopt;
+	}
+
 	inline const Material* material_named(std::string_view name)
 	{
 		for (const Material& material : materials)
@@ -280,6 +299,32 @@ namespace level_format
 		key::motion, key::drift, "rotation", key::rectangle, key::rectangle_tlbr, key::triangle };
 	inline constexpr std::array<const char*, 6> fixed_slab_refused_slab_keys = {
 		"width", "height", "thickness", "angle", "rotation", "motion" };
+
+	namespace drift
+	{
+		inline constexpr double max_distance = 256.0;
+		inline constexpr double min_period = 1.0;
+		inline constexpr double max_period = 3600.0;
+		inline constexpr double min_phase = 0.0;
+		inline constexpr double max_phase = 1.0;
+
+		inline bool valid_distance(double distance) noexcept
+		{
+			return std::isfinite(distance) && distance > 0.0 && distance <= max_distance &&
+				static_cast<float>(distance) > 0.0f;
+		}
+
+		inline bool valid_period(double period) noexcept
+		{
+			return std::isfinite(period) && period >= min_period && period <= max_period;
+		}
+
+		inline bool valid_phase(double phase) noexcept
+		{
+			return std::isfinite(phase) && phase >= min_phase && phase < max_phase &&
+				static_cast<float>(phase) < 1.0f;
+		}
+	}
 
 	// Upper limits. The largest shipped stage is 35,076 bytes with bounds 6200
 	// wide, an object 7000 tall, an edge 7388 from the origin, 41 collision and

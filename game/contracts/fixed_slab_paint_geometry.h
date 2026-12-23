@@ -22,8 +22,29 @@ inline PaintPolygon slab_paint_corners(float x0, float y0, float x1, float y1, f
         PaintPoint{ x0 + nx * slab_thickness, y0 + ny * slab_thickness } };
 }
 
+inline void check_fixed_slab_endpoint(float x, float y, bool rises_right)
+{
+    if (!std::isfinite(x) || !std::isfinite(y) ||
+        std::abs(x) > slab_coordinate_limit || std::abs(y) > slab_coordinate_limit)
+    {
+        throw std::invalid_argument("Fixed slab requires a finite endpoint within +/-65536.");
+    }
+    const float dy = rises_right ? -slab_rise : slab_rise;
+    const float x1 = x + slab_span;
+    const float y1 = y + dy;
+    // At coordinates too large to retain this footprint the rounded box
+    // could be narrower, flatter or degenerate despite finite input.
+    if (!std::isfinite(x1) || !std::isfinite(y1) ||
+        std::abs(x1) > slab_coordinate_limit || std::abs(y1) > slab_coordinate_limit ||
+        x1 - x != slab_span || y1 - y != dy)
+    {
+        throw std::invalid_argument("Fixed slab endpoint precision cannot represent its fixed footprint.");
+    }
+}
+
 inline PaintPolygon authored_slab_paint_polygon(float x, float y, bool rises_right)
 {
+    check_fixed_slab_endpoint(x, y, rises_right);
     const float dy = rises_right ? -slab_rise : slab_rise;
     const float length = std::hypot(slab_span, dy);
     const float nx = -dy / length, ny = slab_span / length;
@@ -116,10 +137,12 @@ inline std::vector<std::pair<float, float>> exposed_slab_paint_edge(const PaintP
     double cursor = 0.0;
     for (const auto& interval : covered)
     {
-        if (cursor < interval.first)
-        { result.emplace_back(static_cast<float>(cursor), static_cast<float>(interval.first)); }
+        const float begin = static_cast<float>(cursor);
+        const float end = static_cast<float>(interval.first);
+        if (begin < end) { result.emplace_back(begin, end); }
         cursor = std::max(cursor, interval.second);
     }
-    if (cursor < extent) { result.emplace_back(static_cast<float>(cursor), extent); }
+    const float tail_begin = static_cast<float>(cursor);
+    if (tail_begin < extent) { result.emplace_back(tail_begin, extent); }
     return result;
 }

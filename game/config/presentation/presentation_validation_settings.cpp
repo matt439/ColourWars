@@ -28,7 +28,7 @@ using namespace presentation_read;
 using namespace presentation_validation;
 
 // A Controls or Sticks action row, clear of the help column and status line.
-void Presentation::Validation::check_controls_item(MenuItem item, int row, bool fitted_label) const
+Vector2F Presentation::Validation::check_controls_item(MenuItem item, int row, bool fitted_label) const
 {
 	const ControlsSettingsPresentation& controls = this->presentation.controls_settings_;
 	const Vector2F position = controls.layout.position +
@@ -39,7 +39,7 @@ void Presentation::Validation::check_controls_item(MenuItem item, int row, bool 
 		std::optional<float>(menu_geometry::settings_action_width(controls, position.x)) :
 		(fitted_label ? std::optional<float>(controls.layout.spacing.x - controls.art.focus_padding.x) : std::nullopt);
 	const Vector2F size = check_menu_item(item, controls.item_font, position,
-		menu_geometry::footer_paper(controls.box_size, this->presentation.menu_.footer_y), controls.layout.spacing.y, label_width, controls.art, fitted_action);
+		menu_geometry::footer_paper(controls.box_size, this->presentation.menu_.footer_y), controls.layout.spacing.y, label_width, controls.art);
 	if (position.x + size.x + controls.art.focus_padding.x > controls.controls_position.x)
 	{
 		throw std::runtime_error(this->presentation.source_path_ + ": menu_text.items." +
@@ -50,6 +50,7 @@ void Presentation::Validation::check_controls_item(MenuItem item, int row, bool 
 		throw std::runtime_error(this->presentation.source_path_ + ": menu_text.items." +
 			menu_item_keys[static_cast<size_t>(item)] + " must fit above the controls status line including focus padding.");
 	}
+	return size;
 }
 
 // Phase 1: Controls' eleven rows.
@@ -57,14 +58,17 @@ void Presentation::Validation::validate_controls_actions() const
 {
 	const MenuItem controls_items[]{ MenuItem::pad_sticks, MenuItem::keyboard_jump, MenuItem::pad_buttons, MenuItem::profiles, MenuItem::music_volume,
 		MenuItem::sfx_volume, MenuItem::view_shake, MenuItem::aim_marker, MenuItem::reduce_effects, MenuItem::apply, MenuItem::back };
+	static_assert(std::size(controls_items) == settings_rows::controls_back + 1);
 	for (size_t index = 0; index < std::size(controls_items); ++index)
 	{
-		check_controls_item(controls_items[index], static_cast<int>(index), index >= 4 && index <= 8);
+		check_controls_item(controls_items[index], static_cast<int>(index),
+			index >= static_cast<size_t>(settings_rows::controls_music) &&
+			index <= static_cast<size_t>(settings_rows::controls_reduce_effects));
 	}
     // Graphics is a distinct, sparse page using the same panel geometry.
-    check_controls_item(MenuItem::crt_monitor, 0, true);
-    check_controls_item(MenuItem::apply, 4, true);
-    check_controls_item(MenuItem::back, 5, false);
+    const Vector2F crt_size = check_controls_item(MenuItem::crt_monitor, settings_rows::graphics_crt, true);
+    check_controls_item(MenuItem::apply, settings_rows::graphics_apply, true);
+    check_controls_item(MenuItem::back, settings_rows::graphics_back, false);
     const auto& controls = this->presentation.controls_settings_;
     const auto& graphics = this->presentation.menu_text_.graphics;
     const auto& values = this->presentation.menu_text_.values;
@@ -76,20 +80,23 @@ void Presentation::Validation::validate_controls_actions() const
         controls.box_size, controls.art, controls.layout.spacing.y, true);
     check_value("off", values.off, controls.item_font, crt_value_pos, graphics_value_limit,
         controls.box_size, controls.art, controls.layout.spacing.y, true);
-    const Vector2F heading = fixed_menu_size("menu_text.graphics.heading", graphics.heading,
-        this->presentation.menu_.heading_font);
-    check_fixed_paper("menu_text.graphics.heading", RectangleF(controls.heading_position, heading),
-        controls.box_size, controls.art.focus_padding);
+    const RectangleF heading = check_settings_row("menu_text.graphics.heading", graphics.heading,
+        this->presentation.menu_.heading_font, controls.heading_position, false);
+    if (heading.bottom() > controls.layout.position.y - controls.art.focus_padding.y)
+    {
+        throw std::runtime_error(this->presentation.source_path_ +
+            ": menu_text.graphics.heading must end before its first focus card.");
+    }
     const RectangleF help_area(controls.controls_position, controls.controls_size);
     const RectangleF help = check_help_fit("menu_text.graphics.help", graphics.help,
         controls.controls_position, controls.controls_size, help_area);
-    const Vector2F launch_pos = controls.layout.position + Vector2F(0.0f, controls.layout.spacing.y * 2.0f);
+    const Vector2F launch_pos = controls.layout.position +
+        Vector2F(0.0f, controls.layout.spacing.y * static_cast<float>(settings_rows::graphics_launch));
     const float launch_width = menu_geometry::settings_action_width(controls, launch_pos.x);
-    const float row0_bottom = controls.layout.position.y +
-        fixed_menu_size("menu_text.items.crt_monitor",
-            this->presentation.menu_text_.item(MenuItem::crt_monitor), controls.item_font).y +
-        controls.art.focus_padding.y;
-    const float row4_top = controls.layout.position.y + controls.layout.spacing.y * 4.0f -
+    const Vector2F launch_limit(launch_width, controls.layout.spacing.y);
+    const float row0_bottom = controls.layout.position.y + crt_size.y + controls.art.focus_padding.y;
+    const float row4_top = controls.layout.position.y +
+        controls.layout.spacing.y * static_cast<float>(settings_rows::graphics_apply) -
         controls.art.focus_padding.y;
     for (const auto& [launch_key, words] : {
         std::pair{ "menu_text.graphics.launch_on", &graphics.launch_on },
@@ -98,7 +105,12 @@ void Presentation::Validation::validate_controls_actions() const
         std::pair{ "menu_text.graphics.override_off", &graphics.override_off } })
     {
         const Vector2F raw = fixed_menu_size(launch_key, *words, controls.help_font);
-        const float scale = std::min(1.0f, launch_width / raw.x);
+        const float scale = menu_geometry::fit_scale(raw, launch_limit);
+        if (!std::isfinite(scale) || scale <= 0.0f)
+        {
+            throw std::runtime_error(this->presentation.source_path_ + ": " + launch_key +
+                " must retain finite positive fitted bounds.");
+        }
         const Vector2F fitted = raw * scale;
         const RectangleF note(launch_pos, fitted);
         check_fixed_paper(launch_key, note, controls.box_size, Vector2F::zero);
@@ -109,7 +121,8 @@ void Presentation::Validation::validate_controls_actions() const
         }
     }
     const RectangleF back = padded_back(controls.layout.position +
-        Vector2F(0.0f, controls.layout.spacing.y * 5.0f), controls.item_font, controls.art);
+        Vector2F(0.0f, controls.layout.spacing.y * static_cast<float>(settings_rows::graphics_back)),
+        controls.item_font, controls.art);
     for (const StatusMessage& message : { StatusMessage{"graphics.pending", graphics.pending},
         StatusMessage{"graphics.saved", graphics.saved}, StatusMessage{"graphics.saved_override", graphics.saved_override},
         StatusMessage{"graphics.save_failed", graphics.save_failed} })
@@ -267,7 +280,9 @@ RectangleF Presentation::Validation::check_settings_row(const std::string& key, 
 		const Vector2F available(option_label ? controls.layout.spacing.x - controls.art.focus_padding.x :
 			menu_geometry::settings_action_width(controls, position.x),
 			controls.layout.spacing.y - controls.art.focus_padding.y * 2.0f);
-		const float scale = std::min({ 1.0f, available.x / size.x, available.y / size.y });
+		if (!std::isfinite(available.x) || !std::isfinite(available.y) || available.x <= 0.0f || available.y <= 0.0f)
+		{ throw std::runtime_error(this->presentation.source_path_ + ": " + key + " must leave finite positive fitted row bounds."); }
+		const float scale = menu_geometry::fit_scale(size, available);
 		if (!std::isfinite(scale) || scale <= 0.0f)
 		{ throw std::runtime_error(this->presentation.source_path_ + ": " + key + " must retain finite positive fitted bounds."); }
 		size *= scale;
@@ -298,12 +313,7 @@ void Presentation::Validation::validate_keyboard_jump_text(const RectangleF& hel
 	for (size_t index = 0; index < keyboard_action_count; ++index)
 	{
 		const Vector2F position = controls.layout.position + Vector2F(0.0f, controls.layout.spacing.y * static_cast<float>(index));
-		Vector2F label = fixed_menu_size(std::string("menu_text.keyboard_jump.") + keyboard_rows[index], jump.row(index), controls.item_font);
-		const Vector2F label_available(controls.layout.spacing.x - controls.art.focus_padding.x,
-			controls.layout.spacing.y - controls.art.focus_padding.y * 2.0f);
-		label *= std::min({ 1.0f, label_available.x / label.x, label_available.y / label.y });
-		check_fixed_paper(std::string("menu_text.keyboard_jump.") + keyboard_rows[index], RectangleF(position, label),
-			controls.box_size, controls.art.focus_padding);
+		check_settings_row(std::string("menu_text.keyboard_jump.") + keyboard_rows[index], jump.row(index), controls.item_font, position, true, true);
 		for (const std::wstring& value : controls_text::keyboard_control_labels(this->presentation.menu_text_.controls.labels, static_cast<KeyboardAction>(index)))
 		{
 			jump_text(keyboard_rows[index], value, controls.item_font, position + Vector2F(controls.layout.spacing.x, 0.0f), true);
@@ -374,21 +384,21 @@ RectangleF Presentation::Validation::validate_profiles_text(const RectangleF& he
 	const auto profile_row = [&](int row) { return controls.layout.position + Vector2F(0.0f, controls.layout.spacing.y * static_cast<float>(row)); };
 	const auto profile_value = [&](const char* key, const std::wstring& words, int row)
 	{ std::ignore = profiles_text(key, words, controls.item_font, profile_row(row) + Vector2F(controls.layout.spacing.x, 0.0f), true); };
-	profiles_text("profile", profiles.profile, controls.item_font, profile_row(0), true, true);
-	profiles_text("name", profiles.name, controls.item_font, profile_row(1), true, true);
-	profiles_text("boost", profiles.boost, controls.item_font, profile_row(2), true, true);
-	profiles_text("worn_by", profiles.worn_by, controls.item_font, profile_row(3), true, true);
+	profiles_text("profile", profiles.profile, controls.item_font, profile_row(settings_rows::profiles_profile), true, true);
+	profiles_text("name", profiles.name, controls.item_font, profile_row(settings_rows::profiles_name), true, true);
+	profiles_text("boost", profiles.boost, controls.item_font, profile_row(settings_rows::profiles_boost), true, true);
+	profiles_text("worn_by", profiles.worn_by, controls.item_font, profile_row(settings_rows::profiles_worn_by), true, true);
 	// The widest name, as shown and while its first letter is being edited.
 	const std::wstring widest_name(player_profiles::max_name_length, L'W');
-	profile_value("none", profiles.none, 0);
-	profile_value("none", widest_name, 0);
-	profile_value("none", L"[W]" + widest_name.substr(1), 1);
-	profile_value("none", L"[_]", 1);
+	profile_value("none", profiles.none, settings_rows::profiles_profile);
+	profile_value("none", widest_name, settings_rows::profiles_profile);
+	profile_value("none", L"[W]" + widest_name.substr(1), settings_rows::profiles_name);
+	profile_value("none", L"[_]", settings_rows::profiles_name);
 	// Boost and pad labels are checked where they first appear; OptionRow
 	// fits every value to its column, so here only this page's own words.
-	profile_value("nobody", profiles.nobody, 3);
-	profiles_text("new_profile", profiles.new_profile, controls.item_font, profile_row(4), true);
-	profiles_text("delete_profile", profiles.delete_profile, controls.item_font, profile_row(5), true);
+	profile_value("nobody", profiles.nobody, settings_rows::profiles_worn_by);
+	profiles_text("new_profile", profiles.new_profile, controls.item_font, profile_row(settings_rows::profiles_new), true);
+	profiles_text("delete_profile", profiles.delete_profile, controls.item_font, profile_row(settings_rows::profiles_delete), true);
 	const RectangleF profiles_help = check_help_fit("menu_text.profiles.help", profiles.help,
 		controls.controls_position, controls.controls_size, help_area);
 	return profiles_help;
@@ -481,7 +491,7 @@ void Presentation::Validation::validate_profiles_statuses(const RectangleF& prof
 	const MenuStatusText& status_text = this->presentation.menu_text_.status;
 	const ProfilesMenuText& profiles = this->presentation.menu_text_.profiles;
 	const auto profile_row = [&](int row) { return controls.layout.position + Vector2F(0.0f, controls.layout.spacing.y * static_cast<float>(row)); };
-	const RectangleF profiles_back = padded_back(profile_row(6), controls.item_font, controls.art);
+	const RectangleF profiles_back = padded_back(profile_row(settings_rows::profiles_back), controls.item_font, controls.art);
 	const StatusMessage profiles_statuses[]{ { "profiles.idle_status", profiles.idle_status },
 		{ "profiles.saved_status", profiles.saved_status }, { "profiles.editing_status", profiles.editing_status },
 		{ "profiles.name_taken_status", profiles.name_taken_status }, { "profiles.full_status", profiles.full_status },
@@ -625,9 +635,7 @@ void Presentation::Validation::validate_sticks_pad_values(const ControlsGeometry
 		{
 			throw std::runtime_error(this->presentation.source_path_ + ": " + key + " requires finite positive value limits.");
 		}
-		float scale = 1.0f;
-		if (raw.x > controls_value_limit.x) { scale = controls_value_limit.x / raw.x; }
-		if (raw.y * scale > controls_value_limit.y) { scale = controls_value_limit.y / raw.y; }
+		const float scale = menu_geometry::fit_scale(raw, controls_value_limit);
 		const Vector2F fitted = raw * scale;
 		const RectangleF bounds(controls.layout.position + Vector2F(controls.layout.spacing.x, 0.0f), fitted);
 		if (!std::isfinite(scale) || scale <= 0.0f || !finite_rectangle(bounds))

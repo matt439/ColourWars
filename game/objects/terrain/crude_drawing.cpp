@@ -3,13 +3,6 @@
 
 using namespace labrador;
 
-namespace
-{
-    // Bounded cosmetic work whatever the content asks for.
-    constexpr int maximum_dabs = 256;
-    constexpr int maximum_bands = 256;
-}
-
 Colour CrudeDrawing::premultiplied(const Colour& colour)
 {
     return Colour(colour.r * colour.a, colour.g * colour.a, colour.b * colour.a, colour.a);
@@ -56,49 +49,30 @@ void CrudeDrawing::frame_rectangle(DrawList& draw_list, const RectangleF& rectan
 void CrudeDrawing::blob(DrawList& draw_list, const Vector2F& centre,
     const Vector2F& radius, float step, const Colour& colour) const
 {
-    if (!(step > 0.0f && radius.x > 0.0f && radius.y > 0.0f) ||
-        !std::isfinite(step) || !std::isfinite(radius.x) || !std::isfinite(radius.y))
+    blob([&](const RectangleF& rectangle, const Colour& tint)
     {
-        return;
-    }
-    this->dome(draw_list, centre, radius, step, colour);
-    // The bottom half, mirrored.
-    const int bands = std::clamp(static_cast<int>(std::ceil(radius.y / step)), 1, maximum_bands);
-    for (int band = 0; band < bands; ++band)
-    {
-        const float y = (static_cast<float>(band) + 0.5f) * step;
-        const float half = radius.x * std::sqrt(std::max(0.0f, 1.0f - (y * y) / (radius.y * radius.y)));
-        this->fill(draw_list, RectangleF(centre.x - half, centre.y + band * step,
-            half * 2.0f, step), colour);
-    }
+        this->fill(draw_list, rectangle, tint);
+    }, centre, radius, step, colour);
 }
 
 void CrudeDrawing::dome(DrawList& draw_list, const Vector2F& base_centre,
     const Vector2F& radius, float step, const Colour& colour) const
 {
-    if (!(step > 0.0f && radius.x > 0.0f && radius.y > 0.0f) ||
-        !std::isfinite(step) || !std::isfinite(radius.x) || !std::isfinite(radius.y))
+    dome([&](const RectangleF& rectangle, const Colour& tint)
     {
-        return;
-    }
-    const int bands = std::clamp(static_cast<int>(std::ceil(radius.y / step)), 1, maximum_bands);
-    for (int band = 0; band < bands; ++band)
-    {
-        const float y = (static_cast<float>(band) + 0.5f) * step;
-        const float half = radius.x * std::sqrt(std::max(0.0f, 1.0f - (y * y) / (radius.y * radius.y)));
-        this->fill(draw_list, RectangleF(base_centre.x - half,
-            base_centre.y - (band + 1) * step, half * 2.0f, step), colour);
-    }
+        this->fill(draw_list, rectangle, tint);
+    }, base_centre, radius, step, colour);
 }
 
 void CrudeDrawing::ring(DrawList& draw_list, const Vector2F& centre, float radius,
     float width, const Colour& colour) const
 {
-    if (!(width > 0.0f && radius > 0.0f) || !std::isfinite(width) || !std::isfinite(radius))
+    const float step = width * 0.8f;
+    if (!(step > 0.0f && radius > 0.0f) || !std::isfinite(width) || !std::isfinite(radius))
     {
         return;
     }
-    const int dabs = std::clamp(static_cast<int>(radius * 2.0f * pi / (width * 0.8f)), 8, maximum_dabs);
+    const int dabs = bounded_count(radius * 2.0f * pi / step, 8, maximum_dabs);
     for (int dab = 0; dab < dabs; ++dab)
     {
         const float angle = 2.0f * pi * static_cast<float>(dab) / static_cast<float>(dabs);
@@ -112,11 +86,12 @@ void CrudeDrawing::line(DrawList& draw_list, const Vector2F& from, const Vector2
 {
     const Vector2F delta = to - from;
     const float length = delta.length();
-    if (!std::isfinite(length) || !(width > 0.0f) || !std::isfinite(width))
+    const float step = width * 0.6f;
+    if (!std::isfinite(length) || !(step > 0.0f) || !std::isfinite(width))
     {
         return;
     }
-    const int dabs = std::clamp(static_cast<int>(length / (width * 0.6f)) + 1, 1, maximum_dabs);
+    const int dabs = bounded_count(length / step + 1.0f, 1, maximum_dabs);
     for (int dab = 0; dab <= dabs; ++dab)
     {
         const Vector2F at = from + delta * (static_cast<float>(dab) / static_cast<float>(dabs));

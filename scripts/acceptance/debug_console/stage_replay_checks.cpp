@@ -98,6 +98,7 @@ namespace debug_console_acceptance
 #include <rapidjson/stringbuffer.h>
 #include <rapidjson/writer.h>
 #include <bit>
+#include <process.h>
 #include <sstream>
 #include <tuple>
 

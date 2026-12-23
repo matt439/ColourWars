@@ -438,13 +438,14 @@ void MatchOpening::restore_colours(const std::vector<Player*>& players)
 	this->colour_players(players, true, true);
 }
 
-void MatchOpening::skip_reveal()
+void MatchOpening::skip_reveal(const std::vector<Player*>& players)
 {
 	this->audio_->set_room_tone(false);
 	this->audio_->chair_sound().stop();
 	this->audio_->celebrate_sound().stop();
 	this->audio_->slump_sound().stop();
 	this->reveal_time_ = this->reveal_length();
+	this->update_acting(0.0f, OpeningClock{ LevelState::finished, false, 0.0f, 1.0f }, players);
 }
 
 void MatchOpening::start_reveal(const LevelEndInfo& end_info)

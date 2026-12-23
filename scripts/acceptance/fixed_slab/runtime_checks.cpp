@@ -1,12 +1,15 @@
 #include "game/pch.h"
 #include "scripts/acceptance/moving_structure/fixtures.h"
 #include "game/objects/terrain/fixed_slab_paintable.h"
+#include "game/objects/projectiles/projectile_jet.h"
 #include "game/objects/projectiles/projectile_spray.h"
 #include "game/objects/projectiles/projectile_mist.h"
 #include "engine/collision/narrow_phase.h"
 #include "game/contracts/fixed_slab_paint_geometry.h"
 #include <array>
+#include <bit>
 #include <iostream>
+#include <thread>
 
 namespace fixed_slab_acceptance
 {
@@ -339,6 +342,88 @@ namespace fixed_slab_acceptance
                 }
             }
         }
+        void cull_bounds_and_sub_ulp_graze(World& world)
+        {
+            // F004: cull_bounds() must be populated at construction, updated
+            // on paint and splash expiry, and read-only across concurrent readers.
+            auto surface = slab(world, FixedSlabRise::right);
+            const RectangleF initial = surface->cull_bounds(0.5f);
+            const RectangleF expected_base = surface->bounds();
+            require(initial.left() <= expected_base.left() && initial.right() >= expected_base.right() &&
+                initial.top() <= expected_base.top() && initial.bottom() >= expected_base.bottom(),
+                "FixedSlabPaintable cull_bounds did not cover its bounds immediately after construction");
+            paint(world, *surface, { 60.0f, 30.0f, 20.0f, 20.0f }, PlayerTeam::a, owner);
+            const RectangleF painted = surface->cull_bounds(0.5f);
+            auto rect_bits = [](const RectangleF& r)
+            {
+                return std::array<std::uint32_t, 4>{
+                    std::bit_cast<std::uint32_t>(r.x), std::bit_cast<std::uint32_t>(r.y),
+                    std::bit_cast<std::uint32_t>(r.width), std::bit_cast<std::uint32_t>(r.height) };
+            };
+            const auto expected_bits = rect_bits(painted);
+            std::vector<std::thread> readers;
+            std::atomic<bool> mismatch{ false };
+            for (int t = 0; t < 4; ++t)
+            {
+                readers.emplace_back([&]
+                {
+                    for (int i = 0; i < 64; ++i)
+                    {
+                        if (rect_bits(surface->cull_bounds(0.5f)) != expected_bits) { mismatch.store(true); }
+                    }
+                });
+            }
+            for (auto& reader : readers) { reader.join(); }
+            require(!mismatch.load(), "Concurrent FixedSlabPaintable::cull_bounds reads disagreed");
+            for (int tick = 0; tick < 180; ++tick) { surface->update(moving_structure_acceptance::dt); }
+            const RectangleF settled = surface->cull_bounds(0.5f);
+            require(settled.left() <= expected_base.left() && settled.right() >= expected_base.right() &&
+                settled.top() <= expected_base.top() && settled.bottom() >= expected_base.bottom(),
+                "FixedSlabPaintable cull_bounds lost base coverage after splash expiry");
+
+            // F003: Exact IEEE-754 sub-ULP graze on turbulence_slab_trial's
+            // fixed_slab_a must not throw and must still strike a wall behind it.
+            auto trial = std::make_unique<FixedSlabPaintable>(
+                FixedSlabSpec{ { 1240.0f, 880.0f }, FixedSlabRise::right },
+                &world.render, &world.tuning.paint(), world.palette,
+                PaintableFaces{ true, true, true, true });
+            const RectangleF start(1209.27001953125f, 869.25f, 20.0f, 20.0f);
+            const RectangleF finish(1238.27001953125f, 844.25f, 20.0f, 20.0f);
+            const auto sweep = trial->geometry().sweep(start, finish);
+            require(sweep && sweep->positive_overlap,
+                "Sub-ULP graze fixture no longer triggers double-precision positive_overlap");
+            auto values = world.tuning.projectile(ProjectileType::jet);
+            values.details.col_rect_size = { 20.0f, 20.0f };
+            values.details.gravity = values.details.wind_resistance = 0.0f;
+            values.details.delete_timer = 10.0f;
+            values.max_velocity = { 100000.0f, 100000.0f };
+            values.diffusion.type = DiffusionType::no_diffusion;
+            const float dt = moving_structure_acceptance::dt;
+            const Vector2F velocity((finish.x - start.x) / dt, (finish.y - start.y) / dt);
+            auto jet = shot(world, values, ProjectileType::jet, start, velocity);
+            const RectangleF back_wall_rect(1250.0f, 800.0f, 40.0f, 200.0f);
+            auto back_wall = std::make_unique<Structure>("sprite_sheet_1", "square_white_4",
+                back_wall_rect, std::make_unique<RectangleF>(back_wall_rect),
+                &world.render, CollisionObjectType::structure);
+            std::array<CollisionObject*, 2> targets{ trial.get(), back_wall.get() };
+            jet->update(dt);
+            jet->resolve_movement_contacts(targets);
+            require(trial->paint_total().team_a == 0.0f,
+                "Sub-ULP graze painted a fixed slab without a representable overlap");
+            require(jet->for_deletion() && jet->shape()->bounding_box().intersects(back_wall_rect),
+                "Sub-ULP graze did not continue the sweep to the wall behind the slab");
+
+            PaintTuning tiny = world.tuning.paint();
+            tiny.size = { 1.0e-5f, 1.0e-5f };
+            bool threw = false;
+            try
+            {
+                FixedSlabPaintable too_fine(FixedSlabSpec{ { 0.0f, 80.0f }, FixedSlabRise::right },
+                    &world.render, &tiny, world.palette, PaintableFaces{ true, false, false, false });
+            }
+            catch (const std::invalid_argument&) { threw = true; }
+            require(threw, "FixedSlabPaintable accepted paint.size exceeding max_face_tiles");
+        }
     }
 
     void runtime_checks(const std::filesystem::path& content)
@@ -348,9 +433,11 @@ namespace fixed_slab_acceptance
         inverse_quad_contact(world);
         projectile_flight_and_growth(world);
         launch_and_participant_order(world);
+        cull_bounds_and_sub_ulp_graze(world);
         std::cout << "PASS actual fixed slab: mirrored analytic local-face/clipped score, neutral/friendly/enemy/raw-slot4 credit, "
             "true inverse-quad paint, frozen read/RNG observations, diagonal Jet traversal and empty-corner misses, "
-            "real Spray/Mister growth, launch same-side/crossing and nearest enemy/cover ordering in both target orders; "
+            "real Spray/Mister growth, launch same-side/crossing and nearest enemy/cover ordering in both target orders, "
+            "eager read-only cull_bounds and sub-ULP graze safety; "
             "rendered, Player-route and human acceptance remain separate\n";
     }
 }

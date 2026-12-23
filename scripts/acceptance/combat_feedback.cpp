@@ -91,8 +91,8 @@ namespace
             this->player = this->scene.add(std::make_unique<Player>(rectangle,
                 &world.tuning, &world.presentation.movement_feedback(), &feedback,
                 &world.presentation.respawn_redraw(), &world.render, &world.audio,
-                &world.preferences, 0, PlayerTeam::a, WeaponType::sprayer,
-                std::move(weapon), WeaponType::none, Colour::white, Viewport{},
+                &world.preferences, 0, PlayerTeam::a,
+                std::move(weapon), Colour::white, Viewport{},
                 Vector2F(180, -world.tuning.player().size.y)));
             this->add_structure(RectangleF(-10000, 0, 20000, 100), world.render);
             this->scene.end_tick();

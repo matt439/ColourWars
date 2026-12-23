@@ -24,11 +24,12 @@ void Presentation::Validation::validate_options_actions(const SetupGeometry& set
 	const RectangleF paper = menu_geometry::footer_paper(main.options_box_size, this->presentation.menu_.footer_y);
 	const MenuItem options_items[]{ MenuItem::resolution, MenuItem::fullscreen, MenuItem::vsync,
 		MenuItem::team_palette, MenuItem::controls_audio, MenuItem::graphics, MenuItem::restore_defaults, MenuItem::apply, MenuItem::back };
+	static_assert(std::size(options_items) == settings_rows::options_back + 1);
 	for (size_t index = 0; index < std::size(options_items); ++index)
 	{
 		const Vector2F position = main.options_position +
 			Vector2F(0.0f, main.options_spacing.y * static_cast<float>(index));
-		const std::optional<float> label_width = index < 4 ?
+		const std::optional<float> label_width = index < static_cast<size_t>(settings_rows::options_controls) ?
 			std::optional<float>(main.options_value_x - position.x - options_art.focus_padding.x) : std::nullopt;
 		check_menu_item(options_items[index], main.options_font, position,
 			paper, main.options_spacing.y, label_width, options_art);
@@ -38,7 +39,8 @@ void Presentation::Validation::validate_options_actions(const SetupGeometry& set
 		paper, main.options_spacing.y, std::nullopt, options_art);
 	const Vector2F graphics_size = fixed_menu_size("menu_text.items.graphics",
 		this->presentation.menu_text_.item(MenuItem::graphics), main.options_font);
-	const float between_labels = options_art.focus_padding.x * 2.0f + options_art.keyline_width * 7.0f;
+	const float between_labels = options_art.focus_padding.x * 2.0f +
+		options_art.keyline_width * menu_geometry::focus_arrow_left_keylines;
 	if (main.options_position.x + graphics_size.x + between_labels > folder_position.x)
 	{
 		throw std::runtime_error(this->presentation.source_path_ +
@@ -57,16 +59,16 @@ Vector2F Presentation::Validation::validate_options_values(const SetupGeometry& 
 		menu_geometry::footer_paper(main.options_box_size, this->presentation.menu_.footer_y), options_art) -
 		main.options_value_x,
 		main.options_spacing.y - options_art.focus_padding.y * 2.0f);
-	check_value("on", values.on, this->presentation.main_menu_.options_font, options_value_position(1), options_value_limit,
+	check_value("on", values.on, this->presentation.main_menu_.options_font, options_value_position(settings_rows::options_fullscreen), options_value_limit,
 		main.options_box_size, options_art, main.options_spacing.y, false);
-	check_value("off", values.off, this->presentation.main_menu_.options_font, options_value_position(1), options_value_limit,
+	check_value("off", values.off, this->presentation.main_menu_.options_font, options_value_position(settings_rows::options_fullscreen), options_value_limit,
 		main.options_box_size, options_art, main.options_spacing.y, false);
-	check_value("random", values.random, this->presentation.main_menu_.options_font, options_value_position(3), options_value_limit,
+	check_value("random", values.random, this->presentation.main_menu_.options_font, options_value_position(settings_rows::options_team_palette), options_value_limit,
 		main.options_box_size, options_art, main.options_spacing.y, false);
 	for (const TeamPaletteEntry& pair : this->presentation.team_palette_.pairs)
 	{
 		check_value("team_palette.pairs.label", pair.label, this->presentation.main_menu_.options_font,
-			options_value_position(3), options_value_limit, main.options_box_size, options_art,
+			options_value_position(settings_rows::options_team_palette), options_value_limit, main.options_box_size, options_art,
 			main.options_spacing.y, false);
 	}
 
@@ -137,7 +139,7 @@ void Presentation::Validation::validate_options_resolutions(const SetupGeometry&
 	const auto check_resolution = [&](const Vector2I& size)
 	{
 		check_value("resolution", this->presentation.menu_text_.setting_resolution(size.x, size.y), this->presentation.main_menu_.options_font,
-			options_value_position(0), options_value_limit, main.options_box_size, options_art,
+			options_value_position(settings_rows::options_resolution), options_value_limit, main.options_box_size, options_art,
 			main.options_spacing.y, false);
 	};
 	ResolutionManager preset;
@@ -155,6 +157,6 @@ void Presentation::Validation::validate_options_resolutions(const SetupGeometry&
 	// OptionRow always resets to scale 1, then fits width and height. Each
 	// actual finite positive output therefore stays within this rectangle;
 	// INT_MAX is a domain endpoint, not an assertion about the widest digits.
-	check_fixed_paper(resolution_key, RectangleF(options_value_position(0), options_value_limit),
+	check_fixed_paper(resolution_key, RectangleF(options_value_position(settings_rows::options_resolution), options_value_limit),
 		main.options_box_size, options_art.focus_padding);
 }

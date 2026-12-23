@@ -8,7 +8,6 @@
 #include <cmath>
 #include <optional>
 #include <stdexcept>
-#include <utility>
 
 using namespace labrador;
 

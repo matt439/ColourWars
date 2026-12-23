@@ -9,8 +9,6 @@
 //                    (Exit pushes its confirmation above Home instead)
 //   Play a bot    -> Home on Play a bot (Back), Start 2v2 (launches straight into
 //                    a 2-minute 2v2 Rotate match), Mode Select (Customise)
-//   reviewed Join -> Player Count (Back), Stage Select with the reviewed roster,
-//                    or Team Select with a different roster
 //   How to play   -> Home on How to play (no setup changes)
 //   Options       -> Home on Options        (as a paused child it pops)
 //   Credits       -> Home on Credits

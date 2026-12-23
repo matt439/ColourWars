@@ -1,7 +1,7 @@
 {
     "format": 1,
     "_comment": [
-        "Press Tower: a printworks King of the Hill, mirrored about X 1800; design and validation: docs/polish-press-tower.md.",
+        "Press Tower: a printworks King of the Hill, mirrored about X 1800; design and validation: docs/arenas/press-tower.md.",
         "Required route: drop from home and walk up ramp_a, across the raised press bed and down ramp_b. Every higher route is optional.",
         "The press head is the summit: from it a holder sees both home roofs and gantries but no floor, bed, frame or spawn body.",
         "Optional climbs are the stair (four 80-unit taps or held jumps) and the hoist (bed to frame to shoulder, two held jumps, then a tap).",

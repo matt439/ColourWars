@@ -1,6 +1,5 @@
 #pragma once
 
-#include "game/objects/player_team.h"
 #include "game/objects/projectiles/projectile_details.h"
 #include "game/objects/projectiles/projectile_type.h"
 #include "game/objects/sub_type.h"
@@ -9,9 +8,7 @@
 #include "game/config/sound_reference.h"
 #include "game/input/rumble.h"
 #include "game/match/player_control.h"
-#include "engine/math/shape.h"
 #include "engine/math/vector2f.h"
-#include "engine/render/colour.h"
 
 #include <array>
 #include <optional>
@@ -73,7 +70,8 @@ struct BotTuning
 	// beyond the reserve refill and one tool cooldown.
 	int finish_dwell_steps = 1;
 	// A tool at least this slow spends each straight shot at its current
-	// support only on an angle that lands there. Zero makes no tool deliberate.
+	// support only on an angle that lands there. Must be strictly positive
+	// (read_positive in tuning.cpp).
 	float deliberate_shot_interval = 0.0f;
 	// A refilling bot backs away from a visible enemy only within that
 	// enemy's own engagement distance plus this many units.
@@ -409,6 +407,9 @@ struct ProjectileTuning
 	float wind_stop_factor = 0.0f;
 	// Mist's angular step in radians; its five-pellet pattern remains a mechanic.
 	float spread_step = 0.0f;
+	// Non-scoring backdrop splat stamped when this projectile expires or bursts
+	// on launch (0 disables it).
+	float backdrop_splat_radius = 0.0f;
 };
 
 // One sub weapon (ROAD#11). It spends `cost` of the same tank the player's
@@ -446,6 +447,15 @@ struct SubTuning
 	std::optional<SoundTuning> burst_sound;
 	// Played when the button is pressed without the cost in the tank.
 	SoundTuning empty_sound;
+};
+
+// Pure attacker-paint burst spawned on fatal projectile eliminations (REV#50).
+struct EliminationBurstTuning
+{
+	int burst_count = 0;
+	float burst_speed = 0.0f;
+	float backdrop_splat_radius = 0.0f;
+	ProjectileTuning drop;
 };
 
 // Parsed once at startup and borrowed by gameplay objects, including during
@@ -492,6 +502,7 @@ public:
 	const WeaponTuning& weapon(WeaponType type) const;
 	const ProjectileTuning& projectile(ProjectileType type) const;
 	const SubTuning& sub(SubType type) const;
+	const EliminationBurstTuning& elimination_burst() const;
 
 private:
 	std::string source_path_;
@@ -518,4 +529,5 @@ private:
 	std::array<WeaponTuning, weapon_count_> weapons_{};
 	std::array<ProjectileTuning, projectile_count_> projectiles_{};
 	std::array<SubTuning, sub_count> subs_{};
+	EliminationBurstTuning elimination_burst_{};
 };

@@ -3,6 +3,7 @@
 #include "game/contracts/match_variant.h"
 #include "game/contracts/simulation.h"
 #include "game/match/round_tape.h"
+#include "game/objects/weapons/weapon_builder.h"
 #include "scripts/acceptance/support/json_fixture.h"
 #include "scripts/acceptance/support/probe.h"
 #include <iostream>

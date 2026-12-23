@@ -401,15 +401,19 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
             }
 #endif
             results_ready();
-            // Keep the voice paused across the real continue callback. A
-            // page-owned replacement would start a new playing coda here,
-            // making a restart detectable without a production-only accessor.
-            stack.notify_activation(false);
+            // Keep the voice paused across the real continue callback while
+            // active (unfocused Results ignores input per F050). A page-owned
+            // replacement would start a new playing coda here, making a restart
+            // detectable without a production-only accessor.
+            bank->pause_effect(music);
             require(bank->effect_state(music) == SoundState::paused,
                 "Results coda ended before the page-continuity check");
             tap(Key::enter);
             require(stack.depth() == 3 && bank->effect_state(music) == SoundState::paused,
                 "Results-to-End replaced, restarted or stopped its paused coda");
+            stack.notify_activation(false);
+            require(bank->effect_state(music) == SoundState::paused,
+                "Focus loss under the End page did not keep the coda paused");
             record(round, "end-unfocused");
             stack.notify_activation(true);
             require(bank->effect_state(music) == SoundState::playing,

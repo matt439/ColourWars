@@ -2,6 +2,7 @@
 #include "game/states/main_menu/main_menu.h"
 #include "game/objects/terrain/crude_drawing.h"
 #include "game/input/controls_text.h"
+#include "game/input/input_slots.h"
 #include <array>
 
 using namespace labrador;
@@ -14,7 +15,15 @@ void MainMenuHowToPlay::refresh()
     std::wstring copy = this->page_ == 0 ? words.learn_start : words.learn_finish;
     if (this->page_ == 1)
     {
-        constexpr std::array<int, 4> pads{0, 1, 2, 3};
+        constexpr auto pads = []
+        {
+            std::array<int, input_slots::pad_count> slots{};
+            for (int slot = 0; slot < input_slots::pad_count; ++slot)
+            {
+                slots[static_cast<std::size_t>(slot)] = slot;
+            }
+            return slots;
+        }();
         const auto& bindings = this->settings_session()->input_bindings();
         copy = words.learn_controls + L"\n" + words.controls.keyboard_heading + L"\n" +
             controls_text::keyboard_controls_reminder(words.controls, bindings) + L"\n" +
@@ -32,6 +41,7 @@ void MainMenuHowToPlay::refresh()
 
 void MainMenuHowToPlay::update_page(float)
 {
+    if (!this->context()->active()) { return; }
     for (const auto& input : this->menu_inputs())
     {
         if (input.action == MenuInputAction::back)

@@ -32,7 +32,7 @@ namespace bot_refill_acceptance
         std::vector<MatchBotSupport> supports(PlayerTeam) const override
         { return { { floor(), false } }; }
         std::vector<MatchBotRamp> ramps() const override { return {}; }
-        std::optional<PlayerTeam> top_paint_team(labrador::Vector2F) const override
+        std::optional<PlayerTeam> top_paint_team(labrador::Vector2F, PlayerTeam) const override
         {
             ++this->footing_queries;
             return PlayerTeam::a;

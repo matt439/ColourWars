@@ -8,8 +8,10 @@
 // history.txt, scripts).
 namespace debug_files
 {
-	// The whole file; empty with too_big set when it is larger than limit.
-	std::string read_file(const std::filesystem::path& path, std::size_t limit, bool& too_big);
+	// The whole file up to limit bytes; empty with too_big set when it is
+	// larger than limit, or ok false when it cannot be opened or read.
+	std::string read_file(const std::filesystem::path& path, std::size_t limit,
+		bool& too_big, bool& ok);
 
 	// The whole file at any size (the content files); empty with ok false when
 	// it cannot be opened or read.

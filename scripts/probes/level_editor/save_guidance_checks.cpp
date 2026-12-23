@@ -304,7 +304,31 @@ namespace level_editor_acceptance
             "An unavailable user folder caused an elsewhere file to claim discovery");
         require(document.path() == elsewhere && !document.dirty(),
             "Feedback construction changed the document destination or dirty state");
+        {
+            require(!same_stage_folder({}, source) && !same_stage_folder({}, {}),
+                "Empty paths must never match as stage folders");
+            struct RestoreCwd
+            {
+                fs::path previous = fs::current_path();
+                ~RestoreCwd() { std::error_code ignored; fs::current_path(previous, ignored); }
+            };
+            RestoreCwd cwd_guard;
+            fs::current_path(source);
+            require(same_stage_folder(stage_folder_of("registered.json"), source),
+                "Bare relative filename did not resolve against cwd");
+            catalog.manifest_read = true;
+            catalog.stage_names = { { "registered", "Registered Arena" } };
+            catalog.stage_names_read = true;
+            require(has(stage_name_warning("registered.json", source, catalog, "Renamed Arena"), L"will not start"),
+                "Bare relative source filename suppressed stage_name_warning");
+            require(has(guidance("registered.json", true), L"Rebuild the game"),
+                "Bare relative source filename lost source save guidance");
+            fs::current_path(user);
+            const UserStageTarget rel_target = check_user_stage_target(user, "my_arena.json", catalog.stages);
+            require(rel_target.name == "my_arena",
+                "Bare relative user-stage filename was rejected inside its own folder");
+        }
         std::cout << "PASS save guidance: direct user rescan after ordinary Save/refresh, source registration/rebuild, "
-            "elsewhere/nested refusal, shared names and unavailable catalog/folder\n";
+            "elsewhere/nested refusal, shared names, bare relative filenames, and unavailable catalog/folder\n";
     }
 }

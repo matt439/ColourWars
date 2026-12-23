@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/objects/weapons/weapon_umbrella.h"
+#include <cmath>
 
 using namespace labrador;
 
@@ -25,7 +26,7 @@ void WeaponUmbrella::reset_canopy()
 
 void WeaponUmbrella::advance_canopy(bool held, float dt)
 {
-    if (!(dt > 0.0f)) { return; }
+    if (!(dt > 0.0f) || !std::isfinite(dt)) { return; }
     if (state_.recovery_remaining > 0.0f)
     {
         state_.recovery_remaining = std::max(0.0f, state_.recovery_remaining - dt);
@@ -40,6 +41,7 @@ void WeaponUmbrella::prepare_canopy(PlayerInputData input, const Vector2F& playe
     bool facing_right, float dt)
 {
     update_movement_and_rotation(input, player_center, facing_right);
+    if (!(dt > 0.0f) || !std::isfinite(dt)) { return; }
     advance_canopy(input.primary_shoot, dt);
     prepared_ = true;
 }

@@ -605,7 +605,7 @@ Where the stories' column above disagrees with the tree:
 - **S5:** "Match scope decisions" names no feature; the features are the solo
   opening-off rule and `LevelEndInfo`'s solo coverage.
 - **F1, F4:** `level_editor` is the editor's own acceptance probe
-  (`scripts/acceptance/level_editor.cpp`, built as `colourwars_editor_acceptance`
+  (`scripts/probes/level_editor.cpp`, built as `colourwars_editor_acceptance`
   and run by `check-level-editor.ps1`), not a `cases.psd1` case.
 - **F2, F7:** `ED#5` (play a saved stage) holds them beside `ROAD#16`.
 - **F3:** `ROAD#32` is done; the open part is `ROAD#16`'s wording.

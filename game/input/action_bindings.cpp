@@ -247,7 +247,11 @@ ActionSample menu_action(const ActionBindings& bindings, MenuInputAction action,
 	ActionSample result;
 	for (MouseButton button : bindings.menu_mouse_buttons.at(static_cast<std::size_t>(action)))
 	{
-		merge(result, mouse_sample(mouse, previous_mouse, button));
+		ActionSample source = mouse_sample(mouse, previous_mouse, button);
+		// Match menu_action(KeyboardState): include sub-frame down+up clicks
+		// so MenuInput's release gate sees the press within the same poll.
+		source.was_held = source.was_held || source.released;
+		merge(result, source);
 	}
 	return result;
 }

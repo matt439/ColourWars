@@ -24,7 +24,7 @@ int BotRandom::between(int low, int high)
 {
 	if (high < low) { std::swap(low, high); }
 	const std::uint64_t span = static_cast<std::uint64_t>(static_cast<std::int64_t>(high) - low) + 1;
-	return low + static_cast<int>(this->next() % span);
+	return static_cast<int>(static_cast<std::int64_t>(low) + static_cast<std::int64_t>(this->next() % span));
 }
 
 float BotRandom::between(float low, float high)

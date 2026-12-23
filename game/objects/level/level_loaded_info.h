@@ -4,6 +4,7 @@
 #include "engine/math/rectanglef.h"
 #include "engine/math/vector2f.h"
 #include "game/objects/level/level_station.h"
+#include "game/contracts/level_format.h"
 #include "game/contracts/paint_fill_region.h"
 #include <optional>
 #include <cstdint>
@@ -46,6 +47,7 @@ public:
 	// True only when the file says "include_in_random": true. A shipped stage
 	// without the key is a Random candidate; a user stage (ROAD#16) must ask.
 	bool asks_for_random() const;
+	level_format::ArenaBackdrop backdrop() const;
 	const std::optional<PaintFillRegion>& paint_fill() const { return this->paint_fill_; }
 
 	std::vector<labrador::Vector2F> team_a_spawns() const;

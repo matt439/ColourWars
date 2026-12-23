@@ -32,13 +32,14 @@ void StagePreview::set_stage(const std::string& stage)
 	const LevelObjectBuilder builder(this->data_->render_resources(),
 		&this->data_->settings_session()->play_settings(),
 		&this->data_->tuning()->paint(), &this->data_->presentation()->gate_permission(),
-		&this->data_->presentation()->ferry_direction());
+		&this->data_->presentation()->ferry_direction(),
+		&this->data_->presentation()->menu_text().arena_gags,
+		this->data_->presentation()->match().arena_caption_font);
 
-	// Build exactly the objects a fresh match uses, including mirrored ramps
-	// and unpainted surfaces. Nothing updates or receives collision contacts.
-	// Finish construction before replacing the previous selection.
-	auto objects = builder.build_non_collision_objects(
-		level->non_collision_objects_json());
+	// Build exactly the objects a fresh match uses, including authored backdrop
+	// layers, mirrored ramps and unpainted surfaces. Nothing updates or receives
+	// collision contacts. Finish construction before replacing the previous selection.
+	auto objects = builder.build_scenery(*level);
 	for (auto& shadow : builder.build_shadows(level->collision_objects_json()))
 	{
 		objects.push_back(std::move(shadow));

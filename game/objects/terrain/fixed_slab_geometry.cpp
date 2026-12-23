@@ -25,18 +25,11 @@ namespace
 
     RectangleRotated make_shape(const FixedSlabSpec& spec)
     {
-        if (!finite(spec.top_left) || std::abs(spec.top_left.x) > slab_coordinate_limit || std::abs(spec.top_left.y) > slab_coordinate_limit ||
-            (spec.rise != FixedSlabRise::left && spec.rise != FixedSlabRise::right))
+        if (spec.rise != FixedSlabRise::left && spec.rise != FixedSlabRise::right)
         { throw std::invalid_argument("Fixed slab requires a finite endpoint and a supported fixed rise."); }
-        const float dy = spec.rise == FixedSlabRise::right
-            ? -FixedSlabGeometry::vertical_rise : FixedSlabGeometry::vertical_rise;
-        const Vector2F end(spec.top_left.x + FixedSlabGeometry::horizontal_span, spec.top_left.y + dy);
-        // At coordinates too large to retain this footprint the rounded box
-        // could be narrower, flatter or degenerate despite finite input.
-        if (!finite(end) || std::abs(end.x) > slab_coordinate_limit || std::abs(end.y) > slab_coordinate_limit ||
-            end.x - spec.top_left.x != FixedSlabGeometry::horizontal_span ||
-            end.y - spec.top_left.y != dy)
-        { throw std::invalid_argument("Fixed slab endpoint precision cannot represent its fixed footprint."); }
+        const bool rises_right = spec.rise == FixedSlabRise::right;
+        check_fixed_slab_endpoint(spec.top_left.x, spec.top_left.y, rises_right);
+        const float dy = rises_right ? -FixedSlabGeometry::vertical_rise : FixedSlabGeometry::vertical_rise;
         const float length = std::hypot(FixedSlabGeometry::horizontal_span, dy);
         const Vector2F tangent(FixedSlabGeometry::horizontal_span / length, dy / length);
         const Vector2F inward(-tangent.y, tangent.x);

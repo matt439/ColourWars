@@ -3,49 +3,14 @@
 $painterSaveCounts = Get-PainterSaveCounts $run
 $timerUpdates = @('local_updates','player_updates','level_updates','scene_updates','state_updates','input_updates','time_updates','input_polls','observation_weapon_updates')
 $timerStates = @('default','rgb','rgba128','alpha0')
-function Get-TimerSha([byte[]]$Bytes) { Get-PainterSha256 $Bytes }
 
 function Complete-HudTimerRoleEvidence {
     param([Parameter(Mandatory)][string]$Directory, [Parameter(Mandatory)]$Context)
-    $context=$Context
-    if ($null -eq $context -or ![StringComparer]::OrdinalIgnoreCase.Equals([IO.Path]::GetFullPath($Directory),$context.directory)) { throw 'Timer PNG completion directory differs' }
-    foreach ($inputFile in $context.inputs) {
-        if (!(Test-Path -LiteralPath $inputFile.path -PathType Leaf) -or (Get-FileHash -LiteralPath $inputFile.path).Hash -cne $inputFile.sha256) { throw 'Timer verified input changed before PNG completion' }
-    }
-    $pngs=@(Get-ChildItem -LiteralPath $Directory -Filter "$($context.prefix)-colour-*.png" -File)
-    $expected=@($context.ppms | ForEach-Object { [IO.Path]::ChangeExtension($_.name,'.png') })
-    if ($pngs.Count -ne 4 -or (($pngs.Name | Sort-Object) -join '|') -cne (($expected | Sort-Object) -join '|')) { throw 'Timer exact native PNG inventory differs' }
-    Add-Type -AssemblyName System.Drawing
-    $evidence=@(foreach ($ppm in $context.ppms) {
-        $ppmPath=Join-Path $Directory $ppm.name; $ppmBytes=[IO.File]::ReadAllBytes($ppmPath)
-        if ((Get-TimerSha $ppmBytes) -cne $ppm.sha256) { throw 'Timer PPM changed before PNG decode' }
-        $path=[IO.Path]::ChangeExtension($ppmPath,'.png'); $bytes=[IO.File]::ReadAllBytes($path)
-        $signature=@(137,80,78,71,13,10,26,10)
-        if ($bytes.Length -lt 33) { throw 'Timer PNG header truncated' }
-        for ($i=0; $i -lt 8; ++$i) { if ($bytes[$i] -ne $signature[$i]) { throw 'Timer PNG signature differs' } }
-        if (($bytes[8..11] -join ',') -cne '0,0,0,13' -or [Text.Encoding]::ASCII.GetString($bytes,12,4) -cne 'IHDR') { throw 'Timer PNG initial IHDR differs' }
-        $width=0L; $height=0L
-        for ($i=0; $i -lt 4; ++$i) { $width=$width*256+$bytes[16+$i]; $height=$height*256+$bytes[20+$i] }
-        if ($width -ne 131 -or $height -ne 52 -or $bytes[24] -ne 8 -or $bytes[25] -notin @(2,6) -or $bytes[26] -ne 0 -or $bytes[27] -ne 0 -or $bytes[28] -notin @(0,1)) { throw 'Timer PNG native RGB/RGBA IHDR differs' }
-        $bitmap=[Drawing.Bitmap]::new($path)
-        try {
-            if ($bitmap.Width -ne 131 -or $bitmap.Height -ne 52) { throw 'Timer decoded PNG dimensions differ' }
-            $rgb=[byte[]]::new(20436)
-            for ($y=0; $y -lt 52; ++$y) { for ($x=0; $x -lt 131; ++$x) {
-                $pixel=$bitmap.GetPixel($x,$y); $at=($y*131+$x)*3
-                if ($pixel.A -ne 255) { throw 'Timer decoded PNG alpha is not opaque' }
-                $rgb[$at]=$pixel.R; $rgb[$at+1]=$pixel.G; $rgb[$at+2]=$pixel.B
-            } }
-        } finally { $bitmap.Dispose() }
-        for ($i=0; $i -lt 20436; ++$i) { if ($rgb[$i] -ne $ppmBytes[14+$i]) { throw 'Timer decoded PNG differs from complete retained PPM RGB' } }
-        $digest=Get-TimerSha $rgb
-        if ($digest -cne $ppm.rgb_payload_sha256) { throw 'Timer decoded PNG RGB fingerprint differs' }
-        $metadata=[ordered]@{name=[IO.Path]::GetFileName($path);source_ppm=$ppm.name;scope=$context.png_scope;width=131;height=52;pixels=6812;bit_depth=[int]$bytes[24];colour_type=[int]$bytes[25];ppm_sha256=$ppm.sha256;png_sha256=(Get-TimerSha $bytes);decoded_rgb_sha256=$digest;decoded_rgb_matches_ppm=$true;alpha_opaque=$true}
-        $metadata | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$path.metadata.json" -Encoding utf8
-        $metadata
-    })
-    $context.observed.png_crops=$evidence
-    $context.observed.png_count=4; $context.observed.png_pixels=27248; $context.observed.png_rgb_bytes=81744; $context.observed.png_complete=$true
+    $evidence = Complete-PainterPngEvidence -Directory $Directory -Context $Context `
+        -PngFilter "$($Context.prefix)-colour-*.png" -Label 'Timer' -ExpectedCount 4 `
+        -Width 131 -Height 52 -PpmHeaderBytes 14 -WriteMetadata -Scope $Context.png_scope
+    $Context.observed.png_crops=$evidence
+    $Context.observed.png_count=4; $Context.observed.png_pixels=27248; $Context.observed.png_rgb_bytes=81744; $Context.observed.png_complete=$true
 }
 
 function Read-HudTimerRoleEvidence {
@@ -111,7 +76,7 @@ function Read-HudTimerRoleEvidence {
         $path=Join-Path $captures $name; $bytes=[IO.File]::ReadAllBytes($path)
         Assert-PainterPpm -Bytes $bytes -Header $timerHeader
         $rgb=[byte[]]::new(20436); [Array]::Copy($bytes,14,$rgb,0,20436); $timerInputs.Add($path)
-        [ordered]@{name=$name;bytes=20450;sha256=(Get-TimerSha $bytes);rgb_payload_sha256=(Get-TimerSha $rgb)}
+        [ordered]@{name=$name;bytes=20450;sha256=(Get-PainterSha256 $bytes);rgb_payload_sha256=(Get-PainterSha256 $rgb)}
     })
     if (($painterSaveCounts.calls + $painterSaveCounts.successes) -or
         @(Get-Content -LiteralPath (Join-Path $run 'run.err') | Where-Object { $_ -match '^save failure:' }).Count) { throw 'Timer scope unexpectedly called or failed a game Save' }

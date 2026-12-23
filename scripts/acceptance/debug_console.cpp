@@ -297,6 +297,7 @@ int main(int argc, char** argv)
 		{
 			require(!director.drives_slot(slot), "Release drives no seat, so a missing pad always pauses");
 		}
+		require(!director.drives_any_seat(), "Release drives no seat");
 
 		std::cout << (background_only ? "PASS debug console background-only (Release): " :
 			"PASS debug console (Release): ") << "inert director/background hooks and shared layout; one stderr line for "

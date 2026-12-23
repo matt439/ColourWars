@@ -4,6 +4,8 @@
 #include "engine/render/colour.h"
 #include "engine/math/rectanglef.h"
 #include "engine/math/vector2f.h"
+#include <algorithm>
+#include <cmath>
 
 // Shapes drawn the way the person draws: a mouse and the rectangle tool.
 // Everything is one stretched solid frame, so round things come out stepped,
@@ -14,6 +16,10 @@
 class CrudeDrawing : public labrador::TextureObject
 {
 public:
+    // Bounded cosmetic work whatever the content asks for.
+    static constexpr int maximum_dabs = 256;
+    static constexpr int maximum_bands = 256;
+
     // A translucent tint for the premultiplied blend: the engine multiplies
     // the texel by the tint and blends ONE, INV_SRC_ALPHA.
     static labrador::Colour premultiplied(const labrador::Colour& colour);
@@ -53,7 +59,54 @@ public:
         }
     }
 
+    // Callback equivalents of dome() and blob(), matching paper_card().
+    template <typename Fill>
+    static void dome(const Fill& draw, const labrador::Vector2F& base_centre,
+        const labrador::Vector2F& radius, float step, const labrador::Colour& colour)
+    {
+        if (!(step > 0.0f && radius.x > 0.0f && radius.y > 0.0f) ||
+            !std::isfinite(step) || !std::isfinite(radius.x) || !std::isfinite(radius.y))
+        {
+            return;
+        }
+        const int bands = bounded_count(std::ceil(radius.y / step), 1, maximum_bands);
+        for (int band = 0; band < bands; ++band)
+        {
+            const float y = (static_cast<float>(band) + 0.5f) * step;
+            const float half = radius.x * std::sqrt(std::max(0.0f, 1.0f - (y * y) / (radius.y * radius.y)));
+            draw(labrador::RectangleF(base_centre.x - half,
+                base_centre.y - (band + 1) * step, half * 2.0f, step), colour);
+        }
+    }
+
+    template <typename Fill>
+    static void blob(const Fill& draw, const labrador::Vector2F& centre,
+        const labrador::Vector2F& radius, float step, const labrador::Colour& colour)
+    {
+        if (!(step > 0.0f && radius.x > 0.0f && radius.y > 0.0f) ||
+            !std::isfinite(step) || !std::isfinite(radius.x) || !std::isfinite(radius.y))
+        {
+            return;
+        }
+        dome(draw, centre, radius, step, colour);
+        const int bands = bounded_count(std::ceil(radius.y / step), 1, maximum_bands);
+        for (int band = 0; band < bands; ++band)
+        {
+            const float y = (static_cast<float>(band) + 0.5f) * step;
+            const float half = radius.x * std::sqrt(std::max(0.0f, 1.0f - (y * y) / (radius.y * radius.y)));
+            draw(labrador::RectangleF(centre.x - half, centre.y + band * step,
+                half * 2.0f, step), colour);
+        }
+    }
+
 protected:
+    static int bounded_count(float raw, int min_count, int max_count) noexcept
+    {
+        if (!(raw > static_cast<float>(min_count))) { return min_count; }
+        if (!(raw < static_cast<float>(max_count))) { return max_count; }
+        return std::clamp(static_cast<int>(raw), min_count, max_count);
+    }
+
     CrudeDrawing(const std::string& sheet_name, const std::string& fill_frame,
         labrador::RenderResources* render_resources);
 

@@ -318,54 +318,54 @@ void StructurePaintable::draw_paint_overhang(DrawList& draw_list) const
 	}
 }
 
+void StructurePaintable::recompute_cull_bounds()
+{
+	RectangleF result = Structure::bounds();
+	for (const PaintTile& tile : this->paint_tiles_)
+	{
+		result = RectangleF::union_of(result, tile.visual_bounds());
+	}
+	for (const PaintStrip& strip : this->paint_strips_)
+	{
+		bool painted = false;
+		for (int i = 0; i < strip.count; ++i)
+		{
+			if (this->paint_tiles_[static_cast<size_t>(strip.begin + i)].team() != PlayerTeam::none)
+			{
+				painted = true;
+				break;
+			}
+		}
+		if (!painted) { continue; }
+		const RectangleF first = this->paint_tiles_[static_cast<size_t>(strip.begin)].bounds();
+		const RectangleF last = this->paint_tiles_[static_cast<size_t>(strip.begin + strip.count - 1)].bounds();
+		RectangleF extent = RectangleF::union_of(first, last);
+		if (strip.top)
+		{
+			const float up = top_bulge_max + overhang_pen;
+			const float down = drip_length_max + overhang_pen;
+			extent = RectangleF(extent.x - overhang_pen, extent.y - up,
+				extent.width + overhang_pen * 2.0f, extent.height + up + down);
+		}
+		else if (strip.along_x)
+		{
+			const float down = side_bulge_max + overhang_pen;
+			extent = RectangleF(extent.x - overhang_pen, extent.y,
+				extent.width + overhang_pen * 2.0f, extent.height + down);
+		}
+		else
+		{
+			const float out = side_bulge_max + overhang_pen;
+			extent = RectangleF(strip.leading ? extent.x - out : extent.x,
+				extent.y - overhang_pen, extent.width + out, extent.height + overhang_pen * 2.0f);
+		}
+		result = RectangleF::union_of(result, extent);
+	}
+	this->cached_cull_bounds_ = result;
+}
+
 RectangleF StructurePaintable::cull_bounds(float units_per_pixel) const
 {
-	if (this->cull_bounds_dirty_)
-	{
-		RectangleF result = Structure::bounds();
-		for (const PaintTile& tile : this->paint_tiles_)
-		{
-			result = RectangleF::union_of(result, tile.visual_bounds());
-		}
-		for (const PaintStrip& strip : this->paint_strips_)
-		{
-			bool painted = false;
-			for (int i = 0; i < strip.count; ++i)
-			{
-				if (this->paint_tiles_[static_cast<size_t>(strip.begin + i)].team() != PlayerTeam::none)
-				{
-					painted = true;
-					break;
-				}
-			}
-			if (!painted) { continue; }
-			const RectangleF first = this->paint_tiles_[static_cast<size_t>(strip.begin)].bounds();
-			const RectangleF last = this->paint_tiles_[static_cast<size_t>(strip.begin + strip.count - 1)].bounds();
-			RectangleF extent = RectangleF::union_of(first, last);
-			if (strip.top)
-			{
-				const float up = top_bulge_max + overhang_pen;
-				const float down = drip_length_max + overhang_pen;
-				extent = RectangleF(extent.x - overhang_pen, extent.y - up,
-					extent.width + overhang_pen * 2.0f, extent.height + up + down);
-			}
-			else if (strip.along_x)
-			{
-				const float down = side_bulge_max + overhang_pen;
-				extent = RectangleF(extent.x - overhang_pen, extent.y,
-					extent.width + overhang_pen * 2.0f, extent.height + down);
-			}
-			else
-			{
-				const float out = side_bulge_max + overhang_pen;
-				extent = RectangleF(strip.leading ? extent.x - out : extent.x,
-					extent.y - overhang_pen, extent.width + out, extent.height + overhang_pen * 2.0f);
-			}
-			result = RectangleF::union_of(result, extent);
-		}
-		this->cached_cull_bounds_ = result;
-		this->cull_bounds_dirty_ = false;
-	}
 	RectangleF result = this->cached_cull_bounds_;
 	// Cardinally rotated impact edges can cover a final quantized view pixel.
 	result.inflate(units_per_pixel);

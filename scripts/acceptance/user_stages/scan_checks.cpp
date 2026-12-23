@@ -588,6 +588,39 @@ namespace user_stages_acceptance
 	// is refused with one line naming the rule, the same reader refuses it as a
 	// shipped stage, and a folder past its file limit is read for its first
 	// files by name.
+	void check_invalid_display_names(const Fixture& fixture, const std::filesystem::path& content,
+		const std::filesystem::path& scratch)
+	{
+		// F006: blank, whitespace-only, LF and CR multi-line display_name values
+		// must be refused by the user-stage scanner (and by read_stage_definition).
+		const std::filesystem::path folder = fresh(scratch / "invalid-display-names");
+		const rapidjson::Document base = read_document(content / "levels" / "close_quarters.json");
+		const std::pair<const char*, const char*> bad_cases[] = {
+			{ "empty.json", "" },
+			{ "spaces.json", "   " },
+			{ "lf_multi.json", "Line One\nLine Two" },
+			{ "cr_multi.json", "Line One\rLine Two" },
+		};
+		for (const auto& [file, value] : bad_cases)
+		{
+			write_level(base, folder / file, [&](rapidjson::Document& d)
+			{
+				set_string(d, d, "display_name", value);
+			});
+		}
+		Shipped shipped;
+		const UserStageScan result = scan(fixture, content, folder, shipped);
+		require(result.accepted.empty() && result.refused.size() == 4,
+			"Blank or multi-line display_name values must be refused by load_user_stages");
+		for (const auto& [file, value] : bad_cases)
+		{
+			(void)value;
+			require(refused(result, file, "nonblank and single-line"),
+				std::string("Missing nonblank/single-line refusal for ") + file);
+		}
+		std::cout << "PASS invalid display names: blank, whitespace-only, LF and CR multi-line refused\n";
+	}
+
 	void check_limits(const Fixture& fixture, const std::filesystem::path& content,
 		const std::filesystem::path& scratch)
 	{

@@ -1,5 +1,11 @@
 #include "game/pch.h"
 #include "game/config/presentation/presentation.h"
+#include "game/config/presentation/menu_geometry.h"
+#include "game/config/tuning.h"
+#include "game/objects/level/level_loaded_info.h"
+#include "game/objects/level/level_object_builder.h"
+#include "game/objects/terrain/arena_backdrop.h"
+#include "game/states/main_menu/menu_paint_backdrop.h"
 #include "game/states/menu_panel.h"
 #include "game/carried/ui_text_drop_shadow.h"
 #include "scripts/acceptance/support/sprite_sheet.h"
@@ -9,6 +15,7 @@
 #include "scripts/acceptance/support/json_fixture.h"
 #include "scripts/acceptance/support/probe.h"
 
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -149,6 +156,28 @@ namespace
             d["main_menu"]["quick_match"]["back_position"]["x"].SetFloat(1840.0f-28.0f-width+extra); }; };
         variants.load(at(0)).validate_resources(world.render,world.audio);
         variants.rejects("quick_match","back_position",at(0.25f),&world);
+        // F021: placeholder-only quick_match.body strips cleanly to empty literal.
+        variants.load([](rapidjson::Document& d) {
+            d["menu_text"]["quick_match"]["body"].SetString("{duration}", d.GetAllocator());
+        }).validate_resources(world.render, world.audio);
+        // F022: Graphics heading must clear both the help column and row 0 focus card.
+        const auto& controls = defaults.controls_settings();
+        const auto heading_font = world.render.resolve_sprite_font(defaults.menu().heading_font);
+        std::string wide_heading = "W";
+        while (world.render.measure_text(heading_font, std::wstring(wide_heading.begin(), wide_heading.end())).x <=
+            controls.controls_position.x - controls.heading_position.x)
+        {
+            wide_heading.push_back('W');
+        }
+        variants.rejects("graphics.heading", "controls column", [&wide_heading](rapidjson::Document& d) {
+            d["menu_text"]["graphics"]["heading"].SetString(wide_heading.c_str(), d.GetAllocator());
+        }, &world);
+        const float heading_height = world.render.measure_text(
+            heading_font, defaults.menu_text().graphics.heading).y;
+        const float overlap_y = controls.layout.position.y - controls.art.focus_padding.y - heading_height + 1.0f;
+        variants.rejects("graphics.heading", "first focus card", [overlap_y](rapidjson::Document& d) {
+            d["controls_settings"]["heading_position"]["y"].SetFloat(overlap_y);
+        }, &world);
     }
 
     void check_score_basis(Variants& variants, World& world)
@@ -644,6 +673,148 @@ namespace
         }
     }
 
+    void check_wave6_regressions(Variants& variants, World& world,
+        const Presentation& defaults, const std::filesystem::path& content)
+    {
+        // F011: arena_gags is required, and arena_caption_font is checked separately from debug_overlay.font.
+        variants.rejects("menu_text", "arena_gags", [](rapidjson::Document& d)
+        {
+            d["menu_text"].RemoveMember("arena_gags");
+        });
+        variants.rejects("match", "arena_caption_font", [](rapidjson::Document& d)
+        {
+            d["match"]["arena_caption_font"].SetString("missing_arena_caption_font");
+        }, &world);
+        {
+            SpriteFontFile font = read_sprite_font_file((content / "fonts/courier_prime_bold_16.spritefont").string());
+            std::erase_if(font.glyphs, [](const Glyph& glyph) { return glyph.character == U'^'; });
+            auto limited = std::make_unique<Font>(TextureHandle{}, font.glyphs, font.line_spacing);
+            world.render.add_font("wave6_arena_caption_limited", std::move(limited));
+            // Changing match.arena_caption_font to a font missing '^' must fail menu_text.arena_gags
+            // even while debug_overlay.font stays courier_prime_bold_16.
+            variants.rejects("menu_text.arena_gags", "cloud_marquee", [](rapidjson::Document& d)
+            {
+                d["match"]["arena_caption_font"].SetString("wave6_arena_caption_limited");
+            }, &world);
+        }
+        // F011: LevelObjectBuilder::build_scenery places ArenaCanvasLayer after paper_sky
+        // and CrossfeedGagsLayer at the end for crossfeed.json.
+        {
+            const GameTuning tuning((content / "tuning.json").string().c_str());
+            const PlaySettings preferences;
+            const LevelObjectBuilder builder(&world.render, &preferences, &tuning.paint(),
+                &defaults.gate_permission(), &defaults.ferry_direction(),
+                &defaults.menu_text().arena_gags, defaults.match().arena_caption_font);
+            const LevelLoadedInfo crossfeed((content / "levels/crossfeed.json").string().c_str());
+            const auto scenery = builder.build_scenery(crossfeed);
+            require(scenery.size() == crossfeed.non_collision_objects_json().size() + 2 &&
+                dynamic_cast<const ArenaCanvasLayer*>(scenery[1].get()) != nullptr &&
+                dynamic_cast<const CrossfeedGagsLayer*>(scenery.back().get()) != nullptr,
+                "Crossfeed build_scenery must place ArenaCanvasLayer after paper_sky and CrossfeedGagsLayer last");
+            builder.validate_objects(crossfeed);
+        }
+
+        // F045: Stage Select record_y must stay inside stage_inside (not merely above footer_y)
+        // with signed shadows and played-only line checked.
+        variants.rejects("main_menu.stage_select", "record_y", [](rapidjson::Document& d)
+        {
+            d["main_menu"]["stage_select"]["record_y"].SetFloat(920.0f);
+        }, &world);
+        variants.rejects("main_menu.stage_select", "record_y", [](rapidjson::Document& d)
+        {
+            // Preview bottom (330+500=830) + rule (2) = 832; record_y=835 + shadow.y=-10 => 825 < 832.
+            d["main_menu"]["stage_select"]["record_y"].SetFloat(835.0f);
+            d["menu_style"]["shadow"]["detail_offset"]["y"].SetFloat(-10.0f);
+        }, &world);
+        variants.rejects("menu_text.records", "wave6_arena_caption_limited", [](rapidjson::Document& d)
+        {
+            d["main_menu"]["stage_select"]["record_font"].SetString("wave6_arena_caption_limited");
+            d["menu_text"]["records"]["played"].SetString("{count} ^ PLAYED");
+        }, &world);
+
+        // F013 + F046 + F068: MenuPaintBackdrop asset validation, time clamping/wrapping,
+        // and margin/footer containment.
+        const GameTuning tuning((content / "tuning.json").string().c_str());
+        const PlaySettings preferences;
+        const MenuStyle& style = defaults.menu();
+        const MainMenuPresentation& main = defaults.main_menu();
+        const RectangleF shipped_paper = menu_geometry::footer_paper(main.title_box_size, style.footer_y);
+        MenuPaintBackdrop backdrop(shipped_paper, style.footer_y, &style, &main.art,
+            &defaults.team_palette(), &tuning.player().running, &main.weapon_select_art,
+            &preferences, &world.render);
+        require(backdrop.shows_left_painter() && backdrop.shows_right_painter() &&
+            backdrop.static_quads_clear_of(shipped_paper) &&
+            backdrop.static_quads_clear_of(menu_geometry::footer_band(style)) &&
+            backdrop.static_quads_clear_of(RectangleF(0.0f, 0.0f, 48.0f, 48.0f)),
+            "Shipped MenuPaintBackdrop must show both margin painters without overlapping paper, footer or corner guard");
+
+        // Wide paper or short footer suppresses margin props and keeps static quads clear.
+        const RectangleF wide_paper(80.0f, 20.0f, 1760.0f, 920.0f);
+        MenuPaintBackdrop wide_backdrop(wide_paper, style.footer_y, &style, &main.art,
+            &defaults.team_palette(), &tuning.player().running, &main.weapon_select_art,
+            &preferences, &world.render);
+        require(!wide_backdrop.shows_left_painter() && !wide_backdrop.shows_right_painter() &&
+            wide_backdrop.static_quads_clear_of(wide_paper) &&
+            wide_backdrop.static_quads_clear_of(menu_geometry::footer_band(style)),
+            "Wide-paper MenuPaintBackdrop must omit painters and keep quads out of paper and footer");
+
+        const float short_footer = 300.0f;
+        const RectangleF short_paper = menu_geometry::footer_paper(Vector2F(1320.0f, 260.0f), short_footer);
+        MenuPaintBackdrop short_backdrop(short_paper, short_footer, &style, &main.art,
+            &defaults.team_palette(), &tuning.player().running, &main.weapon_select_art,
+            &preferences, &world.render);
+        require(!short_backdrop.shows_left_painter() && !short_backdrop.shows_right_painter() &&
+            short_backdrop.static_quads_clear_of(short_paper) &&
+            short_backdrop.static_quads_clear_of(RectangleF(0.0f, short_footer, 1920.0f, 1080.0f - short_footer)),
+            "Short-footer MenuPaintBackdrop must omit painters and keep quads out of paper and footer");
+
+        // F046: set_time and animation_frame stay finite and in range.
+        for (const double bad_time : { -5.0, std::numeric_limits<double>::quiet_NaN(),
+            std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity() })
+        {
+            backdrop.set_time(bad_time);
+            require(backdrop.time() == 0.0, "MenuPaintBackdrop::set_time must clamp negative/non-finite times to 0");
+        }
+        for (const double sample_time : { -10.0, 0.0, 0.25, 1e30,
+            std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity() })
+        {
+            for (const int offset : { -3, 0, 2, 11 })
+            {
+                const int frame = MenuPaintBackdrop::animation_frame(sample_time, 6, offset);
+                require(frame >= 0 && frame < 6, "MenuPaintBackdrop::animation_frame escaped [0, count)");
+            }
+        }
+        require(MenuPaintBackdrop::animation_frame(0.25, 6, 0) == 2 &&
+            MenuPaintBackdrop::animation_frame(0.25, 6, 2) == 4 &&
+            MenuPaintBackdrop::animation_frame(0.0, 0, 2) == 0,
+            "MenuPaintBackdrop::animation_frame changed normal progression or zero-count guard");
+
+        // F068: missing painter strip or weapon frame throws loudly instead of swallowing.
+        PlayerAnimationTuning bad_run = tuning.player().running;
+        bad_run.strip = "missing_backdrop_strip";
+        bool painter_threw = false;
+        try
+        {
+            MenuPaintBackdrop missing(shipped_paper, style.footer_y, &style, &main.art,
+                &defaults.team_palette(), &bad_run, &main.weapon_select_art,
+                &preferences, &world.render);
+        }
+        catch (const std::exception&) { painter_threw = true; }
+        require(painter_threw, "MenuPaintBackdrop silently swallowed a missing painter strip");
+
+        WeaponSelectArtworkPresentation bad_weapons = main.weapon_select_art;
+        bad_weapons.choices[static_cast<size_t>(WeaponType::sprayer)].frame = "missing_backdrop_weapon";
+        bool weapon_threw = false;
+        try
+        {
+            MenuPaintBackdrop missing(shipped_paper, style.footer_y, &style, &main.art,
+                &defaults.team_palette(), &tuning.player().running, &bad_weapons,
+                &preferences, &world.render);
+        }
+        catch (const std::exception&) { weapon_threw = true; }
+        require(weapon_threw, "MenuPaintBackdrop silently swallowed a missing weapon frame");
+    }
+
     void check_required_primitive(Variants& variants, World& world, const std::filesystem::path& content)
     {
         auto sheet = read_document(content / "textures/sprite_sheet_1.json");
@@ -701,6 +872,14 @@ int main(int argc, char** argv)
         check_weapon_paper(variants, world);
         check_stage_paper(variants, world);
         check_assets(variants, world);
+        check_wave6_regressions(variants, world, defaults, content);
+        // practice_sub_label must refuse the SubType::count sentinel (F102).
+        {
+            bool threw = false;
+            try { static_cast<void>(defaults.menu_text().practice_sub_label(SubType::count)); }
+            catch (const std::out_of_range&) { threw = true; }
+            require(threw, "MenuText::practice_sub_label accepted SubType::count sentinel");
+        }
         check_required_primitive(variants, world, content);
         std::cout << "PASS menu presentation: unchanged defaults, optional camera framing, authored base layout/artwork, contextual rejection, "
             "sparse paper construction and retained built-in primitive validation.\n";

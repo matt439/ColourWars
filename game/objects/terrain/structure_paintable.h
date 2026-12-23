@@ -160,7 +160,7 @@ private:
 		std::span<const labrador::RectangleF> paint_obstacles,
 		std::span<const PaintPolygon> paint_polygons);
 
+	void recompute_cull_bounds();
 	bool active_splashes_ = false;
-	mutable labrador::RectangleF cached_cull_bounds_ = labrador::RectangleF::zero;
-	mutable bool cull_bounds_dirty_ = true;
+	labrador::RectangleF cached_cull_bounds_ = labrador::RectangleF::zero;
 };

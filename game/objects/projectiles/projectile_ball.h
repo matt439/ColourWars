@@ -26,6 +26,7 @@ public:
 	void update(float dt) override;
 	void draw(labrador::DrawList& draw_list) const override;
 	labrador::RectangleF bounds() const override;
+	labrador::RectangleF cull_bounds(float units_per_pixel) const override;
 
 	const labrador::Shape* shape() const override;
 	// What it was built with (ROAD#44); a grenade's drops take its own.

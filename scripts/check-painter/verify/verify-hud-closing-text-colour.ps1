@@ -46,7 +46,7 @@ function Read-HudClosingTextEvidence {
         $path=Join-Path $captures $name; $bytes=[IO.File]::ReadAllBytes($path)
         Assert-PainterPpm -Bytes $bytes -Header $header
         $rgb=[byte[]]::new(20436); [Array]::Copy($bytes,14,$rgb,0,20436); $inputs.Add($path)
-        [ordered]@{name=$name;bytes=20450;sha256=(Get-TimerSha $bytes);rgb_payload_sha256=(Get-TimerSha $rgb)}
+        [ordered]@{name=$name;bytes=20450;sha256=(Get-PainterSha256 $bytes);rgb_payload_sha256=(Get-PainterSha256 $rgb)}
     })
     $observed=[ordered]@{consumer=$summary;opacity_policy='opaque-only; partial and zero are refusals';readbacks=50;csv_rows=18;crops=4;crop_pixels=27248;ppm_bytes=81800;controls=2;control_discriminating_pixels=$controlPixels;calibration_pixel_checks=1600;private_game_saves=0;reference_scope='closing paper plus opaque glyph only; normal shadow omitted; copied HUD adoption only';png_count=0;png_crops=@();png_complete=$false}
     if ($debug) {

@@ -169,6 +169,11 @@ bool DebugDirector::drives_slot(int slot) const
 	return this->impl_ != nullptr && this->impl_->drives_slot(slot);
 }
 
+bool DebugDirector::drives_any_seat() const
+{
+	return this->impl_ != nullptr && this->impl_->drives_any_seat();
+}
+
 OpeningMode DebugDirector::opening_mode(OpeningMode chosen) const
 {
 	return this->impl_ != nullptr ? this->impl_->opening_mode(chosen) : chosen;

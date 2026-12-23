@@ -40,6 +40,7 @@ private:
 	DebugMenuModel model_;
 	std::vector<std::unique_ptr<OptionRow>> rows_;
 	std::vector<std::string> shown_labels_;
+	std::vector<DebugMenuRow::Kind> shown_kinds_;
 	int shown_level_ = -1;
 	std::unique_ptr<labrador::UiTexture> panel_;
 	std::unique_ptr<colourwars::UiTextDropShadow> title_;
@@ -58,5 +59,5 @@ private:
 	void refresh();
 	void rebuild(const std::vector<DebugMenuRow>& rows, std::size_t focus);
 	std::size_t focused_row() const;
-	void close();
+	void close(bool play_cancel = true);
 };

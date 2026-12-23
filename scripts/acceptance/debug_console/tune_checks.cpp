@@ -61,7 +61,9 @@ namespace debug_console_acceptance
 		const ProjectileTuning* const mist = &tuning.projectile(ProjectileType::mist);
 		const WeaponTuning* const roller = &tuning.weapon(WeaponType::roller);
 		const ProjectileType kinds[] = { ProjectileType::spray, ProjectileType::jet,
-			ProjectileType::rolling, ProjectileType::mist, ProjectileType::ball };
+			ProjectileType::rolling, ProjectileType::mist, ProjectileType::ball,
+			ProjectileType::pellet };
+		static_assert(std::size(kinds) == static_cast<size_t>(ProjectileType::count));
 		const auto state = [&]
 		{
 			std::vector<float> values{ mist->spread_step, roller->aim_tilt };
@@ -295,6 +297,19 @@ namespace debug_console_acceptance
 		require(!impl.execute("tune tuning.player.sound_bank x").ok &&
 			!impl.execute("tune tuning.nowhere 1").ok && !impl.execute("tune player.gravity 1").ok,
 			"Strings, unknown paths and unprefixed paths are refused");
+		// F027: out-of-range doubles fail with a float-range error before tune_format().
+		require(!impl.execute("tune tuning.player.gravity 1e100").ok &&
+			log_contains(log, "outside the finite float range", DebugSeverity::error) &&
+			!impl.execute("tune tuning.player.gravity +=1e40").ok,
+			"Out-of-float-range tune values fail cleanly with a range diagnostic");
+		bool format_threw_huge = false;
+		bool format_threw_nan = false;
+		try { (void)tune_format(1e100, "1.0"); }
+		catch (const std::out_of_range&) { format_threw_huge = true; }
+		try { (void)tune_format(std::numeric_limits<double>::quiet_NaN(), "1.0"); }
+		catch (const std::out_of_range&) { format_threw_nan = true; }
+		require(format_threw_huge && format_threw_nan,
+			"tune_format rejects out-of-range and non-finite doubles");
 
 		const double stepped = base + 100.0 + tune_step(base + 100.0, tune_integer_token(up));
 		require(impl.execute("tune tuning.player.gravity next").ok &&

@@ -104,11 +104,15 @@ namespace user_stage_contract
 	// stage's name, or another user stage's, in any spelling.
 	inline bool same_name(std::string_view first, std::string_view second)
 	{
+		const auto ascii_lower = [](char character)
+		{
+			return character >= 'A' && character <= 'Z'
+				? static_cast<char>(character - 'A' + 'a') : character;
+		};
 		return first.size() == second.size() && std::equal(first.begin(), first.end(),
-			second.begin(), [](char a, char b)
+			second.begin(), [ascii_lower](char a, char b)
 			{
-				return std::tolower(static_cast<unsigned char>(a)) ==
-					std::tolower(static_cast<unsigned char>(b));
+				return ascii_lower(a) == ascii_lower(b);
 			});
 	}
 }

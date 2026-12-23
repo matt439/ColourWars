@@ -3,8 +3,9 @@
 #include "game/states/settings/settings_panel_page.h"
 #include "game/states/option_row.h"
 
-// Pushed above either Options or Pause. The underlying page and its pending
-// selections survive, and leaving this page never resumes a paused match.
+// Pushed above MainMenuOptions (which paused matches open from Pause). The
+// underlying page and its pending selections survive, and leaving this page
+// never resumes a paused match.
 // A negative opening_slot allows the main menu's usual any-device navigation.
 class ControlsSettingsMenu final : public SettingsPanelPage
 {
@@ -21,7 +22,6 @@ public:
 private:
 	void refresh_values();
 	void refresh_help();
-	void set_status(const std::wstring& text, const labrador::Colour& colour);
 	void apply_settings();
 	PlaySettings selection_;
 	labrador::SoundBank::WaveHandle volume_preview_sound_;

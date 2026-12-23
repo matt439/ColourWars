@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "scripts/acceptance/crossfeed/fixtures.h"
 #include "game/objects/terrain/structure_paintable.h"
+#include "game/objects/projectiles/projectile_spray.h"
 #include <cstdlib>
 
 namespace crossfeed_acceptance

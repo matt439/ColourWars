@@ -5,6 +5,7 @@
 #include "game/ai/match_bot_driver.h"
 #include "game/input/input_slots.h"
 #include "game/objects/player/player.h"
+#include "game/objects/projectiles/projectile_jet.h"
 #include "game/objects/projectiles/projectile_spray.h"
 #include "game/objects/weapons/weapon_builder.h"
 #include "game/config/presentation/presentation.h"
@@ -69,7 +70,7 @@ namespace
                 0, Colour::white, WeaponType::sprayer, rectangle.center(), &render, &audio, &preferences);
             auto result = std::make_unique<Player>(rectangle, &tuning, &presentation.movement_feedback(),
                 &presentation.combat_feedback(), &presentation.respawn_redraw(), &render, &audio,
-                &preferences, -1, PlayerTeam::a, WeaponType::sprayer, std::move(weapon), WeaponType::none,
+                &preferences, -1, PlayerTeam::a, std::move(weapon),
                 Colour::white, Viewport{}, rectangle.top_left());
             result->set_handicap(handicap);
             return result;

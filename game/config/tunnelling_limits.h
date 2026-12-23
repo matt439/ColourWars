@@ -22,9 +22,12 @@ class LevelObjectBuilder;
 // is exempt, not forgotten: Projectile::resolve_sweep tests its trajectory,
 // which is what tunnelling.h tells a discrete client to do.
 //
-// The bound is exact only for boxes moving along one axis. For ramps (taken
-// by their bounding box) and diagonal travel it is a tuning heuristic: a pass
-// is not proof that nothing can be stepped through.
+// The bound is exact only for boxes moving along one axis. A structure_fixed_slab
+// uses its axis-aligned cross-section (normal_thickness / |inward_normal().x|
+// horizontally and normal_thickness / |inward_normal().y| vertically) rather
+// than its rotated bounding box. For ramps (taken by their bounding box) and
+// diagonal travel it is a tuning heuristic: a pass is not proof that nothing
+// can be stepped through.
 void check_stage_tunnelling(const GameTuning& tuning,
 	const LevelObjectBuilder& builder,
 	const labrador::JsonValue& collision_objects,

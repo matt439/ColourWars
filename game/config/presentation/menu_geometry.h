@@ -21,19 +21,45 @@ namespace menu_consts
 	inline const labrador::Vector2F design_resolution = { 1920.0f, 1080.0f };
 }
 
-// The value rows of the two settings pages, named once for the pages that
-// place them and the validator that fit-checks them. Controls opens Sticks,
-// Keyboard Keys, Pad Buttons and Profiles from rows 0-3; Apply and Back follow
-// the value rows on both pages.
+// The value rows of the settings pages, named once for the pages that place
+// them, the reader and the validators. Controls opens Sticks, Keyboard Keys,
+// Pad Buttons and Profiles from rows 0-3; Apply and Back follow the value rows.
 namespace settings_rows
 {
+	inline constexpr int options_resolution = 0;
+	inline constexpr int options_fullscreen = 1;
+	inline constexpr int options_vsync = 2;
+	inline constexpr int options_team_palette = 3;
+	inline constexpr int options_controls = 4;
 	inline constexpr int options_graphics = 5;
+	inline constexpr int options_restore_defaults = 6;
+	inline constexpr int options_apply = 7;
+	inline constexpr int options_back = 8;
 
+	inline constexpr int controls_sticks = 0;
+	inline constexpr int controls_keyboard = 1;
+	inline constexpr int controls_pad_buttons = 2;
+	inline constexpr int controls_profiles = 3;
 	inline constexpr int controls_music = 4;
 	inline constexpr int controls_sfx = 5;
 	inline constexpr int controls_view_shake = 6;
 	inline constexpr int controls_aim_marker = 7;
 	inline constexpr int controls_reduce_effects = 8;
+	inline constexpr int controls_apply = 9;
+	inline constexpr int controls_back = 10;
+
+	inline constexpr int graphics_crt = 0;
+	inline constexpr int graphics_launch = 2;
+	inline constexpr int graphics_apply = 4;
+	inline constexpr int graphics_back = 5;
+
+	inline constexpr int profiles_profile = 0;
+	inline constexpr int profiles_name = 1;
+	inline constexpr int profiles_boost = 2;
+	inline constexpr int profiles_worn_by = 3;
+	inline constexpr int profiles_new = 4;
+	inline constexpr int profiles_delete = 5;
+	inline constexpr int profiles_back = 6;
 
 	inline constexpr int sticks_pad = 0;
 	inline constexpr int sticks_movement = 1;
@@ -132,6 +158,24 @@ namespace menu_geometry
 
 	// Width an action label starting at x may use before the settings help column.
 	float settings_action_width(const ControlsSettingsPresentation& look, float x);
+
+	// The detached stepped focus arrow placed left of a focus card, in keylines.
+	inline constexpr float focus_arrow_left_keylines = 7.0f;
+	inline constexpr float focus_arrow_width_keylines = 5.0f;
+	inline constexpr float focus_arrow_height_keylines = 6.0f;
+	inline labrador::RectangleF focus_arrow_bounds(const labrador::RectangleF& card, float keyline_width)
+	{
+		return labrador::RectangleF(
+			card.x - keyline_width * focus_arrow_left_keylines,
+			card.center().y - keyline_width * (focus_arrow_height_keylines * 0.5f),
+			keyline_width * focus_arrow_width_keylines,
+			keyline_width * focus_arrow_height_keylines);
+	}
+
+	// Quick Match body text fitting area and minimum readable scale.
+	inline constexpr float quick_match_min_scale = 0.85f;
+	labrador::Vector2F quick_match_body_area(const labrador::RectangleF& paper,
+		const MainMenuPresentation& main);
 
 	// The Results score bar, centred on the design and offset from the paper top.
 	labrador::RectangleF results_fill_box(const ResultsMenuPresentation& look);

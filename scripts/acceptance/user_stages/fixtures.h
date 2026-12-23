@@ -52,16 +52,7 @@ namespace user_stages_acceptance
 	using namespace labrador;
 	using acceptance::require;
 
-	struct World
-	{
-		RenderResources render;
-		AudioResources audio;
-
-		explicit World(const std::filesystem::path& content)
-		{
-			acceptance::load_cpu_assets(content, render, audio);
-		}
-	};
+	using World = acceptance::ContentWorld;
 
 	// What wWinMain's "level" kind produces from the staged manifest.
 	struct Shipped
@@ -155,6 +146,7 @@ namespace user_stages_acceptance
 	void check_stage_names(const Fixture& fixture, const std::filesystem::path& content, const std::filesystem::path& scratch);
 	void check_user_collision(const Fixture& fixture, const std::filesystem::path& content, const std::filesystem::path& scratch);
 	void check_rescan(const Fixture& fixture, const std::filesystem::path& content, const std::filesystem::path& scratch);
+	void check_invalid_display_names(const Fixture& fixture, const std::filesystem::path& content, const std::filesystem::path& scratch);
 	void check_limits(const Fixture& fixture, const std::filesystem::path& content, const std::filesystem::path& scratch);
 	void check_diagnostics(const Fixture& fixture);
 	void check_hint(const Presentation& presentation);

@@ -1,8 +1,8 @@
 #include "editor/content_catalog.h"
+#include "editor/json_parse.h"
 #include "editor/path_text.h"
 
 #include <rapidjson/document.h>
-#include <rapidjson/error/en.h>
 
 #include <fstream>
 #include <iterator>
@@ -22,13 +22,8 @@ namespace colourwars_editor
             if (!stream) throw std::runtime_error("cannot read " + name);
             const std::string bytes{std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
             if (stream.bad()) throw std::runtime_error("cannot read " + name);
-            std::string_view text = bytes;
-            if (text.starts_with("\xEF\xBB\xBF")) text.remove_prefix(3);
-            rapidjson::Document document;
-            document.Parse<rapidjson::kParseIterativeFlag | rapidjson::kParseValidateEncodingFlag>(text.data(), text.size());
-            if (document.HasParseError())
-                throw std::runtime_error(name + ": invalid JSON at byte " + std::to_string(document.GetErrorOffset()) +
-                    ": " + rapidjson::GetParseError_En(document.GetParseError()));
+            rapidjson::Document document = parse_json_strict<std::runtime_error>(
+                bytes, name + ": invalid JSON");
             if (!document.IsObject()) throw std::runtime_error(name + " is not a JSON object");
             return document;
         }

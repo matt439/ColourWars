@@ -187,8 +187,10 @@
 		using namespace labrador;
 		const auto& paint = world.tuning.paint();
 		world.set_sfx_volume(50);
-		for (const auto type : { ProjectileType::spray, ProjectileType::jet, ProjectileType::rolling,
-			ProjectileType::mist, ProjectileType::ball })
+		constexpr ProjectileType projectile_types[] = { ProjectileType::spray, ProjectileType::jet,
+			ProjectileType::rolling, ProjectileType::mist, ProjectileType::ball, ProjectileType::pellet };
+		static_assert(std::size(projectile_types) == static_cast<size_t>(ProjectileType::count));
+		for (const auto type : projectile_types)
 		{
 			for (bool projectile_first : { false, true })
 			{
@@ -300,8 +302,8 @@
 		const RectangleF player_rectangle(Vector2F::zero, world.tuning.player().size);
 		Player player(player_rectangle, &world.tuning, &world.presentation.movement_feedback(), &world.presentation.combat_feedback(),
 			&world.presentation.respawn_redraw(), &world.render, &world.audio, &world.preferences,
-			0, PlayerTeam::a, WeaponType::sniper, world.weapon(world.tuning, WeaponType::sniper),
-			WeaponType::none, Colour::blue, Viewport{}, Vector2F::zero);
+			0, PlayerTeam::a, world.weapon(world.tuning, WeaponType::sniper),
+			Colour::blue, Viewport{}, Vector2F::zero);
 		player.set_paint_audio(&audio);
 		const RectangleF enclosure(-1000, -1000, 2000, 2000);
 		Structure cover("sprite_sheet_1", "square_white_4", enclosure,

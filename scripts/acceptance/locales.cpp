@@ -366,6 +366,18 @@ namespace
                     const Presentation refused(fit.read().presentation("fr", base_path));
                     judge(refused, world, tuning, stages);
                 });
+
+            // Duplicate top-level keys on a locale file root must be rejected (F101).
+            Fixture dup_root_presentation(scratch, "dup-root-presentation");
+            dup_root_presentation.index(one_locale("fr"))
+                .file("fr", R"({ "presentation": {}, "presentation": {} })");
+            refuses("Duplicate root presentation key", { "presentation" },
+                [&] { static_cast<void>(dup_root_presentation.read()); });
+            Fixture dup_root_fonts(scratch, "dup-root-fonts");
+            dup_root_fonts.index(one_locale("fr"))
+                .file("fr", R"({ "presentation": {}, "fonts": {}, "fonts": {} })");
+            refuses("Duplicate root fonts key", { "fonts" },
+                [&] { static_cast<void>(dup_root_fonts.read()); });
         }
     }
 }

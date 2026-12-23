@@ -190,7 +190,7 @@ namespace movement_course_acceptance
                 weapon, body.center(), &with.render, &with.audio, &with.preferences);
             this->player = this->scene.add(std::make_unique<Player>(body, &tuning,
                 &with.feedback, &with.combat, &with.redraw, &with.render, &with.audio, &with.preferences, 0, team,
-                weapon, std::move(primary), WeaponType::none, Colour::white, Viewport{},
+                std::move(primary), Colour::white, Viewport{},
                 respawn.value_or(top_left), velocity));
             this->scene.end_tick();
             for (CollisionObject* object : this->scene.collision_objects())

@@ -5,6 +5,8 @@
 #include "game/debug/tune/tune_scope.h"
 #include <charconv>
 #include <cmath>
+#include <limits>
+#include <stdexcept>
 
 namespace
 {
@@ -192,6 +194,12 @@ namespace
 		{ "tuning.subs.*.burst_count", TuneScope::new_objects },
 		{ "tuning.subs.*.burst_speed", TuneScope::new_objects },
 		{ "tuning.subs.**", TuneScope::live },
+		// Elimination-burst sizes/count/speed apply to future eliminations.
+		{ "tuning.elimination_burst.drop.size.*", TuneScope::new_objects },
+		{ "tuning.elimination_burst.drop.collision_size.*", TuneScope::new_objects },
+		{ "tuning.elimination_burst.burst_count", TuneScope::new_objects },
+		{ "tuning.elimination_burst.burst_speed", TuneScope::new_objects },
+		{ "tuning.elimination_burst.**", TuneScope::live },
 		// MovementFeedback, RespawnRedraw, DebugText and InterfaceGameplay keep pointers;
 		// refresh_player_cameras reads the camera block every update.
 		{ "presentation.movement_feedback.**", TuneScope::live },
@@ -370,6 +378,11 @@ double tune_step(double value, bool integer_token)
 std::string tune_format(double value, std::string_view previous)
 
 {
+	const double max_float = static_cast<double>((std::numeric_limits<float>::max)());
+	if (!std::isfinite(value) || std::fabs(value) > max_float)
+	{
+		throw std::out_of_range("value is outside finite float range");
+	}
 	const bool integral = std::isfinite(value) && std::floor(value) == value &&
 		std::fabs(value) < 1e15;
 	if (tune_integer_token(previous) && integral)

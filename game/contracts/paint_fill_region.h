@@ -18,9 +18,7 @@ struct PaintFillRegion
 {
     std::size_t trigger_object = 0;
     std::vector<PaintSurfaceFace> trigger_faces;
-    std::size_t target_object = 0;
-    PaintSurfaceFace target_face = PaintSurfaceFace::top;
-    // Every target face in authored order (always non-empty; front matches target_object/target_face).
+    // Every target face in authored order (always non-empty).
     std::vector<PaintFillTarget> targets;
     // Remaining match seconds at which the fill unlocks (0 = unlocked from match start).
     float unlock_time_remaining = 0.0f;

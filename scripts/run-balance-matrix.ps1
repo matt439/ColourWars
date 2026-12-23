@@ -10,13 +10,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
 $repo = Split-Path -Parent $PSScriptRoot
 if (-not $Design) { $Design = Join-Path $PSScriptRoot 'balance/shipped.psd1' }
 $designPath = (Resolve-Path -LiteralPath $Design).ProviderPath
 if ([IO.Path]::GetExtension($designPath) -ne '.psd1') { throw 'Design must be a PowerShell data file (.psd1).' }
 $definition = Import-PowerShellDataFile -LiteralPath $designPath
 $json = $definition | ConvertTo-Json -Depth 12
-$output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
+$output = Resolve-CheckFileSystemPath $OutputDirectory
 $driver = Join-Path $PSScriptRoot 'balance/matrix.py'
 $pythonArgs = @($driver, '--design-stdin', '--design-source', $designPath, '--out', $output,
     '--parallel', $Parallel.ToString(), '--timeout', $RunTimeoutSeconds.ToString())

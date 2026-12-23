@@ -27,7 +27,11 @@ Write-Host "Display-awake evidence: $run"
 try {
     foreach($tool in @('cmake','cl','git','dumpbin','lib')){if(!(Get-Command $tool -ErrorAction SilentlyContinue)){throw "Missing $tool; use x64 VS Developer environment"}}
     if(!$env:INCLUDE -or !$env:LIB -or ($env:VSCMD_ARG_TGT_ARCH -and $env:VSCMD_ARG_TGT_ARCH -ne 'x64')){throw 'x64 VS Developer environment required'}
-    $result.base_revision=(git -C $repo rev-parse HEAD).Trim()
+    $baseRevision = @(& git -C $repo rev-parse HEAD)
+    if ($LASTEXITCODE -ne 0 -or $baseRevision.Count -lt 1 -or [string]::IsNullOrWhiteSpace([string]$baseRevision[0])) {
+        throw "Git rev-parse HEAD failed ($LASTEXITCODE)"
+    }
+    $result.base_revision = ([string]$baseRevision[0]).Trim()
     Push-Location -LiteralPath $repo
     try {
         if(!$SkipBuild){Invoke-ProbeLogged 'cmake' @('--preset',$Preset) (Join-Path $run 'configure.log');Invoke-ProbeLogged 'cmake' @('--build','--preset',$Preset,'--parallel','1') (Join-Path $run 'build.log')}

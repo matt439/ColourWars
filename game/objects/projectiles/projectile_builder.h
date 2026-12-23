@@ -1,11 +1,6 @@
 #pragma once
 
 #include "game/objects/projectiles/projectile.h"
-#include "game/objects/projectiles/projectile_spray.h"
-#include "game/objects/projectiles/projectile_jet.h"
-#include "game/objects/projectiles/projectile_ball.h"
-#include "game/objects/projectiles/projectile_mist.h"
-#include "game/objects/projectiles/projectile_rolling.h"
 #include "game/config/tuning.h"
 #include "engine/render/colour.h"
 

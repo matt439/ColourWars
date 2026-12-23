@@ -1,6 +1,5 @@
 #include "game/pch.h"
 #include "game/ai/match_bot.h"
-#include <cmath>
 #include <limits>
 
 using namespace labrador;
@@ -65,8 +64,8 @@ bool MatchBot::standing_goal(const MatchBotObservation& view, Vector2F aim, Vect
 	{
 		const RectangleF& bounds = support.bounds;
 		if (bounds.width < view.size.x) { continue; }
-		const Vector2F candidate(std::clamp(aim.x, bounds.left() + view.size.x * 0.5f,
-			bounds.right() - view.size.x * 0.5f), bounds.top() - view.size.y * 0.5f);
+		const Vector2F candidate(match_bot_math::clamp_span(aim.x, bounds.left() + view.size.x * 0.5f,
+			bounds.right() - view.size.x * 0.5f, bounds.center().x), bounds.top() - view.size.y * 0.5f);
 		const Vector2F gap = candidate - view.center;
 		if (gap.y < -rise || gap.length() > this->tuning_->bots().sight_distance ||
 			!this->clear_standing(view, candidate) || !this->clear_route(view, candidate)) { continue; }
@@ -92,8 +91,8 @@ void MatchBot::choose_descent(const MatchBotObservation& view)
 		const float room = this->heading_ < 0.0f ? view.center.x - bounds.left() - half.x :
 			bounds.right() - half.x - view.center.x;
 		const float direction = room < view.size.x ? -this->heading_ : this->heading_;
-		const Vector2F candidate(std::clamp(view.center.x + direction * view.size.x * 4.0f,
-			bounds.left() + half.x, bounds.right() - half.x), bounds.top() - half.y);
+		const Vector2F candidate(match_bot_math::clamp_span(view.center.x + direction * view.size.x * 4.0f,
+			bounds.left() + half.x, bounds.right() - half.x, bounds.center().x), bounds.top() - half.y);
 		const float distance = Vector2F::distance(candidate, view.center);
 		if (distance >= nearest || distance > this->tuning_->bots().sight_distance ||
 			!this->clear_standing(view, candidate)) { continue; }

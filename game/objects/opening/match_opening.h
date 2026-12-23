@@ -106,8 +106,9 @@ public:
 	// Time up: the person comes back. The coverage is counted once, by the
 	// caller, and is what the click and the results agree on.
 	void start_reveal(const LevelEndInfo& end_info);
-	// Ends the reveal immediately and silences room tone and reaction cues.
-	void skip_reveal();
+	// Ends the reveal immediately, silences room tone and reaction cues, and
+	// settles every figure into its finished pose.
+	void skip_reveal(const std::vector<Player*>& players);
 	// One stepping tick of the reveal; true once the person has left.
 	bool update_reveal(float dt, const std::vector<Player*>& players);
 	// Chooses each figure's act for this moment and poses it. Every

@@ -2,11 +2,8 @@
 
 #include "engine/ui/widget.h"
 #include "engine/ui/focus.h"
-#include "game/config/presentation/presentation.h"
+#include "game/config/presentation/presentation_menu.h"
 #include <algorithm>
-
-inline constexpr labrador::Colour menu_accent_blue(0.024f, 0.204f, 0.800f, 1.0f);
-inline constexpr labrador::Colour menu_accent_orange(1.000f, 0.498f, 0.000f, 1.0f);
 
 // Draws one keylined Paint.exe vertical drip hanging from `top` at `cx`.
 template <typename Fill>

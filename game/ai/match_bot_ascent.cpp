@@ -45,8 +45,8 @@ void MatchBot::choose_ascent(const MatchBotObservation& view)
 		const RectangleF& bounds = support.bounds;
 		const float climb = center.y + half.y - bounds.top();
 		if (climb < 0.1f || climb > rise || bounds.width < view.size.x) { return false; }
-		landing = Vector2F(std::clamp(center.x, bounds.left() + half.x,
-			bounds.right() - half.x), bounds.top() - half.y);
+		landing = Vector2F(match_bot_math::clamp_span(center.x, bounds.left() + half.x,
+			bounds.right() - half.x, bounds.center().x), bounds.top() - half.y);
 		takeoff = Vector2F(landing.x, center.y);
 		if (!support.one_way)
 		{
@@ -67,8 +67,8 @@ void MatchBot::choose_ascent(const MatchBotObservation& view)
 				center.x < source.bounds.left() || center.x > source.bounds.right()) { continue; }
 			// A supported body may overhang a lip. Keep its center inside the
 			// known floor, retaining room to brake before stepping off it.
-			const float launch = std::clamp(takeoff.x, source.bounds.left() + inset,
-				source.bounds.right() - inset);
+			const float launch = match_bot_math::clamp_span(takeoff.x, source.bounds.left() + inset,
+				source.bounds.right() - inset, source.bounds.center().x);
 			const float gap = std::fabs(launch - landing.x);
 			if (gap < alignment) { alignment = gap; launch_x = launch; floor = true; }
 		}
@@ -194,8 +194,19 @@ void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& in
 		{ present = true; one_way = support.one_way; paintable = support.paintable; this->ascent_support_ = support; }
 	}
 	const RectangleF& target = this->ascent_support_.bounds;
-	Vector2F landing(std::clamp(this->ascent_takeoff_.x, target.left() + half.x,
-		target.right() - half.x), target.top() - half.y);
+	if (!present || target.width < view.size.x)
+	{
+		if (present) { this->mark_visited(this->ascent_support_); }
+		this->ascending_ = this->continue_ascent_ = false;
+		this->jump_left_ = 0;
+		this->react_in_ = 1;
+		input.x_movement = 0.0f;
+		input.left_analog_stick = {};
+		input.drop_through = false;
+		return;
+	}
+	Vector2F landing(match_bot_math::clamp_span(this->ascent_takeoff_.x, target.left() + half.x,
+		target.right() - half.x, target.center().x), target.top() - half.y);
 	if (!one_way)
 	{
 		// If a higher one-way shelf sits right beside the solid lip, steer's
@@ -215,14 +226,15 @@ void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& in
 		if (lip_shelf)
 		{
 			const float land_inset = std::min(3.0f, std::max(0.0f, target.width * 0.5f - half.x));
-			const Vector2F inward(std::clamp(this->ascent_takeoff_.x, target.left() + half.x + land_inset,
-				target.right() - half.x - land_inset), landing.y);
+			const Vector2F inward(match_bot_math::clamp_span(this->ascent_takeoff_.x,
+				target.left() + half.x + land_inset, target.right() - half.x - land_inset,
+				target.center().x), landing.y);
 			if (this->clear_standing(view, inward)) { landing = inward; }
 		}
 	}
-	if (!present || !this->clear_standing(view, landing) || --this->ascent_steps_left_ <= 0)
+	if (!this->clear_standing(view, landing) || --this->ascent_steps_left_ <= 0)
 	{
-		if (present) { this->mark_visited(this->ascent_support_); }
+		this->mark_visited(this->ascent_support_);
 		this->ascending_ = this->continue_ascent_ = false;
 		this->jump_left_ = 0;
 		this->react_in_ = 1;

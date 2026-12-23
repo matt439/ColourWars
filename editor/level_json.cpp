@@ -1,3 +1,4 @@
+#include "editor/json_parse.h"
 #include "editor/level_json.h"
 #include "editor/motion_authoring.h"
 #include "editor/slab_authoring.h"
@@ -217,15 +218,15 @@ namespace colourwars_editor
             const double distance = number(drift, "distance");
             const double period = number(drift, "period");
             const double phase = number(drift, "phase");
-            if (distance <= 0.0 || distance > 256.0 || static_cast<float>(distance) <= 0.0f)
+            if (!level_format::drift::valid_distance(distance))
             {
                 fail("drift.distance must be greater than zero and at most 256 world units.");
             }
-            if (period < 1.0 || period > 3600.0)
+            if (!level_format::drift::valid_period(period))
             {
                 fail("drift.period must be between 1 and 3600 seconds.");
             }
-            if (phase < 0.0 || phase >= 1.0 || static_cast<float>(phase) >= 1.0f)
+            if (!level_format::drift::valid_phase(phase))
             {
                 fail("drift.phase must be at least zero and less than one cycle.");
             }
@@ -496,6 +497,14 @@ namespace colourwars_editor
             {
                 fail("include_in_random must be true or false.");
             }
+            if (document.HasMember(key::backdrop))
+            {
+                const std::string backdrop = string(document, key::backdrop);
+                if (!level_format::backdrop_named(backdrop))
+                {
+                    fail("Unknown backdrop '" + backdrop + "'; use crossfeed_canvas or remove the field.");
+                }
+            }
             if (string(document, key::icon_frame).empty()) { fail("The level needs an icon frame."); }
             const Json& sound = member(document, key::sound);
             if (string(sound, key::sound_bank_name).empty()) { fail("The level needs a sound bank."); }
@@ -579,22 +588,7 @@ namespace colourwars_editor
 
         Document parse(std::string_view text)
         {
-            if (text.starts_with("\xEF\xBB\xBF")) { text.remove_prefix(3); }
-            Document document;
-            document.Parse<rapidjson::kParseIterativeFlag | rapidjson::kParseValidateEncodingFlag>(text.data(), text.size());
-            if (document.HasParseError())
-            {
-                fail("Invalid JSON at byte " + std::to_string(document.GetErrorOffset()) + ": " +
-                    rapidjson::GetParseError_En(document.GetParseError()));
-            }
-            // RapidJSON also treats an actual zero inside bounded input as EOF.
-            // Valid JSON represents NUL with an escape in the source text.
-            const size_t nul = text.find('\0');
-            if (nul != std::string_view::npos)
-            {
-                fail("Invalid JSON at byte " + std::to_string(nul) + ": Unescaped NUL byte.");
-            }
-            return document;
+            return parse_json_strict<std::runtime_error>(text, "Invalid JSON");
         }
 
         std::string json_text(const Json& value)

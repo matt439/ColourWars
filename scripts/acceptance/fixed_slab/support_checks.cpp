@@ -119,7 +119,7 @@ namespace fixed_slab_acceptance
                 player = scene.add(std::make_unique<Player>(rectangle, &tuning,
                     &world.presentation.movement_feedback(), &world.presentation.combat_feedback(),
                     &world.presentation.respawn_redraw(), &world.render, &world.audio, &world.preferences,
-                    0, PlayerTeam::a, WeaponType::sprayer, std::move(weapon), WeaponType::none,
+                    0, PlayerTeam::a, std::move(weapon),
                     colours.team_a, Viewport{}, rectangle.top_left()));
                 const auto add_slab = [&]
                 {

@@ -70,22 +70,22 @@ namespace
 		std::vector<SlotInput> inputs = sampled();
 		SlotInput& input = inputs[slot];
 		input.connected = true;
-		input.jump_pressed = input.jump_held = input.primary_shoot = input.drop_through = true;
+		input.jump_pressed = input.jump_held = input.primary_shoot = input.sub_pressed = input.drop_through = true;
 		input.x_movement = -0.75f;
 		input.shoot_direction_requested = true;
 		input.shoot_direction = { 0.6f, 0.8f };
 		input.shoot_angle = 0.9f;
 		count.filter_inputs(inputs);
-		require(!input.jump_pressed && input.jump_held && !input.primary_shoot && !input.drop_through,
+		require(!input.jump_pressed && input.jump_held && !input.primary_shoot && !input.sub_pressed && !input.drop_through,
 			"Counting leaked an action or changed the existing held jump");
 		require(input.connected && input.x_movement == -0.75f && input.shoot_direction_requested &&
 			input.shoot_direction == labrador::Vector2F(0.6f, 0.8f) && input.shoot_angle == 0.9f,
 			"Counting changed movement, continuous aim or device identity");
 		require(count.advance(1.0f), "The final sampled tick did not complete");
-		input.jump_pressed = input.primary_shoot = input.drop_through = true;
+		input.jump_pressed = input.primary_shoot = input.sub_pressed = input.drop_through = true;
 		count.filter_inputs(inputs);
-		require(!input.jump_pressed && input.jump_held && !input.primary_shoot && !input.drop_through,
-			"Final-sample held actions leaked into live play");
+		require(!input.jump_pressed && input.jump_held && !input.primary_shoot && input.sub_pressed && !input.drop_through,
+			"Final-sample held actions leaked into live play or blocked a fresh sub press");
 		input.jump_held = false;
 		count.filter_inputs(inputs);
 		input.jump_pressed = input.jump_held = input.primary_shoot = input.drop_through = true;
@@ -156,10 +156,10 @@ namespace
 		require(!inputs[input_slots::keyboard_and_mouse].toggle_pause_menu,
 			"An absent sample lost a later slot's initial pause latch");
 		count.cancel();
-		inputs[0].jump_pressed = inputs[0].primary_shoot = inputs[0].drop_through = true;
+		inputs[0].jump_pressed = inputs[0].primary_shoot = inputs[0].sub_pressed = inputs[0].drop_through = true;
 		inputs[0].toggle_pause_menu = true;
 		count.filter_inputs(inputs);
-		require(inputs[0].jump_pressed && inputs[0].primary_shoot && inputs[0].drop_through &&
+		require(inputs[0].jump_pressed && inputs[0].primary_shoot && inputs[0].sub_pressed && inputs[0].drop_through &&
 			inputs[0].toggle_pause_menu, "Cancel retained input latches for a later match");
 	}
 }

@@ -134,18 +134,6 @@ namespace
 		return tuning;
 	}
 
-	Colour read_colour(const JsonValue& parent, const char* key)
-	{
-		const std::string name = parent.string(key);
-		const std::optional<Colour> colour = colour_from_name(name);
-		if (!colour.has_value())
-		{
-			throw std::runtime_error(parent.where() + ": '" + name +
-				"' is not a colour this engine knows by name.");
-		}
-		return *colour;
-	}
-
 	InputTuning read_input(const JsonValue& root)
 	{
 		const JsonValue json = known_object(root, "input", { "trigger_shoot_threshold",
@@ -863,6 +851,10 @@ namespace
 		{
 			known.push_back("diffusion");
 		}
+		if (type == ProjectileType::ball)
+		{
+			known.push_back("backdrop_splat_radius");
+		}
 		const JsonValue json = known_object(projectiles, key, known);
 
 		ProjectileTuning projectile;
@@ -879,6 +871,10 @@ namespace
 		{
 			// The two outer pellets stay within a half-turn forward fan.
 			projectile.spread_step = read_number_in(json, "spread_step", 0.0f, pi / 4.0f);
+		}
+		if (json.has("backdrop_splat_radius"))
+		{
+			projectile.backdrop_splat_radius = read_non_negative(json, "backdrop_splat_radius");
 		}
 		// A shot that is deleted the update it is made never exists.
 		details.delete_timer = read_positive(json, "delete_timer");
@@ -972,6 +968,25 @@ namespace
 		if (type == SubType::wall) { sub.reach = read_positive(json, "reach"); }
 		return sub;
 	}
+
+	EliminationBurstTuning read_elimination_burst(const JsonValue& root,
+		const Vector2F& max_velocity, float wind_stop_factor)
+	{
+		const JsonValue json = known_object(root, "elimination_burst",
+			{ "burst_count", "burst_speed", "backdrop_splat_radius", "drop" });
+		EliminationBurstTuning burst;
+		burst.burst_count = json.integer("burst_count");
+		if (burst.burst_count < 1 || burst.burst_count > 32)
+		{
+			throw std::runtime_error(json.where() + ": 'burst_count' is " +
+				std::to_string(burst.burst_count) + "; it must be from 1 to 32.");
+		}
+		burst.burst_speed = read_positive(json, "burst_speed");
+		burst.backdrop_splat_radius = read_non_negative(json, "backdrop_splat_radius");
+		burst.drop = read_projectile(json, "drop", ProjectileType::ball, wind_stop_factor);
+		burst.drop.max_velocity = max_velocity;
+		return burst;
+	}
 }
 
 GameTuning::GameTuning(const char* path) :
@@ -984,7 +999,7 @@ GameTuning::GameTuning(const JsonDocument& document)
 	this->source_path_ = document.source_path();
 	const JsonValue root = document.root();
 	require_known_keys(root, { "input", "match", "paint", "player", "rumble", "bots",
-		"handicaps", "weapons", "projectiles", "subs" });
+		"handicaps", "weapons", "projectiles", "subs", "elimination_burst" });
 
 	this->input_ = read_input(root);
 	this->match_ = read_match(root);
@@ -1050,6 +1065,7 @@ GameTuning::GameTuning(const JsonDocument& document)
 		this->subs_[static_cast<size_t>(type)] = read_sub(subs, type, key,
 			max_velocity, wind_stop_factor);
 	});
+	this->elimination_burst_ = read_elimination_burst(root, max_velocity, wind_stop_factor);
 }
 
 const MatchTuning& GameTuning::match() const
@@ -1151,4 +1167,9 @@ const SubTuning& GameTuning::sub(SubType type) const
 			" has no tuning in " + this->source_path_ + ".");
 	}
 	return this->subs_[index];
+}
+
+const EliminationBurstTuning& GameTuning::elimination_burst() const
+{
+	return this->elimination_burst_;
 }

@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/paint_surfaces/fixtures.h"
+#include "game/ai/bot_world.h"
 #include "game/contracts/simulation.h"
 #if COLOURWARS_DEV_TOOLS
 #include "game/debug/replay/match_fingerprint.h"
@@ -97,6 +98,20 @@ namespace paint_surfaces_acceptance
             std::srand(2731u); const int expected_random = std::rand(); std::srand(2731u);
             stable_snapshot(*level, updates);
             require(std::rand() == expected_random, "Read-only Level snapshot advanced global RNG");
+            if (std::string(stage) == "crossfeed")
+            {
+                // F002: approach_ramp_a is triangle (1300,1280)-(1620,1280)-(1620,1120).
+                // Lower-left air inside its AABB (1320,1190) must be clear to both
+                // projectile and traversal sight; the solid triangle interior
+                // (1560,1240)-(1600,1240) lets projectiles pass through but blocks traversal.
+                const BotWorld& bw = level->bot_world();
+                require(bw.line_of_sight({ 1310.0f, 1180.0f }, { 1420.0f, 1180.0f }) &&
+                    bw.traversal_line_of_sight({ 1310.0f, 1180.0f }, { 1420.0f, 1180.0f }, PlayerTeam::a),
+                    "Ramp AABB empty air blocked LevelBotWorld line of sight");
+                require(bw.line_of_sight({ 1550.0f, 1240.0f }, { 1610.0f, 1240.0f }) &&
+                    !bw.traversal_line_of_sight({ 1550.0f, 1240.0f }, { 1610.0f, 1240.0f }, PlayerTeam::a),
+                    "Ramp solid triangle did not distinguish projectile sight from traversal sight");
+            }
             seed = 0xffffffffu;
         }
     }

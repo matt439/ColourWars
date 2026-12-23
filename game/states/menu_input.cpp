@@ -257,9 +257,10 @@ std::vector<ProcessedMenuInput> MenuInput::player_inputs(
 			result.push_back({ Direction::none, MenuInputAction::none, true });
 			continue;
 		}
-		result.push_back(player.num >= 0 &&
-			static_cast<size_t>(player.num) < inputs.size() ?
-			inputs[static_cast<size_t>(player.num)] : ProcessedMenuInput());
+		const int device = player.num >= 0 ? settings.device_slot(player.num) : -1;
+		result.push_back(device >= 0 &&
+			static_cast<size_t>(device) < inputs.size() ?
+			inputs[static_cast<size_t>(device)] : ProcessedMenuInput());
 	}
 	return result;
 }

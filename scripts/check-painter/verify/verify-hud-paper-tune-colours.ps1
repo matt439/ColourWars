@@ -2,7 +2,6 @@
 # immutable inputs and complete native PNG/PPM RGB parity after contact export.
 $painterSaveCounts = Get-PainterSaveCounts $run
 $hpUpdates=@('local_updates','player_updates','level_updates','scene_updates','state_updates','input_updates','time_updates','input_polls','observation_weapon_updates')
-function Get-HPSha([byte[]]$Bytes) { Get-PainterSha256 $Bytes }
 
 function Replace-HPPaperToken([string]$Text,[string]$Key,[string]$Before,[string]$After) {
     # The pinned authored source has HUD.paper first and flat. A narrow splice
@@ -100,14 +99,14 @@ if ($debug) {
     $originalPresentation=Join-Path $gameDirectory 'presentation.json'; $originalTuning=Join-Path $gameDirectory 'tuning.json'
     foreach ($path in @($originalPresentation,$originalTuning)) { if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw 'HUD paper original staged source missing' }; $hpInputs.Add($path) }
     $originalBytes=[IO.File]::ReadAllBytes($originalPresentation); $sourceText=[IO.File]::ReadAllText($originalPresentation)
-    if ((Get-HPSha $originalBytes) -cne (Get-HPSha ([Text.Encoding]::UTF8.GetBytes($sourceText)))) { throw 'HUD paper original source is not exact UTF8 without BOM' }
+    if ((Get-PainterSha256 $originalBytes) -cne (Get-PainterSha256 ([Text.Encoding]::UTF8.GetBytes($sourceText)))) { throw 'HUD paper original source is not exact UTF8 without BOM' }
     $savedText=Replace-HPPaperToken (Replace-HPPaperToken (Replace-HPPaperToken $sourceText 'ink' '141414' 'RED') 'paper' 'FFF5DF' '35BCE1') 'shade' '00000055' '2060C080'
     $savedPresentation=[Text.Encoding]::UTF8.GetBytes($savedText); $originalTuningBytes=[IO.File]::ReadAllBytes($originalTuning)
     foreach ($directory in @('source','staged')) { foreach ($name in @('presentation.json','tuning.json')) {
         $path=Join-Path $captures "hud-paper-tune-scratch/$directory/$name"
         if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw 'HUD paper private saved file missing' }
         $expected=if($name -ceq 'presentation.json'){$savedPresentation}else{$originalTuningBytes}
-        if ((Get-HPSha ([IO.File]::ReadAllBytes($path))) -cne (Get-HPSha $expected)) { throw 'HUD paper private bytes differ from three exact independent token splices' }; $hpInputs.Add($path)
+        if ((Get-PainterSha256 ([IO.File]::ReadAllBytes($path))) -cne (Get-PainterSha256 $expected)) { throw 'HUD paper private bytes differ from three exact independent token splices' }; $hpInputs.Add($path)
     } }
     if (Test-Path -LiteralPath (Get-PainterSavePath (Join-Path $captures 'hud-paper-tune-scratch/profile'))) { throw 'HUD paper fixture wrote a private game Save' }
     $log=@(Get-Content -LiteralPath $transcript)
@@ -133,7 +132,7 @@ $hpPpms=@(foreach ($crop in $hpCropPlan) {
     if ($crop.pixels -ne $crop.width*$crop.height) { throw 'HUD paper canonical P6 dimensions/length differ' }
     Assert-PainterPpm -Bytes $bytes -Header $header
     $rgb=[byte[]]::new($payload); [Array]::Copy($bytes,15,$rgb,0,$payload); $hpInputs.Add($path)
-    [ordered]@{name=$crop.name;panel=$crop.panel;width=$crop.width;height=$crop.height;pixels=$crop.pixels;header_bytes=15;bytes=$bytes.Length;sha256=(Get-HPSha $bytes);rgb_payload_sha256=(Get-HPSha $rgb)}
+    [ordered]@{name=$crop.name;panel=$crop.panel;width=$crop.width;height=$crop.height;pixels=$crop.pixels;header_bytes=15;bytes=$bytes.Length;sha256=(Get-PainterSha256 $bytes);rgb_payload_sha256=(Get-PainterSha256 $rgb)}
 })
 $hpTotalPixels=0L; $hpTotalPpmBytes=0L
 foreach ($ppm in $hpPpms) { $hpTotalPixels += [long]$ppm.pixels; $hpTotalPpmBytes += [long]$ppm.bytes }
@@ -144,40 +143,9 @@ $script:hudPaperVerified=[ordered]@{directory=[IO.Path]::GetFullPath($captures);
 $result.observed_counts=$script:hudPaperObserved
 function Complete-HudPaperTuneColourEvidence {
     param([Parameter(Mandatory)][string]$Directory)
-    $context=$script:hudPaperVerified
-    if ($null -eq $context -or ![StringComparer]::OrdinalIgnoreCase.Equals([IO.Path]::GetFullPath($Directory),$context.directory)) { throw 'HUD paper PNG completion directory differs' }
-    foreach ($inputFile in $context.inputs) { if (!(Test-Path -LiteralPath $inputFile.path -PathType Leaf) -or (Get-FileHash -LiteralPath $inputFile.path).Hash -cne $inputFile.sha256) { throw 'HUD paper verified input changed before PNG completion' } }
-    $pngs=@(Get-ChildItem -LiteralPath $Directory -Filter 'hud-paper-colour-*.png' -File)
-    $expected=@($context.ppms|ForEach-Object{[IO.Path]::ChangeExtension($_.name,'.png')})
-    if ($pngs.Count -ne 18 -or (($pngs.Name|Sort-Object)-join'|') -cne (($expected|Sort-Object)-join'|')) { throw 'HUD paper exact native PNG inventory differs' }
-    Add-Type -AssemblyName System.Drawing
-    $evidence=@(foreach ($ppm in $context.ppms) {
-        $ppmPath=Join-Path $Directory $ppm.name; $ppmBytes=[IO.File]::ReadAllBytes($ppmPath)
-        if ((Get-HPSha $ppmBytes) -cne $ppm.sha256) { throw 'HUD paper PPM changed before PNG decode' }
-        $path=[IO.Path]::ChangeExtension($ppmPath,'.png'); $bytes=[IO.File]::ReadAllBytes($path); $signature=@(137,80,78,71,13,10,26,10)
-        if ($bytes.Length -lt 33) { throw 'HUD paper PNG header truncated' }
-        for ($i=0;$i -lt 8;++$i) { if ($bytes[$i] -ne $signature[$i]) { throw 'HUD paper PNG signature differs' } }
-        if (($bytes[8..11]-join',') -cne '0,0,0,13' -or [Text.Encoding]::ASCII.GetString($bytes,12,4) -cne 'IHDR') { throw 'HUD paper PNG initial IHDR differs' }
-        $width=0L; $height=0L
-        for ($i=0;$i -lt 4;++$i) { $width=$width*256+$bytes[16+$i]; $height=$height*256+$bytes[20+$i] }
-        if ($width -ne $ppm.width -or $height -ne $ppm.height -or $bytes[24] -ne 8 -or $bytes[25] -notin @(2,6) -or $bytes[26] -ne 0 -or $bytes[27] -ne 0 -or $bytes[28] -notin @(0,1)) { throw 'HUD paper native RGB/RGBA PNG IHDR differs' }
-        $bitmap=[Drawing.Bitmap]::new($path)
-        try {
-            if ($bitmap.Width -ne $ppm.width -or $bitmap.Height -ne $ppm.height) { throw 'HUD paper decoded PNG dimensions differ' }
-            $rgb=[byte[]]::new($ppm.pixels*3)
-            for ($y=0;$y -lt $ppm.height;++$y) { for ($x=0;$x -lt $ppm.width;++$x) {
-                $pixel=$bitmap.GetPixel($x,$y); $at=($y*$ppm.width+$x)*3
-                if ($pixel.A -ne 255) { throw 'HUD paper decoded PNG alpha is not opaque' }
-                $rgb[$at]=$pixel.R; $rgb[$at+1]=$pixel.G; $rgb[$at+2]=$pixel.B
-            } }
-        } finally { $bitmap.Dispose() }
-        for ($i=0;$i -lt $rgb.Length;++$i) { if ($rgb[$i] -ne $ppmBytes[15+$i]) { throw 'HUD paper decoded PNG differs from full retained PPM RGB' } }
-        $digest=Get-HPSha $rgb
-        if ($digest -cne $ppm.rgb_payload_sha256) { throw 'HUD paper decoded PNG RGB fingerprint differs' }
-        $metadata=[ordered]@{name=[IO.Path]::GetFileName($path);source_ppm=$ppm.name;scope=('hud-paper-'+$ppm.panel+'-panel-context');width=$ppm.width;height=$ppm.height;pixels=$ppm.pixels;bit_depth=[int]$bytes[24];colour_type=[int]$bytes[25];ppm_sha256=$ppm.sha256;png_sha256=(Get-HPSha $bytes);decoded_rgb_sha256=$digest;decoded_rgb_matches_ppm=$true;alpha_opaque=$true}
-        $metadata|ConvertTo-Json -Depth 5|Set-Content -LiteralPath "$path.metadata.json" -Encoding utf8
-        $metadata
-    })
+    $evidence = Complete-PainterPngEvidence -Directory $Directory -Context $script:hudPaperVerified `
+        -PngFilter 'hud-paper-colour-*.png' -Label 'HUD paper' -ExpectedCount 18 `
+        -PpmHeaderBytes 15 -WriteMetadata -Scope { param($ppm) 'hud-paper-' + $ppm.panel + '-panel-context' }
     $script:hudPaperObserved.png_crops=$evidence; $script:hudPaperObserved.png_count=18
     $script:hudPaperObserved.png_pixels=899208; $script:hudPaperObserved.png_rgb_bytes=2697624; $script:hudPaperObserved.png_complete=$true
 }

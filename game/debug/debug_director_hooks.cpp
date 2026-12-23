@@ -344,7 +344,9 @@ void DebugDirectorImpl::filter_match_inputs(std::vector<SlotInput>& inputs)
 	for (int slot = 0; slot < input_slots::pad_count &&
 		slot < static_cast<int>(inputs.size()); ++slot)
 	{
-		if (this->chord_.suppressing(slot))
+		const int device = this->match_ != nullptr ?
+			this->match_->debug_settings().device_slot(slot) : slot;
+		if (this->chord_.suppressing(device))
 		{
 			SlotInput& input = inputs[static_cast<std::size_t>(slot)];
 			input.toggle_debug = false;
@@ -407,7 +409,7 @@ bool DebugDirectorImpl::screenshot_waits() const
 
 bool DebugDirectorImpl::can_apply() const
 {
-	return this->match_ != nullptr ? !this->request_.empty() || this->leave_requested_ :
+	return this->match_ != nullptr ? this->rebuild_queued() || this->leave_requested_ :
 		this->request_.stage.has_value();
 }
 
@@ -667,7 +669,7 @@ void DebugDirectorImpl::cancel_capture_work()
 	this->record_armed_.reset();
 	this->play_armed_.reset();
 	if (this->player_ == nullptr) { this->play_file_.reset(); }
-	this->drop_timelapse("raw keyboard capture");
+	if (this->timelapse_pending()) { this->drop_timelapse({}); }
 	this->waiting_notice_shown_ = false;
 	this->log_.warning("keyboard capture: discarded queued developer work; active recording/replay and settings retained");
 }
@@ -747,12 +749,10 @@ bool DebugDirectorImpl::before_page_update(DebugPageTarget& page, float dt, bool
 	// the console queued over it, waits for it to close.
 	if (this->debug_menu_ != nullptr)
 	{
-		const bool queued = this->match_ != nullptr ?
-			!this->request_.empty() || this->leave_requested_ : this->request_.stage.has_value();
-		if (queued && !this->waiting_notice_shown_)
+		if (this->can_apply() && !this->waiting_notice_shown_)
 		{
-			const std::string what = this->request_.empty() && this->leave_requested_ ?
-				std::string("menu") : this->request_.describe();
+			const std::string what = this->leave_requested_ ?
+				std::string("menu") : this->queued_rebuild_description();
 			this->log_.info("queued: " + what + " applies when the debug menu closes");
 			this->waiting_notice_shown_ = true;
 		}
@@ -768,7 +768,7 @@ bool DebugDirectorImpl::before_page_update(DebugPageTarget& page, float dt, bool
 
 	if (this->match_ != nullptr)
 	{
-		if (this->request_.empty() && !this->leave_requested_)
+		if (!this->rebuild_queued() && !this->leave_requested_)
 		{
 			return false;
 		}
@@ -782,7 +782,7 @@ bool DebugDirectorImpl::before_page_update(DebugPageTarget& page, float dt, bool
 		if (!this->waiting_notice_shown_)
 		{
 			this->log_.info("queued: " + (this->leave_requested_ ? std::string("menu") :
-				this->request_.describe()) + " applies when the match resumes");
+				this->queued_rebuild_description()) + " applies when the match resumes");
 			this->waiting_notice_shown_ = true;
 		}
 		return false;

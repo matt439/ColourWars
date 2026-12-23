@@ -39,6 +39,7 @@ std::vector<std::unique_ptr<Projectile>> SubWeapon::update(bool pressed, Weapon&
 		return {};
 	}
 	this->cooldown_remaining_ = std::max(0.0f, this->cooldown_remaining_ - dt);
+	this->empty_repeat_remaining_ = std::max(0.0f, this->empty_repeat_remaining_ - dt);
 	if (!pressed || this->cooldown_remaining_ > 0.0f)
 	{
 		return {};
@@ -46,10 +47,15 @@ std::vector<std::unique_ptr<Projectile>> SubWeapon::update(bool pressed, Weapon&
 	const SubTuning& tuning = this->tuning();
 	if (!tank.spend_paint(tuning.cost))
 	{
-		this->play_wave(this->empty_sound_, tuning.empty_sound.volume);
+		if (this->empty_repeat_remaining_ <= 0.0f)
+		{
+			this->play_wave(this->empty_sound_, tuning.empty_sound.volume);
+			this->empty_repeat_remaining_ = tank.empty_repeat_delay();
+		}
 		return {};
 	}
 	this->cooldown_remaining_ = tuning.cooldown;
+	this->empty_repeat_remaining_ = 0.0f;
 	const float pitch = colourwars::deterministic_pitch_offset(
 		this->pitch_counter_, this->player_num_, 0.06f);
 	this->play_wave(this->throw_sound_, tuning.throw_sound.volume, pitch);
@@ -67,6 +73,7 @@ bool SubWeapon::ready(const Weapon& tank) const
 void SubWeapon::reset()
 {
 	this->cooldown_remaining_ = 0.0f;
+	this->empty_repeat_remaining_ = 0.0f;
 }
 
 SubGrenade::SubGrenade(const GameTuning* tuning,

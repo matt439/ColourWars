@@ -106,7 +106,10 @@ $definitions = [ordered]@{
 }
 Write-Host "V0 $v0Sha; V1 and V1b $v1Sha"
 
-$slipFile = 'game\objects\terrain_material_drawings.cpp'
+$slipFiles = @(
+    'game\objects\terrain\terrain_material_drawings.cpp',
+    'game\objects\terrain_material_drawings.cpp'
+)
 $slipPattern = 'constexpr float (?<name>BRICK_SLIP_CELLS|brick_slip_cells) = [0-9.]+f;'
 
 function Get-Worktree([string]$variant) { return Join-Path $output "worktrees\$variant" }
@@ -169,10 +172,22 @@ function Initialize-Worktree([string]$variant) {
     }
 
     if ($definition.slip_cells) {
-        $path = Join-Path $tree $slipFile
+        $resolvedSlipFile = $null
+        $path = $null
+        foreach ($candidate in $slipFiles) {
+            $candidatePath = Join-Path $tree $candidate
+            if (Test-Path -LiteralPath $candidatePath -PathType Leaf) {
+                $resolvedSlipFile = $candidate
+                $path = $candidatePath
+                break
+            }
+        }
+        if (-not $path) {
+            throw "$variant worktree is missing terrain material drawings file (checked: $($slipFiles -join ', '))."
+        }
         $text = [IO.File]::ReadAllText($path)
         $found = [regex]::Matches($text, $slipPattern)
-        if ($found.Count -ne 1) { throw "$variant ${slipFile}: expected one BRICK_SLIP_CELLS line, found $($found.Count)." }
+        if ($found.Count -ne 1) { throw "$variant ${resolvedSlipFile}: expected one BRICK_SLIP_CELLS line, found $($found.Count)." }
         $wanted = "constexpr float $($found[0].Groups['name'].Value) = $($definition.slip_cells);"
         if ($found[0].Value -ne $wanted) {
             [IO.File]::WriteAllText($path, $text.Replace($found[0].Value, $wanted), $utf8)
@@ -236,8 +251,9 @@ function Read-Shared([string]$path) {
 # every palette colour within 12 per channel, and each team colour the frame
 # should show must be matched at least 50 times and more often than any colour
 # of another pair. A 1P frame shows team A only.
-Add-Type -AssemblyName System.Drawing
-Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+. (Join-Path $PSScriptRoot '..\lib\drawing-references.ps1')
+if (-not ('StudyBPixels' -as [type])) {
+    Add-Type -ReferencedAssemblies $DrawingReferences -TypeDefinition @'
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -246,13 +262,20 @@ public static class StudyBPixels {
     public static int[] Count(string path, int[] rgb, int tolerance) {
         using (var bitmap = new Bitmap(path)) {
             var data = bitmap.LockBits(new Rectangle(0, 0, bitmap.Width, bitmap.Height), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
-            var bytes = new byte[data.Stride * bitmap.Height];
-            Marshal.Copy(data.Scan0, bytes, 0, bytes.Length);
-            bitmap.UnlockBits(data);
+            int stride;
+            byte[] bytes;
+            try {
+                stride = data.Stride;
+                bytes = new byte[stride * bitmap.Height];
+                Marshal.Copy(data.Scan0, bytes, 0, bytes.Length);
+            }
+            finally {
+                bitmap.UnlockBits(data);
+            }
             var counts = new int[rgb.Length / 3];
             for (int y = 0; y < bitmap.Height; y += 2) {
                 for (int x = 0; x < bitmap.Width; x += 2) {
-                    int at = y * data.Stride + 3 * x;
+                    int at = y * stride + 3 * x;
                     int b = bytes[at], g = bytes[at + 1], r = bytes[at + 2];
                     for (int k = 0; k < counts.Length; ++k) {
                         if (Math.Abs(r - rgb[3 * k]) <= tolerance && Math.Abs(g - rgb[3 * k + 1]) <= tolerance && Math.Abs(b - rgb[3 * k + 2]) <= tolerance) { ++counts[k]; }
@@ -264,6 +287,7 @@ public static class StudyBPixels {
     }
 }
 '@
+}
 $paletteCache = @{}
 # name -> 'RRGGBB' and key -> @(team_a, team_b) from one variant's presentation.json.
 function Get-PaletteDefinition([string]$variant) {

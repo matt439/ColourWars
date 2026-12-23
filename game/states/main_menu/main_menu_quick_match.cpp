@@ -40,8 +40,9 @@ void MainMenuQuickMatch::accept(bool customise)
     const StageList* stages = this->data()->stages();
     if(stages != nullptr && !stages->empty())
     {
-        const size_t picked = random_stage_index(*stages,
-            static_cast<size_t>(std::rand()), this->level_settings()->stage());
+        const size_t picked = random_stage_indices(*stages).empty() ? 0u :
+            random_stage_index(*stages, static_cast<size_t>(std::rand()),
+                this->level_settings()->stage());
         proposed.set_stage(stages->at(picked).name);
     }
     *this->level_settings() = proposed;
@@ -64,6 +65,7 @@ void MainMenuQuickMatch::return_home()
 
 void MainMenuQuickMatch::update_page(float)
 {
+    if (!this->context()->active()) { return; }
     const auto inputs = this->menu_inputs();
     for(size_t i=0;i<inputs.size();++i)
     {
@@ -102,10 +104,9 @@ void MainMenuQuickMatch::init()
     this->back_=std::make_unique<UiText>("back",text.item(MenuItem::back),style.item_font,look.quick_back_position,this->render_resources(),look.art.ink);
     this->paper_=std::make_unique<MenuPaperArtwork>(menu_geometry::footer_paper(look.credits_box_size,style.footer_y),
         this->render_resources(),&style,&look.art,&this->focus_,nullptr,&this->focus_motion_,&this->settings_session()->play_settings());
-    const float body_scale=menu_geometry::fit_scale(this->body_->bounds().size(),Vector2F(
-        menu_geometry::paper_text_right(this->paper_->rectangle(),look.art)-look.quick_body_position.x,
-        look.quick_start_position.y-look.art.focus_padding.y-look.quick_body_position.y));
-    if(!std::isfinite(body_scale) || body_scale<0.85f)
+    const float body_scale=menu_geometry::fit_scale(this->body_->bounds().size(),
+        menu_geometry::quick_match_body_area(this->paper_->rectangle(), look));
+    if(!std::isfinite(body_scale) || body_scale<menu_geometry::quick_match_min_scale)
         throw std::runtime_error("main_menu.quick_match: expanded duration/body must fit at least 85% of detail font");
     this->body_->set_scale(body_scale);
     this->texture_container_=std::make_unique<UiContainer>("texture_container");

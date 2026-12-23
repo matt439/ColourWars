@@ -91,7 +91,6 @@ public:
 
 protected:
 	const labrador::RectangleF& rectangle() const;
-	CollisionObjectType collision_type() const;
 	// Tell the receiver it touched a structure. A structure's own handlers
 	// keep the defaults, so bare geometry stays fixed on contact; a painted
 	// one answers projectiles (StructurePaintable).

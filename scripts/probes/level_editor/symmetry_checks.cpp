@@ -172,6 +172,18 @@ namespace level_editor_acceptance
             document.load(file.path());
             std::cout << "  " << stage << ": " << read(document, tuning).line << '\n';
         }
+        // Valid paintables past out_of_bounds +/- 1e6 must not be clipped out (F097).
+        {
+            const std::vector<ScoringFace> far_faces{
+                ScoringFace{ Entry{ EntryKind::collision, 0, "far_left" },
+                    Rect{ -1040000.0, -1040000.0, 200.0, 40.0 }, true, true, std::nullopt }
+            };
+            const SideScoring sides = side_scoring_areas(far_faces, Rect{ 0.0, 0.0, 2000.0, 1000.0 });
+            const double total = scoring_area(far_faces);
+            require(close(sides.left, total) && close(sides.right, 0.0) &&
+                close(sides.left + sides.right, total),
+                "Far paintable outside out_of_bounds +/- 1e6 was clipped by side_scoring_areas");
+        }
         std::cout << "PASS symmetry report\n";
     }
 }

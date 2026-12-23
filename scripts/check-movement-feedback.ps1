@@ -66,36 +66,53 @@ $previousPath = $env:PATH
 $previousLocalAppData = $env:LOCALAPPDATA
 $process = $null
 $failure = $null
-$result = [ordered]@{
-    outcome = 'failed'
-    preset = $Preset
-    build_directory = $build
-    game_revision = (& git rev-parse HEAD)
-    engine_revision = (& git -C external/labrador rev-parse HEAD)
-    worktree_status = @(& git status --short)
-    stage = 'movement_course'
-    player_counts = @(1, 4)
-    palette = 'blue_orange'
-    weapons = @('sprayer', 'roller', 'sprayer', 'roller')
-    adapter_policy = if ($HostedSoftwareFunctional) { 'hosted_software_functional_only' } elseif ($AllowSoftwareAdapter) { 'debug_hardware_or_software' } else { 'hardware_only' }
-    adapter_kind = 'unreported'
-    device_line = ''
-    rendering_scope = 'Scripted visual checks on the recorded adapter; software rendering establishes no hardware visual acceptance, and this probe establishes no performance acceptance.'
-    inputs = 'Scripted pad-slot inputs at the real 60 Hz simulation step; no physical-device claim.'
-    audio = 'Muted; this check establishes no listening acceptance.'
-    isolated_bursts = 'Four controlled panes: takeoff, minimum landing, full landing, landing with takeoff numeric style. Birth/mid/late at real 4P camera scales, 720p/1080p/QHD; neutral fill and black keyline, distinct silhouettes, single-blend fade colours, enabled/disabled and frozen redraw, bounds including valid wide-keyline and tiny styles. Tiny style uses 16x inspection and no extra raster-bounds slack.'
-    sequence_frames = $SequenceFrames
-    route = [ordered]@{
-        player_counts = @(1, 4)
-        movement = 'Team A runs from rest and holds a full jump over the 800-980 short gap; Team B runs left on its runway and jumps short of the return step. Aim sweeps 2pi per 90 ticks.'
-        checks = 'Per tick: one update, feedback on/off redraw of the same state, simulation unchanged, differences inside culling bounds and under 1% of a pane. Takeoff on press, landing on the authored platform, horizontal camera pan in every view; takeoff/landing captured at 720p/1080p/QHD.'
-        sequence_start_tick = 45
-        sequence_players = if ($OnePlayerRouteSequences) { @(1, 4) } else { @(4) }
+function Invoke-CheckedGit([string[]] $Arguments, [switch] $SingleLine) {
+    $output = @(& git @Arguments)
+    if ($LASTEXITCODE -ne 0) { throw "Git query failed ($LASTEXITCODE): $($Arguments -join ' ')" }
+    if ($SingleLine) {
+        if ($output.Count -lt 1 -or [string]::IsNullOrWhiteSpace([string]$output[0])) {
+            throw "Git query returned empty output: $($Arguments -join ' ')"
+        }
+        return ([string]$output[0]).Trim()
     }
-    profile = $profile
-    diagnostic = ''
+    return ,$output
 }
-$previousQuietGame = Enter-QuietGame
+try {
+    $result = [ordered]@{
+        outcome = 'failed'
+        preset = $Preset
+        build_directory = $build
+        game_revision = (Invoke-CheckedGit @('rev-parse', 'HEAD') -SingleLine)
+        engine_revision = (Invoke-CheckedGit @('-C', 'external/labrador', 'rev-parse', 'HEAD') -SingleLine)
+        worktree_status = @(Invoke-CheckedGit @('status', '--short'))
+        stage = 'movement_course'
+        player_counts = @(1, 4)
+        palette = 'blue_orange'
+        weapons = @('sprayer', 'roller', 'sprayer', 'roller')
+        adapter_policy = if ($HostedSoftwareFunctional) { 'hosted_software_functional_only' } elseif ($AllowSoftwareAdapter) { 'debug_hardware_or_software' } else { 'hardware_only' }
+        adapter_kind = 'unreported'
+        device_line = ''
+        rendering_scope = 'Scripted visual checks on the recorded adapter; software rendering establishes no hardware visual acceptance, and this probe establishes no performance acceptance.'
+        inputs = 'Scripted pad-slot inputs at the real 60 Hz simulation step; no physical-device claim.'
+        audio = 'Muted; this check establishes no listening acceptance.'
+        isolated_bursts = 'Four controlled panes: takeoff, minimum landing, full landing, landing with takeoff numeric style. Birth/mid/late at real 4P camera scales, 720p/1080p/QHD; neutral fill and black keyline, distinct silhouettes, single-blend fade colours, enabled/disabled and frozen redraw, bounds including valid wide-keyline and tiny styles. Tiny style uses 16x inspection and no extra raster-bounds slack.'
+        sequence_frames = $SequenceFrames
+        route = [ordered]@{
+            player_counts = @(1, 4)
+            movement = 'Team A runs from rest and holds a full jump over the 800-980 short gap; Team B runs left on its runway and jumps short of the return step. Aim sweeps 2pi per 90 ticks.'
+            checks = 'Per tick: one update, feedback on/off redraw of the same state, simulation unchanged, differences inside culling bounds and under 1% of a pane. Takeoff on press, landing on the authored platform, horizontal camera pan in every view; takeoff/landing captured at 720p/1080p/QHD.'
+            sequence_start_tick = 45
+            sequence_players = if ($OnePlayerRouteSequences) { @(1, 4) } else { @(4) }
+        }
+        profile = $profile
+        diagnostic = ''
+    }
+    $previousQuietGame = Enter-QuietGame
+}
+catch {
+    Pop-Location
+    throw
+}
 try {
     if (-not $SkipBuild) {
         Write-Host "Configure and build $Preset; logs: $run"

@@ -5,13 +5,30 @@
 #include "game/debug/replay/bot_driver.h"
 #include "game/debug/debug_director_impl.h"
 #include "game/game_data.h"
+#include "game/match/match_rules.h"
 #include <cstdio>
+#include <initializer_list>
 
 namespace
 {
 	bool parse_seat(const std::string& text, int& seat)
 	{
-		return DebugArgs::parse_int(text, seat) && seat >= 1 && seat <= 4;
+		return DebugArgs::parse_int(text, seat) && valid_player_count(seat);
+	}
+
+	std::vector<std::string> seat_words(std::initializer_list<const char*> prefix = {})
+	{
+		std::vector<std::string> words;
+		words.reserve(prefix.size() + static_cast<std::size_t>(max_players));
+		for (const char* word : prefix)
+		{
+			words.emplace_back(word);
+		}
+		for (int seat = 1; seat <= max_players; ++seat)
+		{
+			words.push_back(std::to_string(seat));
+		}
+		return words;
 	}
 
 	// What `bot` takes as a behaviour: each Debug bot, then off.
@@ -31,16 +48,16 @@ void DebugDirectorImpl::register_player_commands()
 	using Form = DebugMenuTraits::Form;
 
 	registry.add_command("goto",
-		"put a seat (1-4, default 1) at a named station of the current stage, at rest",
+		"put a seat (" + player_count_range() + ", default 1) at a named station of the current stage, at rest",
 		{
 			{ "station", false, [this] { return this->station_names(); } },
-			{ "seat", true, [] { return std::vector<std::string>{ "1", "2", "3", "4" }; } } },
+			{ "seat", true, [] { return seat_words(); } } },
 		[this](const DebugArgs& args, DebugLog&)
 		{
 			int seat = 1;
 			if (args.has(1) && !parse_seat(args.text(1), seat))
 			{
-				return DebugStatus::failure("goto: seat must be 1-4, got '" + args.text(1) + "'");
+				return DebugStatus::failure("goto: seat must be " + player_count_range() + ", got '" + args.text(1) + "'");
 			}
 			if (const auto refused = this->refuse_while_replaying("goto"))
 			{
@@ -92,7 +109,7 @@ void DebugDirectorImpl::register_player_commands()
 			{
 				if (!parse_seat(args.text(0), first))
 				{
-					return DebugStatus::failure(verb + ": seat must be 1-4 or all");
+					return DebugStatus::failure(verb + ": seat must be " + player_count_range() + " or all");
 				}
 				last = first;
 			}
@@ -110,8 +127,8 @@ void DebugDirectorImpl::register_player_commands()
 		};
 
 	registry.add_command("respawn",
-		"respawn a seat (1-4) or every seat at its spawn, health and ammo full",
-		{ { "seat|all", true, [] { return std::vector<std::string>{ "all", "1", "2", "3", "4" }; } } },
+		"respawn a seat (" + player_count_range() + ") or every seat at its spawn, health and ammo full",
+		{ { "seat|all", true, [] { return seat_words({ "all" }); } } },
 		[each_seat](const DebugArgs& args, DebugLog&)
 		{
 			DebugStatus status = each_seat("respawn", args, "respawns every seat anyway",
@@ -121,8 +138,8 @@ void DebugDirectorImpl::register_player_commands()
 		}, DebugMenuTraits::of("player", Form::run));
 
 	registry.add_command("kill",
-		"splat a seat (1-4) or every seat, god or not, to watch the respawn redraw",
-		{ { "seat|all", true, [] { return std::vector<std::string>{ "all", "1", "2", "3", "4" }; } } },
+		"splat a seat (" + player_count_range() + ") or every seat, god or not, to watch the respawn redraw",
+		{ { "seat|all", true, [] { return seat_words({ "all" }); } } },
 		[each_seat](const DebugArgs& args, DebugLog&)
 		{
 			DebugStatus status = each_seat("kill", args, "rebuilds every seat",
@@ -304,7 +321,7 @@ std::string DebugDirectorImpl::bot_summary() const
 
 void DebugDirectorImpl::register_bot_commands()
 {
-	std::vector<std::string> seats_and_all = { "all", "off", "1", "2", "3", "4" };
+	std::vector<std::string> seats_and_all = seat_words({ "all", "off" });
 	this->registry_.add_command("bot",
 		"drive seats with scripted input: bot <seat|all> <" + join_words(bot_words(), "|") + ">; "
 		"all = every idle dummy; bot off clears; bot alone lists",
@@ -360,7 +377,7 @@ void DebugDirectorImpl::register_bot_commands()
 					int seat = 0;
 					if (!parse_seat(target, seat))
 					{
-						return DebugStatus::failure("bot: seat must be 1-4, all or off");
+						return DebugStatus::failure("bot: seat must be " + player_count_range() + ", all or off");
 					}
 					if (behaviour == "off")
 					{

@@ -8,6 +8,7 @@
 #include "game/match/session.h"
 #include "game/states/menu_page.h"
 #include "game/states/menu_panel.h"
+#include "game/states/main_menu/menu_paint_backdrop.h"
 #include "game/states/option_row.h"
 #include "game/states/main_menu/stage_preview.h"
 #include "game/states/ui_player_badge.h"
@@ -127,7 +128,7 @@ public:
 	bool shows_focus_backing() const override { return false; }
 private:
 	std::unique_ptr<MenuPaperArtwork> paper_;
-	std::unique_ptr<labrador::UiTexture> backdrop_art_;
+	std::unique_ptr<MenuPaintBackdrop> backdrop_art_;
 	std::unique_ptr<labrador::UiTexture> paper_drips_;
 	std::unique_ptr<labrador::UiText> subtitle_;
 	std::unique_ptr<labrador::UiTexture> background_ = nullptr;
@@ -137,7 +138,7 @@ private:
 
 	// Connection hint; the keyboard slot currently keeps it hidden.
 	std::unique_ptr<labrador::UiText> no_pad_ = nullptr;
-	float anim_time_ = 0.0f;
+	double anim_time_ = 0.0;
 };
 
 class MainMenuHome final : public MainMenuPage
@@ -151,7 +152,7 @@ public:
 private:
 	InitialFocus initial_focus_;
 	std::unique_ptr<MenuPaperArtwork> paper_;
-	std::unique_ptr<labrador::UiTexture> backdrop_art_;
+	std::unique_ptr<MenuPaintBackdrop> backdrop_art_;
 	std::unique_ptr<labrador::UiTexture> paper_drips_;
 	std::unique_ptr<labrador::UiText> subtitle_;
 	std::unique_ptr<labrador::UiTexture> background_ = nullptr;
@@ -162,7 +163,7 @@ private:
 	std::unique_ptr<labrador::UiText> options_ = nullptr;
 	std::unique_ptr<labrador::UiText> credits_ = nullptr;
 	std::unique_ptr<labrador::UiText> exit_ = nullptr;
-	float anim_time_ = 0.0f;
+	double anim_time_ = 0.0;
 };
 
 class MainMenuQuickMatch final : public MainMenuPage
@@ -387,13 +388,12 @@ private:
 class MainMenuJoin final : public RosterSetupPage
 {
 public:
-	explicit MainMenuJoin(MenuContext* context, bool reviewed_preset = false);
+	explicit MainMenuJoin(MenuContext* context);
 	void update_page(float dt) override;
 	void init() override;
 protected:
 	bool shows_focus_backing() const override { return false; }
 private:
-    bool reviewed_preset_ = false;
 	MenuPaperArtPresentation setup_art_;
 	struct JoinMotionRow
 	{
@@ -414,7 +414,7 @@ private:
 	std::vector<std::unique_ptr<JoinMotionRow>> join_motion_;
 	int host_row_ = 1;
 	std::unique_ptr<labrador::UiTexture> host_cursor_;
-	void change_host_row(labrador::Direction direction);
+	bool change_host_row(labrador::Direction direction);
 };
 
 class MainMenuTeamSelect final : public RosterSetupPage
@@ -563,7 +563,6 @@ public:
 		PlayerTeam picker = PlayerTeam::none, bool replay = false);
 	void update_page(float dt) override;
 	void init() override;
-	void on_resume() override;
 protected:
 	bool shows_focus_backing() const override { return false; }
 private:
@@ -606,7 +605,8 @@ private:
 	std::wstring record_line(int slot) const;
 	void refresh_briefing_paper();
 	void check_paper_geometry() const;
-	// Returns the stage's slot, or the first slot for an empty or unknown name.
+	// Returns the stage's slot, random_slot() for an empty name when any stage
+	// is eligible for Random, or the first slot for an unknown name.
 	int slot_of(const std::string& stage_name) const;
 	// One past the final stage.
 	int random_slot() const;

@@ -127,7 +127,7 @@ namespace colourwars_editor
         bool is_selected(const Entry&) const;
         void toggle_member(const Entry&);
         void set_status(const std::wstring&);
-        void error(const std::exception&);
+        void error(const std::exception&) noexcept;
         void paint(HDC, const RECT&);
         void line(HDC, int, int, int, int, COLORREF, int width = 1, int style = PS_SOLID) const;
         void outline(HDC, const RECT&, COLORREF, int width = 1, int style = PS_SOLID) const;

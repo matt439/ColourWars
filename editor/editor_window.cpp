@@ -320,9 +320,9 @@ namespace colourwars_editor
         RedrawWindow(window_, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
     }
 
-    void Editor::error(const std::exception& exception)
+    void Editor::error(const std::exception& exception) noexcept
     {
-        MessageBoxW(window_, wide(exception.what()).c_str(), L"ColourWars Level Editor", MB_OK | MB_ICONERROR);
+        show_error_dialog(window_, exception.what());
     }
 
     void Editor::set_status(const std::wstring& text)
@@ -332,7 +332,12 @@ namespace colourwars_editor
 
     void Editor::refresh(bool keep_property)
     {
-        refreshing_ = true;
+        struct RefreshScope
+        {
+            bool& flag;
+            explicit RefreshScope(bool& target) noexcept : flag(target) { flag = true; }
+            ~RefreshScope() { flag = false; }
+        } refreshing(refreshing_);
         entries_ = document_.entries();
         draw_items_.clear();
         blockout_tuning_.reset();
@@ -346,42 +351,52 @@ namespace colourwars_editor
             symmetry_ = wide(symmetry_summary(document_, scoring_faces_));
             blockout_error_.clear();
         }
-        catch (const std::exception& exception) { blockout_error_ = wide(exception.what()); }
+        catch (const std::exception& exception) { blockout_error_ = wide_diagnostic(exception.what()); }
         content_catalog_ = load_content_catalog(std::filesystem::path(COLOURWARS_CONTENT_DIR));
         unresolved_ = document_.unresolved_resources(content_catalog_);
-        SendMessageW(object_list_, WM_SETREDRAW, FALSE, 0);
-        SendMessageW(object_list_, LB_RESETCONTENT, 0, 0);
-        bool found_selection = false;
-        for (size_t index = 0; index < entries_.size(); ++index)
         {
-            const Entry& entry = entries_[index];
-            const std::wstring label = visible_text(entry.label);
-            SendMessageW(object_list_, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label.c_str()));
-            if (selection_ && same_entry(entry, *selection_))
+            struct RedrawScope
             {
-                selection_ = entry; found_selection = true;
-            }
-            if (entry.kind != EntryKind::level)
-            {
-                DrawItem item{entry, document_.rectangle(entry), {}};
-                for (const Property& property : document_.properties(entry))
-                    item.values[property.path.starts_with('/') ? property.path.substr(1) : property.path] = property.value;
-                try { item.motion = document_.motion_guide(entry); }
-                catch (const std::exception& exception) { blockout_error_ = wide(exception.what()); }
-                item.slab = document_.slab_guide(entry);
-                if (blockout_tuning_ && (entry.kind == EntryKind::spawn_a || entry.kind == EntryKind::spawn_b ||
-                    entry.kind == EntryKind::station))
+                HWND window;
+                explicit RedrawScope(HWND target) noexcept : window(target)
+                { SendMessageW(window, WM_SETREDRAW, FALSE, 0); }
+                ~RedrawScope()
                 {
-                    item.rectangle.width = blockout_tuning_->player_width;
-                    item.rectangle.height = blockout_tuning_->player_height;
+                    SendMessageW(window, WM_SETREDRAW, TRUE, 0);
+                    InvalidateRect(window, nullptr, TRUE);
                 }
-                draw_items_.push_back(std::move(item));
+            } redraw(object_list_);
+            SendMessageW(object_list_, LB_RESETCONTENT, 0, 0);
+            bool found_selection = false;
+            for (size_t index = 0; index < entries_.size(); ++index)
+            {
+                const Entry& entry = entries_[index];
+                const std::wstring label = visible_text(entry.label);
+                SendMessageW(object_list_, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label.c_str()));
+                if (selection_ && same_entry(entry, *selection_))
+                {
+                    selection_ = entry; found_selection = true;
+                }
+                if (entry.kind != EntryKind::level)
+                {
+                    DrawItem item{entry, document_.rectangle(entry), {}};
+                    for (const Property& property : document_.properties(entry))
+                        item.values[property.path.starts_with('/') ? property.path.substr(1) : property.path] = property.value;
+                    try { item.motion = document_.motion_guide(entry); }
+                    catch (const std::exception& exception) { blockout_error_ = wide_diagnostic(exception.what()); }
+                    item.slab = document_.slab_guide(entry);
+                    if (blockout_tuning_ && (entry.kind == EntryKind::spawn_a || entry.kind == EntryKind::spawn_b ||
+                        entry.kind == EntryKind::station))
+                    {
+                        item.rectangle.width = blockout_tuning_->player_width;
+                        item.rectangle.height = blockout_tuning_->player_height;
+                    }
+                    draw_items_.push_back(std::move(item));
+                }
             }
+            if (!found_selection && !entries_.empty()) selection_ = entries_.front();
+            sync_list_selection();
         }
-        if (!found_selection && !entries_.empty()) selection_ = entries_.front();
-        sync_list_selection();
-        SendMessageW(object_list_, WM_SETREDRAW, TRUE, 0);
-        InvalidateRect(object_list_, nullptr, TRUE);
         refreshing_ = false;
         refresh_properties(keep_property);
         const std::wstring name = document_.path().empty() ? L"Untitled level" : document_.path().filename().wstring();
@@ -567,7 +582,8 @@ namespace colourwars_editor
             wcscpy_s(buffer.data(), buffer.size(), filename.c_str());
         }
         std::filesystem::path directory = document_.path().empty()
-            ? std::filesystem::path(COLOURWARS_CONTENT_DIR) / L"levels" : document_.path().parent_path();
+            ? std::filesystem::path(COLOURWARS_CONTENT_DIR) / L"levels"
+            : stage_folder_of(document_.path());
         directory = std::filesystem::absolute(directory).make_preferred();
         OPENFILENAMEW dialog{};
         dialog.lStructSize = sizeof(dialog); dialog.hwndOwner = window_;

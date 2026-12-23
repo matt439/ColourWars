@@ -27,9 +27,9 @@ namespace debug_console_acceptance
 			const std::vector<std::string>& expected_output)
 		{
 			using labrador::Key;
-			ScratchFolder scratch(L"bind_word_" + std::to_wstring(index));
+			acceptance::ScratchDirectory scratch(L"bind_word_" + std::to_wstring(index));
 			TestDirector writer(tuning, presentation);
-			writer.impl.set_user_directory(scratch.root);
+			writer.impl.set_user_directory(scratch.root());
 			writer.director.run_launch_arguments({});
 			require(writer.impl.execute("bind f8 echo unchanged-sibling").ok &&
 				writer.impl.execute("unbind f4").ok && writer.impl.execute(command).ok,
@@ -45,11 +45,11 @@ namespace debug_console_acceptance
 					"DBG#9 accepted bind changed its decoded words for case " + std::to_string(index));
 			}
 			const DebugBinds expected = writer.impl.binds();
-			const std::filesystem::path file = scratch.root / L"binds.cfg";
-			const std::filesystem::path bad = scratch.root / L"binds.cfg.bad";
+			const std::filesystem::path file = scratch.root() / L"binds.cfg";
+			const std::filesystem::path bad = scratch.root() / L"binds.cfg.bad";
 			const std::string saved = read_text(file);
 			TestDirector reloaded(tuning, presentation);
-			reloaded.impl.set_user_directory(scratch.root);
+			reloaded.impl.set_user_directory(scratch.root());
 			reloaded.director.run_launch_arguments({});
 			// This is deliberately the first new regression: the old encoder accepts
 			// the bind, then writes a file whose terminal slash consumes its quote.
@@ -114,16 +114,16 @@ namespace debug_console_acceptance
 			}
 		}
 
-		ScratchFolder launch_scratch(L"word_launch");
+		acceptance::ScratchDirectory launch_scratch(L"word_launch");
 		TestDirector launch(tuning, presentation);
-		launch.impl.set_user_directory(launch_scratch.root);
+		launch.impl.set_user_directory(launch_scratch.root());
 		launch.director.run_launch_arguments({});
 		launch.impl.log().clear();
 		launch.director.run_launch_arguments({ L"+echo", L"C:\\my logs\\", L"+echo", L"after-trailing-path" });
 		require(info_lines(launch.impl.log()) == std::vector<std::string>{ R"(C:\my logs\)", "after-trailing-path" },
 			"DBG#9 wide launch argument did not preserve its spaced path and following statement");
-		require(!std::filesystem::exists(launch_scratch.root / L"binds.cfg") &&
-			!std::filesystem::exists(launch_scratch.root / L"binds.cfg.bad"),
+		require(!std::filesystem::exists(launch_scratch.root() / L"binds.cfg") &&
+			!std::filesystem::exists(launch_scratch.root() / L"binds.cfg.bad"),
 			"DBG#9 echo-only launch unexpectedly changed persistent bindings");
 
 		require(!tokenize(R"(echo "unterminated)").ok && !tokenize("echo caf\xc3\xa9").ok &&

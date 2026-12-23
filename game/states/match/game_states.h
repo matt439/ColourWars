@@ -141,14 +141,15 @@ private:
 	ReplayPhase replay_phase_ = ReplayPhase::none;
 	std::unique_ptr<RoundTapePlayer> replay_player_;
 	int replay_first_ = 0;
-	// The Debug time-lapse (`replay.timelapse`): taped steps a frame, armed by
-	// debug_arm_timelapse before Watch Replay is chosen for it. Zero is the
-	// shipping replay; a time-lapse plays the whole tape that many steps a
-	// frame, silent, in Level's arena view, with no banner. Never set in Release.
+	// Time-lapse steps a frame: shared by Debug `replay.timelapse` (no banner,
+	// Debug-only stills) and shipping post-match timelapse (REV#48, with the
+	// replay banner). Zero is the ordinary Watch Replay; positive plays the
+	// whole tape that many steps a frame, silent, in Level's arena view.
 	int timelapse_speed_ = 0;
 	// Player-facing post-match whole-arena time-lapse (REV#48): plays the
-	// round's full tape in ~4 seconds between zoom_out and reveal, skipping
-	// cleanly on solo practice or confirm/Start/Space after a brief 0.35s guard.
+	// round's full tape in ~4 seconds between zoom_out and reveal, skipped on
+	// any solo match (player_count() <= 1) and on confirm/back/pause/Space/Enter
+	// after a brief 0.35s guard.
 	OpeningMode round_opening_ = OpeningMode::off;
 	std::unique_ptr<Level> post_match_finished_level_;
 	bool post_match_timelapse_ = false;
@@ -166,6 +167,8 @@ private:
 	void finish_replay();
 	// Drops any replay and gives the player's volumes back to the sound groups.
 	void end_replay();
+	bool replay_silenced() const noexcept;
+	void sync_audio_groups(bool focused) const;
 	// Every suspend of the live round, so the tape has it.
 	void suspend_level();
 
@@ -239,6 +242,7 @@ private:
 	bool debug_perf_ready() const override;
 	std::vector<labrador::RectangleF> debug_screen_obstacles() const override;
 	bool debug_round_taped() const override;
+	bool debug_timelapse_armed() const override;
 	bool debug_timelapse_running() const override;
 
 	void debug_rebuild(const MatchSetup& plan, bool reset_session) override;

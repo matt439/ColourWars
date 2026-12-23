@@ -3,7 +3,6 @@
 $painterSaveCounts = Get-PainterSaveCounts $run
 $labelUpdates=@('local_updates','player_updates','level_updates','scene_updates','state_updates','input_updates','time_updates','input_polls','observation_weapon_updates')
 $labelStates=@('default','rgb','partial','zero')
-function Get-LabelSha([byte[]]$Bytes) { Get-PainterSha256 $Bytes }
 
 $labelInputs=[Collections.Generic.List[string]]::new()
 $labelSummaryPath=Join-Path $captures 'hud-label-colour-consumer-summary.json'
@@ -51,7 +50,7 @@ $labelPpmEvidence=@(foreach($crop in $labelCropPlan) {
     $header=[Text.Encoding]::ASCII.GetBytes("P6`n$($crop.width) $($crop.height)`n255`n"); $rgbBytes=$crop.width*$crop.height*3
     Assert-PainterPpm -Bytes $bytes -Header $header
     $rgb=[byte[]]::new($rgbBytes); [Array]::Copy($bytes,$header.Length,$rgb,0,$rgbBytes); $labelInputs.Add($path)
-    [ordered]@{name=$crop.name;role=$crop.role;region=$crop.region;scope=$crop.scope;width=$crop.width;height=$crop.height;header_bytes=$header.Length;bytes=$bytes.Length;sha256=(Get-LabelSha $bytes);rgb_payload_sha256=(Get-LabelSha $rgb)}
+    [ordered]@{name=$crop.name;role=$crop.role;region=$crop.region;scope=$crop.scope;width=$crop.width;height=$crop.height;header_bytes=$header.Length;bytes=$bytes.Length;sha256=(Get-PainterSha256 $bytes);rgb_payload_sha256=(Get-PainterSha256 $rgb)}
 })
 if(($labelPpmEvidence.bytes|Measure-Object -Sum).Sum-ne1087140) { throw 'HUD label native total P6 bytes differ' }
 if(($painterSaveCounts.calls + $painterSaveCounts.successes) -or @(Get-Content -LiteralPath (Join-Path $run 'run.err')|Where-Object{$_-match'^save failure:'}).Count) { throw 'HUD label scope unexpectedly called or failed a game Save' }
@@ -82,42 +81,9 @@ $script:hudLabelVerified=[ordered]@{directory=[IO.Path]::GetFullPath($captures);
 $result.observed_counts=$script:hudLabelObserved
 function Complete-HudLabelColourEvidence {
     param([Parameter(Mandatory)][string]$Directory)
-    $context=$script:hudLabelVerified
-    if($null-eq$context -or ![StringComparer]::OrdinalIgnoreCase.Equals([IO.Path]::GetFullPath($Directory),$context.directory)) { throw 'HUD label PNG completion directory differs' }
-    foreach($inputFile in $context.inputs) {
-        if(!(Test-Path -LiteralPath $inputFile.path -PathType Leaf) -or (Get-FileHash -LiteralPath $inputFile.path).Hash-cne$inputFile.sha256) { throw 'HUD label verified input changed before PNG completion' }
-    }
-    $pngs=@(Get-ChildItem -LiteralPath $Directory -Filter 'hud-label-colour-*.png' -File)
-    $expected=@($context.ppms|ForEach-Object{[IO.Path]::ChangeExtension($_.name,'.png')})
-    if($pngs.Count-ne16 -or (($pngs.Name|Sort-Object)-join'|')-cne(($expected|Sort-Object)-join'|')) { throw 'HUD label exact native PNG inventory differs' }
-    Add-Type -AssemblyName System.Drawing
-    $evidence=@(foreach($ppm in $context.ppms) {
-        $ppmPath=Join-Path $Directory $ppm.name; $ppmBytes=[IO.File]::ReadAllBytes($ppmPath)
-        if((Get-LabelSha $ppmBytes)-cne$ppm.sha256) { throw 'HUD label PPM changed before PNG decode' }
-        $path=[IO.Path]::ChangeExtension($ppmPath,'.png'); $bytes=[IO.File]::ReadAllBytes($path); $signature=@(137,80,78,71,13,10,26,10)
-        if($bytes.Length-lt33) { throw 'HUD label PNG header truncated' }
-        for($i=0;$i-lt8;++$i) { if($bytes[$i]-ne$signature[$i]) { throw 'HUD label PNG signature differs' } }
-        if(($bytes[8..11]-join',')-cne'0,0,0,13' -or [Text.Encoding]::ASCII.GetString($bytes,12,4)-cne'IHDR') { throw 'HUD label PNG initial IHDR differs' }
-        $width=0L; $height=0L
-        for($i=0;$i-lt4;++$i) { $width=$width*256+$bytes[16+$i]; $height=$height*256+$bytes[20+$i] }
-        if($width-ne$ppm.width -or $height-ne$ppm.height -or $bytes[24]-ne8 -or $bytes[25]-notin@(2,6) -or $bytes[26]-ne0 -or $bytes[27]-ne0 -or $bytes[28]-notin@(0,1)) { throw 'HUD label native RGB/RGBA PNG IHDR differs' }
-        $bitmap=[Drawing.Bitmap]::new($path)
-        try {
-            if($bitmap.Width-ne$ppm.width -or $bitmap.Height-ne$ppm.height) { throw 'HUD label decoded PNG dimensions differ' }
-            $rgb=[byte[]]::new($ppm.width*$ppm.height*3)
-            for($y=0;$y-lt$ppm.height;++$y) { for($x=0;$x-lt$ppm.width;++$x) {
-                $pixel=$bitmap.GetPixel($x,$y); $at=($y*$ppm.width+$x)*3
-                if($pixel.A-ne255) { throw 'HUD label decoded PNG alpha is not opaque' }
-                $rgb[$at]=$pixel.R; $rgb[$at+1]=$pixel.G; $rgb[$at+2]=$pixel.B
-            } }
-        } finally { $bitmap.Dispose() }
-        for($i=0;$i-lt$rgb.Length;++$i) { if($rgb[$i]-ne$ppmBytes[$ppm.header_bytes+$i]) { throw 'HUD label decoded PNG differs from complete retained PPM RGB' } }
-        $digest=Get-LabelSha $rgb
-        if($digest-cne$ppm.rgb_payload_sha256) { throw 'HUD label decoded PNG RGB fingerprint differs' }
-        $metadata=[ordered]@{name=[IO.Path]::GetFileName($path);source_ppm=$ppm.name;scope=$ppm.scope;width=$ppm.width;height=$ppm.height;pixels=($ppm.width*$ppm.height);bit_depth=[int]$bytes[24];colour_type=[int]$bytes[25];ppm_sha256=$ppm.sha256;png_sha256=(Get-LabelSha $bytes);decoded_rgb_sha256=$digest;decoded_rgb_matches_ppm=$true;alpha_opaque=$true}
-        $metadata|ConvertTo-Json -Depth 5|Set-Content -LiteralPath "$path.metadata.json" -Encoding utf8
-        $metadata
-    })
+    $evidence = Complete-PainterPngEvidence -Directory $Directory -Context $script:hudLabelVerified `
+        -PngFilter 'hud-label-colour-*.png' -Label 'HUD label' -ExpectedCount 16 `
+        -WriteMetadata -Scope { param($ppm) $ppm.scope }
     $script:hudLabelObserved.png_crops=$evidence; $script:hudLabelObserved.png_count=16; $script:hudLabelObserved.png_pixels=362304
     $script:hudLabelObserved.png_rgb_bytes=1086912; $script:hudLabelObserved.png_complete=$true
 }

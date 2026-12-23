@@ -80,6 +80,7 @@ private:
 	labrador::SoundBank::WaveHandle throw_sound_;
 	labrador::SoundBank::WaveHandle empty_sound_;
 	float cooldown_remaining_ = 0.0f;
+	float empty_repeat_remaining_ = 0.0f;
 	std::uint32_t pitch_counter_ = 0;
 };
 

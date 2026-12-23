@@ -1,6 +1,11 @@
 #include "game/pch.h"
 #include "game/objects/projectiles/projectile_builder.h"
+#include "game/objects/projectiles/projectile_ball.h"
+#include "game/objects/projectiles/projectile_jet.h"
+#include "game/objects/projectiles/projectile_mist.h"
 #include "game/objects/projectiles/projectile_pellet.h"
+#include "game/objects/projectiles/projectile_rolling.h"
+#include "game/objects/projectiles/projectile_spray.h"
 
 using namespace labrador;
 

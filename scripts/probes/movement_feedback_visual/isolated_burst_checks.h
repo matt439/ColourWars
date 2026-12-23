@@ -182,7 +182,7 @@
                     // The production matrix keeps actual gameplay scales. The
                     // tiny valid-style inspection magnifies snapping/bounds
                     // errors that one native pixel of slack could conceal.
-                    const float scale = tiny ? 16.0f : level.players_[index]->camera().scale;
+                    const float scale = tiny ? 16.0f : level.player(static_cast<int>(index)).camera().scale;
                     cameras[index] = Camera(-viewport.size() / (2 * scale), scale);
                 }
                 for (const float progress : { 0.0f, 0.5f, 0.9f })
