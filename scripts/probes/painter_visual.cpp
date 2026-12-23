@@ -6,6 +6,7 @@
 #include "engine/app/application.h"
 #include "engine/input/scripted_gamepad_source.h"
 #include "engine/core/file_path.h"
+#include "engine/render/visual.h"
 #include "game/input/input_slots.h"
 #include "game/objects/level/level_builder.h"
 #include "game/objects/projectiles/projectile_spray.h"

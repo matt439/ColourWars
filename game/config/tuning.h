@@ -1,6 +1,5 @@
 #pragma once
 
-#include "game/objects/player_team.h"
 #include "game/objects/projectiles/projectile_details.h"
 #include "game/objects/projectiles/projectile_type.h"
 #include "game/objects/sub_type.h"
@@ -9,9 +8,7 @@
 #include "game/config/sound_reference.h"
 #include "game/input/rumble.h"
 #include "game/match/player_control.h"
-#include "engine/math/shape.h"
 #include "engine/math/vector2f.h"
-#include "engine/render/colour.h"
 
 #include <array>
 #include <optional>

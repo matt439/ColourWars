@@ -69,8 +69,6 @@ void Presentation::validate_stage_counts(const RenderResources& render, size_t t
 	const MainMenuPresentation& main = this->main_menu_;
 	const StageSelectPresentation& stage = main.stage_select;
 	const Vector2F shadow = this->menu_.detail_shadow_offset;
-	const float edge = main.art.keyline_width * 3.0f;
-	const float inset = edge + main.setup_shadow_offset;
 	const RectangleF inside = menu_geometry::paper_interior(
 		menu_geometry::footer_paper(main.stage_box_size, this->menu_.footer_y), menu_geometry::setup_art(main));
 	const RectangleF briefing(stage.briefing.position, stage.briefing.size);
@@ -117,29 +115,6 @@ void Presentation::validate_stage_counts(const RenderResources& render, size_t t
 	{
 		throw std::runtime_error(this->source_path_ + ": " + hint_key + ": " + error.what());
 	}
-	const Vector2F size = size_of(hint_key, hint, this->menu_.brand_font);
-	const RectangleF raw = RectangleF::union_of(RectangleF(Vector2F::zero, size), RectangleF(shadow, size));
-	const float width = stage.briefing.size.x - 2.0f * stage.briefing_padding.x;
-	if (!std::isfinite(width) || width <= 0.0f || !finite_rectangle(raw))
-	{
-		throw std::runtime_error(this->source_path_ + ": " + hint_key +
-			" must have a finite positive hint width and text bounds including its shadow.");
-	}
-	// Match the page's existing width-only fit, including the signed shadow.
-	const float scale = std::min(1.0f, width / raw.width);
-	const Vector2F position = stage.briefing.position + stage.briefing_padding + stage.briefing.spacing * 7.0f;
-	const Vector2F fitted = size * scale;
-	const RectangleF bounds = RectangleF::union_of(RectangleF(position, fitted),
-		RectangleF(position + shadow * scale, fitted));
-	RectangleF padded = bounds;
-	padded.inflate(inset);
-	const RectangleF card = RectangleF::union_of(briefing, padded);
-	if (!std::isfinite(scale) || scale <= 0.0f || !std::isfinite(edge) || !std::isfinite(inset) ||
-		!finite_rectangle(bounds) || !finite_rectangle(card) || !briefing.contains(bounds) ||
-		!design.contains(bounds) || bounds.bottom() > this->menu_.footer_y ||
-		!inside.contains(card) || overlaps(card, preview_edge))
-	{
-		throw std::runtime_error(this->source_path_ + ": " + hint_key +
-			" must fit its briefing panel, expanded Stage paper and design area before the footer using width-only fitting, including its scaled shadow.");
-	}
+	const RectangleF bounds = Validation::check_stage_hint_fit(*this, render, briefing, hint_key, hint);
+	Validation::check_stage_briefing_card(*this, briefing, hint_key, bounds);
 }

@@ -119,12 +119,10 @@ void Presentation::Validation::validate_home_actions() const
 			menu_geometry::footer_paper(main.home_box_size, this->presentation.menu_.footer_y), main.home_spacing.y, std::nullopt, main.art);
         RectangleF action(main.home_position + Vector2F(0.0f, main.home_spacing.y * static_cast<float>(index + 2)),
             fixed_menu_size("Home action", this->presentation.menu_text_.item(home_items[index]), this->presentation.menu_.item_font));
-        RectangleF help(main.home_help_position, fixed_menu_size("How to play", this->presentation.menu_text_.item(MenuItem::how_to_play),
-            this->presentation.menu_.item_font));
-        action.inflate(main.art.focus_padding); help.inflate(main.art.focus_padding);
+        action.inflate(main.art.focus_padding);
         if(overlaps(action, quick)) throw std::runtime_error(this->presentation.source_path_ +
             ": main_menu.home_quick_position overlaps another Home action");
-        if (overlaps(action, help)) throw std::runtime_error(this->presentation.source_path_ + ": menu_text.items.how_to_play at main_menu.home_help_position: Home How to play overlaps another action");
+        if (overlaps(action, guide)) throw std::runtime_error(this->presentation.source_path_ + ": menu_text.items.how_to_play at main_menu.home_help_position: Home How to play overlaps another action");
 	}
 }
 

@@ -49,6 +49,7 @@ bool SettingsSession::set_play_settings_and_save(const PlaySettings& settings)
 {
     // Checked before anything changes; the worn slots' values go to their
     // profiles and those slots keep their own.
+    this->prune_worn();
     const PlaySettings checked = Save::checked_play_settings(settings);
     PlaySettings own = checked;
     for (size_t slot = 0; slot < this->worn_.size(); ++slot)
@@ -74,6 +75,7 @@ const InputBindings& SettingsSession::input_bindings() const
 
 bool SettingsSession::set_input_bindings_and_save(const InputBindings& bindings)
 {
+    this->prune_worn();
     bindings.validate();
     InputBindings own = bindings;
     for (size_t slot = 0; slot < this->worn_.size(); ++slot)
@@ -91,15 +93,23 @@ bool SettingsSession::set_input_bindings_and_save(const InputBindings& bindings)
     return this->save_->save_to_file();
 }
 
+void SettingsSession::prune_worn()
+{
+    const int count = static_cast<int>(this->save_->profiles().list.size());
+    for (int& worn : this->worn_)
+    {
+        if (worn >= count) { worn = -1; }
+    }
+}
+
 void SettingsSession::refresh_effective()
 {
+    this->prune_worn();
     const PlayerProfiles& profiles = this->save_->profiles();
     this->play_ = this->save_->saved_play_settings();
     this->bindings_ = this->save_->saved_input_bindings();
     for (size_t slot = 0; slot < this->worn_.size(); ++slot)
     {
-        // A profile deleted past the session goes back to the pad's own.
-        if (this->worn_[slot] >= static_cast<int>(profiles.list.size())) { this->worn_[slot] = -1; }
         if (this->worn_[slot] < 0) { continue; }
         const PlayerProfile& profile = profiles.list[static_cast<size_t>(this->worn_[slot])];
         this->play_.sticks[slot] = profile.sticks;

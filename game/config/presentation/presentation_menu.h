@@ -10,7 +10,6 @@
 #include "game/objects/weapon_type.h"
 
 #include <array>
-#include <cstddef>
 #include <string>
 
 // A named sound in the shared bank, and how loud.
@@ -129,7 +128,7 @@ struct MenuPaperArtPresentation
 	labrador::Colour shade;
 	labrador::Colour focus_fill;
 	labrador::Colour focus_ink;
-	// Main Menu, Controls settings and Pause use a separate readable ink for unavailable actions.
+	// Menu and settings pages use a separate readable ink for unavailable actions.
 	labrador::Colour disabled_ink;
 	float keyline_width = 0.0f;
 	float shadow_offset = 0.0f;

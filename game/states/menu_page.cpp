@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "game/config/crt_trial.h"
 #include "game/states/menu_page.h"
+#include "engine/render/viewport.h"
 
 using namespace labrador;
 

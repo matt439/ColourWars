@@ -13,6 +13,7 @@
 #include <atomic>
 #include <chrono>
 #include <limits>
+#include <string>
 #include <system_error>
 
 namespace colourwars_editor

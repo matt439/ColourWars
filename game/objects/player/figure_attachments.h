@@ -4,7 +4,6 @@
 #include "game/objects/terrain/crude_drawing.h"
 #include "game/objects/weapons/weapon.h"
 #include "game/config/presentation/presentation_match.h"
-#include "engine/math/scalar.h"
 
 #include <algorithm>
 #include <array>

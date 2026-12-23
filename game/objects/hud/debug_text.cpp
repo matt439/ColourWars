@@ -1,6 +1,8 @@
 #include "game/pch.h"
 #include "game/objects/hud/debug_text.h"
+#include "game/objects/player/player.h"
 #include "game/objects/terrain/crude_drawing.h"
+#include "engine/render/text_encoding.h"
 #include <cmath>
 #include <cstdio>
 

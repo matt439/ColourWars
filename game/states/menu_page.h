@@ -7,12 +7,9 @@
 #include "game/states/menu_focus_motion.h"
 #include "game/states/prompt_bar.h"
 #include "engine/core/state.h"
-#include "engine/math/shape.h"
 #include "engine/math/vector2f.h"
 #include "engine/render/camera.h"
-#include "engine/render/viewport.h"
 #include "engine/render/render_resources.h"
-#include "engine/render/sprite_frame.h"
 #include "game/debug/debug_targets.h"
 #include "game/config/presentation/menu_geometry.h"
 

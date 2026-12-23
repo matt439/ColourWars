@@ -108,6 +108,29 @@ void GameTuning::validate_resources(const RenderResources& render,
 			throw std::runtime_error(this->source_path_ + ": " + prefix +
 				" paint overlay must match the base frame dimensions and origin.");
 		}
+		if (type == WeaponType::sprayer || type == WeaponType::mister)
+		{
+			const std::string supply_name = details.frame_name + "_supply";
+			check.animation(prefix + ".frame (supply strip)", details.sheet_name, supply_name);
+			const AnimationStrip& supply = sheet->animation_strip(
+				sheet->resolve_animation_strip(supply_name));
+			if (supply.frame_count() < 2)
+			{
+				throw std::runtime_error(this->source_path_ + ": " + prefix +
+					" supply strip '" + supply_name + "' needs empty and full levels.");
+			}
+			bool canvas = body.origin() == labrador::Vector2F::zero;
+			for (int level = 0; canvas && level < supply.frame_count(); ++level)
+			{
+				canvas = supply.frame_rect(level).size() == body.source_rectangle().size();
+			}
+			if (!canvas)
+			{
+				throw std::runtime_error(this->source_path_ + ": " + prefix +
+					" supply strip '" + supply_name +
+					"' levels must retain the body canvas and zero authored origin.");
+			}
+		}
 		// Weapon's debug marker uses the weapon's own sheet as well.
 		check.frame(prefix + ".sheet (nozzle marker)", details.sheet_name, "nozzle");
 	};

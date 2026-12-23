@@ -39,7 +39,7 @@ Vector2F Presentation::Validation::check_controls_item(MenuItem item, int row, b
 		std::optional<float>(menu_geometry::settings_action_width(controls, position.x)) :
 		(fitted_label ? std::optional<float>(controls.layout.spacing.x - controls.art.focus_padding.x) : std::nullopt);
 	const Vector2F size = check_menu_item(item, controls.item_font, position,
-		menu_geometry::footer_paper(controls.box_size, this->presentation.menu_.footer_y), controls.layout.spacing.y, label_width, controls.art, fitted_action);
+		menu_geometry::footer_paper(controls.box_size, this->presentation.menu_.footer_y), controls.layout.spacing.y, label_width, controls.art);
 	if (position.x + size.x + controls.art.focus_padding.x > controls.controls_position.x)
 	{
 		throw std::runtime_error(this->presentation.source_path_ + ": menu_text.items." +
@@ -280,7 +280,9 @@ RectangleF Presentation::Validation::check_settings_row(const std::string& key, 
 		const Vector2F available(option_label ? controls.layout.spacing.x - controls.art.focus_padding.x :
 			menu_geometry::settings_action_width(controls, position.x),
 			controls.layout.spacing.y - controls.art.focus_padding.y * 2.0f);
-		const float scale = std::min({ 1.0f, available.x / size.x, available.y / size.y });
+		if (!std::isfinite(available.x) || !std::isfinite(available.y) || available.x <= 0.0f || available.y <= 0.0f)
+		{ throw std::runtime_error(this->presentation.source_path_ + ": " + key + " must leave finite positive fitted row bounds."); }
+		const float scale = menu_geometry::fit_scale(size, available);
 		if (!std::isfinite(scale) || scale <= 0.0f)
 		{ throw std::runtime_error(this->presentation.source_path_ + ": " + key + " must retain finite positive fitted bounds."); }
 		size *= scale;
@@ -311,12 +313,7 @@ void Presentation::Validation::validate_keyboard_jump_text(const RectangleF& hel
 	for (size_t index = 0; index < keyboard_action_count; ++index)
 	{
 		const Vector2F position = controls.layout.position + Vector2F(0.0f, controls.layout.spacing.y * static_cast<float>(index));
-		Vector2F label = fixed_menu_size(std::string("menu_text.keyboard_jump.") + keyboard_rows[index], jump.row(index), controls.item_font);
-		const Vector2F label_available(controls.layout.spacing.x - controls.art.focus_padding.x,
-			controls.layout.spacing.y - controls.art.focus_padding.y * 2.0f);
-		label *= std::min({ 1.0f, label_available.x / label.x, label_available.y / label.y });
-		check_fixed_paper(std::string("menu_text.keyboard_jump.") + keyboard_rows[index], RectangleF(position, label),
-			controls.box_size, controls.art.focus_padding);
+		check_settings_row(std::string("menu_text.keyboard_jump.") + keyboard_rows[index], jump.row(index), controls.item_font, position, true, true);
 		for (const std::wstring& value : controls_text::keyboard_control_labels(this->presentation.menu_text_.controls.labels, static_cast<KeyboardAction>(index)))
 		{
 			jump_text(keyboard_rows[index], value, controls.item_font, position + Vector2F(controls.layout.spacing.x, 0.0f), true);
@@ -638,9 +635,7 @@ void Presentation::Validation::validate_sticks_pad_values(const ControlsGeometry
 		{
 			throw std::runtime_error(this->presentation.source_path_ + ": " + key + " requires finite positive value limits.");
 		}
-		float scale = 1.0f;
-		if (raw.x > controls_value_limit.x) { scale = controls_value_limit.x / raw.x; }
-		if (raw.y * scale > controls_value_limit.y) { scale = controls_value_limit.y / raw.y; }
+		const float scale = menu_geometry::fit_scale(raw, controls_value_limit);
 		const Vector2F fitted = raw * scale;
 		const RectangleF bounds(controls.layout.position + Vector2F(controls.layout.spacing.x, 0.0f), fitted);
 		if (!std::isfinite(scale) || scale <= 0.0f || !finite_rectangle(bounds))

@@ -144,7 +144,6 @@ void Presentation::Validation::validate_stage_select_navigation(StageGeometry& g
 	const MainMenuPresentation& main = this->presentation.main_menu_;
 	const StageSelectPresentation& stage = main.stage_select;
 	const RectangleF& stage_briefing = geometry.stage_briefing;
-	const Vector2F& stage_info = geometry.stage_info;
 	std::vector<std::pair<const char*, RectangleF>>& briefing_rows = geometry.briefing_rows;
 	const std::string navigation_key = "menu_text.stage.random_navigation";
 	const Vector2F navigation_size = fixed_menu_size(navigation_key, this->presentation.menu_text_.stage.random_navigation,
@@ -165,32 +164,10 @@ void Presentation::Validation::validate_stage_select_navigation(StageGeometry& g
 		throw std::runtime_error(this->presentation.source_path_ + ": " + navigation_key +
 			" must fit unscaled inside the design area before the footer without overlapping the preview edge or briefing panel, including its shadow.");
 	}
-	const Vector2F stage_hint_position = stage_info + stage.briefing.spacing * 7.0f;
-	const float stage_hint_width = stage.briefing.size.x - 2.0f * stage.briefing_padding.x;
 	const auto check_stage_hint = [&](const char* role, const std::wstring& text) -> RectangleF
 	{
-		const std::string key = std::string("menu_text.stage.") + role;
-		const Vector2F size = fixed_menu_size(key, text, this->presentation.menu_.brand_font);
-		const RectangleF raw = RectangleF::union_of(RectangleF(Vector2F::zero, size),
-			RectangleF(stage_detail_shadow, size));
-		if (!std::isfinite(stage_hint_width) || stage_hint_width <= 0.0f || !finite_rectangle(raw))
-		{
-			throw std::runtime_error(this->presentation.source_path_ + ": " + key +
-				" must have a finite positive hint width and text bounds including its shadow.");
-		}
-		// Match refresh: measure at scale one and fit only the full union's width.
-		const float scale = std::min(1.0f, stage_hint_width / raw.width);
-		const Vector2F fitted_size = size * scale;
-		const RectangleF bounds = RectangleF::union_of(RectangleF(stage_hint_position, fitted_size),
-			RectangleF(stage_hint_position + stage_detail_shadow * scale, fitted_size));
-		if (!std::isfinite(scale) || scale <= 0.0f || !finite_rectangle(bounds) ||
-			!stage_briefing.contains(bounds) || !menu_geometry::design_area().contains(bounds) ||
-			bounds.bottom() > this->presentation.menu_.footer_y)
-		{
-			throw std::runtime_error(this->presentation.source_path_ + ": " + key +
-				" must fit its briefing panel and design area before the footer using width-only fitting, including its scaled shadow.");
-		}
-		return bounds;
+		return check_stage_hint_fit(this->presentation, this->render, stage_briefing,
+			std::string("menu_text.stage.") + role, text);
 	};
 	briefing_rows.emplace_back("locked_hint", check_stage_hint("locked_hint", this->presentation.menu_text_.stage.locked_hint));
 	briefing_rows.emplace_back("browse_hint", check_stage_hint("browse_hint", this->presentation.menu_text_.stage.browse_hint));

@@ -173,6 +173,7 @@ void UserStageFolder::attach(std::filesystem::path directory, const UserStageChe
 	this->audio_ = audio;
 	this->catalog_ = catalog;
 	this->latest_scan_ = {};
+	this->reported_.clear();
 }
 
 bool UserStageFolder::attached() const

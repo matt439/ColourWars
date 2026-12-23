@@ -1384,10 +1384,10 @@ void Player::update_movement(float dt)
 	{
 		colourwars::MovingObject::alter_velocity_y(this->player_tuning().gravity * dt);
     }
-    if (colourwars::MovingObject::velocity_y() > this->player_tuning().max_velocity.y)
-    {
-        colourwars::MovingObject::set_velocity_y(this->player_tuning().max_velocity.y);
-    }
+    colourwars::MovingObject::set_velocity_y(std::clamp(
+        colourwars::MovingObject::velocity_y(),
+        -this->player_tuning().max_velocity.y,
+        this->player_tuning().max_velocity.y));
 
     // dropping_down lasts for one update.
     if (move_state == PlayerMoveState::dropping_down)
@@ -1484,10 +1484,10 @@ void Player::do_jump(float dt)
 		this->alter_air_time(dt);
 	}
 
-    if (this->velocity_y() < -this->player_tuning().max_velocity.y)
-    {
-        this->set_velocity_y(-this->player_tuning().max_velocity.y);
-    }
+    this->set_velocity_y(std::clamp(
+        this->velocity_y(),
+        -this->player_tuning().max_velocity.y,
+        this->player_tuning().max_velocity.y));
 }
 
 void Player::start_jump()
@@ -1510,8 +1510,10 @@ void Player::start_jump()
     this->had_ground_support_ = false;
     this->jump_buffer_remaining_ = 0.0f;
     this->ledge_grace_remaining_ = 0.0f;
-    colourwars::MovingObject::set_velocity_y(std::max(this->player_tuning().jump_launch_velocity,
-        -this->player_tuning().max_velocity.y));
+    colourwars::MovingObject::set_velocity_y(std::clamp(
+        this->player_tuning().jump_launch_velocity,
+        -this->player_tuning().max_velocity.y,
+        this->player_tuning().max_velocity.y));
     this->set_air_time(0.0f);
     this->set_move_state(PlayerMoveState::jumping);
     const float pitch = colourwars::deterministic_pitch_offset(

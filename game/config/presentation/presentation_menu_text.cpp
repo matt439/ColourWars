@@ -663,7 +663,7 @@ namespace presentation_read
 	MenuText read_menu_text(const JsonValue& root)
 	{
 		const JsonValue json = root.object("menu_text");
-		// stage_scan is optional, so a misspelt key must fail rather than be skipped.
+		// stage_scan and arena_gags are optional, so a misspelt key must fail rather than be skipped.
 		content_value::require_known_keys(json, { "brand", "solo_practice_hint", "practice_tool", "practice_sub",
 			"quick_match", "learn", "graphics", "options_palette_timing", "title", "home_subtitle", "display_trial_countdown", "help",
 			"keyboard_jump", "pad_buttons", "profiles", "status", "values", "confirmations", "end",
@@ -755,7 +755,12 @@ std::wstring MenuText::practice_tool_label(std::wstring_view tool) const
 
 std::wstring MenuText::practice_sub_label(SubType sub) const
 {
-	return format_label_template(this->practice_sub, { { L"{sub}", this->subs.names.at(static_cast<size_t>(sub)) } });
+	const size_t index = static_cast<size_t>(sub);
+	if (index >= sub_count)
+	{
+		throw std::out_of_range("Practice sub label requires a concrete sub weapon.");
+	}
+	return format_label_template(this->practice_sub, { { L"{sub}", this->subs.names[index] } });
 }
 
 std::wstring MenuText::pause_title_for_player(int number) const

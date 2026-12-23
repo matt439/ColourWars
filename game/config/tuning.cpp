@@ -134,18 +134,6 @@ namespace
 		return tuning;
 	}
 
-	Colour read_colour(const JsonValue& parent, const char* key)
-	{
-		const std::string name = parent.string(key);
-		const std::optional<Colour> colour = colour_from_name(name);
-		if (!colour.has_value())
-		{
-			throw std::runtime_error(parent.where() + ": '" + name +
-				"' is not a colour this engine knows by name.");
-		}
-		return *colour;
-	}
-
 	InputTuning read_input(const JsonValue& root)
 	{
 		const JsonValue json = known_object(root, "input", { "trigger_shoot_threshold",

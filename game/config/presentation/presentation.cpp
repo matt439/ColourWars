@@ -177,6 +177,11 @@ Presentation::Presentation(const JsonDocument& document)
 					}
 					if (std::find(changed.begin(), changed.end(), edit.stroke) != changed.end())
 					{
+						if (first == second)
+						{
+							throw std::runtime_error(slips_where + ": '" + slips.list[first].id +
+								"' changes respawn stroke " + std::to_string(edit.stroke) + " more than once.");
+						}
 						throw std::runtime_error(slips_where + ": '" + slips.list[first].id + "' and '" +
 							slips.list[second].id + "' both change respawn stroke " +
 							std::to_string(edit.stroke) + "; make them exclusive.");

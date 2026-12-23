@@ -18,6 +18,7 @@
 #include "game/contracts/paint_face_geometry.h"
 #include "game/contracts/fixed_slab_paint_geometry.h"
 #include "engine/collision/narrow_phase.h"
+#include "engine/render/visual.h"
 #include <cmath>
 #include <initializer_list>
 #include <optional>

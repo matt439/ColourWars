@@ -80,5 +80,6 @@ private:
 	// Rebuilt in place, never replaced, because matches and pages borrow them.
 	PlaySettings play_;
 	InputBindings bindings_;
+	void prune_worn();
 	void refresh_effective();
 };

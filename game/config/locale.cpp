@@ -374,6 +374,7 @@ namespace
 		{
 			throw std::runtime_error("'" + file.source + "' must be a JSON object.");
 		}
+		require_unique_keys(root, "'" + file.source + "'");
 		for (auto member = root.MemberBegin(); member != root.MemberEnd(); ++member)
 		{
 			const std::string key(member->name.GetString(), member->name.GetStringLength());

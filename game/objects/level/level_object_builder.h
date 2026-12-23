@@ -8,7 +8,6 @@
 #include <memory>
 #include <string>
 #include "game/objects/terrain/structure_paintable.h"
-#include "engine/render/visual.h"
 #include "engine/render/viewport_manager.h"
 
 struct ArenaGagsText;

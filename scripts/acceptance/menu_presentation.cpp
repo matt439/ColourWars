@@ -873,6 +873,13 @@ int main(int argc, char** argv)
         check_stage_paper(variants, world);
         check_assets(variants, world);
         check_wave6_regressions(variants, world, defaults, content);
+        // practice_sub_label must refuse the SubType::count sentinel (F102).
+        {
+            bool threw = false;
+            try { static_cast<void>(defaults.menu_text().practice_sub_label(SubType::count)); }
+            catch (const std::out_of_range&) { threw = true; }
+            require(threw, "MenuText::practice_sub_label accepted SubType::count sentinel");
+        }
         check_required_primitive(variants, world, content);
         std::cout << "PASS menu presentation: unchanged defaults, optional camera framing, authored base layout/artwork, contextual rejection, "
             "sparse paper construction and retained built-in primitive validation.\n";

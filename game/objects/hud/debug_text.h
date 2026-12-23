@@ -2,10 +2,10 @@
 
 #include "engine/render/render_resources.h"
 #include "engine/render/resolution_manager.h"
-#include "engine/render/text_encoding.h"
-#include "game/objects/player/player.h"
-#include "engine/render/colour.h"
 #include "game/config/presentation/presentation_match.h"
+#include <string>
+
+class Player;
 
 
 class DebugText

@@ -107,16 +107,18 @@ FontHandle Presentation::Validation::validate_artwork_resources()
 	const HudPresentation& hud = this->presentation.hud_;
 	std::ignore = fixed_menu_size("menu_text.hud.team_a", hud.labels.team_a, hud.player_identity_font);
 	std::ignore = fixed_menu_size("menu_text.hud.team_b", hud.labels.team_b, hud.player_identity_font);
-	for (const auto& [key, text] : { std::pair<const char*, const std::wstring*>{ "health", &hud.labels.health },
-		{ "paint", &hud.labels.paint } })
+	const float meter_width = hud.box_size.x * hud.player_identity_reference_width;
+	if (fixed_menu_size("menu_text.hud.health", hud.labels.health, hud.meter_label_font).x > meter_width)
 	{
-		const std::string where = std::string("menu_text.hud.") + key;
-		if (fixed_menu_size(where, *text, hud.meter_label_font).x >
-			hud.box_size.x * hud.player_identity_reference_width)
-		{
-			throw std::runtime_error(this->presentation.source_path_ + ": " + where +
-				" must fit above its meter (hud.box_size.x of hud.player_identity.reference_width).");
-		}
+		throw std::runtime_error(this->presentation.source_path_ +
+			": menu_text.hud.health must fit above its meter (hud.box_size.x of hud.player_identity.reference_width).");
+	}
+	const float sub_mark_extra = hud.sub_mark.gap +
+		std::max(std::max(1.0f, hud.paper.keyline_width) * 3.0f, hud.sub_mark.size);
+	if (fixed_menu_size("menu_text.hud.paint", hud.labels.paint, hud.meter_label_font).x + sub_mark_extra > meter_width)
+	{
+		throw std::runtime_error(this->presentation.source_path_ +
+			": menu_text.hud.paint must fit above its meter with hud.sub_mark (hud.box_size.x of hud.player_identity.reference_width).");
 	}
 
 	for (const SoundReference& sound : this->presentation.sound_references())
@@ -226,17 +228,37 @@ void Presentation::Validation::validate_hud_identity() const
 	const PlayerIdentityPresentation& badge = this->presentation.player_identity_;
 	const float width = hud.player_identity_reference_width;
 	const float box_right = width * hud.player_identity_offset.x + hud.player_identity_padding.x + text_width +
-		(badge.enabled ? badge.ui_size.x + badge.ui_gap : 0.0f);
+		(badge.enabled ? badge.ui_size.x + badge.ui_gap : 0.0f) + hud.paper.shadow_offset;
 	const float clock_width = render.measure_text(render.resolve_sprite_font(hud.timer_font), L"00:00").x *
 		width / hud.timer_reference_width;
+	const float clock_pen = std::max(1.0f, hud.closing_clock.keyline_width);
 	const float clock_left = (width - clock_width) / 2.0f - width * hud.timer_offset.x -
-		std::max(hud.player_identity_padding.x, hud.closing_clock.keyline_width * 3.0f) -
-		hud.closing_clock.tick_reach;
+		std::max(hud.player_identity_padding.x, clock_pen * 3.0f) -
+		clock_pen * 2.0f - hud.closing_clock.tick_reach;
 	if (!std::isfinite(box_right) || !std::isfinite(clock_left) || box_right > clock_left)
 	{
 		throw std::runtime_error(this->presentation.source_path_ +
 			": menu_text.labels with menu_text.hud at the HUD identity box must end before the clock's paper with a " +
 			std::to_string(player_profiles::max_name_length) +
 			"-character profile name (hud.player_identity.offset, padding and font).");
+	}
+	// Literal punctuation in worn_profile (menu_.item_font is checked in
+	// validate_join_labels) and the allowed profile-name characters on every
+	// font that displays a profile name (F105).
+	const std::wstring worn_literals = this->presentation.menu_text_.worn_profile_label(L"", "");
+	for (const std::string& font : { this->presentation.controls_settings_.item_font,
+		this->presentation.menu_.detail_font, this->presentation.results_menu_.contribution_font })
+	{
+		drawable_text::check_font_can_draw(&render, font, worn_literals,
+			this->presentation.source_path_ + ": menu_text.labels.worn_profile");
+	}
+	const std::string_view chars = player_profiles::name_characters();
+	const std::wstring profile_chars(chars.begin(), chars.end());
+	for (const std::string& font : { this->presentation.menu_.item_font,
+		this->presentation.controls_settings_.item_font, this->presentation.menu_.detail_font,
+		this->presentation.results_menu_.contribution_font, hud.player_identity_font })
+	{
+		drawable_text::check_font_can_draw(&render, font, profile_chars,
+			this->presentation.source_path_ + ": player profile name characters");
 	}
 }
