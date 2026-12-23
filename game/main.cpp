@@ -84,7 +84,11 @@ int WINAPI wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPWSTR, _In_ int)
 		options.resolution = save.resolution();
 		options.fullscreen = save.fullscreen();
 		// The hosted WARP smoke exercises presentation without waiting for a display refresh.
-		options.vsync = !LABRADOR_D3D_SOFTWARE_TEST && save.vsync();
+#if LABRADOR_D3D_SOFTWARE_TEST
+		options.vsync = false;
+#else
+		options.vsync = save.vsync();
+#endif
 		options.target_fps = simulation::simulation_hz;
 		options.max_threads = 16;
 

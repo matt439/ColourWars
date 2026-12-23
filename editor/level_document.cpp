@@ -149,7 +149,7 @@ namespace colourwars_editor
         {
             constexpr const char* read_error = "Could not read the complete saved level file. "
                 "Use Save As to preserve your edits in another file.";
-            std::array<char, 64 * 1024> chunk;
+            std::array<char, 8 * 1024> chunk;
             while (!baseline.empty())
             {
                 const std::size_t size = (std::min)(baseline.size(), chunk.size());

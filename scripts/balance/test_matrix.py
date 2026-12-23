@@ -104,6 +104,28 @@ class MatrixTests(unittest.TestCase):
         with self.assertRaises(ValueError): matrix.output_path(matrix.REPO/'out')
         self.assertEqual(matrix.output_path(matrix.REPO/'out/balance/test'),(matrix.REPO/'out/balance/test').resolve())
 
+    def test_owned_path_allows_windows_short_names_and_refuses_links(self):
+        import ctypes, os, subprocess
+        with tempfile.TemporaryDirectory() as temp:
+            base=Path(temp)
+            root=base/'VeryLongBalanceFolderName'
+            root.mkdir()
+            target=base/'OutsideTarget'
+            target.mkdir()
+            if os.name=='nt':
+                buf=ctypes.create_unicode_buffer(32768)
+                short_len=ctypes.windll.kernel32.GetShortPathNameW(str(root),buf,len(buf))
+                short_root=Path(buf.value) if short_len else root
+                self.assertEqual(matrix.owned_path(short_root,Path('jobs')/'job-0'),short_root/'jobs'/'job-0')
+                junc=root/'jobs'
+                subprocess.run(['cmd','/c','mklink','/J',str(junc),str(target)],check=True,capture_output=True)
+                with self.assertRaisesRegex(ValueError,'linked evidence'):
+                    matrix.owned_path(short_root,Path('jobs')/'job-0')
+                with self.assertRaisesRegex(ValueError,'linked evidence'):
+                    matrix.owned_path(junc,'job-0')
+            with self.assertRaises(ValueError):
+                matrix.owned_path(root,'../escape')
+
 class RuntimePinsTests(unittest.TestCase):
     def test_only_reviewed_assets_and_absent_optional_state_are_pinned(self):
         with tempfile.TemporaryDirectory() as temp:

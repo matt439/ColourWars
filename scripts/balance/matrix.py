@@ -169,9 +169,35 @@ def valid_result(info, directory, signature):
     except (KeyError,OSError):
         return False
 
+def _long_abspath(path):
+    absolute=Path(os.path.abspath(path))
+    if os.name!='nt':
+        return str(absolute)
+    import ctypes
+    kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+    kernel.GetLongPathNameW.argtypes=[ctypes.c_wchar_p,ctypes.c_wchar_p,ctypes.c_uint32]
+    kernel.GetLongPathNameW.restype=ctypes.c_uint32
+    tail=[]
+    probe=absolute
+    while not os.path.lexists(probe) and probe.parent!=probe:
+        tail.append(probe.name)
+        probe=probe.parent
+    text=str(probe)
+    size=kernel.GetLongPathNameW(text,None,0)
+    if size:
+        buf=ctypes.create_unicode_buffer(size)
+        if kernel.GetLongPathNameW(text,buf,size):
+            probe=Path(buf.value)
+    for part in reversed(tail):
+        probe=probe/part
+    return str(probe)
+
 def owned_path(out, relative):
-    path=out/relative
-    if os.path.normcase(str(path.resolve())) != os.path.normcase(os.path.abspath(path)):
+    rel=Path(relative)
+    if rel.is_absolute() or '..' in rel.parts:
+        raise ValueError('Matrix refuses non-relative evidence paths: '+str(relative))
+    path=Path(out)/rel
+    if os.path.normcase(str(path.resolve())) != os.path.normcase(_long_abspath(path)):
         raise ValueError('Matrix refuses linked evidence paths: '+str(path))
     return path
 

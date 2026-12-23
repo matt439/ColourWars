@@ -174,7 +174,8 @@ namespace
 		}
 		// The CRT's own filter turns an unhandled C++ exception into terminate;
 		// everything else continues to Windows Error Reporting, as before.
-		return previous_filter != nullptr ? previous_filter(pointers) : EXCEPTION_CONTINUE_SEARCH;
+		return previous_filter != nullptr && pointers != nullptr ?
+			previous_filter(pointers) : EXCEPTION_CONTINUE_SEARCH;
 	}
 
 	HMODULE image_of(const void* address) noexcept
