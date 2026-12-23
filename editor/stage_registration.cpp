@@ -1,9 +1,11 @@
 #include "editor/stage_registration.h"
+#include "editor/json_parse.h"
 #include "editor/manifest_asset_kinds.h"
 #include "editor/content_catalog.h"
 #include "editor/level_document.h"
 #include "editor/path_text.h"
 #include "editor/prepared_file.h"
+#include "game/contracts/level_format.h"
 #include "game/contracts/user_stage_contract.h"
 
 #ifndef NOMINMAX
@@ -156,12 +158,8 @@ namespace colourwars_editor
 
         rapidjson::Document json_document(const std::string& source, const std::string& label)
         {
-            std::string_view bytes = source;
-            if (bytes.starts_with("\xEF\xBB\xBF")) bytes.remove_prefix(3);
-            rapidjson::Document document;
-            document.Parse<rapidjson::kParseValidateEncodingFlag>(bytes.data(), bytes.size());
-            if (document.HasParseError()) fail("Invalid " + label + " JSON at byte " +
-                std::to_string(document.GetErrorOffset()) + ": " + rapidjson::GetParseError_En(document.GetParseError()));
+            rapidjson::Document document = parse_json_strict<StageRegistrationError>(
+                source, "Invalid " + label + " JSON");
             if (!document.IsObject()) fail(label + " must be an object");
             return document;
         }
@@ -347,12 +345,13 @@ namespace colourwars_editor
             }
             bool Key(const char* value, rapidjson::SizeType length, bool)
             { frames_.back().key.assign(value, length); return true; }
-            bool StartObject() { open(false); return true; }
-            bool StartArray() { open(true); return true; }
+            bool StartObject() { return open(false); }
+            bool StartArray() { return open(true); }
             bool EndObject(rapidjson::SizeType) { close(); return true; }
             bool EndArray(rapidjson::SizeType)
             {
-                if (frames_.back().path == wanted_) closing = stream_.Tell() - 1;
+                // Under kParseIterativeFlag, EndArray fires before consuming ']'.
+                if (frames_.back().path == wanted_) closing = stream_.Tell();
                 close(); return true;
             }
             std::vector<std::pair<std::size_t, std::size_t>> strings;
@@ -370,7 +369,12 @@ namespace colourwars_editor
                     "/k" + std::to_string(top.key.size()) + ":" + top.key);
             }
             void advance() { if (!frames_.empty() && frames_.back().array) ++frames_.back().index; }
-            void open(bool array) { frames_.push_back({ path(), {}, 0, array }); }
+            bool open(bool array)
+            {
+                if (frames_.size() >= level_format::limit::max_nesting) return false;
+                frames_.push_back({ path(), {}, 0, array });
+                return true;
+            }
             void close() { frames_.pop_back(); advance(); }
         };
 
@@ -380,7 +384,7 @@ namespace colourwars_editor
             rapidjson::StringStream stream(source.c_str() + bom);
             NamesSpan handler(stream, group);
             rapidjson::Reader reader;
-            if (!reader.Parse<rapidjson::kParseValidateEncodingFlag>(stream, handler) ||
+            if (!reader.Parse<rapidjson::kParseIterativeFlag | rapidjson::kParseValidateEncodingFlag>(stream, handler) ||
                 handler.closing == std::string::npos || handler.strings.empty())
                 fail("Cannot locate the existing manifest level names array");
             const std::size_t first = bom + handler.strings.front().first;
@@ -431,11 +435,12 @@ namespace colourwars_editor
                 frames_.back().key.assign(value, length);
                 return true;
             }
-            bool StartObject() { scalar(); open(); return true; }
-            bool StartArray() { scalar(); open(); return true; }
+            bool StartObject() { scalar(); return open(); }
+            bool StartArray() { scalar(); return open(); }
             bool EndObject(rapidjson::SizeType)
             {
-                if (frames_.back().path == wanted_) { closing = stream_.Tell() - 1; ++found; }
+                // Under kParseIterativeFlag, EndObject fires before consuming '}'.
+                if (frames_.back().path == wanted_) { closing = stream_.Tell(); ++found; }
                 frames_.pop_back(); return true;
             }
             bool EndArray(rapidjson::SizeType) { frames_.pop_back(); return true; }
@@ -451,11 +456,13 @@ namespace colourwars_editor
             bool inside() const { return !frames_.empty() && frames_.back().path == wanted_; }
             void scalar() { if (inside()) other = true; }
             // Array elements are never under the wanted object's path.
-            void open()
+            bool open()
             {
+                if (frames_.size() >= level_format::limit::max_nesting) return false;
                 const std::string path = frames_.empty() ? std::string() :
                     frames_.back().path + "/k" + std::to_string(frames_.back().key.size()) + ":" + frames_.back().key;
                 frames_.push_back({ path, {} });
+                return true;
             }
         };
 
@@ -480,7 +487,7 @@ namespace colourwars_editor
             rapidjson::StringStream stream(source.c_str() + bom);
             StageNamesSpan handler(stream);
             rapidjson::Reader reader;
-            if (!reader.Parse<rapidjson::kParseValidateEncodingFlag>(stream, handler) || handler.found != 1 ||
+            if (!reader.Parse<rapidjson::kParseIterativeFlag | rapidjson::kParseValidateEncodingFlag>(stream, handler) || handler.found != 1 ||
                 handler.closing == std::string::npos)
                 fail("Cannot locate presentation.json's menu_text.stage_names object");
             if (handler.other) fail("presentation.json menu_text.stage_names may hold only text");

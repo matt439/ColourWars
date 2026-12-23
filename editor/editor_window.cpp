@@ -582,7 +582,8 @@ namespace colourwars_editor
             wcscpy_s(buffer.data(), buffer.size(), filename.c_str());
         }
         std::filesystem::path directory = document_.path().empty()
-            ? std::filesystem::path(COLOURWARS_CONTENT_DIR) / L"levels" : document_.path().parent_path();
+            ? std::filesystem::path(COLOURWARS_CONTENT_DIR) / L"levels"
+            : stage_folder_of(document_.path());
         directory = std::filesystem::absolute(directory).make_preferred();
         OPENFILENAMEW dialog{};
         dialog.lStructSize = sizeof(dialog); dialog.hwndOwner = window_;

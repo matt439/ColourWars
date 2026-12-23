@@ -1,3 +1,4 @@
+#include "editor/json_parse.h"
 #include "editor/level_json.h"
 #include "editor/motion_authoring.h"
 #include "editor/slab_authoring.h"
@@ -579,22 +580,7 @@ namespace colourwars_editor
 
         Document parse(std::string_view text)
         {
-            if (text.starts_with("\xEF\xBB\xBF")) { text.remove_prefix(3); }
-            Document document;
-            document.Parse<rapidjson::kParseIterativeFlag | rapidjson::kParseValidateEncodingFlag>(text.data(), text.size());
-            if (document.HasParseError())
-            {
-                fail("Invalid JSON at byte " + std::to_string(document.GetErrorOffset()) + ": " +
-                    rapidjson::GetParseError_En(document.GetParseError()));
-            }
-            // RapidJSON also treats an actual zero inside bounded input as EOF.
-            // Valid JSON represents NUL with an escape in the source text.
-            const size_t nul = text.find('\0');
-            if (nul != std::string_view::npos)
-            {
-                fail("Invalid JSON at byte " + std::to_string(nul) + ": Unescaped NUL byte.");
-            }
-            return document;
+            return parse_json_strict<std::runtime_error>(text, "Invalid JSON");
         }
 
         std::string json_text(const Json& value)
