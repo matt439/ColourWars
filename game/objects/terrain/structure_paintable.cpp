@@ -118,18 +118,29 @@ void StructurePaintable::paint_from_projectile(Projectile& projectile,
 	// select nearby candidates instead of scanning the entire structure.
 	for (PaintStrip& strip : this->paint_strips_)
 	{
+		if (strip.count <= 0 || !(strip.pitch > 0.0f)) { continue; }
 		const float low = strip.along_x ? splash.left() : splash.top();
 		const float high = strip.along_x ? splash.right() : splash.bottom();
+		const RectangleF last_tile = this->paint_tiles_[
+			static_cast<size_t>(strip.begin + strip.count - 1)].bounds();
+		const float strip_end = std::max(strip.end,
+			strip.along_x ? last_tile.right() : last_tile.bottom());
+		if (high <= strip.origin || low >= strip_end) { continue; }
 
 		// Pad the candidate range at tile seams, then clamp it to the face.
-		// The rectangle test below decides which candidates are actually touched.
-		int first = static_cast<int>(
-			std::floor((low - strip.origin) / strip.pitch)) - 1;
-		int last = static_cast<int>(
-			std::ceil((high - strip.origin) / strip.pitch)) + 1;
-
-		first = std::max(first, 0);
-		last = std::min(last, strip.count - 1);
+		// Branch before dividing so a narrow sliver strip never overflows int.
+		int first = 0;
+		if (low > strip.origin)
+		{
+			first = low >= strip.end ? strip.count - 1 :
+				std::max(0, static_cast<int>(std::floor((low - strip.origin) / strip.pitch)) - 1);
+		}
+		int last = strip.count - 1;
+		if (high < strip.end)
+		{
+			last = std::min(strip.count - 1,
+				static_cast<int>(std::ceil((std::max(high, strip.origin) - strip.origin) / strip.pitch)) + 1);
+		}
 
 		int first_painted = -1;
 		int last_painted = -1;
@@ -174,9 +185,11 @@ void StructurePaintable::paint_from_projectile(Projectile& projectile,
 			}
 			if (strip.runoff.team == PlayerTeam::none)
 			{
-				const int source = std::clamp(static_cast<int>(std::floor(
-					(splash.center().y - strip.origin) / strip.pitch)),
-					first_painted, last_painted);
+				const float center_y = splash.center().y;
+				const int raw_source = center_y <= strip.origin ? 0 :
+					center_y >= strip.end ? strip.count - 1 :
+					static_cast<int>(std::floor((center_y - strip.origin) / strip.pitch));
+				const int source = std::clamp(raw_source, first_painted, last_painted);
 				const RectangleF source_bounds = this->paint_tiles_[
 					static_cast<size_t>(strip.begin + source)].bounds();
 				strip.runoff = Runoff{ team, source,

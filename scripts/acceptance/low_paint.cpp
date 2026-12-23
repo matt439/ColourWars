@@ -273,6 +273,44 @@ namespace
         std::cout << "PASS low paint: frozen updates keep the warning; refill clears it; the tank stays inside draw bounds\n";
     }
 
+    void check_sub_drain(World& world)
+    {
+        const float full = world.tuning.starting_ammo();
+        for (const WeaponType type : tools)
+        {
+            const std::string name = weapon_name(type);
+            auto weapon = world.weapon(type);
+            const float low_line = weapon->low_paint_level();
+            require(low_line > 0.0f, name + " low line must be positive for sub-drain check");
+            const float cost = full - low_line * 0.5f;
+            require(weapon->spend_paint(cost), name + " could not pay sub drain across low line");
+            require(weapon->low_paint() && weapon->low_paint_warned(),
+                name + " sub drain crossing low line did not latch warning");
+            for (int held = 0; held < 120; ++held)
+            {
+                std::ignore = update(*weapon, true);
+                require(weapon->low_paint_warned(), name + " dropped its sub-drain warning while still low");
+                if (weapon->low_paint() && weapon->readiness() != WeaponReadiness::empty) { break; }
+            }
+            const float rearm = weapon->low_paint_rearm_level();
+            for (int tick = 0; tick < 60 * 30 && weapon->ammo() < full; ++tick)
+            {
+                std::ignore = update(*weapon, false);
+                if (weapon->ammo() < rearm)
+                {
+                    require(weapon->low_paint_warned(), name + " sub-drain warning rearmed below its rearm line");
+                }
+                else
+                {
+                    require(!weapon->low_paint_warned(), name + " sub-drain warning stayed warned past its rearm line");
+                }
+            }
+            require(weapon->ammo() == full && !weapon->low_paint() && !weapon->low_paint_warned(),
+                name + " did not recover quietly after sub drain");
+        }
+        std::cout << "PASS low paint: sub drains crossing the low line latch the warning, hold through dry fire and rearm only past recovery\n";
+    }
+
     // Writes an edited copy and expects its loader to reject it with a
     // diagnostic naming `where`.
     void reject(const acceptance::JsonVariants& source, const std::function<void(rapidjson::Document&)>& edit,
@@ -325,6 +363,7 @@ int main(int argc, char** argv)
         check_warning(world);
         check_no_chatter(world);
         check_refill_and_frozen(world);
+        check_sub_drain(world);
         check_validation(content);
         return 0;
     });

@@ -157,6 +157,7 @@ namespace
         {
             if (target == &shot || !target->takes_hits() ||
                 target->team() == shot.team()) { continue; }
+            if (launch && launch_leaves_overlap(start, finish, target->bounds())) { continue; }
             const auto interval = shot_interval(start, finish, target->bounds(), radius);
             if (interval && (!first || interval->first < first->interval.first))
             {
@@ -623,7 +624,7 @@ void Projectile::resolve_rolling_translating_contacts(std::span<CollisionObject*
 }
 bool Projectile::resolve_sweep_hit(const RectangleF& start,
     const RectangleF& finish, CollisionObject* obstruction,
-    std::pair<float, float> interval, std::optional<float> radius)
+    std::pair<float, float> interval, std::optional<float> /*radius*/)
 {
     // Paint from the entered face, not the endpoint buried inside a wall.
     // A tiny inset gives the ordinary response a real overlap, bounded by
@@ -637,10 +638,9 @@ bool Projectile::resolve_sweep_hit(const RectangleF& start,
         this->on_contact(*obstruction, -contact->normal, contact->penetration);
         return true;
     }
-    if (!radius) { return true; }
-    // A disc that only grazed a corner in float arithmetic has no contact
-    // to answer there. Its deepest point along the travel is asked first;
-    // failing that, return false so the caller retries without this corner.
+    // A shot (rectangle or disc) whose tiny inset rounded to no overlap in
+    // float arithmetic tries its deepest midpoint first; failing that, return
+    // false so the caller restores finish and retries without this corner.
     this->set_rectangle(rectangle_between(start, finish,
         (interval.first + interval.second) / 2.0f));
     if (const auto deepest = narrow_phase(*obstruction->shape(), *this->shape()))

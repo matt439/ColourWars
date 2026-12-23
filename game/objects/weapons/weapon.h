@@ -130,8 +130,8 @@ public:
 	bool low_paint() const;
 	// Simulated seconds continuously low; zero otherwise. Drives the blink.
 	float low_paint_elapsed() const;
-	// Set by the one warning a paid shot raises on entering low paint, and
-	// cleared only by recovery past the rearm line or a refill.
+	// Set by the one warning a paid shot or sub drain raises on entering low
+	// paint, and cleared only by recovery past the rearm line or a refill.
 	bool low_paint_warned() const;
 	// What the tank mark draws from; an inactive cue when not low.
 	LowPaintCue low_paint_cue() const;

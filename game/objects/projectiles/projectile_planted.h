@@ -4,6 +4,8 @@
 #include "game/objects/sub_type.h"
 #include "engine/render/colour.h"
 
+class TranslatingStructurePaintable;
+
 // A sub that sticks where it lands (ROAD#11): the sprinkler and the paint
 // wall. In flight it is a paint ball on the sub's body record, until that
 // body first meets cover. There it plants: it stops, touches nothing (its
@@ -81,6 +83,8 @@ private:
 	labrador::RenderResources* render_resources_ = nullptr;
 	labrador::RenderResources::SheetStrip spray_strip_;
 	const SubTuning* sub_ = nullptr;
+	const TranslatingStructurePaintable* carrier_ = nullptr;
+	labrador::RectangleF carrier_anchor_ = labrador::RectangleF::zero;
 	bool planted_ = false;
 	// Seconds planted left, and until the next release (the first is at once).
 	float life_left_ = 0.0f;

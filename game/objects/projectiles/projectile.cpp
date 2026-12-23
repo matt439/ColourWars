@@ -207,11 +207,9 @@ void Projectile::alter_timer(float time)
 }
 Vector2F Projectile::update_movement(float gravity, float wind_resistance, float dt)
 {
-    if (dt > 0.0f)
-    {
-        this->moving_contact_ready_ = true;
-        this->moving_paint_completed_.clear();
-    }
+    if (!(dt > 0.0f) || !std::isfinite(dt)) { return Vector2F::zero; }
+    this->moving_contact_ready_ = true;
+    this->moving_paint_completed_.clear();
     this->previous_rectangle_ = this->shape()->bounding_box();
 
     const Vector2F& max_velocity = this->max_velocity();
@@ -226,7 +224,10 @@ Vector2F Projectile::update_movement(float gravity, float wind_resistance, float
         colourwars::MovingObject::set_velocity_y(-max_velocity.y);
 	}
 
-    if (std::fabs(colourwars::MovingObject::velocity_x()) > wind_resistance * this->tuning().wind_stop_factor)
+    const float stop_speed = std::max(
+        wind_resistance * this->tuning().wind_stop_factor,
+        wind_resistance * dt);
+    if (std::fabs(colourwars::MovingObject::velocity_x()) > stop_speed)
     {
         if (colourwars::MovingObject::velocity_x() > 0.0f)
         {

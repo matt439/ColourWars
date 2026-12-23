@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "game/objects/projectiles/projectile_planted.h"
 #include "game/objects/projectiles/projectile_ball.h"
+#include "game/objects/terrain/translating_structure_paintable.h"
 #include "engine/math/scalar.h"
 
 using namespace labrador;
@@ -34,7 +35,15 @@ void ProjectilePlanted::update(float dt)
 {
 	if (this->planted_)
 	{
-		if (dt > 0.0f && !this->for_deletion())
+		this->sync_previous_rectangle(this->rectangle_);
+		if (this->carrier_ != nullptr)
+		{
+			RectangleF moved = this->carrier_anchor_;
+			const Vector2F offset = this->carrier_->translation();
+			moved.offset(offset.x, offset.y);
+			this->rectangle_ = moved;
+		}
+		if (dt > 0.0f && std::isfinite(dt) && !this->for_deletion())
 		{
 			this->next_spray_ -= dt;
 			this->life_left_ -= dt;
@@ -83,12 +92,20 @@ void ProjectilePlanted::resolve_travel(std::span<CollisionObject* const> objects
 	if (!this->planted_) { Projectile::resolve_travel(objects, known, breakables); }
 }
 
-void ProjectilePlanted::on_structure_contact(const Structure& /*other*/,
+void ProjectilePlanted::on_structure_contact(const Structure& other,
 	const Vector2F& /*normal*/, float /*penetration*/)
 {
 	if (this->planted_ || this->for_deletion()) { return; }
 	// The sweep has already moved it to where the cover stopped it.
 	this->planted_ = true;
+	this->sync_previous_rectangle(this->rectangle_);
+	if (const TranslatingStructurePaintable* mover = other.mover())
+	{
+		this->carrier_ = mover;
+		this->carrier_anchor_ = this->rectangle_;
+		const Vector2F offset = mover->translation();
+		this->carrier_anchor_.offset(-offset.x, -offset.y);
+	}
 	this->set_velocity(Vector2F::zero);
 	this->life_left_ = this->sub_->lifetime;
 	this->next_spray_ = 0.0f;

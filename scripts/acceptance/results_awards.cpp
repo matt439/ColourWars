@@ -123,7 +123,8 @@ namespace
     {
         World& world;
 
-        Course(World& resources, bool floor) : world(resources)
+        Course(World& resources, bool floor, float floor_half_width = 10000.0f,
+            std::optional<RectangleF> ceiling = std::nullopt) : world(resources)
         {
             const RectangleF rectangle(0.0f, -world.tuning.player().size.y,
                 world.tuning.player().size.x, world.tuning.player().size.y);
@@ -136,24 +137,28 @@ namespace
                 &world.render, &world.audio, &world.preferences, 0, PlayerTeam::a,
                 WeaponType::sprayer, std::move(weapon), WeaponType::none,
                 Colour::white, Viewport{}, rectangle.top_left()));
-            if (floor) { this->add_structure(RectangleF(-10000.0f, 0.0f, 20000.0f, 100.0f), world.render); }
+            if (floor)
+            {
+                this->add_structure(RectangleF(-floor_half_width, 0.0f, floor_half_width * 2.0f, 100.0f),
+                    world.render);
+            }
+            if (ceiling) { this->add_structure(*ceiling, world.render); }
             this->scene.end_tick();
         }
 
-        void tick(bool jump = false)
+        void tick(bool jump = false, float x_movement = 0.0f)
         {
             PlayerInputData input;
             input.connected = true;
             input.jump_pressed = jump;
             input.jump_held = jump;
+            input.x_movement = x_movement;
             std::ignore = this->step(input);
         }
 
         bool airborne() const
         {
-            const PlayerMoveState move = this->player->move_state();
-            return move == PlayerMoveState::jumping || move == PlayerMoveState::in_air ||
-                move == PlayerMoveState::dropping_down;
+            return !this->player->grounded();
         }
 
         // Jumps from the ground and returns the ticks spent in the air.
@@ -200,6 +205,43 @@ namespace
         for (int tick = 0; tick < 120; ++tick) { falling.tick(); }
         require(falling.airborne() && falling.player->longest_airtime() == 0.0f,
             "A flight that never landed counted as airtime");
+
+        const float body_h = world.tuning.player().size.y;
+        const RectangleF low_ceiling(-1000.0f, -body_h - 90.0f, 2000.0f, 40.0f);
+        Course bonk(world, true, 10000.0f, low_ceiling);
+        for (int tick = 0; tick < 30; ++tick) { bonk.tick(); }
+        bool saw_ceiling = false;
+        int air_ticks = 0;
+        bool landed = false;
+        for (int tick = 0; tick < 600; ++tick)
+        {
+            bonk.tick(tick < 30);
+            if (bonk.player->move_state() == PlayerMoveState::on_ceiling) { saw_ceiling = true; }
+            if (bonk.airborne()) { ++air_ticks; }
+            else if (air_ticks > 0)
+            {
+                bonk.tick();
+                landed = true;
+                break;
+            }
+        }
+        require(saw_ceiling && landed, "Ceiling-bonk fixture did not hit the ceiling and land");
+        const float bonk_time = bonk.player->longest_airtime();
+        require(bonk_time > static_cast<float>(air_ticks - 3) * dt &&
+            bonk_time < static_cast<float>(air_ticks + 3) * dt,
+            "A ceiling bonk split the landed flight's airtime");
+
+        Course bonk_fall(world, true, 100.0f, low_ceiling);
+        for (int tick = 0; tick < 10; ++tick) { bonk_fall.tick(); }
+        const float settled_fall = bonk_fall.player->longest_airtime();
+        bool saw_fall_ceiling = false;
+        for (int tick = 0; tick < 120; ++tick)
+        {
+            bonk_fall.tick(tick < 30, 1.0f);
+            if (bonk_fall.player->move_state() == PlayerMoveState::on_ceiling) { saw_fall_ceiling = true; }
+        }
+        require(saw_fall_ceiling && bonk_fall.airborne() && bonk_fall.player->longest_airtime() == settled_fall,
+            "A ceiling bonk that never landed counted as airtime");
     }
 
     // The page leaves out an award that would meet its row. With the shipped

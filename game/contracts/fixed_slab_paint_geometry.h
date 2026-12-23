@@ -116,10 +116,12 @@ inline std::vector<std::pair<float, float>> exposed_slab_paint_edge(const PaintP
     double cursor = 0.0;
     for (const auto& interval : covered)
     {
-        if (cursor < interval.first)
-        { result.emplace_back(static_cast<float>(cursor), static_cast<float>(interval.first)); }
+        const float begin = static_cast<float>(cursor);
+        const float end = static_cast<float>(interval.first);
+        if (begin < end) { result.emplace_back(begin, end); }
         cursor = std::max(cursor, interval.second);
     }
-    if (cursor < extent) { result.emplace_back(static_cast<float>(cursor), extent); }
+    const float tail_begin = static_cast<float>(cursor);
+    if (tail_begin < extent) { result.emplace_back(tail_begin, extent); }
     return result;
 }

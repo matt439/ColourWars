@@ -885,9 +885,15 @@ void Player::on_solid_contact(const Structure& other,
         {
             this->hit_ceiling_this_tick_ = true;
         }
-        this->set_move_state(normal.y > 0.0f ?
-            PlayerMoveState::on_ground : PlayerMoveState::on_ceiling);
-        if (normal.y > 0.0f) { this->remember_flat_support(other); }
+        if (normal.y > 0.0f)
+        {
+            this->set_move_state(PlayerMoveState::on_ground);
+            this->remember_flat_support(other);
+        }
+        else if (!this->supported_this_tick_)
+        {
+            this->set_move_state(PlayerMoveState::on_ceiling);
+        }
     }
     else
     {
@@ -1019,6 +1025,10 @@ void Player::on_jump_through_contact(const Structure& other)
             std::min(this->rectangle_.right(), other_rect.right())) / 2.0f, other_rect.top() };
         this->set_move_state(PlayerMoveState::on_drop_down_ground);
         this->supported_this_tick_ = true;
+        if (other.holds_flat_top_paint())
+        {
+            this->paint_supports_.push_back(&other);
+        }
         this->remember_flat_support(other);
     }
 }
@@ -1639,6 +1649,7 @@ void Player::place_at(const Vector2F& top_left)
     this->quiet_character_.reset();
     this->combat_feedback_.clear();
     this->primary_->reset_motion();
+    this->primary_->reset_canopy();
     this->action_.reset();
     this->action_age_ = 0.0f;
     this->set_animation_state(PlayerAnimationState::idle);
@@ -1703,6 +1714,7 @@ void Player::reset_tool_motion()
 {
     this->view_shake_.clear();
     this->primary_->reset_motion();
+    this->primary_->reset_canopy();
     this->quiet_character_.reset();
 }
 void Player::set_move_state(PlayerMoveState state)
@@ -1752,9 +1764,7 @@ float Player::longest_airtime() const
 
 void Player::update_flight(float dt)
 {
-    const PlayerMoveState move = this->move_state();
-    if (move == PlayerMoveState::jumping || move == PlayerMoveState::in_air ||
-        move == PlayerMoveState::dropping_down)
+    if (!this->grounded())
     {
         this->flight_time_ += std::max(dt, 0.0f);
         return;

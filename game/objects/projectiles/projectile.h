@@ -227,6 +227,9 @@ protected:
 	float timer() const;
 	void alter_timer(float time);
 
+	// Keep travel_bounds() current when a subclass moves without update_movement().
+	void sync_previous_rectangle(const labrador::RectangleF& rectangle) noexcept
+	{ this->previous_rectangle_ = rectangle; }
 	// Return this step's displacement for the subclass to apply.
 	virtual labrador::Vector2F update_movement(float gravity,
 		float wind_resistance, float dt);

@@ -67,6 +67,10 @@ void Level::enter_reveal_now(const LevelEndInfo& end_info)
 	this->audio_->go_sound().stop();
 	this->audio_->last_ten_sound().stop();
 	this->stop_player_sounds();
+	for (Player* player : this->players_)
+	{
+		player->reset_tool_motion();
+	}
 	if (this->opening_ != nullptr)
 	{
 		this->opening_->start_reveal(end_info);
