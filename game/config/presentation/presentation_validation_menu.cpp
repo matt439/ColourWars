@@ -155,13 +155,34 @@ void Presentation::Validation::validate_credits_text() const
     check_fixed_paper(quick_key + ".heading_position", quick_heading, main.credits_box_size, Vector2F::zero);
     const Vector2F quick_available(menu_geometry::paper_text_right(paper, main.art)-main.quick_body_position.x,
         main.quick_start_position.y-main.art.focus_padding.y-main.quick_body_position.y);
-    const Vector2F quick_raw=fixed_menu_size("menu_text.quick_match.body", words.quick_body, style.detail_font);
-    const float quick_scale=menu_geometry::fit_scale(quick_raw,quick_available);
-    if(quick_available.x<=0 || quick_available.y<=0 || !std::isfinite(quick_scale) || quick_scale<0.85f)
+    if(!std::isfinite(quick_available.x) || !std::isfinite(quick_available.y) ||
+        quick_available.x<=0.0f || quick_available.y<=0.0f)
         throw std::runtime_error(this->presentation.source_path_+": "+quick_key+
             ".body_position: menu_text.quick_match.body must fit at least 85% of the detail font");
-    RectangleF quick_body(main.quick_body_position,quick_raw*quick_scale);
-    check_fixed_paper(quick_key+".body_position",quick_body,main.credits_box_size,Vector2F::zero);
+    std::wstring quick_literal;
+    try
+    {
+        quick_literal=format_label_template(words.quick_body, {{ L"{duration}", L"" }}, true);
+    }
+    catch(const std::invalid_argument& error)
+    {
+        throw std::runtime_error(this->presentation.source_path_+": menu_text.quick_match.body: "+error.what());
+    }
+    drawable_text::check_font_can_draw(&render, style.detail_font, quick_literal,
+        this->presentation.source_path_+": menu_text.quick_match.body");
+    RectangleF quick_body(main.quick_body_position, Vector2F::zero);
+    const Vector2F quick_measured=quick_literal.empty() ? Vector2F::zero :
+        render.measure_text(render.resolve_sprite_font(style.detail_font), quick_literal);
+    if(!quick_literal.empty() && quick_measured.x>0.0f && quick_measured.y>0.0f)
+    {
+        const Vector2F quick_raw=fixed_menu_size("menu_text.quick_match.body", quick_literal, style.detail_font);
+        const float quick_scale=menu_geometry::fit_scale(quick_raw, quick_available);
+        if(!std::isfinite(quick_scale) || quick_scale<0.85f)
+            throw std::runtime_error(this->presentation.source_path_+": "+quick_key+
+                ".body_position: menu_text.quick_match.body must fit at least 85% of the detail font");
+        quick_body=RectangleF(main.quick_body_position, quick_raw*quick_scale);
+    }
+    check_fixed_paper(quick_key+".body_position", quick_body, main.credits_box_size, Vector2F::zero);
     RectangleF previous=quick_heading;
     if(previous.bottom()>quick_body.y) throw std::runtime_error(this->presentation.source_path_+
         ": "+quick_key+".body_position overlaps heading_position");

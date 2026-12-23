@@ -3,7 +3,10 @@
 #include "game/config/content_value.h"
 #include "engine/collision/collision_layer.h"
 #include "engine/collision/tunnelling.h"
+#include "game/objects/terrain/collider.h"
 #include "game/objects/terrain/collision_object_type.h"
+#include "game/objects/terrain/fixed_slab_geometry.h"
+#include "game/objects/terrain/structure.h"
 #include "game/objects/level/level_object_builder.h"
 #include <algorithm>
 #include <cmath>
@@ -114,6 +117,21 @@ void check_stage_tunnelling(const GameTuning& tuning,
 		const CollisionObject& object = *objects[index];
 		const JsonValue entry = collision_objects.at(index);
 		const RectangleF box = object.shape()->bounding_box();
+		float object_width = box.width;
+		float object_height = box.height;
+		if (const Structure* structure = Collider::of(object).structure();
+			structure != nullptr && structure->slab_geometry() != nullptr)
+		{
+			const Vector2F normal = structure->slab_geometry()->inward_normal();
+			const float abs_x = std::abs(normal.x);
+			const float abs_y = std::abs(normal.y);
+			const float slab_width = abs_x > 0.0f ?
+				FixedSlabGeometry::normal_thickness / abs_x : FixedSlabGeometry::normal_thickness;
+			const float slab_height = abs_y > 0.0f ?
+				FixedSlabGeometry::normal_thickness / abs_y : FixedSlabGeometry::normal_thickness;
+			object_width = std::min(box.width, slab_width);
+			object_height = std::min(box.height, slab_height);
+		}
 		for (const DiscreteMover& mover : movers)
 		{
 			if (!layers_collide(mover.layer, mover.mask, object.layer(), object.mask()))
@@ -121,9 +139,9 @@ void check_stage_tunnelling(const GameTuning& tuning,
 				continue;
 			}
 			check_axis(entry, mover, seconds_per_step, "horizontally", "width",
-				mover.speed_keys_x, mover.travel.x, mover.extent.x, box.width);
+				mover.speed_keys_x, mover.travel.x, mover.extent.x, object_width);
 			check_axis(entry, mover, seconds_per_step, "vertically", "height",
-				mover.speed_keys_y, mover.travel.y, mover.extent.y, box.height);
+				mover.speed_keys_y, mover.travel.y, mover.extent.y, object_height);
 		}
 	}
 }

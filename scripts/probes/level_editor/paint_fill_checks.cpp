@@ -1,3 +1,4 @@
+#include "game/config/paint_fill_json.h"
 #include "scripts/probes/level_editor/fixtures.h"
 #include "scripts/acceptance/support/paint_fill_variants.h"
 
@@ -38,6 +39,51 @@ namespace level_editor_acceptance
         reopened.load(split_path);
         require(reopened.validate().empty() && parse(reopened.serialize()) == split,
             "A distinct target object with a trigger's face name did not open");
+        // F020/F061: duplicate "name" keys on a collision object (in either order)
+        // and out-of-range fixed-slab coordinates must fail with paint_fill.
+        const std::string needle = "\"name\": \"centre_baffle\"";
+        const std::size_t name_at = original.find(needle);
+        require(name_at != std::string::npos, "Fill Trial must contain centre_baffle name field");
+        for (const auto& [file_name, replacement] : {
+            std::pair{ "fill-dup-name-first.json", "\"name\": \"centre_baffle\", \"name\": \"other\"" },
+            std::pair{ "fill-dup-name-second.json", "\"name\": \"other\", \"name\": \"centre_baffle\"" } })
+        {
+            std::string raw = original;
+            raw.replace(name_at, needle.size(), replacement);
+            const fs::path dup_path = scratch / file_name;
+            write_text(dup_path, raw);
+            refuses_file(reopened, dup_path, "paint_fill",
+                (std::string("The editor accepted duplicate collision object name keys in ") + file_name).c_str());
+        }
+        auto far_slab = parse(original);
+        rapidjson::Value slab_object(rapidjson::kObjectType);
+        auto& alloc = far_slab.GetAllocator();
+        slab_object.AddMember("name", "far_slab", alloc);
+        slab_object.AddMember("type", "FixedSlabPaintable", alloc);
+        slab_object.AddMember("collision_type", "STRUCTURE_FIXED_SLAB", alloc);
+        slab_object.AddMember("material", "eraser", alloc);
+        rapidjson::Value slab_spec(rapidjson::kObjectType);
+        slab_spec.AddMember("x", 70000.0, alloc);
+        slab_spec.AddMember("y", 400.0, alloc);
+        slab_spec.AddMember("rise", "right", alloc);
+        slab_object.AddMember("slab", slab_spec, alloc);
+        rapidjson::Value faces(rapidjson::kObjectType);
+        for (const char* side : { "left", "top", "right", "bottom" }) { faces.AddMember(rapidjson::StringRef(side), true, alloc); }
+        slab_object.AddMember("paintable_faces", faces, alloc);
+        far_slab["collision_objects"].PushBack(slab_object, alloc);
+        const fs::path far_slab_path = scratch / "fill-far-slab.json";
+        write_text(far_slab_path, encode(far_slab));
+        refuses_file(reopened, far_slab_path, "65536",
+            "The editor accepted an out-of-range fixed slab in paint_fill");
+        bool decode_refused = false;
+        try { (void)paint_fill_json::decode(far_slab); }
+        catch (const std::invalid_argument& error)
+        {
+            const std::string what = error.what();
+            decode_refused = what.find("paint_fill") != std::string::npos &&
+                what.find("65536") != std::string::npos;
+        }
+        require(decode_refused, "Standalone paint_fill_json::decode accepted an out-of-range fixed slab");
         std::cout << "PASS Fill Trial round trip, referenced-object edits and malformed fill regions\n";
     }
 }

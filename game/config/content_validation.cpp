@@ -238,17 +238,63 @@ void validate_game_content(const GameTuning& tuning, const Presentation& present
 	tuning.validate_resources(*render, *audio);
 	presentation.validate_resources(*render, *audio);
 	validate_controls_reminders(presentation, *render);
-	// Every person the figure slips allow has a face band over every body
-	// frame (presentation.json figure.slips, built by build-painter-art.ps1),
-	// so no match can draw a person the atlas lacks.
+	// Every person the figure slips allow has a face band over every body frame
+	// (presentation.json figure.slips, built by build-painter-art.ps1):
+	// locomotion clips reuse idle frame 0's band while the five action clips
+	// carry per-frame bands, so no match can draw a person the atlas lacks.
 	{
 		const PlayerTuning& player = tuning.player();
 		const FigureSlipsPresentation& slips = presentation.figure().slips;
+		const auto is_integral = [](float value)
+		{
+			return std::isfinite(value) && std::floor(value) == value;
+		};
+		if (!is_integral(slips.band.x) || !is_integral(slips.band.y) ||
+			!is_integral(slips.band.width) || !is_integral(slips.band.height))
+		{
+			throw std::runtime_error("presentation.json: figure.slips.band must use integral texel coordinates.");
+		}
+		for (const PlayerAnimationTuning* clip : { &player.idle, &player.walk, &player.running,
+			&player.jumping, &player.falling, &player.takeoff, &player.land, &player.fire,
+			&player.hurt, &player.elimination })
+		{
+			const SpriteSheet* clip_sheet = render->sprite_sheet(clip->sheet);
+			const AnimationStrip& strip = clip_sheet->animation_strip(clip_sheet->resolve_animation_strip(clip->strip));
+			for (int frame = 0; frame < strip.frame_count(); ++frame)
+			{
+				const RectangleI body = strip.frame_rect(frame);
+				if (slips.band.x < 0.0f || slips.band.y < 0.0f ||
+					slips.band.right() > static_cast<float>(body.width) ||
+					slips.band.bottom() > static_cast<float>(body.height))
+				{
+					throw std::runtime_error("presentation.json: figure.slips.band must fit inside body strip '" +
+						clip->strip + "' frame " + std::to_string(frame) + " (" +
+						std::to_string(body.width) + "x" + std::to_string(body.height) + ").");
+				}
+			}
+		}
 		const SpriteSheet* sheet = render->sprite_sheet(player.idle.sheet);
 		const ResourceValidation figure("presentation.json: figure.slips", *render, *audio);
+		const auto check_band_frame = [&](const std::string& person_name, const SpriteSheet* band_sheet,
+			const std::string& sheet_name, const std::string& frame_name)
+		{
+			figure.frame(person_name, sheet_name, frame_name);
+			// Each band frame replaces exactly the band's texels.
+			const labrador::RectangleI& face = band_sheet->sprite_frame(
+				band_sheet->resolve_sprite_frame(frame_name)).source_rectangle();
+			if (static_cast<float>(face.width) != slips.band.width ||
+				static_cast<float>(face.height) != slips.band.height)
+			{
+				throw std::runtime_error("presentation.json: figure.slips.band must match the baked face frame '" +
+					frame_name + "' (" + std::to_string(face.width) + "x" + std::to_string(face.height) +
+					"); rebuild the painter art.");
+			}
+		};
 		for (const FigurePerson& person : FigurePerson::everyone(slips))
 		{
-			figure.frame(person.name(slips), player.idle.sheet, person.band_frame(slips, player.idle.strip, 0));
+			const std::string person_name = person.name(slips);
+			check_band_frame(person_name, sheet, player.idle.sheet,
+				person.band_frame(slips, player.idle.strip, 0));
 			for (const PlayerAnimationTuning* action : { &player.takeoff, &player.land, &player.fire,
 				&player.hurt, &player.elimination })
 			{
@@ -256,17 +302,9 @@ void validate_game_content(const GameTuning& tuning, const Presentation& present
 				const int frames = action_sheet->animation_strip(action_sheet->resolve_animation_strip(action->strip)).frame_count();
 				for (int frame = 0; frame < frames; ++frame)
 				{
-					figure.frame(person.name(slips), action->sheet, person.band_frame(slips, action->strip, frame));
+					check_band_frame(person_name, action_sheet, action->sheet,
+						person.band_frame(slips, action->strip, frame));
 				}
-			}
-			// The band's frames replace exactly the band's texels.
-			const labrador::RectangleI& face = sheet->sprite_frame(sheet->resolve_sprite_frame(
-				person.band_frame(slips, player.idle.strip, 0))).source_rectangle();
-			if (static_cast<float>(face.width) != slips.band.width ||
-				static_cast<float>(face.height) != slips.band.height)
-			{
-				throw std::runtime_error("presentation.json: figure.slips.band must match the baked face frames (" +
-					std::to_string(face.width) + "x" + std::to_string(face.height) + "); rebuild the painter art.");
 			}
 		}
 	}
@@ -356,6 +394,19 @@ void validate_game_content(const GameTuning& tuning, const Presentation& present
 			where);
 		text_wrap::check_fits(*render, description_font,
 			main_menu.weapon_descriptions[i],
+			main_menu.weapon_description_max_width, 1.0f,
+			"main_menu.weapon_description.max_width: " + where);
+	}
+	const auto& sub_descriptions = presentation.menu_text().subs.descriptions;
+	for (size_t i = 0; i < sub_descriptions.size(); i++)
+	{
+		const std::string where = "menu_text.subs.descriptions[" + std::to_string(i) + "]";
+		drawable_text::check_font_can_draw(render,
+			main_menu.weapon_description_font,
+			sub_descriptions[i],
+			where);
+		text_wrap::check_fits(*render, description_font,
+			sub_descriptions[i],
 			main_menu.weapon_description_max_width, 1.0f,
 			"main_menu.weapon_description.max_width: " + where);
 	}

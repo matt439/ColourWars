@@ -204,9 +204,47 @@ namespace
 			require(speed == 260.0f ? mentions(message, { "vertically", "is 130," }) : message.empty(),
 				"The stage check disagreed with labrador::can_tunnel at its boundary: " + message);
 		}
+		// A sloped fixed slab uses its axis-aligned cross-section (~53.67 x 26.83),
+		// not its rotated bounding box (~170.73 x 101.47).
+		const auto fixed_slab = fixtures.write_text("tunnelling-fixed-slab.json", R"({ "collision_objects": [
+			{ "name": "sloped", "type": "FixedSlabPaintable", "collision_type": "STRUCTURE_FIXED_SLAB",
+			  "material": "eraser", "slab": { "x": 1240.0, "y": 880.0, "rise": "right" },
+			  "paintable_faces": { "left": true, "top": true, "right": true, "bottom": true } } ] })");
+		const JsonDocument fixed_slab_document = read_json_file(fixed_slab.string().c_str());
+		const JsonValue fixed_slab_objects = fixed_slab_document.root().array("collision_objects");
+		require(fixtures.load([](rapidjson::Document&) {}).player().size.x == 52.0f,
+			"The fixed-slab fixture assumes the authored 52-unit player width");
+		for (const float speed : { 290.0f, 300.0f })
+		{
+			const GameTuning slab_y = fixtures.load([speed](rapidjson::Document& d)
+				{
+					d["player"]["max_velocity"]["y"].SetFloat(speed);
+					d["player"]["drop_down_velocity"].SetFloat(0.0f);
+					d["player"]["paint_underfoot"]["enabled"].SetBool(false);
+					d["player"]["max_velocity"]["x"].SetFloat(100.0f);
+					d["player"]["x_initial_velocity"].SetFloat(1.0f);
+				});
+			const std::string message = rejection(slab_y, world.builder(slab_y), fixed_slab_objects, 0.5f);
+			require(speed == 300.0f ? mentions(message, { "vertically", "height" }) : message.empty(),
+				"The fixed-slab vertical tunnelling bound disagreed with its cross-section: " + message);
+		}
+		for (const float speed : { 205.0f, 215.0f })
+		{
+			const GameTuning slab_x = fixtures.load([speed](rapidjson::Document& d)
+				{
+					d["player"]["max_velocity"]["x"].SetFloat(speed);
+					d["player"]["x_initial_velocity"].SetFloat(1.0f);
+					d["player"]["drop_down_velocity"].SetFloat(0.0f);
+					d["player"]["paint_underfoot"]["enabled"].SetBool(false);
+					d["player"]["max_velocity"]["y"].SetFloat(100.0f);
+				});
+			const std::string message = rejection(slab_x, world.builder(slab_x), fixed_slab_objects, 0.5f);
+			require(speed == 215.0f ? mentions(message, { "horizontally", "width" }) : message.empty(),
+				"The fixed-slab horizontal tunnelling bound disagreed with its cross-section: " + message);
+		}
 		std::cout << "Rejected: falling, running, a first step and a drop-through past the "
-			"course's geometry, a zero size or cap at load, and a step landing exactly on "
-			"the engine's boundary.\n";
+			"course's geometry, a zero size or cap at load, a step landing exactly on "
+			"the engine's boundary, and speeds crossing a sloped fixed slab's cross-section.\n";
 	}
 
 	// The row this case closes said "the sniper's 2000 u/s already exceeds

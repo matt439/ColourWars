@@ -159,7 +159,7 @@ struct Presentation::Validation
 	void check_status(const StatusMessage& message, const std::string& font,
 		const Vector2F& position, const Vector2F& paper_size, const MenuPaperArtPresentation& art,
 		std::initializer_list<RectangleF> obstacles) const;
-	void check_controls_item(MenuItem item, int row, bool fitted_label) const;
+	Vector2F check_controls_item(MenuItem item, int row, bool fitted_label) const;
 	RectangleF check_settings_row(const std::string& key, const std::wstring& words,
 		const std::string& font, const Vector2F& position, bool row, bool option_label = false) const;
 	RectangleF check_help_fit(const std::string& key, const std::wstring& text,

@@ -53,7 +53,7 @@ namespace paint_fill_json
 
     inline float number(const Json& object, const char* name)
     {
-        const Json& value = member(object, name);
+        const Json& value = binding_member(object, name);
         if (!value.IsNumber() || !(std::abs(value.GetDouble()) <= static_cast<double>((std::numeric_limits<float>::max)())))
             fail(std::string("invalid coordinate '") + name + "'");
         return static_cast<float>(value.GetDouble());
@@ -62,7 +62,7 @@ namespace paint_fill_json
     inline PaintFaceRectangle rectangle(const Json& object)
     {
         const bool xywh = object.HasMember(key::rectangle);
-        const Json& rect = member(object, xywh ? key::rectangle : key::rectangle_tlbr);
+        const Json& rect = binding_member(object, xywh ? key::rectangle : key::rectangle_tlbr);
         const float x = number(rect, xywh ? "x" : "left"), y = number(rect, xywh ? "y" : "top");
         const float w = xywh ? number(rect, "width") : number(rect, "right") - x;
         const float h = xywh ? number(rect, "height") : number(rect, "bottom") - y;
@@ -83,14 +83,14 @@ namespace paint_fill_json
         {
             const Json& object = objects[i];
             if (!object.IsObject() || !object.HasMember(key::name)) { continue; }
-            const Json& value = object[key::name];
+            const Json& value = binding_member(object, key::name);
             if (!value.IsString() || std::string_view(value.GetString(), value.GetStringLength()) != name) { continue; }
             if (match) { fail("ambiguous object '" + std::string(name) + "'"); }
             match = i;
         }
         if (!match) { fail("unknown object '" + std::string(name) + "'"); }
         const Json& object = objects[static_cast<rapidjson::SizeType>(*match)];
-        if (text(member(object, key::type)) != level_format::object_type::structure_paintable || object.HasMember(key::motion))
+        if (text(binding_member(object, key::type)) != level_format::object_type::structure_paintable || object.HasMember(key::motion))
             fail("object '" + std::string(name) + "' must be a fixed StructurePaintable");
         return *match;
     }
@@ -101,7 +101,7 @@ namespace paint_fill_json
         const Json& declaration = binding_member(root, key::paint_fill);
         const Json& trigger = binding_member(declaration, "trigger");
         const Json& target = binding_member(declaration, "target");
-        const Json& objects = member(root, key::collision_objects);
+        const Json& objects = binding_member(root, key::collision_objects);
         if (!objects.IsArray()) { fail("collision_objects must be an array"); }
         try { level_format::limit::check_object_count(objects.Size()); }
         catch (const std::invalid_argument& error) { fail(error.what()); }
@@ -110,16 +110,23 @@ namespace paint_fill_json
         std::vector<PaintPolygon> slabs;
         for (const Json& object : objects.GetArray())
         {
-            const auto type = text(member(object, key::type));
+            const auto type = text(binding_member(object, key::type));
             if (object.HasMember(key::motion)) { continue; }
             if (type == level_format::object_type::structure || type == level_format::object_type::structure_paintable)
                 flat.push_back(rectangle(object));
             else if (type == level_format::object_type::fixed_slab_paintable)
             {
-                const Json& slab = member(object, key::slab);
-                const auto rise = text(member(slab, "rise"));
+                const Json& slab = binding_member(object, key::slab);
+                const auto rise = text(binding_member(slab, "rise"));
                 if (rise != "left" && rise != "right") { fail("invalid slab rise"); }
-                slabs.push_back(authored_slab_paint_polygon(number(slab, "x"), number(slab, "y"), rise == "right"));
+                try
+                {
+                    slabs.push_back(authored_slab_paint_polygon(number(slab, "x"), number(slab, "y"), rise == "right"));
+                }
+                catch (const std::invalid_argument& error)
+                {
+                    fail(error.what());
+                }
             }
         }
         struct ScoringFace
@@ -135,7 +142,7 @@ namespace paint_fill_json
             const bool along_x = name == "top" || name == "bottom";
             const bool leading = name == "top" || name == "left";
             if (!along_x && name != "left" && name != "right") { fail("unknown face '" + std::string(name) + "'"); }
-            const Json& enabled = member(member(object, key::paintable_faces), std::string(name).c_str());
+            const Json& enabled = binding_member(binding_member(object, key::paintable_faces), std::string(name).c_str());
             if (!enabled.IsBool() || !enabled.GetBool()) { fail("disabled face '" + std::string(name) + "'"); }
             const PaintFaceRectangle rect = rectangle(object);
             const float edge = along_x ? (leading ? rect.top : rect.bottom) : (leading ? rect.left : rect.right);

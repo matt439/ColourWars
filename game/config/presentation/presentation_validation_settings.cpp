@@ -28,7 +28,7 @@ using namespace presentation_read;
 using namespace presentation_validation;
 
 // A Controls or Sticks action row, clear of the help column and status line.
-void Presentation::Validation::check_controls_item(MenuItem item, int row, bool fitted_label) const
+Vector2F Presentation::Validation::check_controls_item(MenuItem item, int row, bool fitted_label) const
 {
 	const ControlsSettingsPresentation& controls = this->presentation.controls_settings_;
 	const Vector2F position = controls.layout.position +
@@ -50,6 +50,7 @@ void Presentation::Validation::check_controls_item(MenuItem item, int row, bool 
 		throw std::runtime_error(this->presentation.source_path_ + ": menu_text.items." +
 			menu_item_keys[static_cast<size_t>(item)] + " must fit above the controls status line including focus padding.");
 	}
+	return size;
 }
 
 // Phase 1: Controls' eleven rows.
@@ -62,7 +63,7 @@ void Presentation::Validation::validate_controls_actions() const
 		check_controls_item(controls_items[index], static_cast<int>(index), index >= 4 && index <= 8);
 	}
     // Graphics is a distinct, sparse page using the same panel geometry.
-    check_controls_item(MenuItem::crt_monitor, 0, true);
+    const Vector2F crt_size = check_controls_item(MenuItem::crt_monitor, 0, true);
     check_controls_item(MenuItem::apply, 4, true);
     check_controls_item(MenuItem::back, 5, false);
     const auto& controls = this->presentation.controls_settings_;
@@ -76,19 +77,20 @@ void Presentation::Validation::validate_controls_actions() const
         controls.box_size, controls.art, controls.layout.spacing.y, true);
     check_value("off", values.off, controls.item_font, crt_value_pos, graphics_value_limit,
         controls.box_size, controls.art, controls.layout.spacing.y, true);
-    const Vector2F heading = fixed_menu_size("menu_text.graphics.heading", graphics.heading,
-        this->presentation.menu_.heading_font);
-    check_fixed_paper("menu_text.graphics.heading", RectangleF(controls.heading_position, heading),
-        controls.box_size, controls.art.focus_padding);
+    const RectangleF heading = check_settings_row("menu_text.graphics.heading", graphics.heading,
+        this->presentation.menu_.heading_font, controls.heading_position, false);
+    if (heading.bottom() > controls.layout.position.y - controls.art.focus_padding.y)
+    {
+        throw std::runtime_error(this->presentation.source_path_ +
+            ": menu_text.graphics.heading must end before its first focus card.");
+    }
     const RectangleF help_area(controls.controls_position, controls.controls_size);
     const RectangleF help = check_help_fit("menu_text.graphics.help", graphics.help,
         controls.controls_position, controls.controls_size, help_area);
     const Vector2F launch_pos = controls.layout.position + Vector2F(0.0f, controls.layout.spacing.y * 2.0f);
     const float launch_width = menu_geometry::settings_action_width(controls, launch_pos.x);
-    const float row0_bottom = controls.layout.position.y +
-        fixed_menu_size("menu_text.items.crt_monitor",
-            this->presentation.menu_text_.item(MenuItem::crt_monitor), controls.item_font).y +
-        controls.art.focus_padding.y;
+    const Vector2F launch_limit(launch_width, controls.layout.spacing.y);
+    const float row0_bottom = controls.layout.position.y + crt_size.y + controls.art.focus_padding.y;
     const float row4_top = controls.layout.position.y + controls.layout.spacing.y * 4.0f -
         controls.art.focus_padding.y;
     for (const auto& [launch_key, words] : {
@@ -98,7 +100,12 @@ void Presentation::Validation::validate_controls_actions() const
         std::pair{ "menu_text.graphics.override_off", &graphics.override_off } })
     {
         const Vector2F raw = fixed_menu_size(launch_key, *words, controls.help_font);
-        const float scale = std::min(1.0f, launch_width / raw.x);
+        const float scale = menu_geometry::fit_scale(raw, launch_limit);
+        if (!std::isfinite(scale) || scale <= 0.0f)
+        {
+            throw std::runtime_error(this->presentation.source_path_ + ": " + launch_key +
+                " must retain finite positive fitted bounds.");
+        }
         const Vector2F fitted = raw * scale;
         const RectangleF note(launch_pos, fitted);
         check_fixed_paper(launch_key, note, controls.box_size, Vector2F::zero);

@@ -149,6 +149,28 @@ namespace
             d["main_menu"]["quick_match"]["back_position"]["x"].SetFloat(1840.0f-28.0f-width+extra); }; };
         variants.load(at(0)).validate_resources(world.render,world.audio);
         variants.rejects("quick_match","back_position",at(0.25f),&world);
+        // F021: placeholder-only quick_match.body strips cleanly to empty literal.
+        variants.load([](rapidjson::Document& d) {
+            d["menu_text"]["quick_match"]["body"].SetString("{duration}", d.GetAllocator());
+        }).validate_resources(world.render, world.audio);
+        // F022: Graphics heading must clear both the help column and row 0 focus card.
+        const auto& controls = defaults.controls_settings();
+        const auto heading_font = world.render.resolve_sprite_font(defaults.menu().heading_font);
+        std::string wide_heading = "W";
+        while (world.render.measure_text(heading_font, std::wstring(wide_heading.begin(), wide_heading.end())).x <=
+            controls.controls_position.x - controls.heading_position.x)
+        {
+            wide_heading.push_back('W');
+        }
+        variants.rejects("graphics.heading", "controls column", [&wide_heading](rapidjson::Document& d) {
+            d["menu_text"]["graphics"]["heading"].SetString(wide_heading.c_str(), d.GetAllocator());
+        }, &world);
+        const float heading_height = world.render.measure_text(
+            heading_font, defaults.menu_text().graphics.heading).y;
+        const float overlap_y = controls.layout.position.y - controls.art.focus_padding.y - heading_height + 1.0f;
+        variants.rejects("graphics.heading", "first focus card", [overlap_y](rapidjson::Document& d) {
+            d["controls_settings"]["heading_position"]["y"].SetFloat(overlap_y);
+        }, &world);
     }
 
     void check_score_basis(Variants& variants, World& world)
