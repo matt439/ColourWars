@@ -11,14 +11,13 @@ ProfilesMenu::ProfilesMenu(MenuContext* context, int opening_slot) : SettingsPan
 
 void ProfilesMenu::init()
 {
-	this->input()->reset_actions();
 	this->pressing_slot_ = this->opening_slot();
 	// Open on the profile the opening pad wears, else the first.
 	this->profile_ = this->settings_session()->worn_profile(this->opening_slot());
 	if (this->profile_ < 0 && !this->save()->profiles().list.empty()) { this->profile_ = 0; }
 	const ControlsSettingsPresentation& look = this->panel_look();
 	const MenuStyle style = this->panel_style();
-	this->focus_.set_style({ look.art.focus_ink, look.art.ink, look.art.disabled_ink });
+	this->init_panel_focus();
 	this->set_prompts(MenuPrompt::profiles);
 	this->build_panel(style);
 	const ProfilesMenuText& copy = this->text().profiles;
@@ -32,10 +31,10 @@ void ProfilesMenu::init()
 			this->calculate_widget_position(1, index), style, look.art.ink, this->render_resources(),
 			std::move(adjust), &look.art, value_limit);
 	};
-	this->profile_row_ = row("profile", copy.profile, 0, [this](Direction direction) { this->change_profile(direction); });
-	this->name_row_ = row("name", copy.name, 1, [](Direction) {});
-	this->boost_row_ = row("boost", copy.boost, 2, [this](Direction direction) { this->change_boost(direction); });
-	this->wearer_row_ = row("worn_by", copy.worn_by, 3, [this](Direction direction) { this->change_wearer(direction); });
+	this->profile_row_ = row("profile", copy.profile, settings_rows::profiles_profile, [this](Direction direction) { this->change_profile(direction); });
+	this->name_row_ = row("name", copy.name, settings_rows::profiles_name, [](Direction) {});
+	this->boost_row_ = row("boost", copy.boost, settings_rows::profiles_boost, [this](Direction direction) { this->change_boost(direction); });
+	this->wearer_row_ = row("worn_by", copy.worn_by, settings_rows::profiles_worn_by, [this](Direction direction) { this->change_wearer(direction); });
 	for (OptionRow* option : { this->profile_row_.get(), this->name_row_.get(), this->boost_row_.get(), this->wearer_row_.get() })
 	{
 		this->text_container_->add_child(option);
@@ -54,24 +53,15 @@ void ProfilesMenu::init()
 		this->focus_.add(widget, std::move(activate));
 		return widget;
 	};
-	this->new_ = action("new_profile", copy.new_profile, 4, [this] { this->add_profile(); });
-	this->delete_ = action("delete_profile", copy.delete_profile, 5, [this] { this->delete_profile(); });
-	action("back", this->text().item(MenuItem::back), 6, [this] { this->pop_page(); });
-	this->status_limit_ = this->status_limit(style);
+	this->new_ = action("new_profile", copy.new_profile, settings_rows::profiles_new, [this] { this->add_profile(); });
+	this->delete_ = action("delete_profile", copy.delete_profile, settings_rows::profiles_delete, [this] { this->delete_profile(); });
+	action("back", this->text().item(MenuItem::back), settings_rows::profiles_back, [this] { this->pop_page(); });
 	this->help_ = this->add_text("help", copy.help, look.help_font, look.controls_position);
 	fit_text(*this->help_, RectangleF(look.controls_position, look.controls_size));
 	this->status_ = this->add_text("status", L"", look.help_font, this->status_limit_.position());
 	this->refresh_values();
 	if (this->profile_ < 0) { this->focus_.set_focused(0, this->new_); }
 	this->set_status(copy.idle_status);
-}
-
-void ProfilesMenu::set_status(const std::wstring& value, bool warning)
-{
-	this->status_->set_text(value);
-	this->status_->set_colour(warning ? this->presentation().main_menu().options_warning_colour :
-		this->presentation().controls_settings().art.focus_ink);
-	fit_text(*this->status_, this->status_limit_);
 }
 
 void ProfilesMenu::report_save(bool saved, const std::wstring& success)
@@ -286,7 +276,6 @@ bool ProfilesMenu::update_name_edit(const ProcessedMenuInput& input)
 
 void ProfilesMenu::update_page(float /*dt*/)
 {
-	if (!this->context()->active()) { return; }
 	std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
 	std::vector<int> slots;
 	if (this->opening_slot() >= 0)
@@ -318,16 +307,9 @@ void ProfilesMenu::update_page(float /*dt*/)
 		}
 		else if (input.direction == Direction::left || input.direction == Direction::right)
 		{
-			const OptionRow* option = dynamic_cast<const OptionRow*>(this->focus_.focused(0));
-			if (option != nullptr && this->focus_.enabled(option) && option != this->name_row_.get())
+			if (this->adjust_focused_option(input.direction, this->name_row_.get()) != nullptr)
 			{
-				const std::wstring before(option->value());
-				option->adjust(input.direction);
-				if (option->value() != before)
-				{
-					this->press_focus();
-					this->play_wave(this->direction_sound_);
-				}
+				this->play_wave(this->direction_sound_);
 			}
 		}
 		else if (this->focus_.move(0, input.direction))

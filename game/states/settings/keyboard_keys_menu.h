@@ -33,7 +33,6 @@ private:
 	void finish_capture(bool accepted);
 	void refresh_values();
 	void refresh_capture_status();
-	void set_status(const std::wstring& value, bool warning = false);
 	void apply();
 	void reset_pending();
 	void set_actions_enabled(bool enabled);
@@ -53,7 +52,4 @@ private:
 	bool help_shown_ = false;
 	bool shown_collision_ = false;
 	labrador::RectangleF help_limit_;
-	labrador::RectangleF status_limit_;
-	labrador::Colour status_ink_;
-	labrador::Colour warning_ink_;
 };

@@ -15,10 +15,6 @@ MainMenuPlayerCount::MainMenuPlayerCount(MenuContext* context) :
 }
 void MainMenuPlayerCount::update_page(float /*dt*/)
 {
-	if (!this->context()->active())
-	{
-		return;
-	}
 	const std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
 	for (int slot = 0; slot < static_cast<int>(inputs.size()); ++slot)
 	{
@@ -389,10 +385,6 @@ void RosterSetupPage::take_profile_boost(int slot)
 
 void MainMenuJoin::update_page(float /*dt*/)
 {
-	if (!this->context()->active())
-	{
-		return;
-	}
 	MatchSetup* settings = this->level_settings();
 	const std::vector<ProcessedMenuInput> players = this->input()->player_inputs(*settings);
 	const std::vector<ProcessedMenuInput> inputs = this->menu_inputs();

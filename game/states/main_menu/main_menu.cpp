@@ -205,10 +205,7 @@ void MainMenuTitle::update_page(float dt)
 		}
 	}
 	const std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
-	if (this->context()->active())
-	{
-		this->no_pad_->set_hidden(!title_shows_no_controller(inputs));
-	}
+	this->no_pad_->set_hidden(!title_shows_no_controller(inputs));
 	if (std::any_of(inputs.begin(), inputs.end(),
 		[](const ProcessedMenuInput& input) { return input.action == MenuInputAction::proceed; }))
 	{

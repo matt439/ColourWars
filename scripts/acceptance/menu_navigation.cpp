@@ -326,6 +326,32 @@ namespace
         mouse.on_button_up(MouseButton::right);
         require(click_frame() == MenuInputAction::back, "Releasing an observed right click must back");
 
+        // Sub-frame clicks (down and up before the next poll) still act once,
+        // unless conflicting buttons are involved.
+        mouse.on_button_down(MouseButton::left);
+        mouse.on_button_up(MouseButton::left);
+        require(click_frame() == MenuInputAction::proceed, "A sub-frame left click must proceed");
+        require(click_frame() == MenuInputAction::none, "A sub-frame left click must proceed once");
+
+        mouse.on_button_down(MouseButton::right);
+        mouse.on_button_up(MouseButton::right);
+        require(click_frame() == MenuInputAction::back, "A sub-frame right click must back");
+        require(click_frame() == MenuInputAction::none, "A sub-frame right click must back once");
+
+        mouse.on_button_down(MouseButton::left);
+        mouse.on_button_down(MouseButton::right);
+        mouse.on_button_up(MouseButton::left);
+        mouse.on_button_up(MouseButton::right);
+        require(click_frame() == MenuInputAction::none, "Simultaneous sub-frame left and right clicks must choose neither");
+
+        mouse.on_button_down(MouseButton::right);
+        click_frame();
+        mouse.on_button_down(MouseButton::left);
+        mouse.on_button_up(MouseButton::left);
+        require(click_frame() == MenuInputAction::none, "A sub-frame left click while right is held must choose neither");
+        mouse.on_button_up(MouseButton::right);
+        require(click_frame() == MenuInputAction::back, "Releasing the still-held right button alone afterward backs");
+
         // Shoot (left) and Sub (right) held from play into a new menu.
         for (const MouseButton held : { MouseButton::left, MouseButton::right })
         {

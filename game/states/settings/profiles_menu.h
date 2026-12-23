@@ -25,7 +25,6 @@ private:
 		size_t cursor = 0;
 	};
 	void refresh_values();
-	void set_status(const std::wstring& value, bool warning = false);
 	void report_save(bool saved, const std::wstring& success);
 	void begin_name_edit();
 	bool update_name_edit(const ProcessedMenuInput& input);
@@ -48,5 +47,4 @@ private:
 	labrador::UiText* delete_ = nullptr;
 	labrador::UiText* new_ = nullptr;
 	labrador::UiText* help_ = nullptr;
-	labrador::RectangleF status_limit_;
 };

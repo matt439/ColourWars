@@ -178,10 +178,6 @@ void PauseMenuInitial::cycle_loadout(Direction direction)
 
 void PauseMenuInitial::update_page(float /*dt*/)
 {
-	if (!this->context()->active())
-	{
-		return;
-	}
 	this->refresh_connections();
 	const std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
 	if (this->waiting_for_players_ && reclaim_missing_seat(*this->level_settings(),
@@ -453,10 +449,6 @@ PauseMenuConfirmation::PauseMenuConfirmation(MenuContext* context,
 
 void PauseMenuConfirmation::update_page(float /*dt*/)
 {
-	if (!this->context()->active())
-	{
-		return;
-	}
 	if (this->type_ == ConfirmationType::restart &&
 		disconnected_player_slot(*this->level_settings(), *this->data()->gamepads(),
 			this->data()->debug()) != -1)

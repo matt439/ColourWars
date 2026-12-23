@@ -183,7 +183,7 @@ void Presentation::Validation::validate_results_lines(const StageGeometry& stage
 		const bool save_action = field.second != &actions.continue_action;
 		RectangleF bounds = menu_geometry::results_action(results, size, save_action);
 		bounds.inflate(menu_geometry::results_action_art(results).focus_padding);
-		const float arrow = 7.0f * results.art.keyline_width;
+		const float arrow = menu_geometry::focus_arrow_left_keylines * results.art.keyline_width;
 		bounds.x -= arrow;
 		bounds.width += arrow;
 		const RectangleF column(

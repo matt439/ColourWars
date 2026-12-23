@@ -25,6 +25,7 @@ public:
 	void debug_reset_input(int pad_slot) override;
 protected:
 	bool shows_focus_backing() const override { return false; }
+	bool updates_while_inactive() const override { return true; }
 private:
 	void cancel_trial();
 	bool close_if_finished();

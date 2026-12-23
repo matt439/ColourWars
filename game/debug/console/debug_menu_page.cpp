@@ -47,7 +47,6 @@ DebugMenuPage::~DebugMenuPage()
 
 void DebugMenuPage::init()
 {
-	this->input()->reset_actions();
 	const MenuStyle& style = this->menu_style();
 	const std::string& small_font = this->presentation().controls_settings().help_font;
 	this->focus_.set_style({ style.highlight, style.unhighlight, style.disabled });

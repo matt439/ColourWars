@@ -153,8 +153,7 @@ void Presentation::Validation::validate_credits_text() const
     RectangleF quick_heading(main.quick_heading_position, fixed_menu_size(quick_key,
         words.quick_title, style.heading_font));
     check_fixed_paper(quick_key + ".heading_position", quick_heading, main.credits_box_size, Vector2F::zero);
-    const Vector2F quick_available(menu_geometry::paper_text_right(paper, main.art)-main.quick_body_position.x,
-        main.quick_start_position.y-main.art.focus_padding.y-main.quick_body_position.y);
+    const Vector2F quick_available = menu_geometry::quick_match_body_area(paper, main);
     if(!std::isfinite(quick_available.x) || !std::isfinite(quick_available.y) ||
         quick_available.x<=0.0f || quick_available.y<=0.0f)
         throw std::runtime_error(this->presentation.source_path_+": "+quick_key+
@@ -177,7 +176,7 @@ void Presentation::Validation::validate_credits_text() const
     {
         const Vector2F quick_raw=fixed_menu_size("menu_text.quick_match.body", quick_literal, style.detail_font);
         const float quick_scale=menu_geometry::fit_scale(quick_raw, quick_available);
-        if(!std::isfinite(quick_scale) || quick_scale<0.85f)
+        if(!std::isfinite(quick_scale) || quick_scale<menu_geometry::quick_match_min_scale)
             throw std::runtime_error(this->presentation.source_path_+": "+quick_key+
                 ".body_position: menu_text.quick_match.body must fit at least 85% of the detail font");
         quick_body=RectangleF(main.quick_body_position, quick_raw*quick_scale);
@@ -317,9 +316,11 @@ Presentation::Validation::StatusBacks Presentation::Validation::status_back_card
 	const MainMenuPresentation& main = this->presentation.main_menu_;
 	const ControlsSettingsPresentation& controls = this->presentation.controls_settings_;
 	const auto& options_art = setup.options_art;
-	const RectangleF options_back = padded_back(main.options_position + Vector2F(0.0f, main.options_spacing.y * 8.0f),
+	const RectangleF options_back = padded_back(main.options_position +
+		Vector2F(0.0f, main.options_spacing.y * static_cast<float>(settings_rows::options_back)),
 		main.options_font, options_art);
-	const RectangleF controls_back = padded_back(controls.layout.position + Vector2F(0.0f, controls.layout.spacing.y * 10.0f),
+	const RectangleF controls_back = padded_back(controls.layout.position +
+		Vector2F(0.0f, controls.layout.spacing.y * static_cast<float>(settings_rows::controls_back)),
 		controls.item_font, controls.art);
 	// Pad Buttons: the Pad row, its entries, Reset and Apply, then Back.
 	const RectangleF pad_buttons_back = padded_back(controls.layout.position + Vector2F(0.0f,

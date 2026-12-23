@@ -11,7 +11,6 @@ MainMenuExitConfirmation::MainMenuExitConfirmation(MenuContext* context) :
 
 void MainMenuExitConfirmation::init()
 {
-	this->input()->reset_actions();
 	const MenuStyle& style = this->menu_style();
 	const PauseMenuPresentation& look = this->look_;
 	this->set_prompts(MenuPrompt::select_back);
@@ -67,7 +66,6 @@ bool MainMenuExitConfirmation::debug_dismiss(bool /*leaving_match*/)
 
 void MainMenuExitConfirmation::update_page(float /*dt*/)
 {
-	if (!this->context()->active()) { return; }
 	const std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
 	// Any device can cancel, even when another confirms in the same frame.
 	for (const ProcessedMenuInput& input : inputs)

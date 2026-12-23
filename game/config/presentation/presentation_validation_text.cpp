@@ -96,15 +96,13 @@ RectangleF Presentation::Validation::check_setup_paper(const RectangleF& setup_i
 		// Transparent text shadows retain their original navigation extents.
 		// Include the entire paper card, its shade and the detached arrow.
 		bounds.inflate(main.setup_focus_padding);
+		const RectangleF arrow = menu_geometry::focus_arrow_bounds(bounds, main.art.keyline_width);
 		if (std::max(bounds.height + main.setup_shadow_offset,
-			main.art.keyline_width * 6.0f) > row_spacing)
+			arrow.height) > row_spacing)
 		{
 			throw std::runtime_error(this->presentation.source_path_ + ": " + key +
 				" must fit its setup row including paper padding and shade.");
 		}
-		const RectangleF arrow(bounds.x - main.art.keyline_width * 7.0f,
-			bounds.center().y - main.art.keyline_width * 3.0f,
-			main.art.keyline_width * 5.0f, main.art.keyline_width * 6.0f);
 		bounds = RectangleF::union_of(arrow, RectangleF::union_of(bounds,
 			RectangleF(bounds.position() + Vector2F(main.setup_shadow_offset), bounds.size())));
 	}

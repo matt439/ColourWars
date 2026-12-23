@@ -15,7 +15,6 @@ UserStageRefusalsMenu::UserStageRefusalsMenu(MenuContext* context, std::vector<s
 
 void UserStageRefusalsMenu::init()
 {
-	this->input()->reset_actions();
 	const MainMenuPresentation& main = this->presentation().main_menu();
 	const StageScanPresentation& look = main.stage_scan;
 	const StageScanMenuText& copy = this->text().stage_scan;
@@ -93,7 +92,6 @@ bool UserStageRefusalsMenu::debug_dismiss(bool /*leaving_match*/)
 
 void UserStageRefusalsMenu::update_page(float /*dt*/)
 {
-	if (!this->context()->active()) { return; }
 	const auto inputs = this->menu_inputs();
 	for (const ProcessedMenuInput& input : inputs)
 	{

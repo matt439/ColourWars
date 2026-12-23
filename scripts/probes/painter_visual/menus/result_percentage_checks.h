@@ -249,7 +249,8 @@ void result_percentage_checks(Application& app, Registry<LevelLoadedInfo>& level
                 { const MenuPaperArtwork plate(plates[side], app.render_resources(), &style, &look.art, &empty_focus); plate.draw(list); }
         }
         draw_results_accents_reference(list, app.render_resources(), style, look.art, panel, fixture.info, details,
-            mark_a.bounds(), mark_b.bounds(), plates[0], plates[1], labels[0]->bounds());
+            mark_a.bounds(), mark_b.bounds(), plates[0], plates[1], labels[0]->bounds(),
+            heading.bounds(), fill_box);
         list.set_filter(TextureFilter::linear);
         heading.draw(list); mark_a.draw(list); mark_b.draw(list); score.draw(list); outcome.draw(list);
         for (const auto& label : labels) { label->draw(list); }

@@ -434,7 +434,7 @@ namespace presentation_read
 			throw std::runtime_error(json.where() + ": options_value_x must follow the label inside options_box_size.");
 		}
 		if (menu.options_heading_position.y >= menu.options_position.y ||
-			menu.options_position.y + menu.options_spacing.y * 8.0f >= menu.options_status_position.y ||
+			menu.options_position.y + menu.options_spacing.y * static_cast<float>(settings_rows::options_back) >= menu.options_status_position.y ||
 			menu.options_spacing.y <= options_art.focus_padding.y * 2.0f ||
 			menu.options_spacing.x > design_resolution.x)
 		{
@@ -716,7 +716,7 @@ namespace presentation_read
 		// Five settings, Pad Sticks/Keyboard Keys/Pad Buttons/Profiles and Apply/Back share the left
 		// column. Reserve their authored size, focus card and shadow before the help and status text.
 		const Vector2F last_row_bottom = menu.layout.position + menu.layout.size +
-			Vector2F(menu.layout.spacing.x, menu.layout.spacing.y * 10.0f);
+			Vector2F(menu.layout.spacing.x, menu.layout.spacing.y * static_cast<float>(settings_rows::controls_back));
 		const Vector2F rows_bottom = last_row_bottom + menu.art.focus_padding + Vector2F(menu.art.shadow_offset);
 		if (rows_bottom.x >= menu.controls_position.x || rows_bottom.y >= bottom.y ||
 			menu.layout.spacing.x <= menu.layout.size.x + menu.art.focus_padding.x ||

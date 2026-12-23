@@ -40,18 +40,28 @@ public:
 	ResultsMenuInitial(MenuContext* context, const LevelEndInfo& end_info,
 		const Session& session = Session(), bool revealed = false,
 		const RecordOutcome& record = RecordOutcome(), std::function<bool()> save_arena = {});
+	~ResultsMenuInitial() override;
 	// The record line's text, or empty when the page shows none.
 	static std::wstring record_text(const RecordOutcome& record, const MenuRecordText& text);
 	void init() override;
 	void update_page(float dt) override;
+	void on_suspend() override;
+	void on_resume() override;
+	void on_deactivated() override;
+	void on_activated() override;
 	// Proceeds as a confirm would; the match then opens the end menu.
 	bool debug_dismiss(bool leaving_match) override;
 	// Toward an armed time-lapse: closes as debug_dismiss does.
 	bool debug_watch_replay() override;
 private:
 	bool shows_focus_backing() const override { return false; }
+	bool fill_sound_should_play() const;
+	void start_fill_sound();
+	void stop_fill_sound();
 	Session session_;
 	bool revealed_ = false;
+	bool covered_ = false;
+	bool fill_sound_playing_ = false;
 	RecordOutcome record_;
 	std::function<bool()> save_arena_;
 	MenuPaperArtPresentation action_art_;

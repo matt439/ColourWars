@@ -58,14 +58,17 @@ void Presentation::Validation::validate_controls_actions() const
 {
 	const MenuItem controls_items[]{ MenuItem::pad_sticks, MenuItem::keyboard_jump, MenuItem::pad_buttons, MenuItem::profiles, MenuItem::music_volume,
 		MenuItem::sfx_volume, MenuItem::view_shake, MenuItem::aim_marker, MenuItem::reduce_effects, MenuItem::apply, MenuItem::back };
+	static_assert(std::size(controls_items) == settings_rows::controls_back + 1);
 	for (size_t index = 0; index < std::size(controls_items); ++index)
 	{
-		check_controls_item(controls_items[index], static_cast<int>(index), index >= 4 && index <= 8);
+		check_controls_item(controls_items[index], static_cast<int>(index),
+			index >= static_cast<size_t>(settings_rows::controls_music) &&
+			index <= static_cast<size_t>(settings_rows::controls_reduce_effects));
 	}
     // Graphics is a distinct, sparse page using the same panel geometry.
-    const Vector2F crt_size = check_controls_item(MenuItem::crt_monitor, 0, true);
-    check_controls_item(MenuItem::apply, 4, true);
-    check_controls_item(MenuItem::back, 5, false);
+    const Vector2F crt_size = check_controls_item(MenuItem::crt_monitor, settings_rows::graphics_crt, true);
+    check_controls_item(MenuItem::apply, settings_rows::graphics_apply, true);
+    check_controls_item(MenuItem::back, settings_rows::graphics_back, false);
     const auto& controls = this->presentation.controls_settings_;
     const auto& graphics = this->presentation.menu_text_.graphics;
     const auto& values = this->presentation.menu_text_.values;
@@ -87,11 +90,13 @@ void Presentation::Validation::validate_controls_actions() const
     const RectangleF help_area(controls.controls_position, controls.controls_size);
     const RectangleF help = check_help_fit("menu_text.graphics.help", graphics.help,
         controls.controls_position, controls.controls_size, help_area);
-    const Vector2F launch_pos = controls.layout.position + Vector2F(0.0f, controls.layout.spacing.y * 2.0f);
+    const Vector2F launch_pos = controls.layout.position +
+        Vector2F(0.0f, controls.layout.spacing.y * static_cast<float>(settings_rows::graphics_launch));
     const float launch_width = menu_geometry::settings_action_width(controls, launch_pos.x);
     const Vector2F launch_limit(launch_width, controls.layout.spacing.y);
     const float row0_bottom = controls.layout.position.y + crt_size.y + controls.art.focus_padding.y;
-    const float row4_top = controls.layout.position.y + controls.layout.spacing.y * 4.0f -
+    const float row4_top = controls.layout.position.y +
+        controls.layout.spacing.y * static_cast<float>(settings_rows::graphics_apply) -
         controls.art.focus_padding.y;
     for (const auto& [launch_key, words] : {
         std::pair{ "menu_text.graphics.launch_on", &graphics.launch_on },
@@ -116,7 +121,8 @@ void Presentation::Validation::validate_controls_actions() const
         }
     }
     const RectangleF back = padded_back(controls.layout.position +
-        Vector2F(0.0f, controls.layout.spacing.y * 5.0f), controls.item_font, controls.art);
+        Vector2F(0.0f, controls.layout.spacing.y * static_cast<float>(settings_rows::graphics_back)),
+        controls.item_font, controls.art);
     for (const StatusMessage& message : { StatusMessage{"graphics.pending", graphics.pending},
         StatusMessage{"graphics.saved", graphics.saved}, StatusMessage{"graphics.saved_override", graphics.saved_override},
         StatusMessage{"graphics.save_failed", graphics.save_failed} })
@@ -381,21 +387,21 @@ RectangleF Presentation::Validation::validate_profiles_text(const RectangleF& he
 	const auto profile_row = [&](int row) { return controls.layout.position + Vector2F(0.0f, controls.layout.spacing.y * static_cast<float>(row)); };
 	const auto profile_value = [&](const char* key, const std::wstring& words, int row)
 	{ std::ignore = profiles_text(key, words, controls.item_font, profile_row(row) + Vector2F(controls.layout.spacing.x, 0.0f), true); };
-	profiles_text("profile", profiles.profile, controls.item_font, profile_row(0), true, true);
-	profiles_text("name", profiles.name, controls.item_font, profile_row(1), true, true);
-	profiles_text("boost", profiles.boost, controls.item_font, profile_row(2), true, true);
-	profiles_text("worn_by", profiles.worn_by, controls.item_font, profile_row(3), true, true);
+	profiles_text("profile", profiles.profile, controls.item_font, profile_row(settings_rows::profiles_profile), true, true);
+	profiles_text("name", profiles.name, controls.item_font, profile_row(settings_rows::profiles_name), true, true);
+	profiles_text("boost", profiles.boost, controls.item_font, profile_row(settings_rows::profiles_boost), true, true);
+	profiles_text("worn_by", profiles.worn_by, controls.item_font, profile_row(settings_rows::profiles_worn_by), true, true);
 	// The widest name, as shown and while its first letter is being edited.
 	const std::wstring widest_name(player_profiles::max_name_length, L'W');
-	profile_value("none", profiles.none, 0);
-	profile_value("none", widest_name, 0);
-	profile_value("none", L"[W]" + widest_name.substr(1), 1);
-	profile_value("none", L"[_]", 1);
+	profile_value("none", profiles.none, settings_rows::profiles_profile);
+	profile_value("none", widest_name, settings_rows::profiles_profile);
+	profile_value("none", L"[W]" + widest_name.substr(1), settings_rows::profiles_name);
+	profile_value("none", L"[_]", settings_rows::profiles_name);
 	// Boost and pad labels are checked where they first appear; OptionRow
 	// fits every value to its column, so here only this page's own words.
-	profile_value("nobody", profiles.nobody, 3);
-	profiles_text("new_profile", profiles.new_profile, controls.item_font, profile_row(4), true);
-	profiles_text("delete_profile", profiles.delete_profile, controls.item_font, profile_row(5), true);
+	profile_value("nobody", profiles.nobody, settings_rows::profiles_worn_by);
+	profiles_text("new_profile", profiles.new_profile, controls.item_font, profile_row(settings_rows::profiles_new), true);
+	profiles_text("delete_profile", profiles.delete_profile, controls.item_font, profile_row(settings_rows::profiles_delete), true);
 	const RectangleF profiles_help = check_help_fit("menu_text.profiles.help", profiles.help,
 		controls.controls_position, controls.controls_size, help_area);
 	return profiles_help;
@@ -488,7 +494,7 @@ void Presentation::Validation::validate_profiles_statuses(const RectangleF& prof
 	const MenuStatusText& status_text = this->presentation.menu_text_.status;
 	const ProfilesMenuText& profiles = this->presentation.menu_text_.profiles;
 	const auto profile_row = [&](int row) { return controls.layout.position + Vector2F(0.0f, controls.layout.spacing.y * static_cast<float>(row)); };
-	const RectangleF profiles_back = padded_back(profile_row(6), controls.item_font, controls.art);
+	const RectangleF profiles_back = padded_back(profile_row(settings_rows::profiles_back), controls.item_font, controls.art);
 	const StatusMessage profiles_statuses[]{ { "profiles.idle_status", profiles.idle_status },
 		{ "profiles.saved_status", profiles.saved_status }, { "profiles.editing_status", profiles.editing_status },
 		{ "profiles.name_taken_status", profiles.name_taken_status }, { "profiles.full_status", profiles.full_status },

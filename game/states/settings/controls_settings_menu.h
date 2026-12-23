@@ -21,7 +21,6 @@ public:
 private:
 	void refresh_values();
 	void refresh_help();
-	void set_status(const std::wstring& text, const labrador::Colour& colour);
 	void apply_settings();
 	PlaySettings selection_;
 	labrador::SoundBank::WaveHandle volume_preview_sound_;

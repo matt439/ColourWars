@@ -15,6 +15,8 @@ public:
 		const labrador::RectangleF& mark_a, const labrador::RectangleF& mark_b,
 		const labrador::RectangleF& plate_a, const labrador::RectangleF& plate_b,
 		const labrador::RectangleF& winner_bounds,
+		const labrador::RectangleF& heading_bounds,
+		const labrador::RectangleF& fill_box,
 		const LevelEndInfo& end_info,
 		const MenuStyle* style, const MenuPaperArtPresentation* art,
 		labrador::RenderResources* resources);
@@ -29,6 +31,8 @@ private:
 	labrador::RectangleF plate_a_;
 	labrador::RectangleF plate_b_;
 	labrador::RectangleF winner_bounds_;
+	labrador::RectangleF heading_bounds_;
+	labrador::RectangleF fill_box_;
 	LevelEndInfo end_info_;
 	const MenuPaperArtPresentation* art_ = nullptr;
 	bool details_shown_ = false;

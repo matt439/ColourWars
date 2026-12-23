@@ -145,12 +145,6 @@ void MainMenuStageSelect::update_page(float /*dt*/)
 	this->update_stage_select_visuals();
 }
 
-void MainMenuStageSelect::on_resume()
-{
-	RosterSetupPage::on_resume();
-	this->input()->reset_actions();
-}
-
 void MainMenuStageSelect::refresh_scan_prompt()
 {
 	const bool visible = !this->between_rounds() &&

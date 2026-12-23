@@ -3,6 +3,8 @@
 #include "engine/ui/widget.h"
 #include "game/states/menu_page.h"
 #include "game/states/menu_panel.h"
+#include "game/states/option_row.h"
+#include "game/input/input_slots.h"
 #include "engine/render/colour.h"
 #include "engine/math/shape.h"
 #include "engine/math/vector2f.h"
@@ -37,13 +39,28 @@ protected:
 	int opening_slot() const;
 	// The opening slot's input as menu_input_for_owner reads it.
 	ProcessedMenuInput opening_slot_input(const std::vector<ProcessedMenuInput>& inputs) const;
+	// Filtered menu inputs: only the opening slot when paused, all devices otherwise.
+	std::vector<ProcessedMenuInput> owner_inputs() const;
+	// Physical pad device currently driving logical `slot`, or -1 when another
+	// paused seat reclaimed that port (so unseated logical slots never alias it).
+	int paused_device_slot(int slot) const;
+	// Opening pad slot, or first connected participating pad (then unowned) when
+	// opened from keyboard/main menu, else slot 0.
+	int initial_pad_slot() const;
 
 	// The menu style with the panel's item font.
 	MenuStyle panel_style() const;
+	// Shared focus ink styling across all six settings panels (including disabled ink).
+	void init_panel_focus();
 	// Lays widgets out on the panel's grid and builds the full-screen
 	// background, the centred paper card and the two widget trees holding them.
 	// `style` is panel_style(), with whatever the page changed.
 	void build_panel(const MenuStyle& style);
+	// Adjusts the focused OptionRow (unless `skip` or disabled); plays focus press
+	// and returns the row only when its displayed value changed.
+	const OptionRow* adjust_focused_option(labrador::Direction direction, const OptionRow* skip = nullptr);
+	// Updates the shared status line using warning or normal focus ink and fits it.
+	void set_status(const std::wstring& value, bool warning = false);
 	// Adds a text widget owned by this page to the text tree, in the panel's
 	// ink unless a colour is given.
 	labrador::UiText* add_text(const char* name, const std::wstring& value,
@@ -60,6 +77,7 @@ protected:
 	std::unique_ptr<MenuPaperArtwork> paper_;
 	std::vector<std::unique_ptr<labrador::UiText>> text_widgets_;
 	labrador::UiText* status_ = nullptr;
+	labrador::RectangleF status_limit_;
 private:
 	int opening_slot_ = -1;
 };

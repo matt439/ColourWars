@@ -23,7 +23,6 @@ private:
 	// One row per action entry (pad_entry): PadAction order, each alternate after its primary.
 	static constexpr size_t entry_count = pad_entry_count;
 	void refresh_values();
-	void set_status(const std::wstring& value, bool warning = false);
 	void choose(size_t entry, labrador::Direction direction);
 	void reset_pending();
 	void apply_settings();
@@ -33,5 +32,4 @@ private:
 	std::unique_ptr<OptionRow> pad_;
 	std::array<std::unique_ptr<OptionRow>, entry_count> entries_;
 	labrador::UiText* help_ = nullptr;
-	labrador::RectangleF status_limit_;
 };

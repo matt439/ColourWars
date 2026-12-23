@@ -563,7 +563,6 @@ public:
 		PlayerTeam picker = PlayerTeam::none, bool replay = false);
 	void update_page(float dt) override;
 	void init() override;
-	void on_resume() override;
 protected:
 	bool shows_focus_backing() const override { return false; }
 private:

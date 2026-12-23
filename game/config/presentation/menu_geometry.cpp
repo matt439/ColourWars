@@ -111,6 +111,13 @@ float menu_geometry::settings_action_width(const ControlsSettingsPresentation& l
 	return look.controls_position.x - look.art.focus_padding.x * 2.0f - look.art.shadow_offset - x;
 }
 
+Vector2F menu_geometry::quick_match_body_area(const RectangleF& paper,
+	const MainMenuPresentation& main)
+{
+	return { paper_text_right(paper, main.art) - main.quick_body_position.x,
+		main.quick_start_position.y - main.art.focus_padding.y - main.quick_body_position.y };
+}
+
 RectangleF menu_geometry::results_fill_box(const ResultsMenuPresentation& look)
 {
 	return RectangleF(Vector2F(centred_x(look.fill_box_size.x),

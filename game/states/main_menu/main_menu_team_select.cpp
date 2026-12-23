@@ -343,8 +343,6 @@ PlayerTeam MainMenuTeamSelect::selected_team(int player) const
 
 void MainMenuTeamSelect::init()
 {
-	// A button held on the preceding page cannot shuffle or confirm this one.
-	this->input()->reset_actions();
 	const MainMenuPresentation& look = this->look();
 	const MenuStyle& style = this->menu_style();
 	this->setup_art_ = menu_geometry::setup_art(look);

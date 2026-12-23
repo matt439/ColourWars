@@ -64,6 +64,9 @@ protected:
 	// A physical-key capture owns input before developer shortcuts or queued
 	// page work can inspect it. Its page samples raw input instead of MenuInput.
 	virtual bool owns_raw_keyboard_input() const { return false; }
+	// Unfocused frames skip update_page() unless a page opts in (only
+	// MainMenuDisplayConfirmation, to cancel and close an active trial).
+	virtual bool updates_while_inactive() const { return false; }
 
 	labrador::Vector2F widget_position() const;
 	labrador::Vector2F widget_size() const;

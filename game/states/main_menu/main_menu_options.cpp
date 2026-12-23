@@ -31,7 +31,6 @@ MainMenuOptions::MainMenuOptions(MenuContext* context, std::optional<int> pausin
 
 void MainMenuOptions::update_page(float /*dt*/)
 {
-	if (!this->context()->active()) { return; }
 	std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
 	if (this->pausing_slot_)
 	{
@@ -233,7 +232,6 @@ void MainMenuOptions::restore_defaults()
 
 void MainMenuOptions::init()
 {
-	this->input()->reset_actions();
 	const MainMenuPresentation& look = this->look();
 	const MenuStyle& style = this->menu_style();
 	// The page's rows use the Options font; everything else keeps the menu's.
@@ -288,8 +286,8 @@ void MainMenuOptions::init()
 	this->resolution_row_ = std::make_unique<OptionRow>(
 		"resolution",
 		this->text().item(MenuItem::resolution),
-		this->calculate_widget_position(0, 0),
-		value_position(0),
+		this->calculate_widget_position(0, settings_rows::options_resolution),
+		value_position(settings_rows::options_resolution),
 		row_style,
 		look.art.ink,
 		this->render_resources(),
@@ -301,8 +299,8 @@ void MainMenuOptions::init()
 	this->full_screen_row_ = std::make_unique<OptionRow>(
 		"full_screen",
 		this->text().item(MenuItem::fullscreen),
-		this->calculate_widget_position(0, 1),
-		value_position(1),
+		this->calculate_widget_position(0, settings_rows::options_fullscreen),
+		value_position(settings_rows::options_fullscreen),
 		row_style,
 		look.art.ink,
 		this->render_resources(),
@@ -318,8 +316,8 @@ void MainMenuOptions::init()
 	this->vsync_row_ = std::make_unique<OptionRow>(
 		"vsync",
 		this->text().item(MenuItem::vsync),
-		this->calculate_widget_position(0, 2),
-		value_position(2),
+		this->calculate_widget_position(0, settings_rows::options_vsync),
+		value_position(settings_rows::options_vsync),
 		row_style,
 		look.art.ink,
 		this->render_resources(),
@@ -333,8 +331,8 @@ void MainMenuOptions::init()
 	this->team_palette_row_ = std::make_unique<OptionRow>(
 		"team_palette",
 		this->text().item(MenuItem::team_palette),
-		this->calculate_widget_position(0, 3),
-		value_position(3),
+		this->calculate_widget_position(0, settings_rows::options_team_palette),
+		value_position(settings_rows::options_team_palette),
 		row_style,
 		look.art.ink,
 		this->render_resources(),
@@ -343,7 +341,7 @@ void MainMenuOptions::init()
 	this->update_team_palette_selection_text();
 
 	this->controls_ = std::make_unique<UiText>("controls", this->text().item(MenuItem::controls_audio),
-		row_style.item_font, this->calculate_widget_position(0, 4),
+		row_style.item_font, this->calculate_widget_position(0, settings_rows::options_controls),
 		this->render_resources(), look.art.ink);
 	this->graphics_ = std::make_unique<UiText>("graphics", this->text().item(MenuItem::graphics),
 		row_style.item_font, this->calculate_widget_position(0, settings_rows::options_graphics),
@@ -355,13 +353,13 @@ void MainMenuOptions::init()
 	}
 	this->restore_defaults_ = std::make_unique<UiText>("restore_defaults",
 		this->text().item(MenuItem::restore_defaults), row_style.item_font,
-		this->calculate_widget_position(0, 6), this->render_resources(), look.art.ink);
+		this->calculate_widget_position(0, settings_rows::options_restore_defaults), this->render_resources(), look.art.ink);
 
 	this->apply_ = std::make_unique<UiText>(
 		"apply",
 		this->text().item(MenuItem::apply),
 		row_style.item_font,
-		this->calculate_widget_position(0, 7),
+		this->calculate_widget_position(0, settings_rows::options_apply),
 		this->render_resources(),
 		look.art.ink);
 
@@ -369,7 +367,7 @@ void MainMenuOptions::init()
 		"back",
 		this->text().item(MenuItem::back),
 		row_style.item_font,
-		this->calculate_widget_position(0, 8),
+		this->calculate_widget_position(0, settings_rows::options_back),
 		this->render_resources(),
 		look.art.ink);
 
