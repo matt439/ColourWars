@@ -397,6 +397,13 @@ void Projectile::resolve_launch_obstruction(const Vector2F& origin,
     std::optional<ProjectileTargetFlags> known, std::span<Player* const> canopy_holders,
     std::span<Projectile* const> planted_breakables)
 {
+    struct LaunchScope
+    {
+        bool& flag;
+        bool previous;
+        explicit LaunchScope(bool& target) noexcept : flag(target), previous(target) { flag = true; }
+        ~LaunchScope() { flag = previous; }
+    } scope(this->resolving_launch_);
     const RectangleF finish = this->shape()->bounding_box();
     RectangleF start = finish;
     start.set_position_at_center(origin);
@@ -467,6 +474,7 @@ void Projectile::resolve_translating_contacts(const RectangleF& start,
                     object->layer(), object->mask())) { continue; }
             const bool structure = object->layer() == collision_layers::structure;
             Structure* surface = Collider::of(*object).structure();
+            if (surface != nullptr && this->ignores_structure(*surface, start, finish, false)) { continue; }
             TranslatingStructurePaintable* moving = surface != nullptr ? surface->mover() : nullptr;
             if (moving != nullptr)
             {
@@ -678,6 +686,14 @@ void Projectile::resolve_sweep(const RectangleF& start,
                 continue;
             }
             const RectangleF obstacle = object->shape()->bounding_box();
+            if (structure)
+            {
+                const Structure* surface = Collider::of(*object).structure();
+                if (surface != nullptr && this->ignores_structure(*surface, start, finish, launch))
+                {
+                    continue;
+                }
+            }
             if (launch && structure &&
                 launch_leaves_overlap(start, finish, obstacle))
             {
@@ -738,6 +754,7 @@ void Projectile::resolve_fixed_slab_sweep(const RectangleF& start,
                 object->for_deletion() || !layers_collide(this->layer(), this->mask(), object->layer(), object->mask()))
             { continue; }
             const Structure* surface = Collider::of(*object).structure();
+            if (surface != nullptr && this->ignores_structure(*surface, start, finish, launch)) { continue; }
             const FixedSlabGeometry* slab = surface != nullptr ? surface->slab_geometry() : nullptr;
             std::optional<double> entry;
             std::optional<FixedSlabSweep> hit;
@@ -812,9 +829,22 @@ bool Projectile::resolve_slab_hit(const RectangleF& start,
     const double fraction = face_inset_fraction_d(start, finish, hit.entry, hit.exit);
     RectangleF response = at(fraction);
     if (!geometry.overlaps(response))
-    { response = at((hit.entry + hit.exit) / 2.0); }
+    {
+        response = at((hit.entry + hit.exit) / 2.0);
+    }
+    if (!geometry.overlaps(response) && (hit.initially_overlapping || hit.entry == 0.0) &&
+        geometry.overlaps(start))
+    {
+        response = start;
+    }
+    if (!geometry.overlaps(response) && hit.exit == 1.0 && geometry.overlaps(finish))
+    {
+        response = finish;
+    }
     if (!geometry.overlaps(response))
-    { throw std::runtime_error("Fixed slab impact has no representable overlapping response rectangle"); }
+    {
+        return false;
+    }
     this->set_rectangle(response);
     auto contact = narrow_phase(*slab->shape(), *this->shape());
     if (!contact && radius)

@@ -1,6 +1,8 @@
 #include "game/pch.h"
 #include "scripts/acceptance/paint_surfaces/fixtures.h"
 #include <array>
+#include <atomic>
+#include <thread>
 
 namespace paint_surfaces_acceptance
 {
@@ -133,5 +135,42 @@ namespace paint_surfaces_acceptance
         require(snapshot(*buried).empty(), "Completely buried object exposed authored capacity as scored samples");
         same_total(grouped_total(snapshot(*buried)), buried->paint_total());
         read_only(*buried);
+
+        // F004: cull_bounds() stays eager and read-only across construction,
+        // projectile painting, fill_paint_face, splash expiry, and parallel reads.
+        auto cull_target = world.surface(rectangle, all);
+        const RectangleF base_cull = cull_target->cull_bounds(0.5f);
+        require(base_cull.left() <= rectangle.left() && base_cull.right() >= rectangle.right() &&
+            base_cull.top() <= rectangle.top() && base_cull.bottom() >= rectangle.bottom(),
+            "StructurePaintable cull_bounds did not cover base rectangle at construction");
+        world.paint(*cull_target, { 10, 0, 20, 12 }, PlayerTeam::a, capturing);
+        const RectangleF painted_cull = cull_target->cull_bounds(0.5f);
+        require(painted_cull.top() < base_cull.top() || painted_cull.bottom() > base_cull.bottom(),
+            "StructurePaintable cull_bounds did not grow after painting");
+        auto cull_bits = [&](const RectangleF& r)
+        { return std::array<std::uint32_t, 4>{ bits(r.x), bits(r.y), bits(r.width), bits(r.height) }; };
+        const auto expected_bits = cull_bits(painted_cull);
+        std::atomic<bool> cull_mismatch{ false };
+        std::vector<std::thread> readers;
+        for (int t = 0; t < 4; ++t)
+        {
+            readers.emplace_back([&]
+            {
+                for (int i = 0; i < 64; ++i)
+                {
+                    if (cull_bits(cull_target->cull_bounds(0.5f)) != expected_bits) { cull_mismatch.store(true); }
+                }
+            });
+        }
+        for (auto& reader : readers) { reader.join(); }
+        require(!cull_mismatch.load(), "Concurrent StructurePaintable::cull_bounds reads disagreed");
+        for (int tick = 0; tick < 180; ++tick) { cull_target->update(1.0f / 60.0f); }
+        const RectangleF after_splash = cull_target->cull_bounds(0.5f);
+        require(after_splash.left() <= rectangle.left() && after_splash.right() >= rectangle.right(),
+            "StructurePaintable cull_bounds lost base rectangle after splash expiry");
+        cull_target->fill_paint_face(PaintSurfaceFace::bottom, PlayerTeam::b, enemy);
+        const RectangleF after_fill = cull_target->cull_bounds(0.5f);
+        require(after_fill.bottom() >= rectangle.bottom() + 0.5f,
+            "StructurePaintable cull_bounds did not update after fill_paint_face");
     }
 }

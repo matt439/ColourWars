@@ -71,6 +71,8 @@ protected:
 	std::unique_ptr<Projectile> drop(const labrador::Vector2F& centre,
 		const labrador::Vector2F& velocity) const;
 	const SubTuning& sub() const { return *this->sub_; }
+	void offset_rectangle(const labrador::Vector2F& delta)
+	{ this->rectangle_.offset(delta.x, delta.y); }
 
 private:
 	void set_rectangle(const labrador::RectangleF& rectangle) override;

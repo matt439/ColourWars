@@ -194,6 +194,12 @@ protected:
 	// Whether a launch volume crossing an enemy between owner and muzzle hits
 	// them, as it hits cover there.
 	virtual bool launch_hits_players() const { return true; }
+	// Whether a sweep should ignore a structure along start -> finish
+	// (e.g. a Paint Wall passing past an overhead jump-through platform).
+	virtual bool ignores_structure(const Structure& /*structure*/,
+		const labrador::RectangleF& /*start*/,
+		const labrador::RectangleF& /*finish*/, bool /*launch*/) const { return false; }
+	bool resolving_launch() const noexcept { return this->resolving_launch_; }
 	// The radius a round shot built as a circle (ROAD#44, RoundShotShape)
 	// sweeps with: resolve_sweep then moves that disc, not the bounding box,
 	// against each candidate. Empty, the shipped default, keeps the box sweep.
@@ -240,6 +246,7 @@ private:
 	labrador::RectangleF previous_rectangle_ = labrador::RectangleF::zero;
 	// One complete target span consumes each positive actual projectile update.
 	bool moving_contact_ready_ = false;
+	bool resolving_launch_ = false;
 	std::vector<HorizontalMotionId> moving_paint_completed_;
 
 

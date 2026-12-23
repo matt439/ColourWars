@@ -38,6 +38,7 @@ StructurePaintable::StructurePaintable(
 		runoff_frame_(render_resources->sprite_sheet(this->runoff_sheet_)->resolve_sprite_frame(paint->frame))
 {
 	this->paint_tiles_ = this->generate_paint_tiles(paint_obstacles, paint_polygons);
+	this->recompute_cull_bounds();
 }
 
 void StructurePaintable::update(float dt)
@@ -50,7 +51,7 @@ void StructurePaintable::update(float dt)
 	}
 	if (this->active_splashes_ && !any_splash)
 	{
-		this->cull_bounds_dirty_ = true;
+		this->recompute_cull_bounds();
 	}
 	this->active_splashes_ = any_splash;
 	if (!(dt > 0.0f)) { return; }
@@ -80,6 +81,7 @@ void StructurePaintable::set_paint_contact_observer(PaintContactObserver observe
 void StructurePaintable::fill_paint_face(PaintSurfaceFace face, PlayerTeam team, int owner)
 {
 	if (team == PlayerTeam::none) { return; }
+	bool changed = false;
 	for (const PaintStrip& strip : this->paint_strips_)
 	{
 		if (strip.face() != face) { continue; }
@@ -90,9 +92,10 @@ void StructurePaintable::fill_paint_face(PaintSurfaceFace face, PlayerTeam team,
 			if (before == team) { continue; }
 			tile.fill(team, owner);
 			this->credit_.add(owner, before, team, tile.area());
-			this->cull_bounds_dirty_ = true;
+			changed = true;
 		}
 	}
+	if (changed) { this->recompute_cull_bounds(); }
 }
 
 void StructurePaintable::paint_from_projectile(Projectile& projectile,
@@ -155,7 +158,6 @@ void StructurePaintable::paint_from_projectile(Projectile& projectile,
 		}
 		if (first_painted >= 0)
 		{
-			this->cull_bounds_dirty_ = true;
 			this->active_splashes_ = true;
 		}
 		if (!strip.along_x && first_painted >= 0)
@@ -188,6 +190,7 @@ void StructurePaintable::paint_from_projectile(Projectile& projectile,
 			}
 		}
 	}
+	if (tile_painted) { this->recompute_cull_bounds(); }
 	projectile.note_paint_contact(tile_painted, tile_captured);
 }
 

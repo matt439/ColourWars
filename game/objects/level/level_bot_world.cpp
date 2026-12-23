@@ -6,11 +6,13 @@
 #include "game/objects/player/player.h"
 #include "game/objects/terrain/paint_fill.h"
 #include "game/objects/projectiles/projectile_planted.h"
+#include "game/objects/terrain/fixed_slab_geometry.h"
 #include "game/objects/terrain/structure.h"
 #include "game/objects/terrain/team_gate_structure_paintable.h"
 #include "game/objects/weapons/weapon.h"
 #include "engine/math/intersects.h"
 #include "engine/math/segment.h"
+#include "engine/math/triangle.h"
 #include "engine/scene/scene.h"
 #include <cmath>
 #include <cstddef>
@@ -26,6 +28,32 @@ namespace
         if (team == PlayerTeam::none) { return false; }
         const Structure* structure = Collider::of(*object).structure();
         return structure != nullptr && structure->passable_for(team);
+    }
+
+    bool blocks_sight(const CollisionObject* object, const Segment& sight,
+        PlayerTeam team, bool projectile_sight)
+    {
+        const CollisionObjectType type = to_collision_type(object->tag());
+        if (!is_structure(type) || object->shape() == nullptr || passable_gate(object, team))
+        {
+            return false;
+        }
+        if (is_structure_ramp(type))
+        {
+            if (projectile_sight) { return false; }
+            if (object->shape()->shape_type() == ShapeType::triangle)
+            {
+                return triangle_segment_intersect(
+                    static_cast<const Triangle&>(*object->shape()), sight);
+            }
+            return rectangle_segment_intersect(object->shape()->bounding_box(), sight);
+        }
+        const Structure* structure = Collider::of(*object).structure();
+        if (structure != nullptr && structure->slab_geometry() != nullptr)
+        {
+            return segment_rectangle_rotated_intersect(sight, structure->slab_geometry()->shape());
+        }
+        return rectangle_segment_intersect(object->shape()->bounding_box(), sight);
     }
 }
 
@@ -246,7 +274,14 @@ std::vector<BotPlantedSub> LevelBotWorld::planted_subs() const
 
 bool LevelBotWorld::line_of_sight(Vector2F from, Vector2F to) const
 {
-    return this->traversal_line_of_sight(from, to, PlayerTeam::none);
+    if (!std::isfinite(from.x) || !std::isfinite(from.y) ||
+        !std::isfinite(to.x) || !std::isfinite(to.y)) { return false; }
+    const Segment sight(from, to);
+    for (const CollisionObject* object : this->structures_.projectile_targets())
+    {
+        if (blocks_sight(object, sight, PlayerTeam::none, true)) { return false; }
+    }
+    return true;
 }
 
 bool LevelBotWorld::traversal_line_of_sight(Vector2F from, Vector2F to, PlayerTeam team) const
@@ -256,9 +291,7 @@ bool LevelBotWorld::traversal_line_of_sight(Vector2F from, Vector2F to, PlayerTe
     const Segment sight(from, to);
     for (const CollisionObject* object : this->structures_.projectile_targets())
     {
-        if (is_structure(to_collision_type(object->tag())) && object->shape() != nullptr &&
-            !passable_gate(object, team) &&
-            rectangle_segment_intersect(object->shape()->bounding_box(), sight)) { return false; }
+        if (blocks_sight(object, sight, team, false)) { return false; }
     }
     return true;
 }

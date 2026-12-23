@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "scripts/acceptance/turbulence_slab_stage/fixtures.h"
+#include "game/ai/bot_world.h"
 #include "game/objects/level/level_builder.h"
 #include "game/objects/level/stage.h"
 #include <array>
@@ -254,6 +255,18 @@ namespace turbulence_slab_stage_acceptance
             }
             require(level->state() == LevelState::finished && active_at == 181 && time_up_at > active_at &&
                 overview_at > time_up_at && updates > overview_at, "Registered slab short match did not traverse count-in/time-up/overview/finish within its bound");
+            if (count == 1)
+            {
+                // F002: fixed_slab_a top runs (1240,880)-(1400,800). Upper-left
+                // AABB corner (1240..1290,810) is empty air; (1310..1330,852) is solid.
+                const BotWorld& bw = level->bot_world();
+                require(bw.line_of_sight({ 1245.0f, 810.0f }, { 1290.0f, 810.0f }) &&
+                    bw.traversal_line_of_sight({ 1245.0f, 810.0f }, { 1290.0f, 810.0f }, PlayerTeam::a),
+                    "Fixed slab AABB empty air blocked LevelBotWorld line of sight");
+                require(!bw.line_of_sight({ 1310.0f, 852.0f }, { 1330.0f, 852.0f }) &&
+                    !bw.traversal_line_of_sight({ 1310.0f, 852.0f }, { 1330.0f, 852.0f }, PlayerTeam::a),
+                    "Fixed slab solid body failed to block LevelBotWorld line of sight");
+            }
             require(initial == static_paint(), "Neutral registered ending changed static/slab paint geometry or ownership");
             const auto final_movers = level->horizontal_structure_states();
             require(final_movers.size() == initial_movers.size(), "Registered short ending lost an original mover");

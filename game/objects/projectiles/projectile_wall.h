@@ -18,8 +18,17 @@ public:
 	// Swept sideways from its owner at its own height, so cover between the
 	// two stops it there, and a tall wall is not swept through their floor.
 	labrador::Vector2F launch_origin(const labrador::Vector2F& owner_centre) const override;
+	labrador::CollisionMask mask() const override;
+	void on_structure_contact(const Structure& other,
+		const labrador::Vector2F& normal, float penetration) override;
+	void on_player_contact(const Player& other,
+		const labrador::Vector2F& normal, float penetration) override;
 
 protected:
+	bool launch_hits_players() const override { return false; }
+	bool ignores_structure(const Structure& structure,
+		const labrador::RectangleF& start,
+		const labrador::RectangleF& finish, bool launch) const override;
 	// burst_count drops spaced evenly across its foot, each falling straight
 	// down at burst_speed.
 	std::vector<std::unique_ptr<Projectile>> spray(int release) const override;

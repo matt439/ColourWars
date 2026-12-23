@@ -15,6 +15,8 @@ namespace
     using namespace bot_navigation_acceptance;
 
     constexpr int trial_steps = 2400;
+    // Grace beyond bots.mover_hold_steps for reaction and stepping onto other ground.
+    constexpr int exit_grace_steps = 300;
 
     enum class Route { reach, ride };
 
@@ -69,14 +71,22 @@ namespace
         prepare(*level, world, trial);
         const std::vector<PlayerInputData> physical = physical_inputs();
         const float thickness = world.assets.tuning.paint().thickness;
+        const int hold_steps = world.assets.tuning.bots().mover_hold_steps;
         int landed_step = -1, left_step = -1, mover_steps = 0, longest = 0, run_length = 0, jumps = 0;
         int deaths = 0;
         bool was_alive = true;
         float peak_paint = 0.0f;
         Tape tape("Mover-route tape exhausted");
         std::ostringstream trace;
-        for (int tick = 0; tick < trial_steps; ++tick)
+        // Discovery runs for trial_steps. If a bot lands too late in that window to
+        // finish its authored mover hold before trial_steps ends, keep stepping only
+        // until it leaves or landed_step + hold_steps + exit_grace_steps expires.
+        for (int tick = 0; ; ++tick)
         {
+            const int limit = (landed_step >= 0 && left_step < 0)
+                ? std::max(trial_steps, landed_step + hold_steps + exit_grace_steps)
+                : trial_steps;
+            if (tick >= limit) { break; }
             level->update(physical, dt, &tape);
             require(level->state() == LevelState::active, "Mover-route trial escaped its finite active-step budget");
             const PlayerInputData& input = tape.steps.back()[1];
@@ -163,7 +173,7 @@ int main(int argc, char** argv)
         }
         require(trials == 60, "Mover-route matrix changed size");
         std::cout << "PASS 60 bounded actual-driver mover trials (reach and ride, both sides, five tools, three "
-            "difficulties, 2400 steps); every landing left the mover again (" << left << '/' << landed <<
+            "difficulties, 2400 steps, plus bounded post-landing exit grace); every landing left the mover again (" << left << '/' << landed <<
             "); reaching and painting the mover are measurements (painted=" << painted << "/60)\n";
         return 0;
     });

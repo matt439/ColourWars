@@ -106,6 +106,7 @@ FixedSlabPaintable::FixedSlabPaintable(const FixedSlabGeometry& geometry,
     append_face(faces.bottom, PaintSurfaceFace::bottom, true, false, exposed.bottom);
     append_face(faces.left, PaintSurfaceFace::left, false, true, exposed.left);
     append_face(faces.right, PaintSurfaceFace::right, false, false, exposed.right);
+    this->recompute_cull_bounds();
 }
 
 const FixedSlabGeometry& FixedSlabPaintable::geometry() const { return this->geometry_; }
@@ -123,7 +124,7 @@ void FixedSlabPaintable::update(float dt)
     }
     if (this->active_splashes_ && !any_splash)
     {
-        this->cull_bounds_dirty_ = true;
+        this->recompute_cull_bounds();
     }
     this->active_splashes_ = any_splash;
 }
@@ -183,19 +184,19 @@ void FixedSlabPaintable::draw(DrawList& draw_list) const
 
 void FixedSlabPaintable::draw_miniature(DrawList& draw_list) const { this->draw(draw_list); }
 
+void FixedSlabPaintable::recompute_cull_bounds()
+{
+    RectangleF result = this->bounds();
+    for (const Tile& tile : this->tiles_)
+    {
+        result = RectangleF::union_of(result,
+            this->geometry_.world_quad(tile.paint.visual_bounds()).bounding_box());
+    }
+    this->cached_cull_bounds_ = result;
+}
+
 RectangleF FixedSlabPaintable::cull_bounds(float units_per_pixel) const
 {
-    if (this->cull_bounds_dirty_)
-    {
-        RectangleF result = this->bounds();
-        for (const Tile& tile : this->tiles_)
-        {
-            result = RectangleF::union_of(result,
-                this->geometry_.world_quad(tile.paint.visual_bounds()).bounding_box());
-        }
-        this->cached_cull_bounds_ = result;
-        this->cull_bounds_dirty_ = false;
-    }
     RectangleF result = this->cached_cull_bounds_;
     // Sprite destinations quantize their anchor and both dimensions before
     // rotation. Bound that submission error as well as the local artwork;
@@ -228,7 +229,7 @@ void FixedSlabPaintable::on_projectile_contact(Projectile& projectile,
     }
     if (painted)
     {
-        this->cull_bounds_dirty_ = true;
+        this->recompute_cull_bounds();
         this->active_splashes_ = true;
     }
     projectile.note_paint_contact(painted, captured);
