@@ -53,6 +53,15 @@ public:
 	void validate_objects(const labrador::JsonValue& collision_objects,
 		const labrador::JsonValue& non_collision_objects) const;
 
+	struct RampTriangle
+	{
+		float corner_x = 0.0f;
+		float corner_y = 0.0f;
+		float horiz_x = 0.0f;
+		float vert_y = 0.0f;
+		labrador::RectangleF box = labrador::RectangleF::zero;
+	};
+
 private:
 	const PaintTuning* paint_ = nullptr;
 	const GatePermissionPresentation* gate_cue_ = nullptr;
@@ -61,13 +70,15 @@ private:
 	const PlaySettings* preferences_ = nullptr;
 
 	// What every object in a stage needs from the others: the flat rectangles
-	// that bury paint, everything that buries an outline (ramps too: a ramp's
-	// leg against a face makes one surface, though paint passes through it),
-	// the x of the stage's mirror line and whose hand drew it.
+	// that bury paint, the flat rectangles and exact ramp triangles that bury
+	// outlines/shadows (a ramp's legs bury adjacent faces without clipping
+	// across its empty air half), the diagonal slabs, the stage's mirror line,
+	// and whose hand drew it.
 	struct StageContext
 	{
 		std::vector<labrador::RectangleF> flat;
 		std::vector<labrador::RectangleF> solid;
+		std::vector<RampTriangle> ramps;
 		std::vector<PaintPolygon> slabs;
 		float mirror_x = 0.0f;
 		std::uint64_t hand = 0;

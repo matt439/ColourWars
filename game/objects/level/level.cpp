@@ -128,13 +128,8 @@ Level::Level(LevelWorld world, const LevelServices& services, LevelStage stage, 
 		this->grenade_burst_audio_ = GrenadeBurstAudio(
 			grenade_sub.sound_bank, audio_resources, grenade_sub.burst_sound->name);
 	}
-	this->elimination_burst_tuning_ = tuning->sub(SubType::grenade).burst;
-	this->elimination_burst_tuning_.details.player_damage = 0.0f;
-	this->elimination_burst_tuning_.details.delete_timer = 0.45f;
-	this->elimination_burst_tuning_.details.size = { 42.0f, 42.0f };
-	this->elimination_burst_tuning_.details.col_rect_size = { 42.0f, 42.0f };
 	this->elimination_burst_strip_ = resolve_projectile_strip(
-		this->elimination_burst_tuning_, *render_resources);
+		tuning->elimination_burst().drop, *render_resources);
 
 	this->debug_text_ = std::make_unique<DebugText>(
 		render_resources, services.resolution_manager,

@@ -410,6 +410,9 @@ struct ProjectileTuning
 	float wind_stop_factor = 0.0f;
 	// Mist's angular step in radians; its five-pellet pattern remains a mechanic.
 	float spread_step = 0.0f;
+	// Non-scoring backdrop splat stamped when this projectile expires or bursts
+	// on launch (0 disables it).
+	float backdrop_splat_radius = 0.0f;
 };
 
 // One sub weapon (ROAD#11). It spends `cost` of the same tank the player's
@@ -447,6 +450,15 @@ struct SubTuning
 	std::optional<SoundTuning> burst_sound;
 	// Played when the button is pressed without the cost in the tank.
 	SoundTuning empty_sound;
+};
+
+// Pure attacker-paint burst spawned on fatal projectile eliminations (REV#50).
+struct EliminationBurstTuning
+{
+	int burst_count = 0;
+	float burst_speed = 0.0f;
+	float backdrop_splat_radius = 0.0f;
+	ProjectileTuning drop;
 };
 
 // Parsed once at startup and borrowed by gameplay objects, including during
@@ -493,6 +505,7 @@ public:
 	const WeaponTuning& weapon(WeaponType type) const;
 	const ProjectileTuning& projectile(ProjectileType type) const;
 	const SubTuning& sub(SubType type) const;
+	const EliminationBurstTuning& elimination_burst() const;
 
 private:
 	std::string source_path_;
@@ -519,4 +532,5 @@ private:
 	std::array<WeaponTuning, weapon_count_> weapons_{};
 	std::array<ProjectileTuning, projectile_count_> projectiles_{};
 	std::array<SubTuning, sub_count> subs_{};
+	EliminationBurstTuning elimination_burst_{};
 };

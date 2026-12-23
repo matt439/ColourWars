@@ -659,11 +659,33 @@ int main()
 		check_comfort_loading(directory);
 		check_vsync_loading(directory);
 		check_controls_apply(directory);
+		{
+			const std::filesystem::path folder = directory.save_path().parent_path();
+			const auto count_unreadable = [&]
+			{
+				std::size_t count = 0;
+				for (const auto& entry : std::filesystem::directory_iterator(folder))
+				{
+					const std::wstring name = entry.path().filename().wstring();
+					if (name.find(L".unreadable-") != std::wstring::npos) { ++count; }
+				}
+				return count;
+			};
+			for (const char* root_text : { "[]", "null" })
+			{
+				const std::size_t before = count_unreadable();
+				directory.write_save(root_text);
+				Save corrupt; SettingsSession corrupt_session(corrupt);
+				corrupt_session.load_save_file();
+				require(count_unreadable() == before + 1 && corrupt.vsync() == SaveData{}.vsync,
+					std::string("Non-object JSON save root '") + root_text + "' did not trigger unreadable backup");
+			}
+		}
 		std::cout << "PASS settings: bulk apply, validation, persistence failure, recovery, "
 			"boolean recovery, four pad profiles, typed field recovery, legacy aim inheritance, "
 			"stick normalization, independent per-slot rumble recovery and persistence, "
 			"per-slot comfort overrides, their resolution and field-independent recovery, "
-			"the vsync display preference, and child-page changes kept by Controls Apply\n";
+			"the vsync display preference, child-page changes kept by Controls Apply, and non-object save backup\n";
 		return 0;
 	});
 }

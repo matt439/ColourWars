@@ -367,6 +367,7 @@ namespace
                 d["subs"][name]["body"]["wind_resistance"].SetInt(1);
                 d["subs"][name]["burst"]["wind_resistance"].SetInt(1);
             }
+            d["elimination_burst"]["drop"]["wind_resistance"].SetInt(1);
         });
         require(max_factor.projectile(ProjectileType::spray).wind_stop_factor == boundary_factor,
             "Finite wind product at the float boundary was rejected");

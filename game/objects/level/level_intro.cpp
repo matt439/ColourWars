@@ -61,6 +61,7 @@ void Level::enter_reveal_now(const LevelEndInfo& end_info)
 	this->end_sting_pending_ = false;
 	this->zoom_out_camera_ = this->zoom_out_finish_camera_;
 	this->audio_->stop_arena();
+	this->audio_->set_room_tone(false);
 	this->audio_->time_up_sound().stop();
 	this->audio_->zoom_out_sound().stop();
 	this->audio_->countdown_sound().stop();
@@ -82,6 +83,7 @@ void Level::finish_immediately()
 {
 	this->end_sting_pending_ = false;
 	this->audio_->stop_arena();
+	this->audio_->set_room_tone(false);
 	this->audio_->time_up_sound().stop();
 	this->audio_->zoom_out_sound().stop();
 	this->audio_->countdown_sound().stop();
@@ -99,7 +101,7 @@ void Level::finish_immediately()
 	}
 	if (this->opening_ != nullptr)
 	{
-		this->opening_->skip_reveal();
+		this->opening_->skip_reveal(this->players_);
 	}
 	this->state_ = LevelState::finished;
 }

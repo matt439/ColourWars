@@ -1257,15 +1257,12 @@ std::vector<std::unique_ptr<Projectile>>
         }
         auto burst = projectile.take_burst();
         const bool has_burst = !burst.empty();
-        if (projectile.for_deletion() &&
-            ((projectile.is_grenade() && has_burst) ||
-             (!projectile.is_grenade() && projectile.projectile_type() == ProjectileType::ball &&
-              projectile.bounds().width >= 70.0f)))
+        const float splat_radius = projectile.is_grenade() ? 0.0f : projectile.backdrop_splat_radius();
+        if (projectile.for_deletion() && ((projectile.is_grenade() && has_burst) || splat_radius > 0.0f))
         {
             this->pending_launch_bursts_.push_back({ projectile.projectile_type(),
                 projectile.team(), projectile.player_num(), projectile.bounds().center(),
-                projectile.bounds().width,
-                projectile.is_grenade(), has_burst });
+                splat_radius, projectile.is_grenade(), has_burst });
         }
         for (auto& drop : burst)
         {

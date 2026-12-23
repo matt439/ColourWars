@@ -192,6 +192,12 @@ namespace
 		{ "tuning.subs.*.burst_count", TuneScope::new_objects },
 		{ "tuning.subs.*.burst_speed", TuneScope::new_objects },
 		{ "tuning.subs.**", TuneScope::live },
+		// Elimination-burst sizes/count/speed apply to future eliminations.
+		{ "tuning.elimination_burst.drop.size.*", TuneScope::new_objects },
+		{ "tuning.elimination_burst.drop.collision_size.*", TuneScope::new_objects },
+		{ "tuning.elimination_burst.burst_count", TuneScope::new_objects },
+		{ "tuning.elimination_burst.burst_speed", TuneScope::new_objects },
+		{ "tuning.elimination_burst.**", TuneScope::live },
 		// MovementFeedback, RespawnRedraw, DebugText and InterfaceGameplay keep pointers;
 		// refresh_player_cameras reads the camera block every update.
 		{ "presentation.movement_feedback.**", TuneScope::live },

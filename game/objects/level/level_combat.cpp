@@ -26,10 +26,10 @@ void Level::handle_launch_burst(const LaunchBurstEvent& event)
 			this->backdrop_splats_->stamp(event.center, colour,
 				62.0f, ++this->backdrop_splat_seq_);
 		}
-		else if (!event.is_grenade && event.type == ProjectileType::ball && event.width >= 70.0f)
+		else if (!event.is_grenade && event.backdrop_splat_radius > 0.0f)
 		{
 			this->backdrop_splats_->stamp(event.center, colour,
-				46.0f, ++this->backdrop_splat_seq_);
+				event.backdrop_splat_radius, ++this->backdrop_splat_seq_);
 		}
 	}
 }
@@ -62,7 +62,6 @@ void Level::burst_projectiles()
 	{
 		if (projectile == nullptr) { continue; }
 		std::vector<std::unique_ptr<Projectile>> burst = projectile->take_burst();
-		const ProjectileType kind = projectile->projectile_type();
 		const bool grenade_burst = projectile->is_grenade() && !burst.empty();
 		if (grenade_burst)
 		{
@@ -84,11 +83,11 @@ void Level::burst_projectiles()
 						62.0f, ++this->backdrop_splat_seq_);
 				}
 				else if (projectile->for_deletion() && !projectile->is_grenade() &&
-					kind == ProjectileType::ball && projectile->bounds().width >= 70.0f)
+					projectile->backdrop_splat_radius() > 0.0f)
 				{
 					// Heavy Bucket splash stamps a chunky backdrop splatter where it lands.
 					this->backdrop_splats_->stamp(projectile->bounds().center(), colour,
-						46.0f, ++this->backdrop_splat_seq_);
+						projectile->backdrop_splat_radius(), ++this->backdrop_splat_seq_);
 				}
 			}
 		}
@@ -143,21 +142,16 @@ void Level::dispatch_combat_events()
 		{
 			continue;
 		}
-		const SubTuning& grenade_sub = this->tuning_->sub(SubType::grenade);
-		this->elimination_burst_tuning_ = grenade_sub.burst;
-		this->elimination_burst_tuning_.details.player_damage = 0.0f;
-		this->elimination_burst_tuning_.details.delete_timer = 0.45f;
-		this->elimination_burst_tuning_.details.size = { 42.0f, 42.0f };
-		this->elimination_burst_tuning_.details.col_rect_size = { 42.0f, 42.0f };
-		constexpr int burst_count = 12;
-		const float base_speed = grenade_sub.burst_speed;
+		const EliminationBurstTuning& eb = this->tuning_->elimination_burst();
+		const int burst_count = eb.burst_count;
+		const float base_speed = eb.burst_speed;
 		const std::uint32_t seq = ++this->elimination_burst_seq_;
-		if (this->backdrop_splats_ != nullptr)
+		if (this->backdrop_splats_ != nullptr && eb.backdrop_splat_radius > 0.0f)
 		{
 			this->backdrop_splats_->stamp(burst->origin, burst->colour,
-				74.0f, ++this->backdrop_splat_seq_ ^ (seq * 2654435761u));
+				eb.backdrop_splat_radius, ++this->backdrop_splat_seq_ ^ (seq * 2654435761u));
 		}
-		const Vector2F size = this->elimination_burst_tuning_.details.col_rect_size;
+		const Vector2F size = eb.drop.details.col_rect_size;
 		for (int spoke = 0; spoke < burst_count; ++spoke)
 		{
 			const int angle_step = static_cast<int>((seq * 7u +
@@ -173,7 +167,7 @@ void Level::dispatch_combat_events()
 				RectangleF(burst->origin, size), velocity,
 				burst->team, burst->owner, burst->colour,
 				this->render_resources_, this->elimination_burst_strip_,
-				&this->elimination_burst_tuning_);
+				&eb.drop);
 			drop->resolve_launch_obstruction(drop->bounds().center(),
 				this->structures_.projectile_targets(), this->structures_.target_flags(),
 				this->canopy_holders_, this->breakables_);

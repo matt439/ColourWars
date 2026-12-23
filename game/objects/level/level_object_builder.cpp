@@ -263,9 +263,60 @@ namespace
 
 namespace
 {
-	// The faces of `rectangle` nothing in `flat` covers (paint_face_geometry.h).
+	// Subtract exact ramp-triangle cross-sections so adjacent faces are clipped
+	// only where a ramp's solid half touches them, never across its empty air half.
+	std::vector<std::pair<float, float>> clip_ramps(
+		const std::vector<std::pair<float, float>>& intervals, float edge,
+		bool along_x, bool leading, std::span<const LevelObjectBuilder::RampTriangle> ramps)
+	{
+		auto result = intervals;
+		for (const auto& ramp : ramps)
+		{
+			float covered_low = 0.0f;
+			float covered_high = 0.0f;
+			if (along_x)
+			{
+				const bool reaches = leading
+					? (edge > ramp.box.top() && edge <= ramp.box.bottom())
+					: (edge >= ramp.box.top() && edge < ramp.box.bottom());
+				if (!reaches || ramp.corner_y == ramp.vert_y) { continue; }
+				const float t = std::clamp((edge - ramp.vert_y) / (ramp.corner_y - ramp.vert_y), 0.0f, 1.0f);
+				const float hx = ramp.corner_x + t * (ramp.horiz_x - ramp.corner_x);
+				covered_low = std::min(ramp.corner_x, hx);
+				covered_high = std::max(ramp.corner_x, hx);
+			}
+			else
+			{
+				const bool reaches = leading
+					? (edge > ramp.box.left() && edge <= ramp.box.right())
+					: (edge >= ramp.box.left() && edge < ramp.box.right());
+				if (!reaches || ramp.corner_x == ramp.horiz_x) { continue; }
+				const float t = std::clamp((edge - ramp.horiz_x) / (ramp.corner_x - ramp.horiz_x), 0.0f, 1.0f);
+				const float hy = ramp.corner_y + t * (ramp.vert_y - ramp.corner_y);
+				covered_low = std::min(ramp.corner_y, hy);
+				covered_high = std::max(ramp.corner_y, hy);
+			}
+			if (!(covered_low < covered_high)) { continue; }
+			std::vector<std::pair<float, float>> next;
+			for (const auto& [begin, end] : result)
+			{
+				if (covered_high <= begin || covered_low >= end)
+				{
+					next.emplace_back(begin, end);
+					continue;
+				}
+				if (begin < covered_low) { next.emplace_back(begin, covered_low); }
+				if (covered_high < end) { next.emplace_back(covered_high, end); }
+			}
+			result = std::move(next);
+		}
+		return result;
+	}
+
+	// The faces of `rectangle` nothing in `flat`, `slabs`, or `ramps` covers.
 	TerrainFaces exposed_faces(const RectangleF& rectangle, std::span<const RectangleF> flat,
-		std::span<const PaintPolygon> slabs = {})
+		std::span<const PaintPolygon> slabs = {},
+		std::span<const LevelObjectBuilder::RampTriangle> ramps = {})
 	{
 		std::vector<PaintFaceRectangle> obstacles;
 		obstacles.reserve(flat.size());
@@ -289,6 +340,13 @@ namespace
 			faces.left = clip_paint_polygons(faces.left, { rectangle.left(), 0.0 }, { 0.0, 1.0 }, slabs);
 			faces.right = clip_paint_polygons(faces.right, { rectangle.right(), 0.0 }, { 0.0, 1.0 }, slabs);
 		}
+		if (!ramps.empty())
+		{
+			faces.top = clip_ramps(faces.top, rectangle.top(), true, true, ramps);
+			faces.bottom = clip_ramps(faces.bottom, rectangle.bottom(), true, false, ramps);
+			faces.left = clip_ramps(faces.left, rectangle.left(), false, true, ramps);
+			faces.right = clip_ramps(faces.right, rectangle.right(), false, false, ramps);
+		}
 		return faces;
 	}
 
@@ -296,7 +354,8 @@ namespace
 	std::unique_ptr<const TerrainMaterial> material_of(const JsonValue& json,
 		CollisionObjectType type, const Shape& shape, std::span<const RectangleF> flat,
 		float mirror_x, std::uint64_t hand, RenderResources* render_resources,
-		std::span<const PaintPolygon> slabs = {})
+		std::span<const PaintPolygon> slabs = {},
+		std::span<const LevelObjectBuilder::RampTriangle> ramps = {})
 	{
 		if (!json.has(key::material))
 		{
@@ -305,7 +364,7 @@ namespace
 		try
 		{
 			return TerrainMaterial::make(json.string(key::material), type, shape,
-				exposed_faces(shape.bounding_box(), flat, slabs), mirror_x, render_resources, hand);
+				exposed_faces(shape.bounding_box(), flat, slabs, ramps), mirror_x, render_resources, hand);
 		}
 		catch (const std::invalid_argument& error)
 		{
@@ -419,7 +478,7 @@ std::unique_ptr<CollisionObject>
 			SpriteFlip::none,
 			0.0f,
 			material_of(json, collision_type, rectangle, context.solid, context.mirror_x, context.hand,
-				this->render_resources_, context.slabs));
+				this->render_resources_, context.slabs, context.ramps));
 	}
 	if (type == object_type::structure_paintable)
 	{
@@ -456,7 +515,7 @@ std::unique_ptr<CollisionObject>
 					this->render_resources_, this->preferences_, this->paint_,
 					team_colours, faces, context.flat, colour_of(json),
 					material_of(json, collision_type, rectangle, context.solid, context.mirror_x, context.hand,
-						this->render_resources_, context.slabs), context.slabs, this->gate_cue_);
+						this->render_resources_, context.slabs, context.ramps), context.slabs, this->gate_cue_);
 			}
 			catch (const std::invalid_argument& error)
 			{
@@ -482,7 +541,7 @@ std::unique_ptr<CollisionObject>
 			SpriteFlip::none,
 			0.0f,
 			material_of(json, collision_type, rectangle, context.solid, context.mirror_x, context.hand,
-				this->render_resources_, context.slabs), context.slabs);
+				this->render_resources_, context.slabs, context.ramps), context.slabs);
 	}
 	if (type == object_type::structure_ramp)
 	{
@@ -509,7 +568,7 @@ std::unique_ptr<CollisionObject>
 			flip,
 			0.0f,
 			material_of(json, collision_type, triangle, context.solid, context.mirror_x, context.hand,
-				this->render_resources_));
+				this->render_resources_, context.slabs, context.ramps));
 	}
 
 	throw std::runtime_error(json.where() +
@@ -583,7 +642,34 @@ LevelObjectBuilder::StageContext
 		}
 		else if (type == object_type::structure_ramp)
 		{
-			context.solid.push_back(decode_triangle(object).bounding_box());
+			const TriangleRightAxisAligned triangle = decode_triangle(object);
+			int corner_index = -1;
+			for (int i = 0; i < 3; ++i)
+			{
+				const Vector2F p = triangle.points[i];
+				const Vector2F u = triangle.points[(i + 1) % 3];
+				const Vector2F v = triangle.points[(i + 2) % 3];
+				const bool u_vert = std::abs(u.x - p.x) <= 1e-3f;
+				const bool u_horiz = std::abs(u.y - p.y) <= 1e-3f;
+				const bool v_vert = std::abs(v.x - p.x) <= 1e-3f;
+				const bool v_horiz = std::abs(v.y - p.y) <= 1e-3f;
+				if ((u_vert && v_horiz) || (u_horiz && v_vert))
+				{
+					corner_index = i;
+					break;
+				}
+			}
+			if (corner_index >= 0)
+			{
+				const Vector2F corner = triangle.points[corner_index];
+				const Vector2F a = triangle.points[(corner_index + 1) % 3];
+				const Vector2F b = triangle.points[(corner_index + 2) % 3];
+				const bool a_horiz = std::abs(a.y - corner.y) <= std::abs(a.x - corner.x);
+				const Vector2F horiz = a_horiz ? a : b;
+				const Vector2F vert = a_horiz ? b : a;
+				context.ramps.push_back(RampTriangle{
+					corner.x, corner.y, horiz.x, vert.y, triangle.bounding_box() });
+			}
 		}
 		else if (type == object_type::fixed_slab_paintable)
 		{
@@ -687,8 +773,12 @@ std::vector<std::unique_ptr<GameObject>>
 		}
 		const auto exposed = exposed_paint_intervals(rectangle.left(),
 			rectangle.right(), rectangle.bottom(), true, false, obstacles);
-		const auto intervals = context.slabs.empty() ? exposed : clip_paint_polygons(exposed,
+		auto intervals = context.slabs.empty() ? exposed : clip_paint_polygons(exposed,
 			{ 0.0, rectangle.bottom() }, { 1.0, 0.0 }, context.slabs);
+		if (!context.ramps.empty())
+		{
+			intervals = clip_ramps(intervals, rectangle.bottom(), true, false, context.ramps);
+		}
 		for (const auto& [low, high] : intervals)
 		{
 			shadows.push_back(std::make_unique<AirbrushShadow>(

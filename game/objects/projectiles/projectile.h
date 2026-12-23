@@ -178,6 +178,7 @@ public:
 	// each child still needs its launch resolved from where it starts.
 	// True for a sub's paint grenade (which carries ProjectileType::ball).
 	virtual bool is_grenade() const noexcept { return false; }
+	float backdrop_splat_radius() const noexcept { return this->tuning_->backdrop_splat_radius; }
 	virtual std::vector<std::unique_ptr<Projectile>> take_burst() { return {}; }
 protected:
 	virtual void set_rectangle(const labrador::RectangleF& rectangle) = 0;

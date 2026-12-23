@@ -130,6 +130,9 @@ void GameTuning::validate_resources(const RenderResources& render,
 		check.animation(prefix + ".burst.animation",
 			entry.burst.details.sheet_name, entry.burst.details.animation_strip_name);
 	});
+	check.animation("elimination_burst.drop.animation",
+		this->elimination_burst_.drop.details.sheet_name,
+		this->elimination_burst_.drop.details.animation_strip_name);
 }
 
 void GameTuning::validate_match_sounds(const RenderResources& render,

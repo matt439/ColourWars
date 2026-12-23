@@ -88,7 +88,8 @@ void Level::draw_player_overlay(int view_index, DrawList& list) const
 	list.set_camera(this->scene_->view(view_index).camera);
 	if (const PaintFill* fill = this->paint_fill())
 	{
-		draw_paint_fill(list, *fill, this->paper_, this->presentation_->paint_fill(), this->preferences_->reduce_effects);
+		draw_paint_fill(list, *fill, this->paper_, this->presentation_->paint_fill(),
+			this->preferences_->reduce_effects_for(player->player_num()));
 	}
 	this->blocked_shot_feedback_->draw(list);
 	if (this->aim_marker_visible(participant))

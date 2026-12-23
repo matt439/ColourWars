@@ -436,8 +436,7 @@ private:
 	// Staggers the ending music sting after time_up so the two cues stay distinct.
 	bool end_sting_pending_ = false;
 	float end_sting_delay_ = 0.0f;
-	// Pure attacker-paint burst spawned on fatal projectile eliminations (REV#50).
-	ProjectileTuning elimination_burst_tuning_{};
+	// Pure attacker-paint burst strip resolved from GameTuning (REV#50).
 	labrador::RenderResources::SheetStrip elimination_burst_strip_;
 	std::uint32_t elimination_burst_seq_ = 0;
 	BackdropSplats* backdrop_splats_ = nullptr;

@@ -373,7 +373,7 @@ namespace
     // Best effort, like keep_unreadable_save: a failed copy is reported and
     // the write goes ahead, since refusing it would leave every later setting
     // unsaved.
-    void keep_newer_save(const std::filesystem::path& save, int saved_version)
+    bool keep_newer_save(const std::filesystem::path& save, int saved_version)
     {
         const std::string from = path_to_utf8(save);
         std::error_code ec;
@@ -381,11 +381,12 @@ namespace
         {
             fprintf(stderr, "save: %s is save_version %d; kept a copy at %s before writing version %d.\n",
                 from.c_str(), saved_version, path_to_utf8(*aside).c_str(), Save::version);
-            return;
+            return true;
         }
         fprintf(stderr, "save: %s is save_version %d and could not be copied aside (%s); "
             "writing version %d drops what this build does not know.\n",
             from.c_str(), saved_version, ec ? ec.message().c_str() : "no free copy name", Save::version);
+        return false;
     }
 
     // The player's own stages folder, made on a save write so the player never
@@ -406,10 +407,13 @@ SaveData Save::load_from_json(const char* json_path, int& saved_version) const
     // A file this build cannot have written still loads what it knows. The
     // next save copies it aside, then writes this version without the newer
     // sections.
+    // Validate that the root is an object before swallowing version-field errors,
+    // so non-object JSON triggers keep_unreadable_save() in load_save_file().
+    const bool has_version = root.has("save_version");
     saved_version = 0;
     try
     {
-        const int saved = root.has("save_version") ? root.integer("save_version") : 0;
+        const int saved = has_version ? root.integer("save_version") : 0;
         if (saved > Save::version)
         {
             saved_version = saved;
@@ -544,15 +548,20 @@ bool Save::write_save_file(const SaveData& data) const
     const std::filesystem::path path = path_from_utf8(save_file_path());
     if (this->newer_save_version_ > Save::version)
     {
-        // Once per load: after this write the file is this build's version.
-        keep_newer_save(path, this->newer_save_version_);
-        this->newer_save_version_ = 0;
+        // Once per load: if copying aside succeeds, avoid duplicate backups on
+        // later retries; if both backup and write fail, keep the flag so the
+        // next retry backs up the untouched newer file first.
+        if (keep_newer_save(path, this->newer_save_version_))
+        {
+            this->newer_save_version_ = 0;
+        }
     }
     // A failed write leaves the existing settings as they were.
     if (!replace_file_atomically(path, std::string_view(buffer.GetString(), buffer.GetSize())))
     {
         return false;
     }
+    this->newer_save_version_ = 0;
     ensure_user_stage_directory();
     return true;
 }
