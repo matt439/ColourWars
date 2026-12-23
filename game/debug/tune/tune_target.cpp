@@ -58,6 +58,7 @@ void TuningTarget::validate(std::string_view candidate_text, const std::string& 
 		// building every stage.
 		candidate->validate_resources(*context->render_resources(), *context->audio_resources());
 		validate_mode_durations(context->render_resources(), *candidate, *this->presentation_);
+		validate_quick_match_body(context->render_resources(), *candidate, *this->presentation_);
 	}
 	this->candidate_ = std::move(candidate);
 }
@@ -103,6 +104,7 @@ void PresentationTarget::validate(std::string_view candidate_text, const std::st
 		candidate->validate_resources(*context->render_resources(), *context->audio_resources());
 		validate_controls_reminders(*candidate, *context->render_resources());
 		validate_mode_durations(context->render_resources(), *this->tuning_, *candidate);
+		validate_quick_match_body(context->render_resources(), *this->tuning_, *candidate);
 		validate_mode_stage_rules(context->render_resources(), *candidate);
 		validate_mode_variants(context->render_resources(), *candidate);
 	}

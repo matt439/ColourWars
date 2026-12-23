@@ -62,6 +62,8 @@ public:
 	// and no replay is showing it. Untimed practice keeps no tape; a Debug
 	// place, respawn, kill or late cheat change spoils one (round_tape.h).
 	virtual bool debug_round_taped() const { return false; }
+	// A time-lapse is armed for the next Watch Replay.
+	virtual bool debug_timelapse_armed() const { return false; }
 	// A time-lapse is playing the round's tape.
 	virtual bool debug_timelapse_running() const { return false; }
 

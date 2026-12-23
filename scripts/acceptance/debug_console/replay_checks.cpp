@@ -674,6 +674,38 @@ namespace debug_console_acceptance
 		}
 		fresh.drawn_seed = 0;
 		{ std::error_code ignored_unseeded; std::filesystem::remove(unseeded_path, ignored_unseeded); }
+		// F025: record/record stop disarm clears its own restart, bare record
+		// disarms, overlapping armed/series requests and extra stop args fail.
+		{
+			require(impl.execute("record foo").ok && impl.request().restart,
+				"F025: arming a recording in a match queues a restart");
+			require(!impl.execute("record bar").ok,
+				"F025: arming a second recording while armed is refused");
+			require(!impl.execute("record stop extra").ok,
+				"F025: record stop rejects trailing arguments");
+			require(!impl.execute("play stop extra").ok,
+				"F025: play stop rejects trailing arguments");
+			require(impl.execute("record stop").ok && !impl.request().restart,
+				"F025: record stop disarms and clears the restart it queued");
+			require(impl.execute("record foo").ok && impl.request().restart &&
+				impl.execute("record").ok && !impl.request().restart,
+				"F025: bare record while armed disarms and clears the restart it queued");
+			require(impl.execute("record series_overlap").ok, "F025: arm series recording");
+			fresh.build();
+			require(impl.recording(), "F025: series recording started");
+			fresh.level->finish_immediately();
+			std::ignore = director.after_match_step(fresh);
+			require(!impl.recording() && impl.record_continues(),
+				"F025: round ending leaves a continuing record series");
+			require(!impl.execute("record other").ok &&
+				log_contains(log, "record stop first", DebugSeverity::error),
+				"F025: arming a new recording while a series waits is refused");
+			require(impl.execute("record stop").ok && !impl.record_continues(),
+				"F025: record stop ends the waiting series");
+			std::error_code ignored_series;
+			std::filesystem::remove(std::filesystem::path(labrador::widen(
+				directory_consts::replay_directory())) / L"series_overlap.json", ignored_series);
+		}
 		director.detach_match(fresh);
 		impl.execute("bot off");
 		impl.execute("seed off");

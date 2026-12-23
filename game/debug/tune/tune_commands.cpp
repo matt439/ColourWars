@@ -13,6 +13,8 @@
 #include "game/config/presentation/presentation.h"
 #include "game/save/atomic_file.h"
 #include "game/source_paths.h"
+#include <cmath>
+#include <limits>
 
 // tune, tune.diff, tune.reset, tune.save and tune.find: live edits of the
 // numbers, booleans and audited presentation colours, validated by the
@@ -243,12 +245,17 @@ DebugStatus DebugDirectorImpl::tune_validate_and_apply(int file, const std::stri
 	// startup runs on that file; paint also reaches every stage's objects, and
 	// the player's size and the speeds its per-step travel is taken from reach
 	// every stage's tunnelling bound.
-	const bool checks_levels = name == "tuning" &&
-		(edited_path.empty() || edited_path.starts_with("paint.") ||
-			edited_path.starts_with("player.size.") ||
-			edited_path.starts_with("player.max_velocity.") || edited_path.starts_with("player.paint_underfoot.") ||
-			edited_path == "player.x_initial_velocity" ||
-			edited_path == "player.drop_down_velocity");
+	const bool checks_levels =
+		(name == "tuning" &&
+			(edited_path.empty() || edited_path.starts_with("paint.") ||
+				edited_path.starts_with("player.size.") ||
+				edited_path.starts_with("player.max_velocity.") || edited_path.starts_with("player.paint_underfoot.") ||
+				edited_path == "player.x_initial_velocity" ||
+				edited_path == "player.drop_down_velocity")) ||
+		(name == "presentation" &&
+			(edited_path.empty() ||
+				edited_path.starts_with("figure.slips.band.") ||
+				edited_path == "main_menu.weapon_description.max_width"));
 	try
 	{
 		// Parsed in memory under the content file's name, so a rejection
@@ -361,6 +368,11 @@ DebugStatus DebugDirectorImpl::tune_value(const std::string& path, const std::st
 		{
 			return DebugStatus::failure("tune: '" + word + "' is not a number, next, prev, "
 				"+=x or -=x");
+		}
+		const double max_float = static_cast<double>((std::numeric_limits<float>::max)());
+		if (!std::isfinite(value) || std::fabs(value) > max_float)
+		{
+			return DebugStatus::failure("tune: '" + word + "' is outside the finite float range");
 		}
 		next = tune_format(value, token);
 	}

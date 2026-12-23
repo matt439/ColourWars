@@ -207,9 +207,7 @@ void GameLevel::init()
 	// Remember only a normally confirmed setup, after its first complete build.
 	// Later restarts/series rounds use build_and_enter_level without this write.
 	const std::vector<SeatSetup>& seats = this->settings_.player_settings();
-	if (this->start_ == MatchStart::menu &&
-		std::none_of(seats.begin(), seats.end(), [this](const SeatSetup& seat)
-			{ return this->data()->debug().drives_slot(seat.num); }))
+	if (this->start_ == MatchStart::menu && !this->data()->debug().drives_any_seat())
 	{
 		// Each worn profile keeps the Boost its seat started with (ROAD#21).
 		std::array<int, input_slots::pad_count> boosts = input_slots::per_pad(-1);
@@ -762,9 +760,7 @@ void GameLevel::open_results_menu_with(const LevelEndInfo& result, bool revealed
 	// Every finished round counts toward its stage's record, unless a Debug
 	// bot or replay played a seat (never in Release).
 	RecordOutcome record;
-	const std::vector<SeatSetup>& seats = this->settings_.player_settings();
-	if (std::none_of(seats.begin(), seats.end(), [this](const SeatSetup& seat)
-		{ return this->data()->debug().drives_slot(seat.num); }))
+	if (!this->data()->debug().drives_any_seat())
 	{
 		record = this->data()->save()->record_result_and_save(this->settings_.stage(), result);
 	}

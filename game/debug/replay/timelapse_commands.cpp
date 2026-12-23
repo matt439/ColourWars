@@ -30,11 +30,11 @@ namespace
 
 bool DebugDirectorImpl::timelapse_active() const
 {
-	if (!this->timelapse_) { return false; }
-	// Playing until GameLevel stops showing it, which a confirm, back or
-	// pause press may do before the last step.
-	return !this->timelapse_->started ||
-		(this->match_ != nullptr && this->match_->debug_timelapse_running());
+	if (!this->timelapse_ || this->match_ == nullptr) { return false; }
+	// Armed until GameLevel clears it, or playing until GameLevel stops
+	// showing it (confirm, back or pause may end it before the first frame).
+	return this->timelapse_->started ? this->match_->debug_timelapse_running() :
+		this->match_->debug_timelapse_armed();
 }
 
 void DebugDirectorImpl::drop_timelapse(const std::string& reason)
@@ -52,16 +52,18 @@ void DebugDirectorImpl::drop_timelapse(const std::string& reason)
 bool DebugDirectorImpl::advance_timelapse(DebugPageTarget& page)
 {
 	if (!this->timelapse_ || this->match_ == nullptr) { return false; }
+	// A page is on top again after the time-lapse was skipped (including
+	// before its first timelapse_frame) or otherwise stopped.
+	if (this->timelapse_->started ? !this->match_->debug_timelapse_running() :
+		!this->match_->debug_timelapse_armed())
+	{
+		this->log_.info("replay.timelapse: ended early, " + std::to_string(this->timelapse_->saved) +
+			" of " + std::to_string(this->timelapse_->stills) + " still(s) saved");
+		this->timelapse_.reset();
+		return false;
+	}
 	if (this->timelapse_->started)
 	{
-		// A page is on top again: the time-lapse is over. One that reached
-		// its last step has already said so and gone.
-		if (!this->match_->debug_timelapse_running())
-		{
-			this->log_.info("replay.timelapse: ended early, " + std::to_string(this->timelapse_->saved) +
-				" of " + std::to_string(this->timelapse_->stills) + " still(s) saved");
-			this->timelapse_.reset();
-		}
 		return false;
 	}
 	if (page.debug_watch_replay())

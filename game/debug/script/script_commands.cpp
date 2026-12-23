@@ -183,11 +183,21 @@ void DebugDirectorImpl::load_persistent()
 	this->load_binds(*directory);
 
 	bool too_big = false;
+	bool ok = false;
 	const std::filesystem::path history = *directory / L"history.txt";
 	std::error_code ignored;
 	if (std::filesystem::is_regular_file(history, ignored))
 	{
-		const std::string text = debug_files::read_file(history, 1024 * 1024, too_big);
+		const std::string text = debug_files::read_file(history, 1024 * 1024, too_big, ok);
+		if (too_big || !ok)
+		{
+			this->history_read_failed_ = true;
+			this->log_.warning(too_big ?
+				"history: history.txt is too large; leaving it untouched for this session" :
+				"history: cannot read " + labrador::path_to_utf8(history) +
+					"; leaving it untouched for this session");
+			return;
+		}
 		std::vector<std::string> lines;
 		std::size_t start = 0;
 		while (start < text.size())
@@ -215,6 +225,10 @@ void DebugDirectorImpl::load_persistent()
 
 void DebugDirectorImpl::save_history()
 {
+	if (this->history_read_failed_)
+	{
+		return;
+	}
 	const std::optional<std::filesystem::path> directory = this->user_directory();
 	if (!directory)
 	{
@@ -263,11 +277,16 @@ DebugStatus DebugDirectorImpl::exec_script(const std::string& name,
 		return DebugStatus::failure("exec: no " + file + " in " + searched + " (try exec.list)");
 	}
 	bool too_big = false;
-	const std::string text = debug_files::read_file(found, debug_script::max_bytes, too_big);
+	bool ok = false;
+	const std::string text = debug_files::read_file(found, debug_script::max_bytes, too_big, ok);
 	if (too_big)
 	{
 		return DebugStatus::failure("exec: " + file + " is larger than " +
 			std::to_string(debug_script::max_bytes) + " bytes");
+	}
+	if (!ok)
+	{
+		return DebugStatus::failure("exec: cannot read " + labrador::path_to_utf8(found));
 	}
 	const ParsedScript parsed = parse_script(file, text, args);
 	if (!parsed.ok)

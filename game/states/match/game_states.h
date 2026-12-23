@@ -239,6 +239,7 @@ private:
 	bool debug_perf_ready() const override;
 	std::vector<labrador::RectangleF> debug_screen_obstacles() const override;
 	bool debug_round_taped() const override;
+	bool debug_timelapse_armed() const override;
 	bool debug_timelapse_running() const override;
 
 	void debug_rebuild(const MatchSetup& plan, bool reset_session) override;

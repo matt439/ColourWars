@@ -5,6 +5,8 @@
 #include "game/debug/tune/tune_scope.h"
 #include <charconv>
 #include <cmath>
+#include <limits>
+#include <stdexcept>
 
 namespace
 {
@@ -376,6 +378,11 @@ double tune_step(double value, bool integer_token)
 std::string tune_format(double value, std::string_view previous)
 
 {
+	const double max_float = static_cast<double>((std::numeric_limits<float>::max)());
+	if (!std::isfinite(value) || std::fabs(value) > max_float)
+	{
+		throw std::out_of_range("value is outside finite float range");
+	}
 	const bool integral = std::isfinite(value) && std::floor(value) == value &&
 		std::fabs(value) < 1e15;
 	if (tune_integer_token(previous) && integral)

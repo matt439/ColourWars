@@ -139,6 +139,9 @@ public:
 	// Whether a bot or a replay drives the seat on this device slot, so a
 	// missing pad there is no reason to pause the match. False in Release.
 	bool drives_slot(int slot) const;
+	// Whether a Debug bot or replay drives any seat (including device-less
+	// dummy and shipping-bot seats), suppressing save persistence. False in Release.
+	bool drives_any_seat() const;
 
 	// GameLevel's build, between the two build hooks: how the match it is
 	// about to build begins. `chosen` is the game's own answer; `intro`
@@ -210,6 +213,7 @@ inline void DebugDirector::sync_background_audio(bool) {}
 inline void DebugDirector::match_suspended(DebugMatchTarget&) {}
 inline void DebugDirector::match_resumed(DebugMatchTarget&, const std::vector<PlayerInputData>&) {}
 inline bool DebugDirector::drives_slot(int) const { return false; }
+inline bool DebugDirector::drives_any_seat() const { return false; }
 inline OpeningMode DebugDirector::opening_mode(OpeningMode chosen) const { return chosen; }
 inline unsigned int DebugDirector::round_seed(unsigned int drawn) { return drawn; }
 inline bool DebugDirector::before_page_update(DebugPageTarget&, float, bool) { return false; }

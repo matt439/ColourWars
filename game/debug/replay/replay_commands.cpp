@@ -147,6 +147,11 @@ bool DebugDirectorImpl::drives_slot(int slot) const
 	return false;
 }
 
+bool DebugDirectorImpl::drives_any_seat() const
+{
+	return this->player_ != nullptr || this->play_armed_ != nullptr || this->bot_driver_ != nullptr;
+}
+
 void DebugDirectorImpl::match_suspended(DebugMatchTarget& match)
 {
 	if (&match != this->match_)
@@ -597,14 +602,23 @@ void DebugDirectorImpl::register_replay_commands()
 		[this](Args args, DebugLog&)
 		{
 			const bool stop = (args.has(0) && args.text(0) == "stop") ||
-				(!args.has(0) && (this->recorder_ != nullptr || this->record_series_ != nullptr));
+				(!args.has(0) && (this->recorder_ != nullptr || this->record_armed_.has_value() ||
+					this->record_series_ != nullptr));
 			if (stop)
 			{
+				if (args.has(0) && args.text(0) == "stop" && args.has(1))
+				{
+					return DebugStatus::failure("usage: record stop");
+				}
 				if (this->record_armed_ && this->recorder_ == nullptr)
 				{
-					const std::string name = this->record_armed_->name;
+					const RecordRequest armed = *this->record_armed_;
 					this->record_armed_.reset();
-					return DebugStatus::success("record " + name + ": disarmed");
+					if (armed.queued_restart)
+					{
+						this->request_.restart = false;
+					}
+					return DebugStatus::success("record " + armed.name + ": disarmed");
 				}
 				if (this->recorder_ == nullptr && this->record_series_ != nullptr)
 				{
@@ -623,6 +637,16 @@ void DebugDirectorImpl::register_replay_commands()
 				return DebugStatus::failure("record: already recording '" +
 					this->recorder_->name() + "'; record stop first");
 			}
+			if (this->record_armed_)
+			{
+				return DebugStatus::failure("record: already armed '" +
+					this->record_armed_->name + "'; record stop first");
+			}
+			if (this->record_series_ != nullptr)
+			{
+				return DebugStatus::failure("record: series '" +
+					this->record_series_name_ + "' is continuing into the next round; record stop first");
+			}
 			if (this->player_ != nullptr || this->play_armed_ != nullptr)
 			{
 				return DebugStatus::failure("record: a replay is running; play stop first");
@@ -633,7 +657,8 @@ void DebugDirectorImpl::register_replay_commands()
 				return DebugStatus::failure("record: updates must be a whole number above 0");
 			}
 			const std::string name = replay_name(args.has(0) ? args.text(0) : std::string());
-			this->record_armed_ = RecordRequest{ name, limit };
+			const bool queued_restart = this->match_ != nullptr && !this->request_.restart;
+			this->record_armed_ = RecordRequest{ name, limit, queued_restart };
 			if (this->match_ != nullptr)
 			{
 				// From a fresh build, so the recording starts where a replay will.
@@ -654,6 +679,10 @@ void DebugDirectorImpl::register_replay_commands()
 		{
 			if (args.text(0) == "stop")
 			{
+				if (args.has(1))
+				{
+					return DebugStatus::failure("usage: play stop");
+				}
 				if (this->play_armed_ != nullptr && this->player_ == nullptr)
 				{
 					this->play_armed_.reset();

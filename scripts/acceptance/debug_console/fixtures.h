@@ -201,6 +201,7 @@ namespace debug_console_acceptance
 		int armed_speed = -1;
 		bool timelapse_running = false;
 		bool debug_round_taped() const override { return this->round_taped; }
+		bool debug_timelapse_armed() const override { return this->armed_speed > 0; }
 		bool debug_timelapse_running() const override { return this->timelapse_running; }
 		void debug_arm_timelapse(int speed) override { this->armed_speed = speed; }
 
