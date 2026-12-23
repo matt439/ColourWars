@@ -42,7 +42,8 @@ public:
     std::vector<labrador::RectangleF> obstacles(PlayerTeam permitted) const override;
     std::vector<MatchBotSupport> supports(PlayerTeam permitted) const override;
     std::vector<MatchBotRamp> ramps() const override;
-    std::optional<PlayerTeam> top_paint_team(labrador::Vector2F foot) const override;
+    std::optional<PlayerTeam> top_paint_team(labrador::Vector2F foot,
+        PlayerTeam permitted) const override;
     std::vector<BotPlantedSub> planted_subs() const override;
     bool line_of_sight(labrador::Vector2F from, labrador::Vector2F to) const override;
     bool traversal_line_of_sight(labrador::Vector2F from, labrador::Vector2F to,

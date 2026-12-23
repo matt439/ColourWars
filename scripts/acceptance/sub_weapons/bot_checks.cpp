@@ -222,7 +222,7 @@ namespace sub_weapons_acceptance
         std::vector<RectangleF> obstacles(PlayerTeam) const override { return { floor() }; }
         std::vector<MatchBotSupport> supports(PlayerTeam) const override { return { { floor(), false } }; }
         std::vector<MatchBotRamp> ramps() const override { return {}; }
-        std::optional<PlayerTeam> top_paint_team(Vector2F) const override { return std::nullopt; }
+        std::optional<PlayerTeam> top_paint_team(Vector2F, PlayerTeam) const override { return std::nullopt; }
         std::vector<BotPlantedSub> planted_subs() const override { return this->planted; }
         bool line_of_sight(Vector2F, Vector2F) const override { return true; }
         bool traversal_line_of_sight(Vector2F, Vector2F, PlayerTeam) const override { return true; }

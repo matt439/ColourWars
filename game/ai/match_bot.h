@@ -8,9 +8,25 @@
 #include "game/ai/match_bot_locomotion.h"
 #include "game/ai/bot_random.h"
 #include "engine/math/rectanglef.h"
+#include "engine/math/scalar.h"
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <vector>
+
+namespace match_bot_math
+{
+	inline float clamp_span(float value, float low, float high, float fallback)
+	{
+		return low <= high ? std::clamp(value, low, high) : fallback;
+	}
+
+	inline float wrap_shoot_angle(float angle)
+	{
+		return std::remainder(angle, 2.0f * labrador::pi);
+	}
+}
 
 // Value observations for the shipping decision policy. The driver includes
 // only living enemies and standing enemy sprinklers within the shared sight

@@ -480,7 +480,7 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 		else if (view.center.x > high) { this->heading_ = -1.0f; }
 		const bool local_goal = this->has_goal_ && std::fabs(this->goal_.y - view.center.y) < 0.1f;
 		const float wanted = local_goal ? this->goal_.x : view.center.x + this->heading_ * view.size.x * 4.0f;
-		this->finish_x_ = low <= high ? std::clamp(wanted, low, high) : span.center().x;
+		this->finish_x_ = match_bot_math::clamp_span(wanted, low, high, span.center().x);
 		goal = Vector2F(this->finish_x_, view.center.y);
 	}
 	if (recovering) { goal = view.center + Vector2F(this->heading_ * view.size.x * 4.0f, 0.0f); }
@@ -555,7 +555,7 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	{
 		const float error = this->tuning_->bot(this->difficulty_).aim_error_radians;
 		this->aim_error_ = (this->random_unit() * 2.0f - 1.0f) * error;
-		const float angle = aim.angle() + this->aim_error_;
+		const float angle = match_bot_math::wrap_shoot_angle(aim.angle() + this->aim_error_);
 		this->decision_.shoot_angle = angle;
 		this->decision_.shoot_direction = Vector2F(std::cos(angle), std::sin(angle));
 		this->decision_.shoot_direction_requested = true;
@@ -693,10 +693,11 @@ void MatchBot::aim_deliberate_or_fill(const MatchBotObservation& view, PlayerInp
 	// that shot recovers, so mid-chain it is spent on nothing else.
 	// Before this life's first decision there is no drawn error to reuse.
 	const bool slow = view.enemies.empty() && view.enemy_sprinklers.empty() && !input.sub_pressed &&
-		this->deliberate(view.weapon) && this->decision_.shoot_direction_requested;
+		!this->topping_up_ && this->deliberate(view.weapon) && this->decision_.shoot_direction_requested;
 	if (slow && view.support_paint)
 	{
-		const float angle = (*view.support_paint - view.center).angle() + this->aim_error_;
+		const float angle = match_bot_math::wrap_shoot_angle(
+			(*view.support_paint - view.center).angle() + this->aim_error_);
 		input.shoot_angle = angle;
 		input.shoot_direction = Vector2F(std::cos(angle), std::sin(angle));
 		input.shoot_direction_requested = true;
@@ -721,7 +722,7 @@ void MatchBot::aim_deliberate_or_fill(const MatchBotObservation& view, PlayerInp
 			const Vector2F point = view.fill_triggers[index];
 			const auto angle = match_bot_ballistics::paint_angle(tool, projectile, view.velocity, point - view.center);
 			if (!angle) { continue; }
-			input.shoot_angle = *angle + this->aim_error_;
+			input.shoot_angle = match_bot_math::wrap_shoot_angle(*angle + this->aim_error_);
 			input.shoot_direction = Vector2F(std::cos(input.shoot_angle), std::sin(input.shoot_angle));
 			input.right_analog_stick = input.shoot_direction;
 			input.primary_shoot = true;
@@ -811,7 +812,8 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 		input.primary_shoot = canopy_threat != nullptr && input.shoot_direction_requested && !input.sub_pressed;
 		if (input.primary_shoot)
 		{
-			input.shoot_angle = (canopy_threat->center - view.center).angle() + this->aim_error_;
+			input.shoot_angle = match_bot_math::wrap_shoot_angle(
+				(canopy_threat->center - view.center).angle() + this->aim_error_);
 			input.shoot_direction = Vector2F(std::cos(input.shoot_angle), std::sin(input.shoot_angle));
 			input.right_analog_stick = input.shoot_direction;
 		}

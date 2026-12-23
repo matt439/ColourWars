@@ -56,7 +56,7 @@ namespace bot_fill_acceptance
         std::vector<labrador::RectangleF> obstacles(PlayerTeam) const override { return {}; }
         std::vector<MatchBotSupport> supports(PlayerTeam) const override { return {}; }
         std::vector<MatchBotRamp> ramps() const override { return {}; }
-        std::optional<PlayerTeam> top_paint_team(labrador::Vector2F) const override { return {}; }
+        std::optional<PlayerTeam> top_paint_team(labrador::Vector2F, PlayerTeam) const override { return {}; }
         std::vector<BotPlantedSub> planted_subs() const override { return {}; }
 
     private:

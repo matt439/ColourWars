@@ -78,7 +78,7 @@ std::optional<float> MatchBot::roller_throw(const MatchBotObservation& view, boo
 	// The roller throws along its tilt, on the side the bot faces this step.
 	if (view.weapon != WeaponType::roller) { return std::nullopt; }
 	const float tilt = this->tuning_->weapon(WeaponType::roller).aim_tilt;
-	return right ? -tilt : pi + tilt;
+	return right ? -tilt : tilt - pi;
 }
 
 const MatchBotObservation::Enemy* MatchBot::select_enemy(const MatchBotObservation& view,
@@ -244,7 +244,7 @@ void MatchBot::apply_sub_decision(const MatchBotObservation& view,
 	}
 	if (const std::optional<float> throw_angle = this->sub_use(view, enemy, engaging, this->decision_.x_movement))
 	{
-		const float angle = *throw_angle + this->aim_error_;
+		const float angle = match_bot_math::wrap_shoot_angle(*throw_angle + this->aim_error_);
 		this->decision_.shoot_angle = angle;
 		this->decision_.shoot_direction = Vector2F(std::cos(angle), std::sin(angle));
 		this->decision_.shoot_direction_requested = true;

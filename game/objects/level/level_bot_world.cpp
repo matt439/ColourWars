@@ -237,7 +237,7 @@ std::vector<MatchBotRamp> LevelBotWorld::ramps() const
     return ramps;
 }
 
-std::optional<PlayerTeam> LevelBotWorld::top_paint_team(Vector2F foot) const
+std::optional<PlayerTeam> LevelBotWorld::top_paint_team(Vector2F foot, PlayerTeam permitted) const
 {
     // Player::gameplay_support_team's flat rule, at a point the body has not
     // reached: the support tops level with the feet, agreeing or none.
@@ -246,7 +246,8 @@ std::optional<PlayerTeam> LevelBotWorld::top_paint_team(Vector2F foot) const
     for (const CollisionObject* object : this->structures_.projectile_targets())
     {
         const Structure* structure = Collider::of(*object).structure();
-        if (structure == nullptr || !structure->flat() || object->shape() == nullptr) { continue; }
+        if (structure == nullptr || !structure->flat() || object->shape() == nullptr ||
+            passable_gate(object, permitted)) { continue; }
         const RectangleF bounds = object->shape()->bounding_box();
         if (!(foot.x >= bounds.left() && foot.x < bounds.right()) ||
             std::fabs(foot.y - bounds.top()) >= 0.5f) { continue; }

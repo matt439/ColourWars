@@ -139,7 +139,7 @@ MatchBotObservation MatchBotDriver::build_observation(const BotWorld& world, Mat
 		const float feet = view.center.y + view.size.y * 0.5f;
 		const auto footing_at = [&](float x)
 		{
-			const std::optional<PlayerTeam> paint = world.top_paint_team(Vector2F(x, feet));
+			const std::optional<PlayerTeam> paint = world.top_paint_team(Vector2F(x, feet), player.team);
 			return paint ? std::optional<MatchBotFooting>(footing_of(*paint, player)) : std::nullopt;
 		};
 		// The leading foot one step to either side, and one braking
