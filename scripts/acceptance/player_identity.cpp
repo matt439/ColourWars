@@ -135,7 +135,11 @@ namespace
         for (const int count : { 1, 2, 4 })
         {
             auto level = world.build(count);
-            require(!level->player_identity_visible(-1) && !level->player_identity_visible(count),
+            require(!level->player_identity_visible(-1) && !level->player_identity_visible(count) &&
+                level->player_identity_emphasis(-1) == 0.0f &&
+                level->player_identity_emphasis(count) == 0.0f &&
+                level->player_identity_bounds(-1) == RectangleF::zero &&
+                level->player_identity_bounds(count) == RectangleF::zero,
                 "Invalid view acquired another local player's badge");
             for (int view = 0; view < count; ++view)
             {

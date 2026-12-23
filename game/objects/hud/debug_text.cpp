@@ -41,7 +41,7 @@ void DebugText::draw_debug_info(DrawList& draw_list,
     Vector2F vel = player->velocity();
     Camera camera = player->camera();
     Vector2F resolution = this->resolution_manager_->resolution_vec();
-    Viewport viewport = player->viewport();
+    const Viewport& viewport = draw_list.viewport();
     float x_movement = player->input_x_movement();
     Vector2F shoot_direction = player->
         input_shoot_direction();

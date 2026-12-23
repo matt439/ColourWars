@@ -99,9 +99,9 @@ void CountdownCards::build(const std::vector<Player*>& players, const PaperCard&
 	}
 	if (anyone_on_keyboard)
 	{
-		const InputBindings bindings = this->input_bindings_ ? *this->input_bindings_ : InputBindings{};
-		this->keyboard_controls_words_ = controls_text::keyboard_controls_reminder(copy, bindings);
-		add_reminder(copy.keyboard_heading, this->keyboard_controls_words_);
+		this->keyboard_bindings_ = this->input_bindings_ ? *this->input_bindings_ : InputBindings{};
+		add_reminder(copy.keyboard_heading,
+			controls_text::keyboard_controls_reminder(copy, this->keyboard_bindings_));
 		this->keyboard_controls_ = this->controls_reminders_.back().text.get();
 	}
 	this->centre_controls_text();
@@ -117,16 +117,13 @@ void CountdownCards::refresh_controls()
 		this->gamepad_pads_ = this->input_bindings_->pads;
 		changed = true;
 	}
-	if (this->keyboard_controls_)
+	if (this->keyboard_controls_ && this->input_bindings_ &&
+		!same_keyboard(this->keyboard_bindings_, *this->input_bindings_))
 	{
-		const std::wstring words = controls_text::keyboard_controls_reminder(copy,
-			this->input_bindings_ ? *this->input_bindings_ : InputBindings{});
-		if (this->keyboard_controls_words_ != words)
-		{
-			this->keyboard_controls_->set_text(words);
-			this->keyboard_controls_words_ = words;
-			changed = true;
-		}
+		this->keyboard_controls_->set_text(
+			controls_text::keyboard_controls_reminder(copy, *this->input_bindings_));
+		this->keyboard_bindings_ = *this->input_bindings_;
+		changed = true;
 	}
 	if (changed) { this->centre_controls_text(); }
 }
@@ -188,29 +185,31 @@ void CountdownCards::centre_countdown_text(const PaperCard& paper)
 			resolution.y * look.countdown_center_y - card_size.y / 2.0f),
 		card_size);
 	const Vector2F padding = look.controls_padding * scale;
+	const float shade = look.countdown_art.shadow_offset * scale;
+	const Vector2F face_size = card_size - Vector2F(shade);
 	const RectangleF heading_bounds = RectangleF::union_of(
 		this->countdown_heading_->text_bounds_at(Vector2F::zero, 1.0f),
 		this->countdown_heading_->text_bounds_at(menu.detail_shadow_offset, 1.0f));
 	const float heading_fit = heading_bounds.width > 0.0f
-		? (card_size.x - padding.x * 2.0f) / heading_bounds.width : scale;
+		? (face_size.x - padding.x * 2.0f) / heading_bounds.width : scale;
 	const float heading_scale = std::max(0.0f, std::min(scale, heading_fit));
 	this->countdown_heading_->set_scale(heading_scale);
 	this->countdown_heading_->set_shadow_scale(heading_scale);
 	this->countdown_heading_->set_shadow_offset(menu.detail_shadow_offset * heading_scale);
 	this->countdown_heading_->set_position(Vector2F(
-		(resolution.x - heading_bounds.width * heading_scale) / 2.0f,
+		this->countdown_card_.x + (face_size.x - heading_bounds.width * heading_scale) / 2.0f,
 		this->countdown_card_.y + padding.y) - heading_bounds.position() * heading_scale);
 	const RectangleF resume_bounds = RectangleF::union_of(
 		this->resume_heading_->text_bounds_at(Vector2F::zero, 1.0f),
 		this->resume_heading_->text_bounds_at(menu.detail_shadow_offset, 1.0f));
 	const float resume_fit = resume_bounds.width > 0.0f
-		? (card_size.x - padding.x * 2.0f) / resume_bounds.width : heading_scale;
+		? (face_size.x - padding.x * 2.0f) / resume_bounds.width : heading_scale;
 	const float resume_scale = std::max(0.0f, std::min(heading_scale, resume_fit));
 	this->resume_heading_->set_scale(resume_scale);
 	this->resume_heading_->set_shadow_scale(resume_scale);
 	this->resume_heading_->set_shadow_offset(menu.detail_shadow_offset * resume_scale);
 	this->resume_heading_->set_position(Vector2F(
-		(resolution.x - resume_bounds.width * resume_scale) / 2.0f,
+		this->countdown_card_.x + (face_size.x - resume_bounds.width * resume_scale) / 2.0f,
 		this->countdown_card_.y + padding.y) - resume_bounds.position() * resume_scale);
 	// The replay's card holds only its heading, at the top of the screen,
 	// where it covers the least of the round it labels.
@@ -220,7 +219,7 @@ void CountdownCards::centre_countdown_text(const PaperCard& paper)
 	this->replay_heading_->set_scale(heading_scale);
 	this->replay_heading_->set_shadow_scale(heading_scale);
 	this->replay_heading_->set_shadow_offset(menu.detail_shadow_offset * heading_scale);
-	const Vector2F replay_size = replay_bounds.size() * heading_scale + padding * 2.0f;
+	const Vector2F replay_size = replay_bounds.size() * heading_scale + padding * 2.0f + Vector2F(shade);
 	this->replay_card_ = RectangleF(Vector2F((resolution.x - replay_size.x) / 2.0f, padding.y),
 		replay_size);
 	this->replay_heading_->set_position(this->replay_card_.position() + padding -
@@ -229,8 +228,8 @@ void CountdownCards::centre_countdown_text(const PaperCard& paper)
 		heading_bounds.height * heading_scale;
 	this->countdown_number_box_ = RectangleF(
 		this->countdown_card_.x + padding.x, number_top,
-		card_size.x - padding.x * 2.0f,
-		this->countdown_card_.bottom() - padding.y - number_top);
+		face_size.x - padding.x * 2.0f,
+		this->countdown_card_.y + face_size.y - padding.y - number_top);
 	this->centre_stage_entry(paper);
 }
 

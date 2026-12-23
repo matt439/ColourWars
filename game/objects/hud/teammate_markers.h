@@ -44,8 +44,8 @@ public:
 		const labrador::Colour& team_colour, const PlayerBadge& badge) const;
 
 private:
-	// The HUD's scale for human pane `view`, as InterfaceGameplay computes it.
-	float hud_scale(int view) const;
+	// The HUD's scale for a snapped pane size, as InterfaceGameplay computes it.
+	float hud_scale(const labrador::Vector2F& pane) const;
 
 	const HudPresentation* hud_ = nullptr;
 	const labrador::ViewportManager* viewport_manager_ = nullptr;

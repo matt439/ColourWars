@@ -53,16 +53,6 @@ class Presentation;
 struct MatchBotSupport;
 struct MatchBotRamp;
 
-// POL#39: one of the cursor marquee's three nested frames, in window pixels.
-// Drawn as four edges `width` thick just inside `box`.
-struct CursorMarkerFrame
-{
-	labrador::RectangleF box;
-	float width = 0.0f;
-	labrador::Colour colour;
-};
-
-
 // One paint match: countdown, clock, cameras, HUDs and music.
 // Scene owns and steps the objects; Level keeps borrowed player pointers
 // and supplies the views and game-specific overlays. Its MatchAudio owns the
@@ -359,9 +349,10 @@ private:
 	ShotRetirements flight_retirements_;
 	ShotRetirements drop_launch_retirements_;
 	// The admitted shots that took hits (takes_hits) as this tick's travel
-	// began, in scene order: what each swept shot can be spent on. Filled and
-	// emptied within resolve_projectile_movement(), so it never holds a shot
-	// past that walk; a member only to reuse its storage.
+	// began, in scene order: what each swept shot can be spent on. Populated
+	// in resolve_projectile_movement(), retained through update_players,
+	// burst_projectiles and dispatch_combat_events for launch-obstruction
+	// sweeps, and cleared before end_scene_tick() can free any shot.
 	std::vector<Projectile*> breakables_;
 	// Open canopy holders for this tick's flight and muzzle sweeps.
 	std::vector<Player*> canopy_holders_;
@@ -561,6 +552,7 @@ private:
 	float zoom_out_camera_ratio() const;
 
 	void stop_player_sounds();
+	void stop_live_play_effects();
 
 	int count_projectiles() const;
 

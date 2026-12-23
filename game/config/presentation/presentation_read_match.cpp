@@ -1090,8 +1090,8 @@ namespace presentation_read
 			throw std::runtime_error(match.where() +
 				": stage_entry_size and stage_entry_top must fit above the countdown with room inside their padding.");
 		}
-		if (intro.countdown_size.x <= intro.controls_padding.x * 2.0f ||
-			intro.countdown_size.y <= intro.controls_padding.y * 3.0f ||
+		if (intro.countdown_size.x <= intro.controls_padding.x * 2.0f + signal.shadow_offset ||
+			intro.countdown_size.y <= intro.controls_padding.y * 3.0f + signal.shadow_offset ||
 			intro.countdown_size.x > intro.reference_size.x ||
 			intro.countdown_size.y / 2.0f > intro.reference_size.y *
 				std::min(intro.countdown_center_y, 1.0f - intro.countdown_center_y) ||

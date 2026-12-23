@@ -3,7 +3,6 @@
 #include "game/objects/level/level_end_info.h"
 #include "game/match/session.h"
 #include "game/save/match_records.h"
-#include "engine/render/colour.h"
 #include "game/states/menu_page.h"
 #include "game/states/ui_player_badge.h"
 #include "game/carried/ui_text_drop_shadow.h"

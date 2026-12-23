@@ -305,6 +305,36 @@ namespace
         }
         variant("bad-sting-volume", false, [](rapidjson::Document& d) { d["sound"]["end_sting_volume"].SetDouble(1.1); });
         variant("bad-music-volume", false, [](rapidjson::Document& d) { d["sound"]["music_volume"].SetDouble(1.5); });
+        const auto validate_rejects = [&](const char* name, const std::string& phrase, auto edit)
+        {
+            auto document = copy_document(source);
+            edit(document);
+            const auto path = scratch / (std::string(name) + ".json");
+            acceptance::write_document(document, path);
+            std::string message;
+            try
+            {
+                LevelLoadedInfo(path.string().c_str()).validate();
+            }
+            catch (const std::runtime_error& error)
+            {
+                message = error.what();
+            }
+            require(!message.empty() && message.find(phrase) != std::string::npos,
+                std::string("LevelLoadedInfo::validate() did not reject ") + name +
+                " with '" + phrase + "', got '" + message + "'");
+        };
+        for (const char* field : { "sound_bank_name", "music_name", "end_sting_name" })
+        {
+            validate_rejects((std::string("empty-") + field).c_str(), "must not be empty",
+                [field](rapidjson::Document& d) { d["sound"][field].SetString(""); });
+            validate_rejects((std::string("nul-") + field).c_str(), field,
+                [field](rapidjson::Document& d)
+                { d["sound"][field].SetString("a\0b", 3, d.GetAllocator()); });
+        }
+        validate_rejects("nul-icon-frame", "icon_frame",
+            [](rapidjson::Document& d)
+            { d["icon_frame"].SetString("a\0b", 3, d.GetAllocator()); });
         variant("reserved-station", false, [](rapidjson::Document& d) { d["stations"][0]["name"].SetString("spawn_a"); });
         // The template's left wall is a ground structure and its floor a ground STRUCTURE_PAINTABLE.
         variant("ruler-jump-through", true, [](rapidjson::Document& d)

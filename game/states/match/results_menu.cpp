@@ -2,6 +2,7 @@
 #include "game/states/menu_panel.h"
 #include "game/states/match/results_accent_artwork.h"
 #include "game/states/match/results_menu.h"
+#include "engine/render/colour.h"
 #include "game/carried/ui_text_drop_shadow.h"
 #include "game/states/player_label.h"
 

@@ -18,10 +18,9 @@ TeammateMarkers::TeammateMarkers(const HudPresentation* hud, RenderResources* re
 	this->age_.assign(views * players, 0.0f);
 }
 
-float TeammateMarkers::hud_scale(int view) const
+float TeammateMarkers::hud_scale(const Vector2F& pane) const
 {
 	const HudPresentation& look = *this->hud_;
-	const Vector2F pane = this->viewport_manager_->player_viewport(view).size();
 	return std::min(pane.x / look.player_identity_reference_width, pane.y / look.reference_height);
 }
 
@@ -36,7 +35,7 @@ std::vector<TeammateMarkerPlacement> TeammateMarkers::markers(int view, const st
 	const int viewer = view_participants.at(static_cast<std::size_t>(view));
 	const Player& own = *players.at(static_cast<std::size_t>(viewer));
 	const Vector2F pane = Viewport(this->viewport_manager_->player_viewport(view).pixel_rect()).size();
-	const float scale = this->hud_scale(view);
+	const float scale = this->hud_scale(pane);
 	const bool steady = this->preferences_->reduce_effects_for(own.player_num());
 	for (int participant = 0; participant < player_count; ++participant)
 	{
@@ -71,7 +70,7 @@ void TeammateMarkers::update(float dt, const std::vector<Player*>& players,
 		const int viewer = view_participants.at(static_cast<std::size_t>(view));
 		const Player& own = *players.at(static_cast<std::size_t>(viewer));
 		const Vector2F pane = Viewport(this->viewport_manager_->player_viewport(view).pixel_rect()).size();
-		const float scale = this->hud_scale(view);
+		const float scale = this->hud_scale(pane);
 		for (int participant = 0; participant < count; ++participant)
 		{
 			float& age = this->age_[static_cast<std::size_t>(view * count + participant)];

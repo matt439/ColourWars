@@ -189,18 +189,7 @@ bool Level::cursor_marker_visible() const
 std::array<CursorMarkerFrame, 3> Level::cursor_marker_frames(
 	const CursorMarkerPresentation& look, const Vector2F& at, float window_height)
 {
-	// Whole pixels keep the marquee's edges crisp while the pointer moves.
-	const float scale = window_height / CursorMarkerPresentation::reference_lines;
-	const float ink = std::max(1.0f, std::round(look.ink_width * scale));
-	const float paper = std::max(1.0f, std::round(look.paper_width * scale));
-	const float half = std::round(look.size * scale * 0.5f);
-	const auto frame = [&](float inset, float width, const Colour& colour)
-	{
-		return CursorMarkerFrame{ RectangleF(at.x - half + inset, at.y - half + inset,
-			(half - inset) * 2.0f, (half - inset) * 2.0f), width, colour };
-	};
-	// Ink outside and inside the paper rim reads on pale and dark ground alike.
-	return { frame(0.0f, ink, look.ink), frame(ink, paper, look.paper), frame(ink + paper, ink, look.ink) };
+	return CursorMarkerOverlay::frames(look, at, window_height);
 }
 
 void Level::set_pointer(std::optional<Vector2F> window_point)
@@ -227,6 +216,7 @@ std::wstring_view Level::player_identity_text(int participant) const
 
 float Level::player_identity_emphasis(int participant) const
 {
+	if (participant < 0 || participant >= this->player_count()) { return 0.0f; }
 	return this->player_identity_emphasis_for(participant, this->player(participant).player_num());
 }
 
@@ -239,6 +229,7 @@ float Level::player_identity_emphasis_for(int participant, int viewer_slot) cons
 
 RectangleF Level::player_identity_bounds(int participant) const
 {
+	if (participant < 0 || participant >= this->player_count()) { return RectangleF::zero; }
 	return this->player_identity_bounds_for(participant, this->player(participant).player_num());
 }
 

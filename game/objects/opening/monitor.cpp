@@ -195,7 +195,8 @@ void Monitor::draw(DrawList& draw_list, const RectangleF& screen) const
 {
     const OpeningPresentation& look = *this->look_;
     const float height = screen.height;
-    this->fill(draw_list, screen, look.bezel_shades[this->persona_.shade % look.bezel_shades.size()]);
+    this->fill(draw_list, screen,
+        premultiplied(look.bezel_shades[this->persona_.shade % look.bezel_shades.size()]));
     this->draw_bezel_shading(draw_list, screen);
 
     // The bezel's inner lip, then the glass, then the program on it.
@@ -214,7 +215,7 @@ void Monitor::draw(DrawList& draw_list, const RectangleF& screen) const
         this->palette_swatches_[index].draw(draw_list, this->palette_swatch(screen, index));
     }
     this->frame_rectangle(draw_list, this->empty_slot(screen),
-        std::max(1.0f, palette.height * 0.06f), look.slot_outline);
+        std::max(1.0f, palette.height * 0.06f), premultiplied(look.slot_outline));
 }
 
 void Monitor::draw_bezel_shading(DrawList& draw_list, const RectangleF& screen) const
@@ -247,19 +248,21 @@ void Monitor::draw_front_details(DrawList& draw_list, const RectangleF& screen) 
     const float step = art.corner_step * screen.height;
     const RectangleF glass = this->glass(screen);
 
-    this->frame_rectangle(draw_list, screen, pen, art.ink);
+    const Colour ink = premultiplied(art.ink);
+    const Colour highlight = premultiplied(art.highlight);
+    this->frame_rectangle(draw_list, screen, pen, ink);
     // The highlight sits on the physical body, outside the glass. Square
     // starts and stops keep the oversized pen visible at every display size.
     this->fill(draw_list, RectangleF(screen.x + step, screen.y + pen * 2.0f,
-        screen.width - step * 2.0f, pen), art.highlight);
+        screen.width - step * 2.0f, pen), highlight);
     this->fill(draw_list, RectangleF(screen.x + pen * 2.0f, screen.y + step,
-        pen, screen.height - step * 2.0f), art.highlight);
+        pen, screen.height - step * 2.0f), highlight);
     this->frame_rectangle(draw_list, RectangleF(glass.x - pen, glass.y - pen,
-        glass.width + pen * 2.0f, glass.height + pen * 2.0f), pen, art.ink);
+        glass.width + pen * 2.0f, glass.height + pen * 2.0f), pen, ink);
     this->fill(draw_list, RectangleF(glass.x - pen * 2.0f, glass.bottom() + pen,
-        glass.width + pen * 3.0f, pen), art.highlight);
+        glass.width + pen * 3.0f, pen), highlight);
     this->fill(draw_list, RectangleF(glass.right() + pen, glass.y,
-        pen, glass.height + pen), art.highlight);
+        pen, glass.height + pen), highlight);
     // Stepped corner nicks stay outside the glass, clear of picture().
     for (const Vector2F& corner : { glass.position(),
         Vector2F(glass.right() - step, glass.y),
@@ -269,9 +272,9 @@ void Monitor::draw_front_details(DrawList& draw_list, const RectangleF& screen) 
         const bool right = corner.x > glass.x;
         const bool bottom = corner.y > glass.y;
         this->fill(draw_list, RectangleF(corner.x,
-            bottom ? glass.bottom() + pen : glass.y - pen * 2.0f, step, pen), art.ink);
+            bottom ? glass.bottom() + pen : glass.y - pen * 2.0f, step, pen), ink);
         this->fill(draw_list, RectangleF(right ? glass.right() + pen : glass.x - pen * 2.0f,
-            corner.y, pen, step), art.ink);
+            corner.y, pen, step), ink);
     }
 
     const RectangleF vents = on_screen(screen, art.vent_area);
@@ -280,30 +283,30 @@ void Monitor::draw_front_details(DrawList& draw_list, const RectangleF& screen) 
     {
         const float y = vents.y + pitch * (static_cast<float>(index) + 0.5f);
         this->fill(draw_list, RectangleF(vents.x + pen, y + pen,
-            vents.width - pen * 2.0f, pen), art.highlight);
+            vents.width - pen * 2.0f, pen), highlight);
         this->fill(draw_list, RectangleF(vents.x, y,
-            vents.width, pen), art.ink);
+            vents.width, pen), ink);
     }
     const RectangleF button = on_screen(screen, art.power_button);
-    this->fill(draw_list, button, art.ink);
+    this->fill(draw_list, button, ink);
     this->fill(draw_list, RectangleF(button.x + pen, button.y + pen,
         button.width - pen * 2.0f, button.height - pen * 2.0f),
-        look.bezel_shades[this->persona_.shade % look.bezel_shades.size()]);
+        premultiplied(look.bezel_shades[this->persona_.shade % look.bezel_shades.size()]));
     this->fill(draw_list, RectangleF(button.x + pen * 2.0f, button.y + pen,
-        button.width - pen * 4.0f, pen), art.highlight);
+        button.width - pen * 4.0f, pen), highlight);
     // A crude power glyph is a U with a short straight switch stroke.
     const float glyph = std::min(button.width, button.height) * 0.4f;
     const Vector2F centre = button.center();
     this->fill(draw_list, RectangleF(centre.x - glyph / 2.0f, centre.y,
-        pen, glyph / 2.0f), art.ink);
+        pen, glyph / 2.0f), ink);
     this->fill(draw_list, RectangleF(centre.x + glyph / 2.0f - pen, centre.y,
-        pen, glyph / 2.0f), art.ink);
+        pen, glyph / 2.0f), ink);
     this->fill(draw_list, RectangleF(centre.x - glyph / 2.0f,
-        centre.y + glyph / 2.0f - pen, glyph, pen), art.ink);
+        centre.y + glyph / 2.0f - pen, glyph, pen), ink);
     this->fill(draw_list, RectangleF(centre.x - pen / 2.0f,
-        centre.y - glyph / 2.0f, pen, glyph / 2.0f), art.ink);
+        centre.y - glyph / 2.0f, pen, glyph / 2.0f), ink);
     const RectangleF indicator = on_screen(screen, art.power_indicator);
-    this->fill(draw_list, indicator, art.ink);
+    this->fill(draw_list, indicator, ink);
     this->fill(draw_list, RectangleF(indicator.x + pen, indicator.y + pen,
         indicator.width - pen * 2.0f, indicator.height - pen * 2.0f), premultiplied(art.power_light));
 
@@ -316,16 +319,17 @@ void Monitor::draw_decorations(DrawList& draw_list, const RectangleF& screen) co
     const float height = screen.height;
     const float pen = look.monitor_art.pen_width * height;
 
+    const Colour ink = premultiplied(look.monitor_art.ink);
     if (this->persona_.mug)
     {
         const Vector2F centre = on_screen(screen, this->persona_.coffee_ring);
         this->ring(draw_list, centre, coffee_radius * height, 0.008f * height,
-            premultiplied(Colour(look.coffee.r, look.coffee.g, look.coffee.b, 0.55f)));
+            premultiplied(Colour(look.coffee.r, look.coffee.g, look.coffee.b, look.coffee.a * 0.55f)));
     }
     for (size_t index = 1; index < this->persona_.crack.size(); ++index)
     {
         this->line(draw_list, on_screen(screen, this->persona_.crack[index - 1]),
-            on_screen(screen, this->persona_.crack[index]), pen, look.monitor_art.ink);
+            on_screen(screen, this->persona_.crack[index]), pen, ink);
         this->line(draw_list, on_screen(screen, this->persona_.crack[index - 1]),
             on_screen(screen, this->persona_.crack[index]), pen * 0.45f, premultiplied(look.crack));
     }
@@ -333,9 +337,9 @@ void Monitor::draw_decorations(DrawList& draw_list, const RectangleF& screen) co
     {
         const float radius = sticker_size * height;
         this->blob(draw_list, on_screen(screen, sticker.at), Vector2F(radius),
-            radius / 3.0f, look.monitor_art.ink);
+            radius / 3.0f, ink);
         this->blob(draw_list, on_screen(screen, sticker.at), Vector2F(radius - pen),
-            radius / 3.0f, look.stickers[sticker.colour % look.stickers.size()]);
+            radius / 3.0f, premultiplied(look.stickers[sticker.colour % look.stickers.size()]));
     }
     for (const MonitorPersona::Decoration& note : this->persona_.sticky_notes)
     {
@@ -344,15 +348,16 @@ void Monitor::draw_decorations(DrawList& draw_list, const RectangleF& screen) co
         const RectangleF paper(on_screen(screen, note.at), Vector2F(size));
         this->fill(draw_list, RectangleF(paper.position() + Vector2F(size * 0.06f),
             paper.size()), premultiplied(look.bezel_shadow));
-        this->fill(draw_list, paper, look.monitor_art.ink);
+        this->fill(draw_list, paper, ink);
         this->fill(draw_list, RectangleF(paper.x + pen, paper.y + pen,
             size - pen * 2.0f, size - pen * 2.0f),
-            look.sticky_notes[note.colour % look.sticky_notes.size()]);
+            premultiplied(look.sticky_notes[note.colour % look.sticky_notes.size()]));
         this->fill(draw_list, RectangleF(paper.x + pen, paper.y + pen,
             size - pen * 2.0f, size * 0.14f),
             premultiplied(Colour(0.0f, 0.0f, 0.0f, 0.12f)));
         this->fill(draw_list, RectangleF(paper.x + pen * 2.0f,
-            paper.bottom() - pen * 2.0f, size - pen * 4.0f, pen), look.monitor_art.highlight);
+            paper.bottom() - pen * 2.0f, size - pen * 4.0f, pen),
+            premultiplied(look.monitor_art.highlight));
         for (int row = 0; row < 3; ++row)
         {
             const float y = paper.y + size * (0.32f + 0.2f * static_cast<float>(row));
@@ -373,18 +378,18 @@ void Monitor::draw_picker(DrawList& draw_list, const RectangleF& screen,
     const float pad = a.width * picker_padding;
     const RectangleF panel(a.x - pad, a.y - pad, b.right() - a.x + pad * 2.0f, a.height + pad * 2.0f);
     this->fill(draw_list, panel, premultiplied(look.glass_colour));
-    this->frame_rectangle(draw_list, panel, std::max(1.0f, pad * 0.25f), look.slot_outline);
-    this->fill(draw_list, a, first);
-    this->fill(draw_list, b, second);
+    this->frame_rectangle(draw_list, panel, std::max(1.0f, pad * 0.25f), premultiplied(look.slot_outline));
+    this->fill(draw_list, a, premultiplied(first));
+    this->fill(draw_list, b, premultiplied(second));
 }
 
 void Monitor::draw_saved(DrawList& draw_list, const RectangleF& screen,
     const Colour& colour) const
 {
     const RectangleF slot = this->empty_slot(screen);
-    this->fill(draw_list, slot, colour);
+    this->fill(draw_list, slot, premultiplied(colour));
     this->frame_rectangle(draw_list, slot, std::max(1.0f, slot.height * 0.08f),
-        this->look_->slot_outline);
+        premultiplied(this->look_->slot_outline));
 }
 
 void Monitor::draw_close_button(DrawList& draw_list, const RectangleF& screen) const
@@ -392,13 +397,14 @@ void Monitor::draw_close_button(DrawList& draw_list, const RectangleF& screen) c
     const OpeningPresentation& look = *this->look_;
     const RectangleF button = this->close_button(screen);
     const float pen = std::max(1.0f, button.width * 0.1f);
+    const Colour outline = premultiplied(look.slot_outline);
     this->fill(draw_list, button, premultiplied(look.glass_colour));
-    this->frame_rectangle(draw_list, button, pen, look.slot_outline);
+    this->frame_rectangle(draw_list, button, pen, outline);
     const float in = button.width * 0.28f;
     this->line(draw_list, Vector2F(button.x + in, button.y + in),
-        Vector2F(button.right() - in, button.bottom() - in), pen, look.slot_outline);
+        Vector2F(button.right() - in, button.bottom() - in), pen, outline);
     this->line(draw_list, Vector2F(button.right() - in, button.y + in),
-        Vector2F(button.x + in, button.bottom() - in), pen, look.slot_outline);
+        Vector2F(button.x + in, button.bottom() - in), pen, outline);
 }
 
 void Monitor::draw_closed(DrawList& draw_list, const RectangleF& screen) const

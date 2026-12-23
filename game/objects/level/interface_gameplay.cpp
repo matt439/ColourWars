@@ -147,10 +147,16 @@ void InterfaceGameplay::draw_gameplay_interface_prepared(DrawList& draw_list,
 		resolution.y * look.ammo_top_margin);
 	const Vector2F health_pos(x_pos,
 		resolution.y * look.health_top_margin);
-	const float label_height = this->render_resources()->measure_text(
+	const float health_label_height = this->render_resources()->measure_text(
 		this->meter_label_font_, look.labels.health).y * scale;
+	const float paint_label_height = this->render_resources()->measure_text(
+		this->meter_label_font_, look.labels.paint).y * scale;
+	const float paint_top_height = paint_label_height + look.low_paint.padding.y * scale;
+	const float top_label_height = ammo_pos.y < health_pos.y ? paint_top_height :
+		ammo_pos.y > health_pos.y ? health_label_height :
+		std::max(health_label_height, paint_top_height);
 	const float panel_top = std::min(ammo_pos.y, health_pos.y) -
-		label_height - look.meter_label_gap * scale;
+		top_label_height - look.meter_label_gap * scale;
 	const float panel_bottom = std::max(ammo_pos.y, health_pos.y) +
 		resolution.y * look.box_size.y;
 	draw_list.set_filter(TextureFilter::point);
@@ -247,7 +253,8 @@ void InterfaceGameplay::draw_meter(DrawList& draw_list,
 	draw_list.set_filter(TextureFilter::point);
 	const float pen = this->paper_pen(scale);
 	sprite_sheet->draw(draw_list, this->fill_frame_,
-		RectangleF(position - Vector2F(pen), size + Vector2F(pen * 2.0f)), look.paper.ink);
+		RectangleF(position - Vector2F(pen), size + Vector2F(pen * 2.0f)),
+		CrudeDrawing::premultiplied(look.paper.ink));
 	sprite_sheet->draw(draw_list, this->fill_frame_,
 		RectangleF(position, size), CrudeDrawing::premultiplied(look.meter_track_colour));
 	// Draw exactly the owned fraction of the track, including an empty
@@ -294,7 +301,8 @@ void InterfaceGameplay::draw_timer(DrawList& draw_list,
 		this->draw_closing_clock_panel(draw_list, RectangleF(pos, text_size), scale,
 			std::ceil(timer) - timer, reduced_effects);
 		draw_list.set_filter(TextureFilter::linear);
-		draw_list.draw_text(this->timer_font_, text, pos, look.closing_clock.text, timer_scale,
+		draw_list.draw_text(this->timer_font_, text, pos,
+			CrudeDrawing::premultiplied(look.closing_clock.text), timer_scale,
 			0.0f, Vector2F::zero, 0.0f);
 		return;
 	}

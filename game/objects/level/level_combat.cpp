@@ -3,8 +3,6 @@
 #include "game/objects/terrain/backdrop_splats.h"
 #include "game/objects/terrain/collider.h"
 #include "game/objects/projectiles/projectile_ball.h"
-#include <algorithm>
-#include <cmath>
 #include <stdexcept>
 
 using namespace labrador;
@@ -63,33 +61,17 @@ void Level::burst_projectiles()
 		if (projectile == nullptr) { continue; }
 		std::vector<std::unique_ptr<Projectile>> burst = projectile->take_burst();
 		const bool grenade_burst = projectile->is_grenade() && !burst.empty();
-		if (grenade_burst)
+		if (grenade_burst || projectile->for_deletion())
 		{
-			if (const auto& sound = this->tuning_->sub(SubType::grenade).burst_sound)
-			{
-				this->grenade_burst_audio_.play(projectile->player_num(), sound->volume);
-			}
-		}
-		if (this->backdrop_splats_ != nullptr)
-		{
-			const PlayerTeam team = projectile->team();
-			if (team != PlayerTeam::none)
-			{
-				const Colour colour = this->team_colours_.team_colour(team);
-				if (grenade_burst)
-				{
-					// Heavy Grenade explosion stamps a bold non-scoring splatter on the backdrop.
-					this->backdrop_splats_->stamp(projectile->bounds().center(), colour,
-						62.0f, ++this->backdrop_splat_seq_);
-				}
-				else if (projectile->for_deletion() && !projectile->is_grenade() &&
-					projectile->backdrop_splat_radius() > 0.0f)
-				{
-					// Heavy Bucket splash stamps a chunky backdrop splatter where it lands.
-					this->backdrop_splats_->stamp(projectile->bounds().center(), colour,
-						projectile->backdrop_splat_radius(), ++this->backdrop_splat_seq_);
-				}
-			}
+			LaunchBurstEvent event;
+			event.type = projectile->projectile_type();
+			event.team = projectile->team();
+			event.owner = projectile->player_num();
+			event.center = projectile->bounds().center();
+			event.backdrop_splat_radius = projectile->backdrop_splat_radius();
+			event.is_grenade = projectile->is_grenade();
+			event.has_burst = !burst.empty();
+			this->handle_launch_burst(event);
 		}
 		for (auto& drop : burst)
 		{

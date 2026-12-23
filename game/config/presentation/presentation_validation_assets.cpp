@@ -68,8 +68,9 @@ FontHandle Presentation::Validation::validate_artwork_resources()
 	// its own heading, so only its glyphs are checked here.
 	const MenuCountdownText& countdown = this->presentation.menu_text_.countdown;
 	const Vector2F& shadow = this->presentation.menu_.detail_shadow_offset;
+	const float shade = this->presentation.match_.countdown_art.shadow_offset;
 	const float heading_room = this->presentation.match_.countdown_size.x -
-		this->presentation.match_.controls_padding.x * 2.0f;
+		this->presentation.match_.controls_padding.x * 2.0f - shade;
 	float heading_scale = 1.0f;
 	for (const auto& [key, text] : { std::pair<const char*, const std::wstring*>{ "get_ready", &countdown.get_ready },
 		{ "resuming", &countdown.resuming }, { "replay", &countdown.replay } })
@@ -80,7 +81,7 @@ FontHandle Presentation::Validation::validate_artwork_resources()
 		if (text == &countdown.get_ready) { heading_scale = fitted; }
 		if (text == &countdown.replay) { continue; }
 		if ((heading_size.y + std::abs(shadow.y)) * fitted +
-			this->presentation.match_.controls_padding.y * 3.0f >= this->presentation.match_.countdown_size.y)
+			this->presentation.match_.controls_padding.y * 3.0f + shade >= this->presentation.match_.countdown_size.y)
 		{
 			// Drawable text is printable ASCII, so each character narrows as is.
 			std::string heading;
