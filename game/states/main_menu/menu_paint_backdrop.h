@@ -42,11 +42,12 @@ private:
 		labrador::Colour colour;
 	};
 
-	void build_static_quads(const TeamPalettePresentation& team_palette);
+	void build_static_quads(const MenuPaperArtPresentation& art,
+		const TeamPalettePresentation& team_palette);
 
 	labrador::RectangleF paper_rect_;
 	float footer_y_ = 960.0f;
-	const MenuPaperArtPresentation* art_ = nullptr;
+	labrador::Colour ink_;
 	const PlaySettings* settings_ = nullptr;
 	labrador::RenderResources* resources_ = nullptr;
 	double time_ = 0.0;

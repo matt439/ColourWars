@@ -41,6 +41,7 @@ void MainMenuHowToPlay::refresh()
 
 void MainMenuHowToPlay::update_page(float)
 {
+    if (!this->context()->active()) { return; }
     for (const auto& input : this->menu_inputs())
     {
         if (input.action == MenuInputAction::back)

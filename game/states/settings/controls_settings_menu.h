@@ -3,8 +3,9 @@
 #include "game/states/settings/settings_panel_page.h"
 #include "game/states/option_row.h"
 
-// Pushed above either Options or Pause. The underlying page and its pending
-// selections survive, and leaving this page never resumes a paused match.
+// Pushed above MainMenuOptions (which paused matches open from Pause). The
+// underlying page and its pending selections survive, and leaving this page
+// never resumes a paused match.
 // A negative opening_slot allows the main menu's usual any-device navigation.
 class ControlsSettingsMenu final : public SettingsPanelPage
 {

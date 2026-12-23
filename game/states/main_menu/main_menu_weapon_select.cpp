@@ -181,6 +181,7 @@ void MainMenuWeaponSelect::update_weapon_select_visuals()
 		WeaponType::none);
 	this->displayed_subs_.resize(static_cast<size_t>(this->player_count()));
 
+	bool geometry_changed = false;
 	for (int i = 0; i < this->player_count(); i++)
 	{
 		const SelectState& row = this->select_states_[i];
@@ -200,6 +201,7 @@ void MainMenuWeaponSelect::update_weapon_select_visuals()
 			this->player_widgets_[i]->weapon_name->set_text(choice.name);
 			displayed = type;
 			shown_sub = DisplayedSub{};
+			geometry_changed = true;
 		}
 		if (shown_sub != sub)
 		{
@@ -214,6 +216,7 @@ void MainMenuWeaponSelect::update_weapon_select_visuals()
 			widgets.status->set_position(menu_geometry::weapon_status_position(
 				widgets.weapon_description->bounds(), widgets.weapon_name->bounds().y));
 			shown_sub = sub;
+			geometry_changed = true;
 		}
 
 		if (loadout.step() == LoadoutChoice::Step::ready)
@@ -224,7 +227,10 @@ void MainMenuWeaponSelect::update_weapon_select_visuals()
 				set_colour(this->paper_art_.focus_ink);
 		}
 	}
-	this->check_paper_geometry();
+	if (geometry_changed)
+	{
+		this->check_paper_geometry();
+	}
 }
 void MainMenuWeaponSelect::unconfirm_all_widgets()
 {

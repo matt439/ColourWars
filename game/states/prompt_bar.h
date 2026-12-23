@@ -1,9 +1,7 @@
 #pragma once
 
-#include "engine/ui/widget.h"
-#include "game/config/presentation/presentation.h"
+#include "game/config/presentation/presentation_menu.h"
 
-#include <memory>
 #include <string>
 #include <vector>
 #include "game/carried/ui_text_drop_shadow.h"

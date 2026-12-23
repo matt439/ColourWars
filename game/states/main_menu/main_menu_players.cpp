@@ -357,14 +357,14 @@ void MainMenuJoin::refresh_players(const std::vector<ProcessedMenuInput>& inputs
 	}
 }
 
-void MainMenuJoin::change_host_row(Direction direction)
+bool MainMenuJoin::change_host_row(Direction direction)
 {
 	MatchSetup& settings = *this->level_settings();
-	if (this->host_row_ <= 0 || this->host_row_ >= this->player_count()) { return; }
+	if (this->host_row_ <= 0 || this->host_row_ >= this->player_count()) { return false; }
 	const auto& seat = settings.player_settings()[static_cast<size_t>(this->host_row_)];
 	if (seat.controller == PlayerController::human)
 	{
-		if (seat.num >= 0) { return; }
+		if (seat.num >= 0) { return false; }
 		settings.set_player_bot(this->host_row_, BotDifficulty::normal);
 	}
 	else if (direction == Direction::left && seat.difficulty == BotDifficulty::hard)
@@ -386,6 +386,7 @@ void MainMenuJoin::change_host_row(Direction direction)
 	else { settings.set_player_human(this->host_row_); }
 	settings.set_screen_layout(layout_for_humans(settings.human_count()));
 	this->play_wave(this->direction_sound_);
+	return true;
 }
 
 void RosterSetupPage::take_profile_boost(int slot)
@@ -426,8 +427,10 @@ void MainMenuJoin::update_page(float /*dt*/)
 		}
 		else if (host.direction == Direction::left || host.direction == Direction::right)
 		{
-			this->change_host_row(host.direction);
-			roster_changed = true;
+			if (this->change_host_row(host.direction))
+			{
+				roster_changed = true;
+			}
 		}
 	}
 	for (int slot = 0; slot < static_cast<int>(inputs.size()); ++slot)

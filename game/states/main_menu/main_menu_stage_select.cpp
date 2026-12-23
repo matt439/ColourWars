@@ -132,12 +132,10 @@ void MainMenuStageSelect::update_page(float /*dt*/)
 			}
 			else if (inputs[i].direction == labrador::Direction::left)
 			{
-				this->play_wave(this->direction_sound_);
 				this->cycle_stages(labrador::Direction::left);
 			}
 			else if (inputs[i].direction == labrador::Direction::right)
 			{
-				this->play_wave(this->direction_sound_);
 				this->cycle_stages(labrador::Direction::right);
 			}
 		}
@@ -546,6 +544,7 @@ void MainMenuStageSelect::cycle_stages(labrador::Direction direction)
 	if (slot != this->select_state_.slot)
 	{
 		this->select_state_.slot = slot;
+		this->play_wave(this->direction_sound_);
 		this->stage_motion_.selection_changed();
 	}
 }

@@ -147,11 +147,13 @@ GameLevel::~GameLevel()
 	// Stop before detaching callbacks or tearing down the Level. The borrowed
 	// sink remains alive through this reset and through member unwind.
 	this->rumble_.reset();
-	this->end_replay();
-	this->post_match_finished_level_.reset();
 	if (this->level_ != nullptr) { this->level_->clear_rumble_events(); }
-	// init()'s scopes, newest first, before any other member unwinds.
+	// Detach debug hooks while level_ is still alive (stop_recording reads debug_level()).
 	this->debug_attachment_.reset();
+	// Tear down both levels before end_replay() restores sound-group volumes.
+	this->post_match_finished_level_.reset();
+	this->level_.reset();
+	this->end_replay();
 	this->layout_restore_.reset();
 }
 
@@ -321,12 +323,15 @@ void GameLevel::on_activated()
 	const SuspensionGate gate = this->gate();
 	if (this->replay_phase_ != ReplayPhase::none)
 	{
-		this->data()->debug().sync_background_audio(true);
-		this->level_->resume();
+		this->sync_audio_groups(true);
+		if (!gate.clock_paused && !this->replay_silenced())
+		{
+			this->level_->resume();
+		}
 		this->sync_rumble(gate);
 		return;
 	}
-	this->data()->debug().sync_background_audio(true);
+	this->sync_audio_groups(true);
 	this->suspension_.regain_focus();
 	this->level_->clear_rumble_events();
 	// Results and End cover this state, but their shared coda follows focus.
@@ -380,7 +385,7 @@ void GameLevel::on_deactivated()
 void GameLevel::update(float dt)
 {
 	SuspensionGate gate = this->gate();
-	this->data()->debug().sync_background_audio(gate.focused);
+	this->sync_audio_groups(gate.focused);
 	this->sync_rumble(gate);
 	// Check current focus because a state created in the background has not
 	// received a deactivation callback.
@@ -838,7 +843,10 @@ void GameLevel::on_end_menu_closed(const EndMenuAction& action)
 void GameLevel::leave_match(EndMenuAction action)
 {
 	this->stop_rumble();
-	this->end_replay();
+	if (this->replay_phase_ != ReplayPhase::none && this->level_ != nullptr)
+	{
+		this->level_->pause_audio();
+	}
 	this->post_match_finished_level_.reset();
 	this->menu_context_->cancel_music_exit();
 	this->context()->pop(action);

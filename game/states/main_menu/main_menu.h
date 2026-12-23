@@ -8,6 +8,7 @@
 #include "game/match/session.h"
 #include "game/states/menu_page.h"
 #include "game/states/menu_panel.h"
+#include "game/states/main_menu/menu_paint_backdrop.h"
 #include "game/states/option_row.h"
 #include "game/states/main_menu/stage_preview.h"
 #include "game/states/ui_player_badge.h"
@@ -127,7 +128,7 @@ public:
 	bool shows_focus_backing() const override { return false; }
 private:
 	std::unique_ptr<MenuPaperArtwork> paper_;
-	std::unique_ptr<labrador::UiTexture> backdrop_art_;
+	std::unique_ptr<MenuPaintBackdrop> backdrop_art_;
 	std::unique_ptr<labrador::UiTexture> paper_drips_;
 	std::unique_ptr<labrador::UiText> subtitle_;
 	std::unique_ptr<labrador::UiTexture> background_ = nullptr;
@@ -151,7 +152,7 @@ public:
 private:
 	InitialFocus initial_focus_;
 	std::unique_ptr<MenuPaperArtwork> paper_;
-	std::unique_ptr<labrador::UiTexture> backdrop_art_;
+	std::unique_ptr<MenuPaintBackdrop> backdrop_art_;
 	std::unique_ptr<labrador::UiTexture> paper_drips_;
 	std::unique_ptr<labrador::UiText> subtitle_;
 	std::unique_ptr<labrador::UiTexture> background_ = nullptr;
@@ -413,7 +414,7 @@ private:
 	std::vector<std::unique_ptr<JoinMotionRow>> join_motion_;
 	int host_row_ = 1;
 	std::unique_ptr<labrador::UiTexture> host_cursor_;
-	void change_host_row(labrador::Direction direction);
+	bool change_host_row(labrador::Direction direction);
 };
 
 class MainMenuTeamSelect final : public RosterSetupPage
@@ -604,7 +605,8 @@ private:
 	std::wstring record_line(int slot) const;
 	void refresh_briefing_paper();
 	void check_paper_geometry() const;
-	// Returns the stage's slot, or the first slot for an empty or unknown name.
+	// Returns the stage's slot, random_slot() for an empty name when any stage
+	// is eligible for Random, or the first slot for an unknown name.
 	int slot_of(const std::string& stage_name) const;
 	// One past the final stage.
 	int random_slot() const;

@@ -188,6 +188,7 @@ void MainMenuModeSelect::cycle_variant(Direction direction)
 
 void MainMenuModeSelect::update_page(float /*dt*/)
 {
+	if (!this->context()->active()) { return; }
 	for (const ProcessedMenuInput& input : this->menu_inputs())
 	{
 		if (input.action == MenuInputAction::back)

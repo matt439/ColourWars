@@ -48,7 +48,7 @@ MenuPaintBackdrop::MenuPaintBackdrop(const RectangleF& paper_rect, float footer_
 	const PlaySettings* settings, RenderResources* resources) :
 	UiTexture("menu_paint_backdrop", style->sprite_sheet, style->fill_frame,
 		menu_geometry::design_area(), resources),
-	paper_rect_(paper_rect), footer_y_(footer_y), art_(art), settings_(settings),
+	paper_rect_(paper_rect), footer_y_(footer_y), settings_(settings),
 	resources_(resources)
 {
 	if (art == nullptr || team_palette == nullptr || painter_run == nullptr ||
@@ -56,6 +56,7 @@ MenuPaintBackdrop::MenuPaintBackdrop(const RectangleF& paper_rect, float footer_
 	{
 		throw std::invalid_argument("MenuPaintBackdrop requires art, palette, painter, weapon and resource data.");
 	}
+	this->ink_ = CrudeDrawing::premultiplied(art->ink);
 	const TeamColour primary = team_palette->fixed_pair(TeamColourPair::blue_orange).colours;
 	const TeamColour purple_gold = team_palette->fixed_pair(TeamColourPair::purple_gold).colours;
 	const TeamColour red_azure = team_palette->fixed_pair(TeamColourPair::red_azure).colours;
@@ -78,7 +79,7 @@ MenuPaintBackdrop::MenuPaintBackdrop(const RectangleF& paper_rect, float footer_
 	this->bucket_frame_ = ws->resolve_sprite_frame(bucket.frame);
 	this->bucket_paint_frame_ = ws->resolve_sprite_frame(bucket.paint_frame);
 
-	this->build_static_quads(*team_palette);
+	this->build_static_quads(*art, *team_palette);
 }
 
 void MenuPaintBackdrop::set_time(double seconds) noexcept
@@ -123,7 +124,7 @@ void MenuPaintBackdrop::draw(DrawList& list) const
 		std::max(0.0f, area.width - this->paper_rect_.right()), this->footer_y_);
 	const RectangleF corner_guard(0.0f, 0.0f, corner_guard_size, corner_guard_size);
 
-	const Colour ink = CrudeDrawing::premultiplied(this->art_->ink);
+	const Colour ink = this->ink_;
 	const Colour primary_a = CrudeDrawing::premultiplied(this->accent_a_);
 	const Colour primary_b = CrudeDrawing::premultiplied(this->accent_b_);
 	const Colour gold = CrudeDrawing::premultiplied(this->accent_gold_);
@@ -220,7 +221,8 @@ void MenuPaintBackdrop::draw(DrawList& list) const
 	}
 }
 
-void MenuPaintBackdrop::build_static_quads(const TeamPalettePresentation& team_palette)
+void MenuPaintBackdrop::build_static_quads(const MenuPaperArtPresentation& art,
+	const TeamPalettePresentation& team_palette)
 {
 	this->static_quads_.reserve(640);
 	const RectangleF area = menu_geometry::design_area();
@@ -268,7 +270,7 @@ void MenuPaintBackdrop::build_static_quads(const TeamPalettePresentation& team_p
 			reach_x * 2.0f, reach_top + reach_bottom);
 		if (!rect_fits_within(bounds, margin) || rects_overlap(bounds, corner_guard)) { return; }
 		const float step = std::max(10.0f, r * 0.20f);
-		const Colour ink = this->art_->ink;
+		const Colour ink = art.ink;
 		const Colour shine(col.r + (1.0f - col.r) * 0.42f,
 			col.g + (1.0f - col.g) * 0.42f, col.b + (1.0f - col.b) * 0.42f, 1.0f);
 		const std::array<Vector2F, 6> sats{ {
@@ -294,7 +296,7 @@ void MenuPaintBackdrop::build_static_quads(const TeamPalettePresentation& team_p
 		blob(center + Vector2F(-r * 0.28f, -r * 0.22f), Vector2F(r * 0.18f, r * 0.11f), step, shine);
 	};
 
-	const Colour ink = this->art_->ink;
+	const Colour ink = art.ink;
 	const Colour primary_a = this->accent_a_;
 	const Colour primary_b = this->accent_b_;
 	const Colour gold = this->accent_gold_;
@@ -347,7 +349,7 @@ void MenuPaintBackdrop::build_static_quads(const TeamPalettePresentation& team_p
 		this->ledge_y_ >= 220.0f && this->ledge_y_ + 68.0f <= usable_h;
 	this->show_right_painter_ = right_margin >= ledge_width + 48.0f &&
 		this->ledge_y_ >= 220.0f && this->ledge_y_ + 68.0f <= usable_h;
-	const Colour ledge_body = blend_colour(this->art_->focus_fill, this->art_->disabled_ink, 0.14f);
+	const Colour ledge_body = blend_colour(art.focus_fill, art.disabled_ink, 0.14f);
 	const auto draw_ledge = [&](float x, float y, float w, const Colour& col)
 	{
 		fill(RectangleF(x - 4.0f, y - 4.0f, w + 8.0f, 40.0f), ink);
@@ -390,16 +392,16 @@ void MenuPaintBackdrop::build_static_quads(const TeamPalettePresentation& team_p
 	if (right_tray_fits)
 	{
 		const std::array<Colour, 15> swatches{ {
-			ink, this->art_->disabled_ink, red,
+			ink, art.disabled_ink, red,
 			primary_b, gold, forest, azure, primary_a, purple, pink,
-			this->art_->paper, this->art_->focus_fill,
-			green, magenta, blend_colour(purple, this->art_->paper, 0.45f)
+			art.paper, art.focus_fill,
+			green, magenta, blend_colour(purple, art.paper, 0.45f)
 		} };
 		const float tray_x = right_edge + std::round((right_margin - tray_w) * 0.5f);
-		const Colour vacant_fill = blend_colour(this->art_->paper, Colour::white, 0.6f);
-		fill(RectangleF(tray_x + 5.0f, tray_y + 5.0f, tray_w, tray_h), this->art_->shade);
+		const Colour vacant_fill = blend_colour(art.paper, Colour::white, 0.6f);
+		fill(RectangleF(tray_x + 5.0f, tray_y + 5.0f, tray_w, tray_h), art.shade);
 		fill(RectangleF(tray_x, tray_y, tray_w, tray_h), ink);
-		fill(RectangleF(tray_x + 3.0f, tray_y + 3.0f, tray_w - 6.0f, tray_h - 6.0f), this->art_->paper);
+		fill(RectangleF(tray_x + 3.0f, tray_y + 3.0f, tray_w - 6.0f, tray_h - 6.0f), art.paper);
 		for (int i = 0; i < 16; ++i)
 		{
 			const float sx = tray_x + 9.0f + static_cast<float>(i % 8) * (sw + gap);
@@ -425,9 +427,9 @@ void MenuPaintBackdrop::build_static_quads(const TeamPalettePresentation& team_p
 	if (left_tray_fits)
 	{
 		const float lx = std::round((left_margin - tray_w) * 0.5f);
-		fill(RectangleF(lx + 5.0f, tray_y + 5.0f, tray_w, tray_h), this->art_->shade);
+		fill(RectangleF(lx + 5.0f, tray_y + 5.0f, tray_w, tray_h), art.shade);
 		fill(RectangleF(lx, tray_y, tray_w, tray_h), ink);
-		fill(RectangleF(lx + 3.0f, tray_y + 3.0f, tray_w - 6.0f, tray_h - 6.0f), this->art_->paper);
+		fill(RectangleF(lx + 3.0f, tray_y + 3.0f, tray_w - 6.0f, tray_h - 6.0f), art.paper);
 		fill(RectangleF(lx + 40.0f, tray_y + 26.0f, 34.0f, 34.0f), ink);
 		fill(RectangleF(lx + 43.0f, tray_y + 29.0f, 28.0f, 28.0f), primary_b);
 		fill(RectangleF(lx + 18.0f, tray_y + 12.0f, 34.0f, 34.0f), ink);

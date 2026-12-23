@@ -16,6 +16,7 @@ void MainMenuCredits::return_home()
 
 void MainMenuCredits::update_page(float /*dt*/)
 {
+	if (!this->context()->active()) { return; }
 	for (const ProcessedMenuInput& input : this->menu_inputs())
 	{
 		if (input.action == MenuInputAction::back)

@@ -78,7 +78,7 @@ void GameLevel::debug_apply_gap(const RoundTape::Gap& gap)
 void GameLevel::debug_sync_audio()
 {
 	const SuspensionGate gate = this->gate();
-	this->data()->debug().sync_background_audio(gate.focused);
+	this->sync_audio_groups(gate.focused);
 	this->sync_rumble(gate);
 	if (this->results_audio_)
 	{
@@ -87,6 +87,18 @@ void GameLevel::debug_sync_audio()
 			this->results_audio_->resume();
 		}
 		else { this->results_audio_->suspend(); }
+	}
+	if (this->replay_phase_ != ReplayPhase::none)
+	{
+		if (gate.focused && !gate.clock_paused && !this->replay_silenced())
+		{
+			this->level_->resume();
+		}
+		else
+		{
+			this->level_->pause_audio();
+		}
+		return;
 	}
 	if (this->suspension_.audio_may_play(gate))
 	{

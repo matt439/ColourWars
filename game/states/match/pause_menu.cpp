@@ -209,6 +209,12 @@ void PauseMenuInitial::update_page(float /*dt*/)
 	else if (this->focus_.move(0, input.direction)) { this->play_wave(this->direction_sound_); }
 }
 
+void PauseMenuInitial::on_resume()
+{
+	PauseMenuPage::on_resume();
+	this->shown_missing_seats_.reset();
+}
+
 void PauseMenuInitial::refresh_connections()
 {
 	const std::vector<SeatSetup>& players = this->level_settings()->player_settings();

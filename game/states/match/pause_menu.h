@@ -99,6 +99,7 @@ public:
 		bool practice = false);
 	void init() override;
 	void update_page(float dt) override;
+	void on_resume() override;
 private:
 	bool opening_ = true;
 	void refresh_connections();

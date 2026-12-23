@@ -196,12 +196,13 @@ MainMenuTitle::MainMenuTitle(MenuContext* context) :
 
 void MainMenuTitle::update_page(float dt)
 {
+	if (!this->context()->active()) { return; }
 	if (dt > 0.0f && std::isfinite(dt) && !this->settings_session()->play_settings().reduce_effects)
 	{
 		this->anim_time_ += dt;
-		if (auto* art = dynamic_cast<MenuPaintBackdrop*>(this->backdrop_art_.get()))
+		if (this->backdrop_art_)
 		{
-			art->set_time(this->anim_time_);
+			this->backdrop_art_->set_time(this->anim_time_);
 		}
 	}
 	const std::vector<ProcessedMenuInput> inputs = this->menu_inputs();
@@ -285,12 +286,13 @@ MainMenuHome::MainMenuHome(MenuContext* context, InitialFocus initial_focus) :
 
 void MainMenuHome::update_page(float dt)
 {
+	if (!this->context()->active()) { return; }
 	if (dt > 0.0f && std::isfinite(dt) && !this->settings_session()->play_settings().reduce_effects)
 	{
 		this->anim_time_ += dt;
-		if (auto* art = dynamic_cast<MenuPaintBackdrop*>(this->backdrop_art_.get()))
+		if (this->backdrop_art_)
 		{
-			art->set_time(this->anim_time_);
+			this->backdrop_art_->set_time(this->anim_time_);
 		}
 	}
 	// Read focus for each device so later inputs see earlier navigation

@@ -65,6 +65,7 @@ void MainMenuQuickMatch::return_home()
 
 void MainMenuQuickMatch::update_page(float)
 {
+    if (!this->context()->active()) { return; }
     const auto inputs = this->menu_inputs();
     for(size_t i=0;i<inputs.size();++i)
     {

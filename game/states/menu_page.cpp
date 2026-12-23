@@ -109,6 +109,7 @@ void MenuPage::on_resume()
 void MenuPage::on_deactivated()
 {
 	this->data()->debug().sync_background_audio(false);
+	this->input()->reset_actions();
 	this->reset_menu_motion();
 }
 

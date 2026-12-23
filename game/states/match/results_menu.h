@@ -33,7 +33,9 @@ class ResultsMenuInitial final : public ResultsMenuPage
 {
 public:
 	// `revealed`: the match already showed the winner and the coverage on
-	// the person's monitor, so this page keeps only the percentages.
+	// the person's monitor, so this page skips the fill animation and fill
+	// loop and shows the full team bars, swatch chips, winner headline,
+	// accents, percentages and details immediately.
 	// `record`: what this result did to the stage's record; the default
 	// (nothing recorded) shows no record line.
 	ResultsMenuInitial(MenuContext* context, const LevelEndInfo& end_info,
