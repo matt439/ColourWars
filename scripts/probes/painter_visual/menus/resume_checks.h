@@ -65,9 +65,9 @@ void resume_matrix(Application& app, Registry<LevelLoadedInfo>& levels, GameTuni
         auto owned = std::make_unique<GameLevel>(&data, settings);
         GameLevel* game = owned.get();
         bool ended = false;
-        stack.push<EndMenuAction>(std::move(owned), [&](const EndMenuAction& result)
+        stack.push<GameMenu::MatchReturn>(std::move(owned), [&](const GameMenu::MatchReturn& result)
         {
-            require(result == EndMenuAction::exit, "Resume fixture left with the wrong end action");
+            require(result.action == EndMenuAction::exit, "Resume fixture left with the wrong end action");
             ended = true;
         });
         const auto tick = [&](float elapsed = dt)

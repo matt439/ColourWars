@@ -364,8 +364,8 @@ jobs:
           $cmake = Get-Content -Raw 'CMakeLists.txt'
           if ($cmake -notmatch 'project\(ColourWars VERSION ([0-9]+\.[0-9]+\.[0-9]+)') { throw 'Could not read project(VERSION).' }
           $version = $Matches[1]
-          $commit = (git rev-parse --short=7 HEAD).Trim()
-          $pin = (git -C external/labrador rev-parse --short=7 HEAD).Trim()
+          $commit = (git rev-parse HEAD).Trim()
+          $pin = (git -C external/labrador rev-parse HEAD).Trim()
           ./scripts/check-release-package.ps1 -Zip $packages[0].FullName -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ColourWars-release') -RequireClean -ExpectedVersion $version -ExpectedCommit $commit -ExpectedEnginePin $pin
 
       - name: Ordinary Release reports its renderer refusal on the hosted runner

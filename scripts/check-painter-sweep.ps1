@@ -51,13 +51,13 @@ foreach ($name in $debugLeaves) {
     if ($name -cnotin $leaves) { throw "$name is no longer a painter leaf." }
 }
 # Dual-mode leaves whose #if COLOURWARS_DEV_TOOLS branches run only in Debug.
-$debugDualModeLeaves = @('RumbleOnly', 'ExposedColourAlphaOnly', 'DurationTextOnly', 'PracticeReplayOnly')
-foreach ($name in $debugDualModeLeaves) {
+$dualModeLeaves = @('RumbleOnly', 'ExposedColourAlphaOnly', 'DurationTextOnly', 'PracticeReplayOnly')
+foreach ($name in $dualModeLeaves) {
     if ($name -cnotin $leaves) { throw "$name is no longer a painter leaf." }
 }
 $allLeaves = $leaves
 if ($DebugOnlyLeaves) { $leaves = $debugLeaves }
-elseif ($DebugDualModeLeaves) { $leaves = $debugDualModeLeaves }
+elseif ($DebugDualModeLeaves) { $leaves = $dualModeLeaves }
 elseif ($Preset -ne 'x64-debug') { $leaves = @($leaves | Where-Object { $_ -cnotin $debugLeaves }) }
 
 $known = @()

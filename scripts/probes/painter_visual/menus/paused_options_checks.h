@@ -146,7 +146,7 @@ void paused_options_matrix(Application& app, Registry<LevelLoadedInfo>& levels, 
         plan.set_screen_layout(players_layout(count));
         for (int view = 0; view < count; ++view) { plan.set_player_team(view, view % 2 == 0 ? PlayerTeam::a : PlayerTeam::b); plan.set_player_weapon(view, WeaponType::sprayer); }
         auto page = std::make_unique<GameLevel>(&data, plan); game = page.get();
-        stack.push<EndMenuAction>(std::move(page), [](const EndMenuAction&) { throw std::runtime_error("Paused Options unexpectedly left the match"); });
+        stack.push<GameMenu::MatchReturn>(std::move(page), [](const GameMenu::MatchReturn&) { throw std::runtime_error("Paused Options unexpectedly left the match"); });
         tick(); tick(); if (game->level().intro_playing()) { tap(GamepadButton::a); }
         for (int i = 0; i < 2400 && game->level().state() != LevelState::active; ++i) { tick(dt); }
         require(stack.depth() == 2 && game->level().state() == LevelState::active, "Actual paused Options match did not become active");

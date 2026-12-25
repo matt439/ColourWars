@@ -246,7 +246,7 @@ void pad_buttons_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
         settings.set_player_team(0, PlayerTeam::a); settings.set_player_weapon(0, WeaponType::sprayer);
         stack.push(std::make_unique<ResumeProbeRoot>());
         auto owned = std::make_unique<GameLevel>(&data, settings); GameLevel* game = owned.get();
-        stack.push<EndMenuAction>(std::move(owned), [](const EndMenuAction&)
+        stack.push<GameMenu::MatchReturn>(std::move(owned), [](const GameMenu::MatchReturn&)
         { throw std::runtime_error("Pad Jump reminder fixture unexpectedly ended its match"); });
         const auto draw_game = [&]
         { app.renderer()->begin_frame(); game->draw(*app.renderer()); return read(*app.renderer()); };
