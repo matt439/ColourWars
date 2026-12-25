@@ -319,6 +319,14 @@ namespace balance_regions
                 for (std::size_t region = 0; region <= bands.bands.size(); ++region)
                 { require_near(capacity(trial_split, region), capacity(yard_split, region)); }
             }
+            // Sluice Works exposes a 7-band x_band covering its 3600-wide camera extent.
+            const LevelLoadedInfo sluice(labrador::path_to_utf8(content / "levels/sluice_works.json").c_str());
+            sluice.validate();
+            const auto sluice_bands = stage_partition("sluice_works", sluice.out_of_bounds_rectangle());
+            require(sluice_bands.name == "x_band" && sluice_bands.bands.size() == 7 &&
+                sluice_bands.bands.front().left == sluice.camera_bounds_rectangle().left() &&
+                sluice_bands.bands.back().right == sluice.camera_bounds_rectangle().right(),
+                "Sluice Works x_band partition must cover its camera extent in 7 bands");
             // The 6200-wide candidate is not scoped yet and keeps the fallback.
             const LevelLoadedInfo candidate(labrador::path_to_utf8(content / "levels/turbulence.json").c_str());
             candidate.validate();

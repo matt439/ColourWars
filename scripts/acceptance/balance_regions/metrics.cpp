@@ -228,6 +228,14 @@ namespace balance_regions
             result.bands = { { "home_a", 0.0, 520.0 }, { "approach_a", 520.0, 1480.0 }, { "hoist_a", 1480.0, 1640.0 },
                 { "crown", 1640.0, 1960.0 }, { "hoist_b", 1960.0, 2120.0 }, { "approach_b", 2120.0, 3080.0 }, { "home_b", 3080.0, 3600.0 } };
         }
+        else if (stage == "sluice_works")
+        {
+            result.name = "x_band";
+            result.bands = { { "dock_a", 0.0, 600.0 }, { "step_a", 600.0, 1120.0 },
+                { "landing_a", 1120.0, 1500.0 }, { "sluice", 1500.0, 2100.0 },
+                { "landing_b", 2100.0, 2480.0 }, { "step_b", 2480.0, 3000.0 },
+                { "dock_b", 3000.0, 3600.0 } };
+        }
         else if (stage == "turbulence_blockout" || stage == "turbulence_mover_trial" || stage == "turbulence_gate_trial" ||
             stage == "turbulence_ferry_trial" || stage == "turbulence_slab_trial" || stage == "turbulence_lift_trial" ||
             stage == "turbulence_paint_lift_trial" || stage == "turbulence_fill_trial")

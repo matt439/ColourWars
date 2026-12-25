@@ -204,7 +204,7 @@ bool MatchBot::update_top_up(const MatchBotObservation& view, bool engaging, boo
 		(view.engage_distance * 0.55f) * (view.engage_distance * 0.55f);
 	const bool own_roam = view.refill_enabled && !engaging && !has_enemy && !has_sprinkler &&
 		!finishing && !seek_fill && view.underfoot && view.footing == MatchBotFooting::own &&
-		!view.support_open && !this->obstacle_ahead(view);
+		!this->cached_support_open_ && !this->obstacle_ahead(view);
 	const float top_up_goal = top_up_threshold(this->difficulty_);
 	if (!own_roam || view.ammo >= top_up_goal)
 	{
