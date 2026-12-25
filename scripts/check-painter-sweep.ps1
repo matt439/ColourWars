@@ -70,7 +70,7 @@ if ($KnownFailures) {
 
 $mine = @(for ($index = $Shard; $index -lt $leaves.Count; $index += $Shards) { $leaves[$index] })
 $shell = if ($PSVersionTable.PSEdition -ceq 'Core') { Join-Path $PSHOME 'pwsh.exe' } else { Join-Path $PSHOME 'powershell.exe' }
-$shellFlags = if ($PSVersionTable.PSEdition -ceq 'Core') { @('-NoProfile') } else { @('-NoProfile', '-ExecutionPolicy', 'Bypass') }
+$shellFlags = @(if ($PSVersionTable.PSEdition -ceq 'Core') { '-NoProfile' } else { '-NoProfile', '-ExecutionPolicy', 'Bypass' })
 $records = [System.Collections.Generic.List[object]]::new()
 foreach ($leaf in $mine) {
     $timer = [Diagnostics.Stopwatch]::StartNew()
