@@ -35,10 +35,10 @@ New here? On Home, move right from Play to How to play. Its three pages
 explain practice/local setup, show your saved controls, and explain results
 and rematches. Back returns to Home; the guide does not change your setup.
 
-For a quick 2v2 match against Normal bots, choose Play a bot on Home. Press
-Start 2v2 to jump straight into a 2v2 match (you and three Normal bots, with
-rotating arenas), or choose Customise for the full setup with your own teams,
-tools, bot difficulty and match rules.
+For a Best-of-3 2v2 series against Normal bots, choose Play a bot on Home.
+Press Start 2v2 to jump straight in (you and three Normal bots, with rotating
+arenas), or choose Customise for full setup with your own teams, tools, bot
+difficulty and match rules.
 
 Play > Single Match (or Best of 3 / Best of 5) > choose how many players.
 The device you choose with becomes Player 1.
@@ -107,16 +107,23 @@ as the other team tries to take it back.
 
 Menus: left stick or D-pad / arrow keys to move, A / Enter (or a left
 click) to choose, B / Escape (or a right click) to go back. A click acts on
-the highlighted row, wherever the pointer is. Controls, volume, window size
-and full screen are under Options. Options > Graphics offers CRT monitor
-(restart), Off by default. Apply saves it for the next launch; restart to add
-texture to the opening/result monitor glass. Reduce effects turns the texture
-off. Gameplay stays clear. Back discards unapplied choices. To quit, choose
-Exit on the main menu.
+the highlighted row, wherever the pointer is. Controls, rebinding (Pad Buttons
+and Keyboard Keys), Profiles (up to eight saved pad setups and Boost; press
+X / R on Join to cycle), volume, Team palette (colourblind-checked pairs),
+window size, Vsync and full screen are under Options. Options > Graphics offers
+CRT monitor (restart), Off by default. Apply saves it for the next launch;
+restart to add texture to the opening/result monitor glass. Reduce effects
+turns the texture off. Gameplay stays clear. Back discards unapplied choices.
+To quit, choose Exit on the main menu.
+
+The opening and post-match reveal (including the CRT time-lapse) can be
+skipped with A, B or Start (Space, Escape or Enter). If an optional sound bank
+or streamed music track is missing, startup reports it once and continues
+silently.
 
 On Results, choose Save arena PNG to keep a picture of that round's finished
-arena. The image goes in the "screens" subfolder of your save folder. Continue
-goes straight to the rematch choices.
+arena in the "screens" subfolder of your save folder, or Watch Replay to view
+the recorded round. Continue goes straight to the rematch choices.
 
 
 Settings, your own stages and removing the game

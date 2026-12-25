@@ -142,7 +142,9 @@ Decided with the author on 2026-10-12, while the first slice was built:
 - **The reveal has no tie branch of its own.** A dead heat (in practice, nobody painting) gives the person nothing
   to choose: they come back, stare at the empty picture, and close the program
   without saving. Nobody celebrates, and the results page says "Draw!".
-- **After the reveal, the results screen keeps only the percentages.**
+- **After the reveal, the results screen keeps the team bars, headline,
+  contributions and artwork visible** (alongside Save arena PNG and Watch
+  Replay).
 - **A, B or Start skips the intro** (Space, Escape or Enter on the keyboard).
 - **A rematch may repeat the last colour pair.** The draw stays random.
 
@@ -156,7 +158,7 @@ Decided with the author on 2026-10-12, while the first slice was built:
 | Rematch: a new random monitor | Built. Rolled per match from `opening.bezel_shades` and the decorations |
 | Opening: figures looking at their hands, then across at the other side | Built. `FigureActing` repaints the eyes the respawn strokes locate |
 | Opening: sigh and chair creak | Built. Accepted `room.sigh` and `room.chair` cues, `match.sounds` slots and phase-edge play calls in `match_opening.cpp` (`STORY#2`) |
-| Reveal: pull back into the monitor, the person sits, hovers each colour over the whole picture, wavers, clicks the winner, the slot fills, the coverage shows, the person leaves | Built. `match_opening.cpp`; timings in `tuning.json` `match.reveal`, sounds `match.sounds.hover/click`; the results page then keeps only the percentages |
+| Reveal: pull back into the monitor, the person sits, hovers each colour over the whole picture, wavers, clicks the winner, the slot fills, the coverage shows, the person leaves | Built. `match_opening.cpp`; timings in `tuning.json` `match.reveal`, sounds `match.sounds.hover/click`; the results page keeps the team bars, headline, contributions and artwork visible |
 | Reveal, nobody painted: the person stares, then closes the program instead of choosing | Built. The glass goes to `opening.desktop_colour` |
 | Reveal: figures freezing but cheating (darting eyes, sweat, shaking knees), then celebrating or slumping once the person has gone | Built. `tuning.json` `match.reveal.react`, `presentation.json` `opening.acting` |
 

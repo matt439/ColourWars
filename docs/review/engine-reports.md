@@ -540,8 +540,8 @@ that closed it (2026-11-05) for 28, and the parent of the commit that closed it
 ## Consume typed renderer refusals, mutable contacts and Release adapter selection
 
 The candidate Labrador pin has a [green master push](https://github.com/matt439/Labrador/actions/runs/44702006998).
-The three implementation answers are in master. Their public issues remain
-open.
+The three implementation answers are in master. Labrador `#122`–`#125` closed
+`answered` on 2026-12-13.
 
 - **30.** [Labrador classifies startup refusals](https://github.com/matt439/Labrador/commit/4237f55ccabfdf4c1bf317e0963f0a146eb964a3)
   with `RenderDeviceUnavailable`. [Fatal reporting](../failure-reporting.md)

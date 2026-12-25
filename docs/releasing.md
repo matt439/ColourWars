@@ -108,9 +108,11 @@ moves the parent, relative to the caller's location), it:
    which loads the Visual Studio C++ environment and usable vcpkg itself, and
    keeps the build log.
 2. inspects the ZIP with `scripts/check-release-package.ps1`. It checks required
-   runtimes, reviewed content, help, licences, audio provenance and the
-   accepted bank's hash. It rejects PDBs and developer-console classes and
-   checks that the executable names its symbols as plain `ColourWars.pdb`.
+   runtimes, reviewed content, help, licences, audio provenance, the accepted
+   108-wave sound bank (`sounds/paint_exe.xwb`) and the 7 streamed Ogg Vorbis
+   music tracks (`music/*.ogg`, `cmake/check_music_streams.cmake`). It rejects
+   PDBs and developer-console classes and checks that the executable names its
+   symbols as plain `ColourWars.pdb`.
 3. checks that the packaged `build-info.txt` names this commit, the engine
    pin, the version and `Release`.
 4. starts the extracted game with `scripts/check-startup.ps1 -RequireAudio

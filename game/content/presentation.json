@@ -131,7 +131,7 @@
     },
     "quick_match": {
       "title": "Play a bot",
-      "body": "2v2 Quick Play: you + 3 Normal bots, {duration} rounds, Rotate arenas.\nPress Start to jump straight in, or Customise for full setup.",
+      "body": "2v2 Best of 3: you + 3 Normal bots, {duration} rounds, Rotate arenas.\nPress Start to jump straight in, or Customise for full setup.",
       "start": "Start 2v2",
       "customise": "Customise"
     },

@@ -2016,9 +2016,10 @@ balance runner's `engaged_ticks` uses the same sight.
 **Playable, 2026-11-20.** The Umbrella is the sixth primary, available in
 Weapon Select, Random, solo practice and bot loadouts. Hold Shoot to open
 the canopy on the aim side. One tenth of a tank buys all five pellets in a
-fan. The canopy blocks 15 enemy shots before breaking, preserves partial
-damage when folded, and takes three live seconds to recover. A dry tank
-can still defend. The player can move at full speed and carry any sub.
+fan. The canopy absorbs 50 damage-scaled durability points (`tuning.json`
+`canopy.hits: 50`) before breaking, preserves partial damage when folded,
+and takes three live seconds to recover. A dry tank can still defend. The
+player can move at full speed and carry any sub.
 [Weapon Select](images/umbrella/weapon-select.png) · [First volley](images/umbrella/in-play.png) · [After the canopies take hits](images/umbrella/crossfire.png)
 
 The original proposal and the author's design choices follow.
@@ -4161,9 +4162,11 @@ been built says so and when.
   already ruled out under [`ROAD#18`](#teammate-markers-road18).
 - **No attacker or tool on the respawn wait (`REV#47`).**
   ([Record](review/2026-11-10-project-review.md#tell-a-splatted-player-who-got-them-rev47).)
-- **No attacker-paint burst on elimination (`REV#50`).** Recorded beside
+- **Attacker-paint burst on elimination (`REV#50`, shipped in PR `#105`, pending author sign-off).**
+  Earlier declined; PR `#105` later shipped a 12-drop painting burst plus
+  backdrop splat on fatal projectile eliminations (`tuning.json`,
+  `level_combat.cpp`). Tracked as `DECISION` in `TODO.md`; see
   [`POL#30`'s answers](polish-plan.md#decide-which-splatoon-mechanics-to-borrow-pol30).
-  Reopen if attended play shows kills feel unrewarded.
 - **No own-colour wall slide or wall jump (`REV#51`).** Recorded beside
   `POL#30`. Reopen if a new arena is themed on vertical traversal, and then only
   as a default-off trial on that arena.
@@ -4172,11 +4175,12 @@ been built says so and when.
   been observed and attended play was waived. Reopen if attended play shows
   Sniper eliminations reading as unfair. It removes the splatling from
   `ROAD#13`'s Q1.
-- **Player cues stay centred at their authored pitch (`REV#43`).** The
-  per-seat `ui.ready` pitch idea in
-  [audio inventory 4.5](audio-inventory.md#45-menus-and-between-rounds) goes
-  too. Reopen if an attended 3P/4P session finds players cannot tell their own
-  sounds apart, which would be a mix defect.
+- **Deterministic gameplay pitch variation (`REV#43`, shipped in PR `#105`, pending author sign-off).**
+  Earlier declined; PR `#105` later added ±7% deterministic pitch variation
+  (`pitch_variation.h`) at 12 gameplay sound sites. Tracked as `DECISION` in
+  `TODO.md`. The per-seat `ui.ready` pitch idea in
+  [audio inventory 4.5](audio-inventory.md#45-menus-and-between-rounds) stays
+  dropped.
 - **No coverage-over-time strip (`REV#54`).** The
   [time-lapse](#whole-round-time-lapse-rev48) is the round's arc. Reopen if its
   End row is rejected and the author still wants the arc shown.

@@ -27,8 +27,8 @@ The page retains the existing scoring and flow:
   team. Player contributions remain percentages of the whole arena, credited
   by input owner rather than roster position.
 - Ordinary results fill before revealing numbers, contribution rows and the
-  winner/coverage line. A match whose story already revealed the result keeps
-  the bar hidden and omits the repeated winner line; draws retain their line.
+  winner/coverage line. A match whose story already revealed the result still
+  keeps the team bars, headline, contribution rows and artwork visible.
 - Series keep their round number, win ledger and continuation/completion text.
   Enter/A proceeds only after the existing delay, then the match opens its
   existing end menu. Escape does not bypass the results page.
@@ -102,6 +102,7 @@ Competitive single-match Results now label the team percentages as share of
 painted surface. A zero-painted match instead explains that no surface was
 painted and equal shares mean a draw. The player-row heading still identifies
 percent of the whole arena. Neither denominator nor the zero-paint convention
-changed. Solo/series, the hidden post-reveal bar and omitted repeated winner are
-unchanged. The caption occupies the unused single-match series-ledger band with
-unscaled type; existing rows were not moved. [Rehearsal and qualification](../review/2026-11-15-local-duel-results.md).
+changed. Solo/series remain supported, and post-reveal Results keeps the team
+bars, headline, contributions and artwork visible. The caption occupies the
+unused single-match series-ledger band with unscaled type; existing rows were
+not moved. [Rehearsal and qualification](../review/2026-11-15-local-duel-results.md).

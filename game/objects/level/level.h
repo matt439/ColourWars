@@ -169,7 +169,8 @@ public:
 	// The post-match zoom-out or reveal is on screen: confirm/Start/Space skips it.
 	bool reveal_playing() const;
 	// The match ends on the person's monitor, which shows the winner and the
-	// coverage; the results page then keeps only the percentages.
+	// coverage; the results page keeps the team bars, headline, contributions
+	// and artwork visible after the reveal (plus Save arena PNG / Watch Replay).
 	bool revealed() const;
 
 	// Read-only participants for developer status; the index is the stable

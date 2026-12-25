@@ -55,7 +55,8 @@ preview flicker, undo, leaving, push through the glass; A, B or Start skips; a
 quick rematch), the reveal (back into the monitor, the person hovers each
 colour, clicks the winner, the coverage shows and the person leaves, or closes
 the program when nobody painted) and the figures acting. Solo practice skips
-both ends, and the results page keeps only the percentages after the reveal.
+both ends, and the results page keeps the team bars, headline, contributions
+and artwork visible after the reveal.
 Its accepted pop, sigh and chair-creak sounds are integrated as of 2026-10-15.
 Open work and its order are in [TODO.md](../TODO.md).
 
@@ -967,11 +968,12 @@ gap list reads the absence as intended.
 named three more. The author declined each; they are recorded beside the
 answers above for the same reason.
 
-- **No burst of the attacker's paint on elimination (`REV#50`).** An
-  elimination keeps its team-coloured fragments
-  ([combat feedback](polish/polish-combat-feedback.md)) and paints nothing
-  ([record](review/2026-11-10-project-review.md#elimination-leaves-a-burst-of-attacker-paint-rev50)).
-  Reopen if attended play shows kills feel unrewarded.
+- **Attacker-paint burst on elimination (`REV#50`, shipped in PR `#105`, pending author sign-off).**
+  Earlier declined on 2026-11-13; PR `#105` later shipped a 12-drop painting
+  burst plus backdrop splat on fatal projectile eliminations (`tuning.json`
+  and `level_combat.cpp`). It awaits author play sign-off (`TODO.md` `REV#50`
+  `DECISION`) alongside the original
+  [record](review/2026-11-10-project-review.md#elimination-leaves-a-burst-of-attacker-paint-rev50).
 - **No own-colour wall slide or wall jump (`REV#51`).** Walls stay paintable
   surface, not a traversal mechanic
   ([record](review/2026-11-10-project-review.md#own-colour-wall-climb-or-wall-jump-rev51)).

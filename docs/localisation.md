@@ -66,9 +66,10 @@ index, the files and composition) and `ActiveLocale` (the run's choice).
 Objects merge key by key; an array must have the base's length, and a `null`
 element leaves that element as it is. A locale changes **copy only**:
 
-- everything under `menu_text`, the match's own copy included:
-  `menu_text.hud` (the identity box's team labels and the HEALTH and PAINT
-  meter labels; its device line is `menu_text.labels`),
+- everything under `menu_text`, including `menu_text.quick_match` (Play a
+  bot copy), `menu_text.arena_gags` (Crossfeed's 6 captioned gags), and the
+  match's own copy: `menu_text.hud` (the identity box's team labels and the
+  HEALTH and PAINT meter labels; its device line is `menu_text.labels`),
   `menu_text.countdown` (the GET READY, RESUMING and REPLAY headings) and
   `menu_text.controls` (the in-match controls reminder, its KEYBOARD + MOUSE
   and GAMEPAD headings, the Controls help's "per pad", and the words among

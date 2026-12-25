@@ -167,10 +167,12 @@ game folder. To update, extract a new ZIP; your settings stay.
 
 ### Audio
 
-The download includes the game's sound bank. If startup reports that an
-optional bank is missing, the game continues silently. Extract the whole ZIP
-again to restore its files; Options > Controls / audio adjusts music and SFX
-volume. See [the audio reference](docs/development.md#audio) for the bank,
+The download includes the game's sound bank (`sounds/paint_exe.xwb`, 108 waves)
+and 7 streamed Ogg Vorbis looping music tracks (`music/*.ogg`). If startup
+reports that an optional bank or music stream is missing, the game continues
+silently for that asset. Extract the whole ZIP again to restore its files;
+Options > Controls / audio adjusts music and SFX volume. See
+[the audio reference](docs/development.md#audio) for the bank, music streams,
 licences and silent fallback.
 
 ## Your own stages
@@ -202,9 +204,9 @@ engine submodule and cannot be built as downloaded.
 The [source player guide](docs/HOW-TO-PLAY.txt) covers changes since v0.1.0.
 
 - On Home, **How to play** explains setup, controls and results. **Play a bot**
-  launches a 2v2 Quick Play match against three Normal bots (**Start 2v2**) or
-  opens **Customise** for full setup, and Movement Course now teaches how to
-  use your sub weapon.
+  launches a **Best-of-3** 2v2 Quick Play series against three Normal bots
+  (**Start 2v2**) or opens **Customise** for full setup, and Movement Course
+  now teaches how to use your sub weapon.
 - **Sluice Works** is in the Random pool and series rotation. Paint the sides
   of its gate to claim the passage under the bridge, or climb over it from
   either loading dock. **Crossfeed**, **Sluice Works** and **Turbulence Yard -

@@ -14,9 +14,12 @@ All rows marked `OPEN` in the 2026-11-20 queue are complete.
 **Author calls** (every `DECISION` row):
 
 - `POL#16`: review Crossfeed's December 13 drafting canvas and the November 14 backdrops for Close Quarters, Press Tower and Slab Yard on a real GPU and in play. Decide on Close Quarters' centre cover material.
+- `POL#35`: review Crossfeed's 6 localised captions and signage alongside `POL#16`.
 - `ROAD#13`: play the Umbrella and judge its six-tool balance, canopy feedback and four new cues.
 - `REV#37`: judge PR `#105`'s shooter-side `player.hit_confirm` combo audio and `hit_confirm`/`kill_confirm` physical-pad rumble in play.
 - `REV#42`: attended listening sign-off for Crossfeed's `music.crossfeed` loop (plus PR `#105`'s new `music.hurry_up` and `music.results` tracks).
+- `REV#43`: judge PR `#105`'s ±7% deterministic gameplay pitch variation in play.
+- `REV#50`: judge PR `#105`'s attacker-paint elimination burst in play.
 - `ENG#PARKED`: Labrador `#122`–`#125` closed `answered` on 2026-12-13; decide whether to file the drafted mouse-button naming request as a new issue or drop it.
 - `ENG#39`: file the `FLT_MAX` round-trip draft as an issue, or fix it in the engine.
 - `ROAD#44`: decide whether to keep circle collision shapes for the ball and grenade after a play comparison.
@@ -30,7 +33,7 @@ questions in the polish sub-docs are superseded, not open.
 | id | status | sev | size | item |
 |---|---|---|---|---|
 | `POL#16` | DECISION | MED | S | Review Crossfeed's December 13 drafting canvas (`#F2F2EC` + style-board gags) and the November 14 backdrops for Close Quarters, Press Tower and Slab Yard on a real GPU and in play. Decide whether Close Quarters' centre cover stays a paint tin. [Backdrops](docs/polish/polish-terrain.md#per-arena-backdrops-pol16-2026-11-14). |
-| `POL#35` | DEFERRED | LOW | S | Signage and captioned Paint-artefact jokes need the author's wording; with `POL#16`. [Terrain](docs/polish/polish-terrain.md#stage-approval-and-remaining-environment-work-2026-10-20). |
+| `POL#35` | DECISION | LOW | S | `CrossfeedGagsLayer` shipped 6 localised captions/signage; review wording alongside `POL#16`. [Terrain](docs/polish/polish-terrain.md#stage-approval-and-remaining-environment-work-2026-10-20). |
 
 ## Comparable-game gaps
 
@@ -124,6 +127,8 @@ was proposed and given no row. Here `UNSCOPED` means examined by the review but 
 | `REV#38` | DEFERRED | MED | M | Reveal paint strips stay as drawn (2026-11-13). Trigger: `POL#16` changes how paint is drawn, or a viewer at couch distance cannot see where the paint is. [Capture](docs/polish/polish-match-accents.md#paint-strip-weight-in-the-reveal-rev38), [record](docs/review/2026-11-10-project-review.md#paint-strips-are-hairline-thin-in-the-reveal-rev38). |
 | `REV#40` | DEFERRED | LOW | M | Persistent damage on the figure as accumulating enemy-colour smears; health shows only on the HUD meter. Needs authored smear art, so deferred with `POL#16`; may not read in quarter panes and erodes team-colour identity. [Record](docs/review/2026-11-10-project-review.md#show-damage-on-the-figure-as-enemy-paint-rev40). |
 | `REV#42` | DECISION | LOW | M | PR `#105` added and wired Crossfeed's dedicated `music.crossfeed` loop (end sting still shares `music.end_sting.close_quarters`). Awaits attended listening sign-off alongside `music.hurry_up` and `music.results`. [Audio](docs/audio-inventory.md#63-decisions-and-what-is-still-open). |
+| `REV#43` | DECISION | LOW | S | PR `#105` added ±7% deterministic pitch variation (`pitch_variation.h`) at 12 gameplay sound sites, reversing the earlier centred-pitch decline. Awaits author play/listening sign-off. [Calls](docs/feature-roadmap.md#project-review-calls-2026-11-13). |
+| `REV#50` | DECISION | LOW | S | PR `#105` shipped attacker-paint elimination bursts (12 painting drops + backdrop splat) in `tuning.json` and `level_combat.cpp`, reversing the earlier decline. Awaits author play sign-off. [Calls](docs/polish-plan.md#decide-which-splatoon-mechanics-to-borrow-pol30). |
 | `REV#44` | UNSCOPED | LOW | M | Series end is the normal Results page plus a winner line and the win ledger. A round-by-round strip, a match-point announcement and series-wide awards were never designed. [Record](docs/review/2026-11-10-project-review.md#series-conclusion-is-the-ordinary-results-page-rev44). |
 | `REV#45` | UNSCOPED | LOW | M | More paint-flavoured awards ahead of splats would extend `ROAD#12`, but none of the tallies is collected today. Never designed. [Record](docs/review/2026-11-10-project-review.md#wider-awards-set-and-a-consolation-call-out-rev45). |
 
