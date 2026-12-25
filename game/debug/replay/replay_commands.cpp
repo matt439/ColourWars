@@ -193,6 +193,11 @@ std::optional<DebugStatus> DebugDirectorImpl::refuse_while_replaying(const std::
 		return DebugStatus::failure(what + ": recording '" + this->recorder_->name() +
 			"' would not capture this; 'record stop' first");
 	}
+	if (this->play_armed_ != nullptr)
+	{
+		return DebugStatus::failure(what + ": replay '" + this->play_armed_->name() +
+			"' is armed and would diverge; 'play stop' first");
+	}
 	if (this->player_ != nullptr && !this->player_->finished)
 	{
 		return DebugStatus::failure(what + ": replaying '" + this->player_->name() +
@@ -657,6 +662,12 @@ void DebugDirectorImpl::register_replay_commands()
 				return DebugStatus::failure("record: updates must be a whole number above 0");
 			}
 			const std::string name = replay_name(args.has(0) ? args.text(0) : std::string());
+			if (this->pending_goto_)
+			{
+				this->log_.warning("dropped queued goto " + this->pending_goto_->station +
+					": recording '" + name + "' is armed");
+				this->pending_goto_.reset();
+			}
 			const bool queued_restart = this->match_ != nullptr && !this->request_.restart;
 			this->record_armed_ = RecordRequest{ name, limit, queued_restart };
 			if (this->match_ != nullptr)
@@ -809,6 +820,12 @@ void DebugDirectorImpl::register_replay_commands()
 			}
 			// A recording that crossed round boundaries plays each round in
 			// turn, from the first.
+			if (this->pending_goto_)
+			{
+				log.warning("dropped queued goto " + this->pending_goto_->station +
+					": replay '" + name + "' is armed");
+				this->pending_goto_.reset();
+			}
 			this->play_file_ = std::make_unique<ReplayFile>(std::move(file));
 			this->play_round_ = 0;
 			this->play_rounds_matched_ = true;

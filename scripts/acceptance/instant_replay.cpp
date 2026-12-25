@@ -449,6 +449,44 @@ int main(int argc, char** argv)
         }
         // This roster captures the fill at the end of a complete twenty-second round.
         check_stage(world, "turbulence_fill_trial", 1);
+
+        // Wave 2 (C53): verify start_for_timelapse / enter_reveal_now / finish_immediately parity.
+        {
+            const MatchSetup settings = roster("crossfeed");
+            auto live = world.build(settings, OpeningMode::quick, MatchRandom(777u));
+            RoundTape tape;
+            RoundTapeRecorder rec(&tape);
+            tape.start(777u, settings);
+            live->start_without_countdown();
+            for (int tick = 0; tick < 60; ++tick)
+            {
+                rec.prepare(nullptr, simulation::seconds_per_step);
+                live->update(std::vector<PlayerInputData>(4), simulation::seconds_per_step, &rec);
+            }
+            live->finish_immediately();
+            const LevelEndInfo expected_end = live->level_end_info();
+
+            auto tl = world.build(settings, OpeningMode::quick, MatchRandom(777u));
+            tl->start_for_timelapse();
+            tl->set_arena_view(true);
+            RoundTapePlayer player(&tape, 0);
+            std::vector<PlayerInputData> empty_seats(4);
+            while (!player.finished())
+            {
+                tl->update(empty_seats, tape.dt(player.step()), &player);
+            }
+            tl->enter_reveal_now(expected_end);
+            tl->set_arena_view(false);
+            const LevelEndInfo tl_end = tl->level_end_info();
+            require(std::bit_cast<std::uint32_t>(tl_end.team_a_area) ==
+                    std::bit_cast<std::uint32_t>(expected_end.team_a_area) &&
+                std::bit_cast<std::uint32_t>(tl_end.team_b_area) ==
+                    std::bit_cast<std::uint32_t>(expected_end.team_b_area),
+                "C53: post-match timelapse handoff matches finish_immediately() paint totals bit-for-bit");
+            require(tl->reveal_playing() || tl->revealed() || tl->state() == LevelState::overview,
+                "C53: enter_reveal_now() enters reveal/overview cleanly");
+            std::cout << "PASS post-match timelapse handoff parity\n";
+        }
         return 0;
     });
 }

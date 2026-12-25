@@ -726,6 +726,29 @@ namespace debug_console_acceptance
 				log_contains(log, "disarmed (replaced by a new match request)", DebugSeverity::warning),
 				"F110: players clears an armed replay and its stage while queuing players");
 		}
+		// Wave 2 (C45): armed play refuses side-door mutations, and arming
+		// record or play clears any queued pending_goto_.
+		{
+			impl.log().clear();
+			require(impl.execute("play cpu").ok, "C45: arm play cpu");
+			require(!impl.execute("tune tuning.player.gravity 2600").ok,
+				"C45: tune refused while play is armed");
+			require(!impl.execute("reload").ok,
+				"C45: reload refused while play is armed");
+			require(!impl.execute("goto high_step").ok,
+				"C45: goto refused while play is armed");
+			require(impl.execute("play stop").ok, "C45: disarm play cpu");
+
+			impl.log().clear();
+			require(impl.execute("stage movement_course").ok, "C45: queue stage");
+			require(impl.execute("goto high_step").ok, "C45: queue goto");
+			require(impl.execute("record goto_clear").ok, "C45: arm record");
+			require(!impl.execute("goto high_step").ok,
+				"C45: goto refused while record is armed");
+			require(log_contains(log, "dropped queued goto high_step", DebugSeverity::warning),
+				"C45: arming record drops queued goto");
+			require(impl.execute("record stop").ok, "C45: disarm record");
+		}
 		director.detach_match(fresh);
 		impl.execute("bot off");
 		impl.execute("seed off");

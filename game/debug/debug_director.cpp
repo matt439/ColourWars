@@ -133,6 +133,17 @@ bool DebugDirector::match_audio_paused() const
 		this->impl_->debug_menu_open() || this->impl_->blocking_console_open());
 }
 
+bool DebugDirector::allow_post_match_timelapse() const
+{
+	return this->impl_ == nullptr ||
+		(!this->impl_->recording() && !this->impl_->playing() && !this->impl_->clock().paused());
+}
+
+bool DebugDirector::allow_reveal_skip() const
+{
+	return this->impl_ == nullptr || !this->impl_->playing();
+}
+
 bool DebugDirector::background_scripts() const
 {
 	return this->impl_ != nullptr && this->impl_->background_scripts();

@@ -27,6 +27,7 @@ namespace
 	// tens of milliseconds a second of play in Release, so a long one
 	// prepares in about a second while the screen keeps drawing.
 	constexpr std::chrono::milliseconds preparation_budget{ 12 };
+	constexpr std::chrono::milliseconds timelapse_budget{ 12 };
 }
 
 void GameLevel::start_replay()
@@ -132,6 +133,7 @@ void GameLevel::finish_post_match_timelapse(bool skipped)
 		}
 		this->end_replay();
 		this->menu_input_->reset_actions();
+		this->data()->application()->reset_elapsed_time();
 		this->open_results_menu_with(this->post_match_end_info_, this->post_match_revealed_);
 		return;
 	}
@@ -144,6 +146,7 @@ void GameLevel::finish_post_match_timelapse(bool skipped)
 	}
 	this->end_replay();
 	this->menu_input_->reset_actions();
+	this->data()->application()->reset_elapsed_time();
 }
 
 bool GameLevel::update_replay(float dt, const SuspensionGate& gate)
@@ -199,6 +202,7 @@ bool GameLevel::update_replay(float dt, const SuspensionGate& gate)
 			{
 				sound_groups::apply(*this->data()->audio_resources(),
 					this->data()->settings_session()->play_settings());
+				this->sync_audio_groups(this->gate().focused);
 				this->level_->emphasise_players();
 			}
 		}
@@ -209,16 +213,37 @@ bool GameLevel::update_replay(float dt, const SuspensionGate& gate)
 
 	// One taped step per fixed step: the replay runs at the round's own rate.
 	// A time-lapse (Debug `replay.timelapse` or shipping post-match) runs its
-	// speed's worth, then lets the developer tools take any still that is due
-	// for a Debug time-lapse (debug().timelapse_frame is inert in Release).
+	// speed's worth; the shipping post-match time-lapse caps each burst to a
+	// frame budget and discards catch-up time so StepTimer never spirals.
 	const int steps = std::max(1, this->timelapse_speed_);
-	for (int run = 0; run < steps && !this->replay_player_->finished(); ++run)
+	if (this->post_match_timelapse_)
 	{
-		this->step_replay();
+		const auto deadline = std::chrono::steady_clock::now() + timelapse_budget;
+		bool over_budget = false;
+		for (int run = 0; run < steps && !this->replay_player_->finished(); ++run)
+		{
+			if (run > 0 && std::chrono::steady_clock::now() >= deadline)
+			{
+				over_budget = true;
+				break;
+			}
+			this->step_replay();
+		}
+		if (over_budget || std::chrono::steady_clock::now() >= deadline)
+		{
+			this->data()->application()->reset_elapsed_time();
+		}
 	}
-	if (this->timelapse_speed_ > 0 && !this->post_match_timelapse_)
+	else
 	{
-		this->data()->debug().timelapse_frame(*this, this->replay_player_->step(), this->tape_.steps());
+		for (int run = 0; run < steps && !this->replay_player_->finished(); ++run)
+		{
+			this->step_replay();
+		}
+		if (this->timelapse_speed_ > 0)
+		{
+			this->data()->debug().timelapse_frame(*this, this->replay_player_->step(), this->tape_.steps());
+		}
 	}
 	if (this->replay_player_->finished())
 	{
@@ -232,10 +257,15 @@ void GameLevel::step_replay()
 {
 	const int step = this->replay_player_->step();
 	this->tape_.apply_gaps(*this->level_, step);
-	// Every seat's input comes from the tape; the devices are never read.
-	std::vector<SlotInput> devices(input_slots::count);
-	for (SlotInput& device : devices) { device.connected = true; }
-	this->level_->update(this->seat_commands(devices).seats, this->tape_.dt(step),
+	// Every seat's input comes from RoundTapePlayer::filter_seats(), so pass a
+	// reusable placeholder vector instead of calling seat_commands() (which
+	// rebuilds layouts and views needlessly on every fast-forward step).
+	const std::size_t seats = this->tape_.settings().player_count();
+	if (this->replay_empty_seats_.size() != seats)
+	{
+		this->replay_empty_seats_.assign(seats, PlayerInputData{});
+	}
+	this->level_->update(this->replay_empty_seats_, this->tape_.dt(step),
 		this->replay_player_.get());
 	this->level_->clear_rumble_events();
 }
@@ -268,6 +298,7 @@ void GameLevel::end_replay()
 	// A build ends a replay with its level already gone.
 	if (this->level_ != nullptr) { this->level_->set_arena_view(false); }
 	sound_groups::apply(*this->data()->audio_resources(), this->data()->settings_session()->play_settings());
+	this->sync_audio_groups(this->gate().focused);
 }
 
 bool GameLevel::replay_silenced() const noexcept
@@ -296,6 +327,7 @@ void GameLevel::suspend_level()
 		this->level_->pause_audio();
 		return;
 	}
+	this->level_suspended_ = true;
 	this->tape_.record_suspend();
 	this->level_->suspend();
 }

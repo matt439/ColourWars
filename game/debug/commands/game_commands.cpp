@@ -93,9 +93,12 @@ void DebugDirectorImpl::register_commands()
 		}, DebugMenuTraits::of("match", Form::pick, true));
 
 	registry.add_command("players", "seats " + player_count_range() + ": pads in slot order, then keyboard/mouse, then idle dummies; "
-		"a second word puts that bot on every idle dummy (players " + std::to_string(max_players) + " paint)",
+		"a second word puts that bot on every idle dummy, or 'off' to clear (players " + std::to_string(max_players) + " paint)",
 		{ { player_count_range(), false, [] { return seat_words(); } },
-			{ "bot", true, [] { return Bot::behaviours(); } } },
+			{ "bot|off", true, [] {
+				std::vector<std::string> words = Bot::behaviours();
+				words.push_back("off");
+				return words; } } },
 		[this, clear_armed_replay](Args args, DebugLog& log)
 		{
 			int players = 0;
@@ -103,10 +106,12 @@ void DebugDirectorImpl::register_commands()
 			{
 				return DebugStatus::failure("players: expected " + player_count_range() + ", got '" + args.text(0) + "'");
 			}
-			if (args.has(1) && !Bot::is_behaviour(args.text(1)))
+			if (args.has(1) && args.text(1) != "off" && !Bot::is_behaviour(args.text(1)))
 			{
+				std::vector<std::string> words = Bot::behaviours();
+				words.push_back("off");
 				return DebugStatus::failure("players: unknown bot '" + args.text(1) +
-					"'; one of " + join_words(Bot::behaviours(), ", "));
+					"'; one of " + join_words(words, ", "));
 			}
 			if (args.has(1))
 			{
@@ -116,7 +121,7 @@ void DebugDirectorImpl::register_commands()
 					return *refused;
 				}
 				// Stored first: the rebuild this queues builds the bots.
-				this->dummy_bot_ = args.text(1) == "idle" ? std::string() : args.text(1);
+				this->dummy_bot_ = args.text(1) == "off" ? std::string() : args.text(1);
 				log.info("bots: every idle dummy " + args.text(1));
 			}
 			clear_armed_replay();
@@ -389,6 +394,11 @@ DebugStatus DebugDirectorImpl::reload_content()
 		return DebugStatus::failure("reload: the game is not running");
 	}
 
+	if (const auto refused = this->refuse_while_replaying("reload"))
+	{
+		return *refused;
+	}
+
 	bool from_source = false;
 	const std::filesystem::path directory = reload_directory(this->source_content_directory(),
 		this->staged_content_directory(), from_source);
@@ -396,11 +406,6 @@ DebugStatus DebugDirectorImpl::reload_content()
 	const std::string presentation_path = utf8(directory / L"presentation.json");
 	this->log_.info("reload: reading " + utf8(directory) +
 		(from_source ? " (source tree)" : " (staged copy)"));
-
-	if (const auto refused = this->refuse_while_replaying("reload"))
-	{
-		return *refused;
-	}
 
 	try
 	{

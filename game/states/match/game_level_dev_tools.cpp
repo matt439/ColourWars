@@ -102,12 +102,20 @@ void GameLevel::debug_sync_audio()
 	}
 	if (this->suspension_.audio_may_play(gate))
 	{
+		this->level_suspended_ = false;
 		this->level_->resume();
 	}
 	else if (this->suspension_.suspends_level(gate))
 	{
-		this->suspend_level();
-		this->data()->debug().match_suspended(*this);
+		if (this->level_suspended_ || this->suspension_.covered())
+		{
+			this->level_->pause_audio();
+		}
+		else
+		{
+			this->suspend_level();
+			this->data()->debug().match_suspended(*this);
+		}
 	}
 	else
 	{

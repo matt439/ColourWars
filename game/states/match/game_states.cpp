@@ -297,6 +297,7 @@ void GameLevel::build_and_enter_level()
 
 	// Discard loading time so fixed-step updates do not advance the new match
 	// to catch up with the time spent building it.
+	this->level_suspended_ = false;
 	this->data()->application()->reset_elapsed_time();
 }
 
@@ -350,6 +351,7 @@ void GameLevel::on_activated()
 	}
 	if (this->suspension_.audio_may_play(gate))
 	{
+		this->level_suspended_ = false;
 		this->level_->resume();
 	}
 	this->sync_rumble(gate);
@@ -524,7 +526,8 @@ void GameLevel::update(float dt)
 			!this->level_->practice() &&
 			this->settings_.player_count() > 1 &&
 			this->tape_.playable() &&
-			this->timelapse_speed_ == 0)
+			this->timelapse_speed_ == 0 &&
+			debug.allow_post_match_timelapse())
 		{
 			this->post_match_timelapse_done_ = true;
 			this->post_match_end_info_ = this->level_->level_end_info();
@@ -551,7 +554,8 @@ void GameLevel::step_match(const std::vector<SlotInput>& inputs, float dt,
 		this->level_->request_intro_skip();
 		this->level_->request_reveal_skip();
 	}
-	if (gate.focused && this->level_->reveal_playing())
+	if (gate.focused && this->level_->reveal_playing() &&
+		this->data()->debug().allow_reveal_skip())
 	{
 		if (this->data()->keyboard()->pressed(Key::space) ||
 			this->data()->keyboard()->pressed(Key::enter))
@@ -684,6 +688,7 @@ void GameLevel::on_resume()
 	this->level_->emphasise_players();
 	if (this->suspension_.audio_may_play(gate))
 	{
+		this->level_suspended_ = false;
 		this->level_->resume();
 	}
 	this->sync_rumble(gate);
@@ -771,7 +776,8 @@ void GameLevel::open_results_menu_with(const LevelEndInfo& result, bool revealed
 	}
 	this->results_audio_ = std::make_unique<ResultsAudio>(this->data()->audio_resources(),
 		&this->data()->settings_session()->play_settings(), *this->data()->presentation());
-	if (this->gate().clock_paused) { this->results_audio_->suspend(); }
+	const SuspensionGate gate = this->gate();
+	if (gate.clock_paused || !gate.focused) { this->results_audio_->suspend(); }
 	this->player_input_->release_toggles();
 	this->menu_input_->reset_actions();
 	this->context()->push(

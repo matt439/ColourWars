@@ -469,6 +469,27 @@ namespace debug_console_acceptance
 			"tune.save force tuning saves only tuning and leaves presentation untouched");
 		impl.execute("tune.reset");
 
+		// C46: verify validate_stage_counts() rejects Stage Select navigation_position
+		// outside the paper (PresentationTarget::validate() calls it in live tune
+		// whenever an Application provides render_resources()).
+		{
+			CpuWorld world(game_directory, tuning, presentation);
+			require(impl.execute("tune presentation.main_menu.stage_select.navigation_position.x 1900").ok,
+				"C46: without an Application, live tune applies the numeric field");
+			bool rejected = false;
+			try
+			{
+				presentation.validate_stage_counts(world.render, world.stages.size(),
+					random_stage_indices(world.stages).size());
+			}
+			catch (const std::exception&)
+			{
+				rejected = true;
+			}
+			require(rejected, "C46: validate_stage_counts() rejects Stage Select navigation_position outside paper");
+		}
+		impl.execute("tune.reset");
+
 		// No source tree: tune.save says what it needs.
 		impl.set_content_directories(scratch.root / L"missing", scratch.staged);
 		require(impl.execute("tune tuning.player.gravity " + token(base + 300.0)).ok &&

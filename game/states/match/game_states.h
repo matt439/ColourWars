@@ -152,6 +152,8 @@ private:
 	// after a brief 0.35s guard.
 	OpeningMode round_opening_ = OpeningMode::off;
 	std::unique_ptr<Level> post_match_finished_level_;
+	std::vector<PlayerInputData> replay_empty_seats_;
+	bool level_suspended_ = false;
 	bool post_match_timelapse_ = false;
 	bool post_match_timelapse_done_ = false;
 	float post_match_timelapse_elapsed_ = 0.0f;
