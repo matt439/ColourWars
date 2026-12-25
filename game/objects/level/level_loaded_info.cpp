@@ -426,7 +426,13 @@ void LevelLoadedInfo::validate_content(const LevelObjectBuilder& builder,
 		const SoundBank* bank = audio_resources.sound_bank(this->sound_bank_name());
 		if (this->has_music())
 		{
-			bank->resolve_effect(this->music_name());
+			bool has_stream = false;
+			try { has_stream = audio_resources.music(this->music_name()) != nullptr; }
+			catch (const std::out_of_range&) {}
+			if (!has_stream)
+			{
+				bank->resolve_effect(this->music_name());
+			}
 		}
 		if (this->has_end_sting())
 		{

@@ -163,6 +163,7 @@ file(WRITE "${OPTIONAL_FILE}" "${optional}\n")
     $support = @('cmake/runtime_assets.cmake', 'cmake/release_assets.cmake',
         'cmake/manifest_asset_kinds.cmake', 'cmake/manifest_asset_kinds.json',
         'cmake/stage_runtime_assets.cmake', 'cmake/check_wave_bank.cmake',
+        'cmake/check_music_streams.cmake',
         'cmake/check_sprite_fonts.cmake', 'scripts/audio/runtime-bank.json',
         'game/art/sources/fonts/fonts.json', 'docs/HOW-TO-PLAY.txt')
     foreach ($file in $support) {

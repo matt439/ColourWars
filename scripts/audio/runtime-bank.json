@@ -1,8 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "bank": "paint_exe.xwb",
-  "bytes": 31876876,
-  "sha256": "efb26365cd1bb3b77320cd9ce26cf7daef946146a27ef321ce780a079b1f5442",
+  "bytes": 7966140,
+  "sha256": "9cb62ec481677c01c95193b24a2c5c642e50458c765f6c2aa1df5e3443633ced",
   "waves": [
     "match.celebrate",
     "match.count_beat",
@@ -12,8 +12,6 @@
     "match.reveal_hover",
     "match.slump",
     "match.time_up",
-    "music.close_quarters",
-    "music.menu",
     "paint.splash.01",
     "paint.splash.02",
     "paint.splash.03",
@@ -69,9 +67,6 @@
     "music.end_sting.close_quarters",
     "music.end_sting.king_of_the_hill",
     "music.end_sting.turbulence",
-    "music.king_of_the_hill",
-    "music.results",
-    "music.turbulence",
     "paint.capture",
     "paint.dud",
     "paint.impact.bucket",
@@ -114,11 +109,60 @@
     "umbrella.break",
     "umbrella.open",
     "umbrella.shot",
-    "music.crossfeed",
-    "music.hurry_up",
     "paint.fill_burst",
     "player.step_enemy",
     "sub.grenade.burst"
+  ],
+  "music_streams": [
+    {
+      "id": "music.close_quarters",
+      "file": "music.close_quarters.ogg",
+      "bytes": 1608496,
+      "sha256": "f4a2fb42497e793ad40f306e9cbb94fc2e9d102847384df0c01d0815847c36ee",
+      "master_sha256": "1289a767c526772bc0df6093e1102a8fc0063315c0332ec99fb1301dcd708df8"
+    },
+    {
+      "id": "music.menu",
+      "file": "music.menu.ogg",
+      "bytes": 1577290,
+      "sha256": "fb4b43ea99ae3bcca5ed391d4bf0942f24ecd3333cee80cb4bc129068f48afb4",
+      "master_sha256": "aad32bfb53945c9b4933be6e4bc333afa18b43467b0f9f09fa0fa906a92972e6"
+    },
+    {
+      "id": "music.king_of_the_hill",
+      "file": "music.king_of_the_hill.ogg",
+      "bytes": 1786057,
+      "sha256": "7d173b6b9d6cd209412406fffb0678cf60c07fb23a3c5223eccdafc2c4983479",
+      "master_sha256": "0b417ae7ba61394d3f2a60cfef61ced01ddb7f072397a849004f00bfa6e1c5d0"
+    },
+    {
+      "id": "music.results",
+      "file": "music.results.ogg",
+      "bytes": 1284771,
+      "sha256": "628b5cb954b0cacc469ec5cd175a0d7f2ef00fb087b02d46919edf4b43960909",
+      "master_sha256": "b1a71624049d6e51fe290e2e954ea68f3c8e9f994f6e66d1eef9c1f7dbfc68d8"
+    },
+    {
+      "id": "music.turbulence",
+      "file": "music.turbulence.ogg",
+      "bytes": 1755442,
+      "sha256": "51f95513c078a1587d04bc31b1023c5b9255f17a9bf5d8966a2641f88c53e07e",
+      "master_sha256": "40706e27047ea828c3a4e9567ed0b0e5080dc2e549200c6ca7d18a81d838a977"
+    },
+    {
+      "id": "music.crossfeed",
+      "file": "music.crossfeed.ogg",
+      "bytes": 1441144,
+      "sha256": "b2bf1016288aaed6d5109dc3ad7aec654db59de8aeeb87db4173ef4af98001c1",
+      "master_sha256": "7895a12f95eae4253e37780a7c4c64cb8b0ad340e78f4eefa5a024474d419e9a"
+    },
+    {
+      "id": "music.hurry_up",
+      "file": "music.hurry_up.ogg",
+      "bytes": 1463500,
+      "sha256": "9b2f11abc6253b1efa8f4d4ccfbb30beb79d3df37499db85ccdd4d6e959cd4b6",
+      "master_sha256": "02edd1474776aa2c80676b89c76db4267f542edd7857b131dc0531b999b777d9"
+    }
   ],
   "accepted_master_sha256": {
     "match.celebrate": "33e40aa5c0b4ae9e6da4bd5b3db9fcd5ed699bc90656ff75261d46d3976475e4",
@@ -240,63 +284,13 @@
     "sub.grenade.burst": "88d3e2455bde2a8252bc0889576362778632a4fcab37a49b0d07ac33dd9ca655"
   },
   "music_encoding": {
-    "format": "MS-ADPCM",
+    "format": "Ogg Vorbis (-q:a 6) for looping tracks; MS-ADPCM for one-shot stings",
     "samples_per_block": 512,
     "stereo_block_bytes": 524,
     "loop_padding": "Hold the first boundary sample for at most 511 derived frames; accepted masters remain unchanged.",
-    "encoder": "FFmpeg 1012-frame overlapping windows, retain first 512 frames per independent block."
+    "encoder": "FFmpeg libvorbis -q:a 6 (loops); FFmpeg 1012-frame overlapping windows (stings)."
   },
   "music_exports": [
-    {
-      "id": "music.close_quarters",
-      "sha256": "1289a767c526772bc0df6093e1102a8fc0063315c0332ec99fb1301dcd708df8",
-      "export_sha256": "f6191b2e8ef5c6eab56069b765c030dfeff27b8adfe16454e49a9554d13daf9f",
-      "frames": 3360000,
-      "export_frames": 3360256,
-      "padding_frames": 256,
-      "loop_start": 0,
-      "loop_length": 3360256,
-      "decoded": {
-        "channels": 2,
-        "rate": 44100,
-        "frames": 3360256,
-        "seconds": 76.19628117913832,
-        "peak_dbfs": -4.439095829753868,
-        "rms_dbfs": -20.999181468576428,
-        "onset_ms": 0.0,
-        "tail_ms": 0.0,
-        "loop_start": 0,
-        "loop_length": 3360256,
-        "loop_seam_step": 0.000152587890625,
-        "sha256": "7f406c6e644536febcc59732c0e2a329a2346a1874c9b6b8dcfda21bf9c6a8df",
-        "warnings": []
-      }
-    },
-    {
-      "id": "music.menu",
-      "sha256": "aad32bfb53945c9b4933be6e4bc333afa18b43467b0f9f09fa0fa906a92972e6",
-      "export_sha256": "6146946c88760ffbd7dd889bb5654f400314c27289adccd3af4ac422b7413b37",
-      "frames": 3848500,
-      "export_frames": 3848704,
-      "padding_frames": 204,
-      "loop_start": 0,
-      "loop_length": 3848704,
-      "decoded": {
-        "channels": 2,
-        "rate": 44100,
-        "frames": 3848704,
-        "seconds": 87.27219954648525,
-        "peak_dbfs": -3.990011408386869,
-        "rms_dbfs": -22.999424834881697,
-        "onset_ms": 0.0,
-        "tail_ms": 0.0,
-        "loop_start": 0,
-        "loop_length": 3848704,
-        "loop_seam_step": 0.000213623046875,
-        "sha256": "e8a9a4ea516b130c91754189bde39f43d2c9141e99c2c3521573ea9c48b343c8",
-        "warnings": []
-      }
-    },
     {
       "id": "music.end_sting.close_quarters",
       "sha256": "360b507d07645a05fb009bf544199a47c64a693e0277e07f9e7e9778843d1eb7",
@@ -369,131 +363,6 @@
         "loop_length": 0,
         "loop_seam_step": null,
         "sha256": "d739dd279e95c6996fa064f622c65b2a529b3cbe6d2b386b58ef0b8781cc3b0f",
-        "warnings": []
-      }
-    },
-    {
-      "id": "music.king_of_the_hill",
-      "sha256": "0b417ae7ba61394d3f2a60cfef61ced01ddb7f072397a849004f00bfa6e1c5d0",
-      "export_sha256": "f14a455cd3cc0ecffbf74eee2fe1604a24bb8ef43a46eda78caa85ec6761e900",
-      "frames": 3780000,
-      "export_frames": 3780096,
-      "padding_frames": 96,
-      "loop_start": 0,
-      "loop_length": 3780096,
-      "decoded": {
-        "channels": 2,
-        "rate": 44100,
-        "frames": 3780096,
-        "seconds": 85.71646258503401,
-        "peak_dbfs": -3.116841803250234,
-        "rms_dbfs": -20.99865498792255,
-        "onset_ms": 0.0,
-        "tail_ms": 0.0,
-        "loop_start": 0,
-        "loop_length": 3780096,
-        "loop_seam_step": 0.0001220703125,
-        "sha256": "db249d53702f7f17d10d643089a6777d0b170b1164e8160f3c749314a4ffbb23",
-        "warnings": []
-      }
-    },
-    {
-      "id": "music.results",
-      "sha256": "b1a71624049d6e51fe290e2e954ea68f3c8e9f994f6e66d1eef9c1f7dbfc68d8",
-      "export_sha256": "a3563a5172d12952e4fb5d29656333056ebaf978f8baa481cc5aa57ae009a466",
-      "frames": 2731520,
-      "export_frames": 2731520,
-      "padding_frames": 0,
-      "loop_start": 0,
-      "loop_length": 2731520,
-      "decoded": {
-        "channels": 2,
-        "rate": 44100,
-        "frames": 2731520,
-        "seconds": 61.93922902494331,
-        "peak_dbfs": -2.5161100776047807,
-        "rms_dbfs": -15.499150169598968,
-        "onset_ms": 0.06802721088435375,
-        "tail_ms": 0.36281179138321995,
-        "loop_start": 0,
-        "loop_length": 2731520,
-        "loop_seam_step": 9.1552734375e-05,
-        "sha256": "b1d6a2179d229a4c4f84174d2631ace7a0eac43e8f6ffaaed16918465a9e6d89",
-        "warnings": []
-      }
-    },
-    {
-      "id": "music.turbulence",
-      "sha256": "40706e27047ea828c3a4e9567ed0b0e5080dc2e549200c6ca7d18a81d838a977",
-      "export_sha256": "4067f68faac46ec95a90d8be3d04df13e4f0c930913e18d3d991ee99af1a43c9",
-      "frames": 3681500,
-      "export_frames": 3681792,
-      "padding_frames": 292,
-      "loop_start": 0,
-      "loop_length": 3681792,
-      "decoded": {
-        "channels": 2,
-        "rate": 44100,
-        "frames": 3681792,
-        "seconds": 83.48734693877552,
-        "peak_dbfs": -5.200653783024434,
-        "rms_dbfs": -20.998918158087683,
-        "onset_ms": 0.0,
-        "tail_ms": 0.0,
-        "loop_start": 0,
-        "loop_length": 3681792,
-        "loop_seam_step": 0.000213623046875,
-        "sha256": "ba19c7b10461cb7a98cc4c989994902e6a98f5f6662425b382d3fb19e9d3a2d6",
-        "warnings": []
-      }
-    },
-    {
-      "id": "music.crossfeed",
-      "sha256": "7895a12f95eae4253e37780a7c4c64cb8b0ad340e78f4eefa5a024474d419e9a",
-      "export_sha256": "93fd262751cf4eb5a1471aae9d20f05b9827a5214b6b84e65dc294a1ad7bd57d",
-      "frames": 2899968,
-      "export_frames": 2899968,
-      "padding_frames": 0,
-      "loop_start": 0,
-      "loop_length": 2899968,
-      "decoded": {
-        "channels": 2,
-        "rate": 44100,
-        "frames": 2899968,
-        "seconds": 65.75891156462585,
-        "peak_dbfs": -2.062140147547838,
-        "rms_dbfs": -14.798594975146687,
-        "onset_ms": 0.06802721088435375,
-        "tail_ms": 0.5215419501133787,
-        "loop_start": 0,
-        "loop_length": 2899968,
-        "loop_seam_step": 6.103515625e-05,
-        "sha256": "f19e277f797c7c8df6dbbd031821b091b7d26856a7f973d4e04cef141744a045",
-        "warnings": []
-      }
-    },
-    {
-      "id": "music.hurry_up",
-      "sha256": "02edd1474776aa2c80676b89c76db4267f542edd7857b131dc0531b999b777d9",
-      "export_sha256": "b6b3c52c4f3d152319e347f5252778f54a713e5f06f30ec20288c96cfae78e30",
-      "frames": 3060224,
-      "export_frames": 3060224,
-      "padding_frames": 0,
-      "loop_start": 0,
-      "loop_length": 3060224,
-      "decoded": {
-        "channels": 2,
-        "rate": 44100,
-        "frames": 3060224,
-        "seconds": 69.39283446712018,
-        "peak_dbfs": -1.929391074293639,
-        "rms_dbfs": -14.197931767725315,
-        "onset_ms": 0.09070294784580499,
-        "tail_ms": 0.4988662131519274,
-        "loop_start": 0,
-        "loop_length": 3060224,
-        "loop_seam_step": 0.000213623046875,
-        "sha256": "a4144aaee5fe02cfef5d600436aea9d6cf470635fd77e608f0e29b8d349e950d",
         "warnings": []
       }
     }

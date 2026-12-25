@@ -127,7 +127,7 @@ class RuntimeBankChecks(unittest.TestCase):
         metadata, _ = struct.unpack_from("<II", bank, 12)
         flags, count, _, entry_size, name_size, _, _, build_time = struct.unpack_from("<II64sIIIIQ", bank, metadata)
         self.assertEqual(build_time, 0, "XWBTool's wall clock leaked into the reproducible bank")
-        self.assertEqual((flags, count, entry_size, name_size), (65536, 115, 24, 64))
+        self.assertEqual((flags, count, entry_size, name_size), (65536, 108, 24, 64))
         names_at, names_size = struct.unpack_from("<II", bank, 36)
         self.assertEqual(names_size, count * name_size)
         names = [bank[names_at + i * name_size:names_at + (i + 1) * name_size].rstrip(b"\0").decode("ascii")
@@ -143,6 +143,12 @@ class RuntimeBankChecks(unittest.TestCase):
             self.assertEqual(((fmt >> 23) & 255) + 22, 262, name)
             self.assertEqual(start % 512, 0, name)
             self.assertEqual(length % 512, 0, name)
+        music_streams = receipt["music_streams"]
+        self.assertEqual(len(music_streams), 7)
+        for stream in music_streams:
+            ogg = (ROOT / "game/content/music" / stream["file"]).read_bytes()
+            self.assertEqual(len(ogg), stream["bytes"], stream["id"])
+            self.assertEqual(hashlib.sha256(ogg).hexdigest(), stream["sha256"], stream["id"])
 
 
 if __name__ == "__main__":

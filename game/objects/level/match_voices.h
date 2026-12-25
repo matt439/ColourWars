@@ -26,12 +26,12 @@ public:
 	MatchVoice(const MatchVoice&) = default;
 	MatchVoice& operator=(const MatchVoice&) = default;
 
-	bool valid() const;
-	// Whether the bank makes a noise at all; false for a silent bank.
-	bool audible() const;
-	void play(bool loop, float volume, float pitch = 0.0f);
-	void set_volume(float volume);
-	labrador::SoundState state() const;
+	virtual bool valid() const;
+	// Whether the bank or stream makes a noise at all; false for a silent stand-in.
+	virtual bool audible() const;
+	virtual void play(bool loop, float volume, float pitch = 0.0f);
+	virtual void set_volume(float volume);
+	virtual labrador::SoundState state() const;
 
 	// What the match does to every voice it holds. These pause, resume and
 	// immediately stop the instance, whatever it is doing; an owner whose

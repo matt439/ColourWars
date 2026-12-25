@@ -2,14 +2,7 @@
 // other pieces.
 	int music_voice_calls(const World& world, const std::string& name, SoundCall kind)
 	{
-		int count = 0;
-		const auto voice = world.voices.at(name);
-		const auto& calls = recorded_sounds(world.device);
-		for (size_t index = world.begin; index < calls.size(); ++index)
-		{
-			count += calls[index].voice == voice && calls[index].call == kind ? 1 : 0;
-		}
-		return count;
+		return world.cue_calls(name, kind);
 	}
 
 	void check_results_music_content(World& world, const std::filesystem::path& content)
@@ -74,21 +67,8 @@
 			ResultsAudio audio(&world.audio, &world.preferences, world.presentation);
 			require(world.plays(music.name) == 1 && world.state(music.name) == SoundState::playing,
 				"Results music did not begin once on its owned voice");
-			{
-				const auto voice = world.voices.at(music.name);
-				const auto& calls = recorded_sounds(world.device);
-				bool found = false;
-				for (size_t i = world.begin; i < calls.size(); ++i)
-				{
-					if (calls[i].call == SoundCall::play_voice && calls[i].voice == voice)
-					{
-						require(calls[i].loop && close_to(calls[i].volume, 0.0f),
-							"Results music did not start looping at silent fade-in gain");
-						found = true;
-					}
-				}
-				require(found, "Results music play call was not recorded");
-			}
+			require(world.looping_plays(music.name) == 1 && close_to(world.last_volume(music.name), 0.0f),
+				"Results music did not start looping at silent fade-in gain");
 			require(!audio.finished(), "A fresh silent-gain coda was mistaken for a finished exit");
 			audio.update(mix.fade_in * 0.5f);
 			require(close_to(world.last_volume(music.name), music.volume * 0.35f * 0.5f),
@@ -122,7 +102,7 @@
 			// The null backend has no clock or drained-buffer event. Put the voice
 			// in that same stopped state through its public API to check the guard;
 			// this establishes no claim about natural tail duration or playback.
-			world.device.stop_voice(world.voices.at(music.name), true);
+			world.stop_cue(music.name);
 			const int resumed = music_voice_calls(world, music.name, SoundCall::resume_voice);
 			audio.suspend();
 			world.set_music_volume(80);
@@ -148,6 +128,7 @@
 			"Leaving results while the coda played did not cancel its owned voice");
 		AudioResources missing_bank;
 		missing_bank.add_sound_bank(world.presentation.menu().sound_bank, SoundBank::silent());
+		missing_bank.add_music(music.name, MusicStream::silent());
 		{
 			ResultsAudio silent(&missing_bank, &world.preferences, world.presentation);
 			silent.update(mix.fade_in);
@@ -178,15 +159,8 @@
 			require(world.plays(music.name) == 1 && world.state(music.name) == SoundState::playing &&
 				close_to(world.last_volume(music.name), 0.0f) && !audio.finished(),
 				"Screen owner did not start exactly one zero-gain menu loop");
-			const auto voice = world.voices.at(music.name);
-			for (size_t index = world.begin; index < recorded_sounds(world.device).size(); ++index)
-			{
-				const auto& call = recorded_sounds(world.device)[index];
-				if (call.voice == voice && call.call == SoundCall::play_voice)
-				{
-					require(call.loop, "Persistent menu music was played as a one-shot");
-				}
-			}
+			require(world.looping_plays(music.name) == 1,
+				"Persistent menu music was played as a one-shot");
 			const auto before_invalid = recorded_sounds(world.device).size();
 			for (const float invalid : { -1.0f, std::numeric_limits<float>::infinity(),
 				std::numeric_limits<float>::quiet_NaN() })
@@ -264,7 +238,7 @@
 			drained.update(mix.fade_in);
 			// Publicly reproduce the state reported after an asynchronous buffer
 			// drain. The recorder itself has no clock or natural-completion event.
-			world.device.stop_voice(world.voices.at(music.name), true);
+			world.stop_cue(music.name);
 			drained.suspend();
 			drained.resume();
 			drained.fade_out();
@@ -296,6 +270,7 @@
 		}
 		AudioResources missing;
 		missing.add_sound_bank(bank, SoundBank::silent());
+		missing.add_music(music.name, MusicStream::silent());
 		const auto absent = recorded_sounds(world.device).size();
 		{
 			ScreenMusic silent(bank, &missing, &world.preferences, music, mix, true);

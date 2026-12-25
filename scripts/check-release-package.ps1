@@ -57,9 +57,19 @@ $checks = 0
 if ($LASTEXITCODE -ne 0) { throw 'Packaged assets, notices or provenance failed validation.' }
 $checks++
 
+$manifest = Get-Content -Raw (Join-Path $package 'manifest.json') | ConvertFrom-Json
+$allowedMusic = @{}
+foreach ($group in $manifest.assets) {
+    if ($group.kind -eq 'music') {
+        foreach ($name in $group.names) {
+            $allowedMusic[(Join-Path $package "music\$name.ogg")] = $true
+        }
+    }
+}
 $files = @(Get-ChildItem -LiteralPath $package -File -Recurse)
 $leaked = @($files | Where-Object {
-    $_.Extension -in '.wav', '.mp3', '.ogg', '.flac', '.pdb' -or $_.FullName -eq (Join-Path $package 'README.md') -or
+    $_.Extension -in '.wav', '.mp3', '.flac', '.pdb' -or $_.FullName -eq (Join-Path $package 'README.md') -or
+    ($_.Extension -eq '.ogg' -and -not $allowedMusic.ContainsKey($_.FullName)) -or
     ($_.Extension -eq '.xwb' -and $_.FullName -ne (Join-Path $package 'sounds\paint_exe.xwb')) -or
     ($_.Extension -eq '.exe' -and $_.Name -ne 'ColourWars.exe')
 })
@@ -116,6 +126,16 @@ if ((Get-FileHash -LiteralPath (Join-Path $package 'sounds/paint_exe.xwb')).Hash
     throw 'Packaged bank differs from the accepted publication'
 }
 $checks++
+foreach ($stream in $receipt.music_streams) {
+    $streamPath = Join-Path $package ("music/" + $stream.file)
+    if (-not (Test-Path -LiteralPath $streamPath -PathType Leaf)) {
+        throw "Packaged music stream missing: $($stream.file)"
+    }
+    if ((Get-FileHash -LiteralPath $streamPath).Hash -ine $stream.sha256) {
+        throw "Packaged music stream differs from the accepted publication: $($stream.file)"
+    }
+    $checks++
+}
 
 # The developer console is Debug-only. Its polymorphic classes would leave
 # MSVC RTTI names in the binary if any of it were linked. Keep this list

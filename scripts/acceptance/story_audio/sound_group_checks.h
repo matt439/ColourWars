@@ -39,7 +39,13 @@ namespace
 				const bool muted = sound.group == SoundGroupRole::none ? false :
 					(sound.group == SoundGroupRole::music) == music_muted;
 				const size_t before = recorded_sounds(world.device).size();
-				if (sound.effect)
+				if (sound.group == SoundGroupRole::music && world.is_stream(sound.name))
+				{
+					MusicStream* stream = world.audio.music(sound.name);
+					stream->play(false, 0.5f);
+					stream->stop();
+				}
+				else if (sound.effect)
 				{
 					const auto effect = bank->resolve_effect(sound.name);
 					bank->play_effect(effect, false, 0.5f);

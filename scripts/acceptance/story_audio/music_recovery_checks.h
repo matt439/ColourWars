@@ -5,21 +5,20 @@
 // its own sound bank stands in for that; the recorder has no device to lose.
 	int looping_plays(const World& world, const std::string& name)
 	{
-		const auto voice = world.voices.at(name);
-		int count = 0;
-		const auto& calls = recorded_sounds(world.device);
-		for (size_t index = world.begin; index < calls.size(); ++index)
-		{
-			const auto& call = calls[index];
-			count += call.voice == voice && call.call == SoundCall::play_voice && call.loop ? 1 : 0;
-		}
-		return count;
+		return world.looping_plays(name);
 	}
 
 	void stop_from_outside(World& world, const std::string& bank, const std::string& name)
 	{
-		SoundBank* sounds = world.audio.sound_bank(bank);
-		sounds->stop_effect(sounds->resolve_effect(name), true);
+		if (world.is_stream(name))
+		{
+			world.audio.music(name)->stop();
+		}
+		else
+		{
+			SoundBank* sounds = world.audio.sound_bank(bank);
+			sounds->stop_effect(sounds->resolve_effect(name), true);
+		}
 		require(world.state(name) == SoundState::stopped, "Outside stop fixture left the music voice alive");
 	}
 
@@ -92,6 +91,7 @@
 		{
 			AudioResources missing;
 			missing.add_sound_bank(bank, SoundBank::silent());
+			missing.add_music(music.name, MusicStream::silent());
 			const auto absent = recorded_sounds(world.device).size();
 			ScreenMusic silent(bank, &missing, &world.preferences, music, mix, true);
 			for (int tick = 0; tick < 3; ++tick) { silent.update(mix.fade_in); }
@@ -205,6 +205,7 @@
 		world.level.reset();
 		AudioResources missing;
 		missing.add_sound_bank(bank, SoundBank::silent());
+		missing.add_music(music, MusicStream::silent());
 		LevelBuilder builder(&world.viewports, &world.render, &missing, &world.preferences, &world.levels,
 			&world.tuning, &world.presentation, &world.resolution, nullptr, &world.partitioner);
 		const auto silent_calls = recorded_sounds(world.device).size();

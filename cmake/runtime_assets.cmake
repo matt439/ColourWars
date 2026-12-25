@@ -33,6 +33,13 @@ set(COLOURWARS_RUNTIME_ASSETS
     levels/sluice_works.json
     sounds/paint_exe.json
     sounds/paint_exe.xwb
+    music/music.close_quarters.ogg
+    music/music.crossfeed.ogg
+    music/music.hurry_up.ogg
+    music/music.king_of_the_hill.ogg
+    music/music.menu.ogg
+    music/music.results.ogg
+    music/music.turbulence.ogg
     levels/turbulence_blockout.json
     levels/turbulence_mover_trial.json
     levels/turbulence_slab_trial.json
@@ -45,5 +52,14 @@ set(COLOURWARS_RUNTIME_ASSETS
 
 # Only these directories belong to the staging mirror. Root files such as
 # executables, DLLs and developer captures must never be removed by staging.
-set(COLOURWARS_RUNTIME_DIRECTORIES fonts textures levels sounds locales)
-set(COLOURWARS_OPTIONAL_RUNTIME_ASSETS sounds/paint_exe.xwb)
+set(COLOURWARS_RUNTIME_DIRECTORIES fonts textures levels sounds music locales)
+set(COLOURWARS_OPTIONAL_RUNTIME_ASSETS
+    sounds/paint_exe.xwb
+    music/music.close_quarters.ogg
+    music/music.crossfeed.ogg
+    music/music.hurry_up.ogg
+    music/music.king_of_the_hill.ogg
+    music/music.menu.ogg
+    music/music.results.ogg
+    music/music.turbulence.ogg
+)

@@ -213,16 +213,71 @@ MatchVoice& MatchAudio::colour_in_sound() { return this->colour_in_sound_; }
 MatchVoice& MatchAudio::skip_sound() { return this->skip_sound_; }
 MatchVoice& MatchAudio::undo_sound() { return this->undo_sound_; }
 
+namespace
+{
+	MusicStream* try_resolve_music(const AudioResources* audio_resources, const std::string& name)
+	{
+		if (audio_resources == nullptr || name.empty()) { return nullptr; }
+		try { return audio_resources->music(name); }
+		catch (const std::out_of_range&) { return nullptr; }
+	}
+}
+
 MatchAudio::MusicVoice::MusicVoice(const MatchAudio* audio, const std::string& sound_bank_name,
 	const AudioResources* audio_resources, const std::string& effect_name) :
-	MatchVoice(sound_bank_name, audio_resources, effect_name),
-	audio_(audio)
+	audio_(audio),
+	stream_(try_resolve_music(audio_resources, effect_name))
 {
+	if (this->stream_ == nullptr)
+	{
+		static_cast<MatchVoice&>(*this) = MatchVoice(sound_bank_name, audio_resources, effect_name);
+		this->audio_ = audio;
+	}
+}
+
+bool MatchAudio::MusicVoice::valid() const
+{
+	return this->stream_ != nullptr || MatchVoice::valid();
+}
+
+bool MatchAudio::MusicVoice::audible() const
+{
+	return this->stream_ != nullptr ? this->stream_->audible() : MatchVoice::audible();
+}
+
+void MatchAudio::MusicVoice::play(bool loop, float volume, float pitch)
+{
+	if (this->stream_ != nullptr) { this->stream_->play(loop, volume); return; }
+	MatchVoice::play(loop, volume, pitch);
+}
+
+void MatchAudio::MusicVoice::set_volume(float volume)
+{
+	if (this->stream_ != nullptr) { this->stream_->set_volume(volume); return; }
+	MatchVoice::set_volume(volume);
+}
+
+SoundState MatchAudio::MusicVoice::state() const
+{
+	return this->stream_ != nullptr ? this->stream_->state() : MatchVoice::state();
+}
+
+void MatchAudio::MusicVoice::pause()
+{
+	if (this->stream_ != nullptr) { this->stream_->pause(); return; }
+	MatchVoice::pause();
 }
 
 void MatchAudio::MusicVoice::resume()
 {
 	if (!this->valid() || this->state() != SoundState::paused) { return; }
 	this->set_volume(this->audio_->music_gain());
+	if (this->stream_ != nullptr) { this->stream_->resume(); return; }
 	MatchVoice::resume();
+}
+
+void MatchAudio::MusicVoice::stop()
+{
+	if (this->stream_ != nullptr) { this->stream_->stop(); return; }
+	MatchVoice::stop();
 }

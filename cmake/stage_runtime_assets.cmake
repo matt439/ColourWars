@@ -79,6 +79,13 @@ if(NOT bank_check EQUAL 0)
     message(FATAL_ERROR "Runtime audio validation failed")
 endif()
 execute_process(COMMAND "${CMAKE_COMMAND}"
+    "-DMUSIC_DIR=${content_root}/music"
+    -P "${CMAKE_CURRENT_LIST_DIR}/check_music_streams.cmake"
+    RESULT_VARIABLE music_check)
+if(NOT music_check EQUAL 0)
+    message(FATAL_ERROR "Runtime music validation failed")
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}"
     "-DFONT_DIR=${content_root}/fonts"
     -P "${CMAKE_CURRENT_LIST_DIR}/check_sprite_fonts.cmake"
     RESULT_VARIABLE font_check)

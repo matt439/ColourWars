@@ -98,6 +98,12 @@ namespace colourwars_editor
                         catalog.stages.push_back(text(value, "manifest.json"));
                     continue;
                 }
+                if (kind == "music")
+                {
+                    for (const Json& value : array(group, "names", "manifest.json").GetArray())
+                        catalog.music_streams.insert(text(value, "manifest.json"));
+                    continue;
+                }
                 const bool sheet = kind == "sprite_sheet";
                 if (!sheet && kind != "sound_bank") continue;
                 if (!group.HasMember("directory"))
@@ -125,6 +131,7 @@ namespace colourwars_editor
             catalog.problems.push_back(error.what());
             catalog.sprite_frames.clear();
             catalog.sound_effects.clear();
+            catalog.music_streams.clear();
             catalog.stages.clear();
             return catalog;
         }

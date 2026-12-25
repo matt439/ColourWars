@@ -1152,7 +1152,9 @@ namespace colourwars_editor
                 {
                     if (!sound.HasMember(field)) { continue; }
                     const std::string effect = string(sound, field);
-                    if (!bank->second->contains(effect))
+                    const bool is_music_stream = std::string_view(field) == key::music_name &&
+                        catalog.music_streams.contains(effect);
+                    if (!is_music_stream && !bank->second->contains(effect))
                     {
                         result.push_back(std::string(field) + " '" + effect +
                             "' is not an effect in sound bank " + bank_name + ".");

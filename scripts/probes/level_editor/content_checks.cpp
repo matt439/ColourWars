@@ -98,8 +98,8 @@ namespace level_editor_acceptance
         require(sheet_1.contains("square_white_4") && sheet_1.contains("stage_close_quarters"),
             "Catalog lacks sprite_sheet_1 frames");
         require(!catalog.sprite_frames.at("painter")->contains("run"), "Catalog took an animation strip for a frame");
-        require(catalog.sound_effects.contains("paint_exe") && catalog.sound_effects.at("paint_exe") &&
-            catalog.sound_effects.at("paint_exe")->contains("music.close_quarters") &&
+        require(catalog.music_streams.contains("music.close_quarters") &&
+            catalog.sound_effects.contains("paint_exe") && catalog.sound_effects.at("paint_exe") &&
             catalog.sound_effects.at("paint_exe")->contains("music.end_sting.close_quarters"),
             "Catalog lacks paint_exe music effects");
 
@@ -211,10 +211,15 @@ namespace level_editor_acceptance
             document.set_property(object, "/sheet_name", "weapon_paint");
             document.set_property(object, "/frame_name", "anything");
             const std::vector<std::string> found = document.unresolved_resources(partial_catalog);
-            // Music and sting are not "c"; the weapon_paint object is unchecked.
-            require(found.size() == 2 && found[0].find("music_name") != std::string::npos &&
-                found[1].find("end_sting_name") != std::string::npos,
+            // The streamed music resolves from manifest.json; the sting is not "c";
+            // the weapon_paint object is unchecked.
+            require(found.size() == 1 && found[0].find("end_sting_name") != std::string::npos,
                 "Partial content checked an unreadable sheet or skipped a readable bank");
+            document.set_property(entry(document, EntryKind::level), "/sound/music_name", "music.not_in_manifest");
+            const std::vector<std::string> missing_music = document.unresolved_resources(partial_catalog);
+            require(missing_music.size() == 2 && missing_music[0].find("music_name") != std::string::npos &&
+                missing_music[1].find("end_sting_name") != std::string::npos,
+                "Partial content failed to flag an unknown music_name");
         }
         write_text(partial / "sounds/paint_exe.json",
             "{ \"waves\": [\"a\", \"b\"], \"create_effect_instance_for_each_wave\": true,"

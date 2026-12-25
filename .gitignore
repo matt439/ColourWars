@@ -78,6 +78,7 @@ __pycache__/
 # POL#22 replacement production sources and masters are redistributable.
 # Publish only the accepted runtime bank; keep private legacy banks ignored.
 !/game/content/sounds/paint_exe.xwb
+!/game/content/music/*.ogg
 !/game/audio/paint_exe/**/*.wav
 !/game/audio/paint_exe/**/*.mp3
 !/game/audio/paint_exe/**/*.ogg

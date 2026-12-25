@@ -72,17 +72,9 @@
 		world.build(OpeningMode::off, players, 60.0f);
 		world.level->update(world.idle, 0.001f);
 		const std::string music = world.levels.get("close_quarters")->music_name();
-		require(world.plays(music) == 1 && world.state(music) == SoundState::playing &&
+		require(world.looping_plays(music) == 1 && world.state(music) == SoundState::playing &&
 			close_to(world.last_volume(music), 0.0f),
 			"Arena countdown did not start exactly one silent music loop");
-		bool looping = false;
-		const auto voice = world.voices.at(music);
-		for (size_t index = world.begin; index < recorded_sounds(world.device).size(); ++index)
-		{
-			const auto& call = recorded_sounds(world.device)[index];
-			if (call.voice == voice && call.call == SoundCall::play_voice) { looping = call.loop; }
-		}
-		require(looping, "Arena fade-in started its track as a one-shot");
 	}
 
 	void check_music_mix_clock_and_gain(World& world)
@@ -127,7 +119,7 @@
 			"Settled music ignored unmute/current music gain or restarted its loop");
 		// A staying loop stopped from outside is replayed (ROAD#36,
 		// music_recovery_checks.h); resume alone still leaves it stopped.
-		world.device.stop_voice(world.voices.at(music), true);
+		world.stop_cue(music);
 		const auto stopped = recorded_sounds(world.device).size();
 		world.level->resume_music();
 		require(world.state(music) == SoundState::stopped && recorded_sounds(world.device).size() == stopped,
@@ -312,6 +304,11 @@
 		world.level.reset();
 		AudioResources missing;
 		missing.add_sound_bank("paint_exe", SoundBank::silent());
+		for (const auto& [name, stream] : world.streams)
+		{
+			std::ignore = stream;
+			missing.add_music(name, MusicStream::silent());
+		}
 		LevelBuilder builder(&world.viewports, &world.render, &missing, &world.preferences, &world.levels,
 			&world.tuning, &world.presentation, &world.resolution, nullptr, &world.partitioner);
 		const auto silent_calls = recorded_sounds(world.device).size();

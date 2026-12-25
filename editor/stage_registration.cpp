@@ -107,6 +107,22 @@ namespace colourwars_editor
             return user_stage_contract::usable_name(name);
         }
 
+        // Music stream identifiers use dot-separated segments (e.g. music.close_quarters).
+        bool valid_music_basename(const std::string& name)
+        {
+            if (name.empty() || name.size() > user_stage_contract::max_name_length) return false;
+            std::size_t start = 0;
+            while (start <= name.size())
+            {
+                const std::size_t dot = name.find('.', start);
+                const std::size_t end = dot == std::string::npos ? name.size() : dot;
+                if (!valid_basename(name.substr(start, end - start))) return false;
+                if (dot == std::string::npos) break;
+                start = dot + 1;
+            }
+            return true;
+        }
+
         bool asset_path(const std::string& value)
         {
             if (value.empty() || value.front() == '/' || value.back() == '/') return false;
@@ -619,17 +635,19 @@ namespace colourwars_editor
                 level_group = index; ++level_groups;
                 if (directory != "levels/") fail("Registration requires one level group for ./levels/");
             }
-            else if (kind == "sound_bank")
+            else if (kind == "sound_bank" || kind == "music")
             {
                 const Json& optional = field(group, "optional");
-                if (!optional.IsBool() || !optional.GetBool()) fail("Sound banks must remain optional");
+                if (!optional.IsBool() || !optional.GetBool())
+                    fail(kind == "music" ? "Music streams must remain optional" : "Sound banks must remain optional");
             }
             const Json& names = field(group, "names");
             if (!names.IsArray() || names.Empty()) fail("Manifest names must be nonempty arrays");
             for (const Json& value : names.GetArray())
             {
                 const std::string name = text(value, "name");
-                if (!valid_basename(name)) fail("Invalid manifest basename: " + name);
+                if (!(kind == "music" ? valid_music_basename(name) : valid_basename(name)))
+                    fail("Invalid manifest basename: " + name);
                 if (!identifiers.insert(kind + ":" + folded(name)).second)
                     fail("Duplicate/case-alias manifest identifier: " + name);
                 if (kind == "level") level_names.push_back(name);
