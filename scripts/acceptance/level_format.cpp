@@ -7,6 +7,7 @@
 #include "game/objects/terrain/fixed_slab_paintable.h"
 #include "game/objects/terrain/team_gate_structure_paintable.h"
 #include "game/config/content_validation.h"
+#include "game/config/paint_fill_json.h"
 #include "game/contracts/simulation.h"
 #include "scripts/acceptance/support/sprite_sheet.h"
 #include "engine/assets/sound_bank_loader.h"
@@ -1017,6 +1018,71 @@ int main(int argc, char** argv)
             require(built_scenery.size() == 1 &&
                 dynamic_cast<const ArenaCanvasLayer*>(built_scenery[0].get()) != nullptr,
                 "crossfeed_canvas with empty non_collision_objects must still emit ArenaCanvasLayer");
+
+            // C39: crossfeed_canvas ignores non-string name metadata on decorative entries.
+            auto non_string_name = copy_document(template_doc);
+            non_string_name.AddMember("backdrop", "crossfeed_canvas", non_string_name.GetAllocator());
+            non_string_name["non_collision_objects"].Clear();
+            rapidjson::Value visual(rapidjson::kObjectType);
+            visual.AddMember("type", "Visual", non_string_name.GetAllocator());
+            visual.AddMember("sheet_name", "sprite_sheet_1", non_string_name.GetAllocator());
+            visual.AddMember("frame_name", "square_white_4", non_string_name.GetAllocator());
+            visual.AddMember("name", 123, non_string_name.GetAllocator());
+            rapidjson::Value rect(rapidjson::kObjectType);
+            rect.AddMember("x", 0, non_string_name.GetAllocator());
+            rect.AddMember("y", 0, non_string_name.GetAllocator());
+            rect.AddMember("width", 100, non_string_name.GetAllocator());
+            rect.AddMember("height", 100, non_string_name.GetAllocator());
+            visual.AddMember("rectangle", rect, non_string_name.GetAllocator());
+            visual.AddMember("colour", "GAINSBORO", non_string_name.GetAllocator());
+            non_string_name["non_collision_objects"].PushBack(visual, non_string_name.GetAllocator());
+            const auto ns_path = scratch / "backdrop-non-string-name.json";
+            acceptance::write_document(non_string_name, ns_path);
+            const LevelLoadedInfo ns_info(ns_path.string().c_str());
+            ns_info.validate();
+            require(builder.build_scenery(ns_info).size() >= 1,
+                "C39: crossfeed_canvas ignores non-string visual name metadata");
+
+            // C28: runtime rejects degenerate and wrong-handed ramps.
+            for (const auto& [label, x1, y1, x2, y2, x3, y3] : {
+                std::tuple{ "ramp-zero-area", 100, 600, 100, 600, 100, 400 },
+                std::tuple{ "ramp-inverted", 100, 400, 500, 400, 500, 600 },
+                std::tuple{ "ramp-wrong-hand", 100, 600, 500, 600, 100, 400 } })
+            {
+                auto bad_ramp = copy_document(template_doc);
+                rapidjson::Value ramp(rapidjson::kObjectType);
+                ramp.AddMember("type", "StructureRamp", bad_ramp.GetAllocator());
+                ramp.AddMember("collision_type", "STRUCTURE_RAMP_RIGHT", bad_ramp.GetAllocator());
+                ramp.AddMember("sheet_name", "sprite_sheet_1", bad_ramp.GetAllocator());
+                ramp.AddMember("frame_name", "square_white_4", bad_ramp.GetAllocator());
+                ramp.AddMember("colour", "GAINSBORO", bad_ramp.GetAllocator());
+                rapidjson::Value tri(rapidjson::kObjectType);
+                tri.AddMember("x1", x1, bad_ramp.GetAllocator());
+                tri.AddMember("y1", y1, bad_ramp.GetAllocator());
+                tri.AddMember("x2", x2, bad_ramp.GetAllocator());
+                tri.AddMember("y2", y2, bad_ramp.GetAllocator());
+                tri.AddMember("x3", x3, bad_ramp.GetAllocator());
+                tri.AddMember("y3", y3, bad_ramp.GetAllocator());
+                ramp.AddMember("triangle", tri, bad_ramp.GetAllocator());
+                bad_ramp["collision_objects"].PushBack(ramp, bad_ramp.GetAllocator());
+                const auto path = scratch / (std::string(label) + ".json");
+                acceptance::write_document(bad_ramp, path);
+                runtime_rejects(path, label, builder, render, audio);
+            }
+
+            // C30/C37: paint_fill.cooldown underflowing float to 0.0f is refused.
+            {
+                bool rejected = false;
+                auto cd_doc = copy_document(acceptance::read_document(content / "levels/turbulence_fill_trial.json"));
+                auto& pf = cd_doc["paint_fill"];
+                if (pf.HasMember("cooldown"))
+                    pf["cooldown"].SetDouble(1e-100);
+                else
+                    pf.AddMember("cooldown", 1e-100, cd_doc.GetAllocator());
+                try { (void)paint_fill_json::decode(cd_doc); }
+                catch (const std::exception&) { rejected = true; }
+                require(rejected, "C30/C37: paint_fill.cooldown=1e-100 must be rejected instead of underflowing to 0");
+            }
         }
         const auto template_path = repo / "editor/template.json";
         check_compatible(template_path);

@@ -540,8 +540,8 @@ that closed it (2026-11-05) for 28, and the parent of the commit that closed it
 ## Consume typed renderer refusals, mutable contacts and Release adapter selection
 
 The candidate Labrador pin has a [green master push](https://github.com/matt439/Labrador/actions/runs/44702006998).
-The three implementation answers are in master. Their public issues remain
-open.
+The three implementation answers are in master. Labrador `#122`–`#125` closed
+`answered` on 2026-12-13.
 
 - **30.** [Labrador classifies startup refusals](https://github.com/matt439/Labrador/commit/4237f55ccabfdf4c1bf317e0963f0a146eb964a3)
   with `RenderDeviceUnavailable`. [Fatal reporting](../failure-reporting.md)
@@ -581,6 +581,18 @@ package's typed startup refusal on a runner without a usable hardware adapter.
 ## 23. ~~Resizing a hidden window activates it~~ — `42bc478`
 
 Moved to [Closed Labrador engine reports](../records/engine-reports-closed.md#23-resizing-a-hidden-window-activates-it--42bc478).
+
+## 40. `write_json_file` writes non-atomically - **draft, not filed**
+
+**Observed at `v0.5.0`.** `labrador::write_json_file(const char* path, std::string_view json)` (`engine/assets/json.h`) writes straight to the target path, so a crash, disk-full error, or locked handle mid-write can leave a truncated or corrupted save file.
+
+**Exhibit in this repository.** [game/save/atomic_file.cpp](../../game/save/atomic_file.cpp) (`replace_file_atomically` / `create_file_atomically`) creates an exclusive sibling `.tmp` file, calls `FlushFileBuffers`, closes it, and replaces the target with `MoveFileExW(..., MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`. `game/save/save.cpp` now serializes through `labrador::JsonWriter(false)`, but keeps `replace_file_atomically` until the engine offers an atomic write path.
+
+## 41. Windows `user_save_directory` ignores `%LOCALAPPDATA%` and eagerly creates directories - **draft, not filed**
+
+**Observed at `v0.5.0`.** Labrador's Windows save-directory helper does not honor per-process `%LOCALAPPDATA%` redirection (which isolated probes and tests rely on) and eagerly creates directories on lookup.
+
+**Exhibit in this repository.** [game/directory_consts.cpp](../../game/directory_consts.cpp) reads `_wdupenv_s(..., L"LOCALAPPDATA")` directly, keeps lookups side-effect-free (no `create_directories`), and falls back to `executable_directory()/save` only when `%LOCALAPPDATA%` is unset.
 
 ## Verification of the 2026-12-16 bump
 

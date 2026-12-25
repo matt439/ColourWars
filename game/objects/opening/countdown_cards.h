@@ -15,6 +15,7 @@
 namespace labrador
 {
 	class DrawList;
+	class Keyboard;
 	class RenderResources;
 	class ResolutionManager;
 }
@@ -48,9 +49,10 @@ public:
 
 	// Sets the displayed beat; drawing derives its age from the match clock.
 	void set_label(const std::wstring& text);
-	// Rewords a reminder whose binding changed since it was last worded, and
+	// Rewords a reminder whose binding or layout label changed since it was last worded, and
 	// re-lays the reminders out if one did. Every layout, before centre.
 	void refresh_controls();
+	void set_keyboard(const labrador::Keyboard* keyboard);
 	// The countdown, the replay and the stage title cards, then the reminders.
 	void centre(const PaperCard& paper);
 
@@ -111,6 +113,8 @@ private:
 	// Save owns the effective binding; a paused draw refreshes only its cached
 	// words and fitting, retaining the text widget's original font and copy.
 	const InputBindings* input_bindings_ = nullptr;
+	const labrador::Keyboard* keyboard_ = nullptr;
+	uint64_t keyboard_label_revision_ = 0;
 	colourwars::TextDropShadow* keyboard_controls_ = nullptr;
 	InputBindings keyboard_bindings_{};
 	colourwars::TextDropShadow* gamepad_controls_ = nullptr;

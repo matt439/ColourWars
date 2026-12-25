@@ -18,6 +18,11 @@ namespace
 		return control.button != MouseButton::none ? released(mouse_now, mouse_before, control.button) :
 			released(now, before, control.key);
 	}
+	bool is_pause_clear_key(KeyboardAction action, const DesktopControl& control)
+	{
+		return action == KeyboardAction::pause && control.button == MouseButton::none &&
+			(control.key == Key::backspace || control.key == Key::del);
+	}
 }
 
 void KeyboardKeyCapture::reset(const InputBindings& pending, KeyboardAction action)
@@ -32,6 +37,7 @@ void KeyboardKeyCapture::reset()
 	this->phase_ = Phase::waiting_neutral;
 	this->rejection_ = Rejection::none;
 	this->candidate_ = {};
+	this->clear_key_ = Key::none;
 	this->result_.reset();
 	this->focus_cancelled_ = false;
 }
@@ -53,6 +59,7 @@ void KeyboardKeyCapture::reject(Rejection reason)
 	this->phase_ = Phase::waiting_neutral;
 	this->rejection_ = reason;
 	this->candidate_ = {};
+	this->clear_key_ = Key::none;
 }
 
 void KeyboardKeyCapture::update(const KeyboardState& now,
@@ -77,22 +84,40 @@ void KeyboardKeyCapture::update(const KeyboardState& now, const KeyboardState& b
 	{
 		this->phase_ = Phase::waiting_neutral;
 		this->candidate_ = {};
+		this->clear_key_ = Key::none;
 		return;
 	}
 
 	int down_count = 0;
 	DesktopControl sole;
+	bool key_edge = false;
 	for (unsigned int value = 1; value < static_cast<unsigned int>(Key::count); ++value)
 	{
 		const Key key = static_cast<Key>(value);
 		if (now.is_down(key)) { ++down_count; sole = { key, MouseButton::none }; }
+		if (pressed(now, before, key) || released(now, before, key)) { key_edge = true; }
 	}
+	int click_count = 0;
+	DesktopControl sole_click;
+	bool subframe_click = false;
 	if (this->accepts_mouse() && mouse_now.focused)
 	{
+		const bool same_epoch = mouse_before.focused && mouse_now.button_epoch == mouse_before.button_epoch;
 		for (unsigned int value = 1; value < static_cast<unsigned int>(MouseButton::count); ++value)
 		{
 			const MouseButton button = static_cast<MouseButton>(value);
 			if (mouse_now.is_down(button)) { ++down_count; sole = { Key::none, button }; }
+			if (same_epoch)
+			{
+				const bool p = pressed(mouse_now, mouse_before, button);
+				const bool r = released(mouse_now, mouse_before, button);
+				if (p && r)
+				{
+					subframe_click = true;
+					++click_count;
+					sole_click = { Key::none, button };
+				}
+			}
 		}
 	}
 
@@ -100,31 +125,60 @@ void KeyboardKeyCapture::update(const KeyboardState& now, const KeyboardState& b
 	{
 		this->phase_ = Phase::cancelling;
 		this->candidate_ = {};
+		this->clear_key_ = Key::none;
 	}
 	if (this->phase_ == Phase::cancelling)
 	{
-		if (down_count == 0) { this->phase_ = Phase::cancelled; }
+		if (down_count == 0 && !subframe_click) { this->phase_ = Phase::cancelled; }
 		return;
 	}
 	if (this->phase_ == Phase::waiting_neutral)
 	{
-		if (down_count == 0) { this->phase_ = Phase::ready; }
+		if (down_count == 0 && !subframe_click) { this->phase_ = Phase::ready; }
 		return;
 	}
 	if (this->phase_ == Phase::holding)
 	{
-		if (down_count == 1 && sole == this->candidate_) { return; }
-		if (down_count == 0 && control_released(this->candidate_, now, before, mouse_now, mouse_before))
+		const DesktopControl held_control = this->clear_key_ != Key::none ?
+			DesktopControl{ this->clear_key_, MouseButton::none } : this->candidate_;
+		if (down_count == 1 && sole == held_control && click_count == 0) { return; }
+		if (down_count == 0 && click_count == 0 &&
+			control_released(held_control, now, before, mouse_now, mouse_before))
 		{
 			this->result_ = this->candidate_;
+			this->clear_key_ = Key::none;
 			this->phase_ = Phase::complete;
 			return;
 		}
 		this->reject(Rejection::ambiguous);
 		return;
 	}
-	if (down_count == 0) { return; }
-	if (down_count != 1)
+	if (down_count == 0)
+	{
+		if (click_count == 0) { return; }
+		if (click_count != 1 || key_edge)
+		{
+			this->reject(Rejection::ambiguous);
+			return;
+		}
+		this->focus_cancelled_ = false;
+		if (!keyboard_control_supported(this->action_, sole_click))
+		{
+			this->reject(Rejection::unsupported);
+			return;
+		}
+		if (keyboard_control_conflict(this->pending_, this->action_, sole_click))
+		{
+			this->reject(Rejection::conflict);
+			return;
+		}
+		this->candidate_ = sole_click;
+		this->result_ = sole_click;
+		this->rejection_ = Rejection::none;
+		this->phase_ = Phase::complete;
+		return;
+	}
+	if (down_count != 1 || click_count != 0)
 	{
 		this->reject(Rejection::ambiguous);
 		return;
@@ -136,6 +190,14 @@ void KeyboardKeyCapture::update(const KeyboardState& now, const KeyboardState& b
 		return;
 	}
 	this->focus_cancelled_ = false;
+	if (is_pause_clear_key(this->action_, sole))
+	{
+		this->candidate_ = {};
+		this->clear_key_ = sole.key;
+		this->rejection_ = Rejection::none;
+		this->phase_ = Phase::holding;
+		return;
+	}
 	if (!keyboard_control_supported(this->action_, sole))
 	{
 		this->reject(Rejection::unsupported);
@@ -147,6 +209,7 @@ void KeyboardKeyCapture::update(const KeyboardState& now, const KeyboardState& b
 		return;
 	}
 	this->candidate_ = sole;
+	this->clear_key_ = Key::none;
 	this->rejection_ = Rejection::none;
 	this->phase_ = Phase::holding;
 }

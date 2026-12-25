@@ -137,7 +137,9 @@ const ProjectilePlanted* ProjectilePlanted::planted_sub() const
 void ProjectilePlanted::take_hit(float damage)
 {
 	if (!this->takes_hits()) { return; }
-	this->hits_left_ = std::max(0, this->hits_left_ - Projectile::breakable_hit_cost(damage));
+	const int cost = Projectile::breakable_hit_cost(damage);
+	if (cost <= 0) { return; }
+	this->hits_left_ = std::max(0, this->hits_left_ - cost);
 	if (this->hits_left_ <= 0) { this->set_for_deletion(true); }
 }
 

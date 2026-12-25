@@ -140,8 +140,10 @@ void ControlsSettingsMenu::refresh_help()
 {
 	// MenuPage captured this copy when it was constructed. Refresh only the
 	// effective keys, retaining the page's authored template, font and geometry.
+	const Keyboard* keyboard = this->data()->keyboard();
 	this->controls_->set_text(controls_text::controls_help(this->text().controls, this->text().help.controls,
-		this->settings_session()->input_bindings()));
+		this->settings_session()->input_bindings(), keyboard));
+	this->label_revision_ = keyboard != nullptr ? keyboard->label_revision() : 0;
 	fit_text(*this->controls_, this->controls_limit_);
 }
 
@@ -186,6 +188,11 @@ void ControlsSettingsMenu::apply_settings()
 
 void ControlsSettingsMenu::update_page(float /*dt*/)
 {
+	if (const Keyboard* keyboard = this->data()->keyboard();
+		keyboard != nullptr && keyboard->label_revision() != this->label_revision_)
+	{
+		this->refresh_help();
+	}
 	const std::vector<ProcessedMenuInput> inputs = this->owner_inputs();
 	for (const ProcessedMenuInput& input : inputs)
 	{

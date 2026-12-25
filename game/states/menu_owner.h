@@ -16,6 +16,8 @@ public:
 	virtual void update_menu_music(float dt) = 0;
 	// A page lost focus or was covered; the owner's music waits for its next tick.
 	virtual void suspend_menu_music() {}
+	// Reverses an in-progress exit fade when a transition is cancelled.
+	virtual void cancel_music_fade_out() {}
 
 	// ROAD#16: rereads the player's stage folder. Only GameMenu has one to
 	// lend, so the stage list holds still under a running match or series.

@@ -315,6 +315,8 @@ public:
     // Paint underfoot times the handicap's refill boost.
     float ammo_regen_multiplier() const;
     PlayerPaintUnderfootState paint_underfoot_state() const;
+    // Live underfoot team for bot sensing before end_contacts() flips step_team.
+    PlayerTeam upcoming_underfoot_team() const;
 
     float respawn_timer() const;
     // How far the redraw at the spawn has come: 0 at death, 1 at respawn.

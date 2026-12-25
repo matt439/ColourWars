@@ -8,8 +8,6 @@
     "match.reveal_hover",
     "match.slump",
     "match.time_up",
-    "music.close_quarters",
-    "music.menu",
     "paint.splash.01",
     "paint.splash.02",
     "paint.splash.03",
@@ -65,9 +63,6 @@
     "music.end_sting.close_quarters",
     "music.end_sting.king_of_the_hill",
     "music.end_sting.turbulence",
-    "music.king_of_the_hill",
-    "music.results",
-    "music.turbulence",
     "paint.capture",
     "paint.dud",
     "paint.impact.bucket",
@@ -110,15 +105,16 @@
     "umbrella.break",
     "umbrella.open",
     "umbrella.shot",
-    "music.crossfeed",
-    "music.hurry_up",
     "paint.fill_burst",
     "player.step_enemy",
     "sub.grenade.burst"
   ],
   "create_effect_instance_for_each_wave": false,
   "sound_effect_instances": [
-    { "name": "ui.count_in", "wave": "ui.count_in" },
+    {
+      "name": "ui.count_in",
+      "wave": "ui.count_in"
+    },
     {
       "name": "player.redraw.0",
       "wave": "player.redraw"
@@ -134,34 +130,6 @@
     {
       "name": "player.redraw.3",
       "wave": "player.redraw"
-    },
-    {
-      "name": "music.menu",
-      "wave": "music.menu"
-    },
-    {
-      "name": "music.close_quarters",
-      "wave": "music.close_quarters"
-    },
-    {
-      "name": "music.king_of_the_hill",
-      "wave": "music.king_of_the_hill"
-    },
-    {
-      "name": "music.turbulence",
-      "wave": "music.turbulence"
-    },
-    {
-      "name": "music.results",
-      "wave": "music.results"
-    },
-    {
-      "name": "music.crossfeed",
-      "wave": "music.crossfeed"
-    },
-    {
-      "name": "music.hurry_up",
-      "wave": "music.hurry_up"
     },
     {
       "name": "music.end_sting.close_quarters",

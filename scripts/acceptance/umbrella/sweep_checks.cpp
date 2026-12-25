@@ -80,5 +80,34 @@ namespace umbrella_acceptance
         roller.resolve_movement_contacts({}, std::nullopt, {}, holders);
         require(!roller.for_deletion() && hits() == std::max(0, before - jet_cost),
             "An unswept roller was consumed by the canopy");
+        // Wave 5 (#10): 0-damage drops cost 0 durability and do not damage the canopy.
+        require(Projectile::breakable_hit_cost(0.0f) == 0,
+            "C10: breakable_hit_cost(0.0f) must be 0");
+        const int before_zero = hits();
+        player.take_canopy_hit(0.0f);
+        require(hits() == before_zero && player.canopy().has_value(),
+            "C10: 0-damage hit spent umbrella canopy durability");
+        // Wave 5 (#11): canopy clipped against intervening solid cover does not
+        // block an enemy shot on the far side of that wall.
+        {
+            player.force_respawn();
+            player.place_at({ 400, 480 });
+            player.set_player_input(hold());
+            player.prepare_canopy(dt);
+            const RectangleF full_canopy = player.canopy()->bounds;
+            const float wall_x = player.center().x + 4.0f;
+            const RectangleF blocker_rect(wall_x, full_canopy.top() - 20.0f, 8.0f, full_canopy.height + 40.0f);
+            auto blocker = std::make_unique<Structure>("sprite_sheet_1", "square_white_4",
+                blocker_rect, std::make_unique<RectangleF>(blocker_rect),
+                &assets.render, CollisionObjectType::structure);
+            const std::array<CollisionObject*, 1> wall_targets{ blocker.get() };
+            const Vector2F far_start(full_canopy.right() + 12.0f, full_canopy.center().y);
+            auto blocked_shot = straight_shot(world, far_start, { -4800.0f, 0.0f }, PlayerTeam::b);
+            blocked_shot->update(dt);
+            const int before_clip = hits();
+            blocked_shot->resolve_movement_contacts(wall_targets, ProjectileTargetFlags{ false, false }, {}, holders);
+            require(blocked_shot->retire_cause() == ShotRetireCause::cover && hits() == before_clip,
+                "C11: Canopy poking through solid cover absorbed a shot on the far side");
+        }
     }
 }

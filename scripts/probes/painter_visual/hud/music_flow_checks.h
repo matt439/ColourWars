@@ -30,14 +30,39 @@ void resume_native_tap(Application& app, WPARAM key)
 }
 #endif
 
+struct MusicProbeHandle
+{
+    MusicStream* stream = nullptr;
+    SoundBank* bank = nullptr;
+    SoundBank::EffectHandle effect{};
+
+    bool audible() const { return stream != nullptr ? stream->audible() : bank->audible(); }
+    SoundState state() const { return stream != nullptr ? stream->state() : bank->effect_state(effect); }
+    bool is_looping() const { return stream != nullptr ? stream->is_looping() : bank->is_effect_looping(effect); }
+    void pause() const { if (stream != nullptr) { stream->pause(); } else { bank->pause_effect(effect); } }
+
+    static MusicProbeHandle resolve(const AudioResources* audio, SoundBank* bank, const std::string& name)
+    {
+        try
+        {
+            if (MusicStream* stream = audio->music(name); stream != nullptr)
+            {
+                return MusicProbeHandle{ stream, bank, {} };
+            }
+        }
+        catch (const std::out_of_range&) {}
+        return MusicProbeHandle{ nullptr, bank, bank->resolve_effect(name) };
+    }
+};
+
 void menu_music_flow_matrix(Application& app, GameData& data, const Presentation& presentation,
     const std::filesystem::path& output)
 {
     StateContext& stack = app;
     SoundBank* bank = app.audio_resources()->sound_bank(presentation.menu().sound_bank);
-    require(bank->audible(), "Menu-music hardware flow requires the accepted real sound bank");
-    const auto music = bank->resolve_effect(presentation.main_menu().music.name);
-    const auto arena = bank->resolve_effect("music.close_quarters");
+    const auto music = MusicProbeHandle::resolve(app.audio_resources(), bank, presentation.main_menu().music.name);
+    const auto arena = MusicProbeHandle::resolve(app.audio_resources(), bank, "music.close_quarters");
+    require(bank->audible() && music.audible() && arena.audible(), "Menu-music hardware flow requires the accepted real sound bank and music streams");
     auto& play = live_play_settings(*data.settings_session());
     struct RestoreVolume
     {
@@ -63,12 +88,12 @@ void menu_music_flow_matrix(Application& app, GameData& data, const Presentation
     };
     const auto record = [&](const char* phase)
     {
-        evidence << phase << ',' << stack.depth() << ',' << static_cast<int>(bank->effect_state(music))
-            << ',' << bank->is_effect_looping(music) << ',' << static_cast<int>(bank->effect_state(arena)) << '\n';
+        evidence << phase << ',' << stack.depth() << ',' << static_cast<int>(music.state())
+            << ',' << music.is_looping() << ',' << static_cast<int>(arena.state()) << '\n';
     };
     const auto playing = [&]
     {
-        require(bank->effect_state(music) == SoundState::playing && bank->is_effect_looping(music),
+        require(music.state() == SoundState::playing && music.is_looping(),
             "The actual GameMenu owner lost its looping menu voice");
     };
     const auto page = [&](const char* phase, Key action, int depth)
@@ -76,14 +101,14 @@ void menu_music_flow_matrix(Application& app, GameData& data, const Presentation
         const Frame before = stack_frame(app);
         // A replacement page must borrow the existing paused voice. Calling
         // Play from its constructor/init would wake it even on these dt0 ticks.
-        bank->pause_effect(music);
+        music.pause();
         tap(action);
-        require(stack.depth() == depth && bank->effect_state(music) == SoundState::paused,
+        require(stack.depth() == depth && music.state() == SoundState::paused,
             "Main-menu page navigation replayed its shared voice or reached the wrong stack depth");
         require(before.pixels != stack_frame(app).pixels,
             "Menu-music navigation failed to replace the expected visible page");
         tick(0.0f);
-        require(bank->effect_state(music) == SoundState::paused,
+        require(music.state() == SoundState::paused,
             "A nonpositive page tick resumed the persistent menu voice");
         tick();
         playing();
@@ -105,12 +130,12 @@ void menu_music_flow_matrix(Application& app, GameData& data, const Presentation
     page("sticks", Key::enter, 4);
     const Frame settings = stack_frame(app);
     stack.notify_activation(false);
-    require(bank->effect_state(music) == SoundState::paused,
+    require(music.state() == SoundState::paused,
         "Focus loss under nested main-menu settings left music playing");
     tick(fade + 1.0f);
     stack.notify_activation(true);
     tick(0.0f);
-    require(stack.depth() == 4 && bank->effect_state(music) == SoundState::paused &&
+    require(stack.depth() == 4 && music.state() == SoundState::paused &&
         settings.pixels == stack_frame(app).pixels,
         "Focus return under nested settings resumed music before a positive page tick or changed the page");
     tick();
@@ -120,16 +145,16 @@ void menu_music_flow_matrix(Application& app, GameData& data, const Presentation
     const auto developer_cover = [&](bool menu, int depth, const char* phase)
     {
         resume_native_tap(app, menu ? VK_F10 : VK_OEM_3);
-        require(stack.depth() == depth + 1 && bank->effect_state(music) == SoundState::paused,
+        require(stack.depth() == depth + 1 && music.state() == SoundState::paused,
             "A developer overlay above the main menu failed to suspend its music");
         stack.notify_activation(false);
         tick();
         stack.notify_activation(true);
         tick();
-        require(bank->effect_state(music) == SoundState::paused,
+        require(music.state() == SoundState::paused,
             "Focus return under a main-menu developer overlay woke its suspended music");
         resume_native_tap(app, menu ? VK_F10 : VK_ESCAPE);
-        require(stack.depth() == depth && bank->effect_state(music) == SoundState::paused,
+        require(stack.depth() == depth && music.state() == SoundState::paused,
             "Closing a main-menu developer overlay did not retain the suspended voice until the page tick");
         tick();
         playing();
@@ -162,8 +187,8 @@ void menu_music_flow_matrix(Application& app, GameData& data, const Presentation
     tap(Key::enter);
     tap(Key::enter);
     const Frame pending = stack_frame(app);
-    require(stack.depth() == 2 && bank->effect_state(music) == SoundState::playing &&
-        bank->effect_state(arena) == SoundState::stopped,
+    require(stack.depth() == 2 && music.state() == SoundState::playing &&
+        arena.state() == SoundState::stopped,
         "Final Stage confirmation skipped the outgoing menu fade or began the arena early");
     tap(Key::enter); tap(Key::enter); tap(Key::escape); tap(Key::down);
     tick(0.0f); tick(-1.0f);
@@ -171,37 +196,37 @@ void menu_music_flow_matrix(Application& app, GameData& data, const Presentation
         "Input or nonpositive time changed the latched Stage exit");
     stack.notify_activation(false);
     tick(fade + 1.0f);
-    require(stack.depth() == 2 && bank->effect_state(music) == SoundState::paused &&
-        bank->effect_state(arena) == SoundState::stopped && pending.pixels == stack_frame(app).pixels,
+    require(stack.depth() == 2 && music.state() == SoundState::paused &&
+        arena.state() == SoundState::stopped && pending.pixels == stack_frame(app).pixels,
         "An unfocused outgoing menu fade dispatched its match or changed the pending page");
     stack.notify_activation(true);
     tick(fade * 0.25f);
-    require(stack.depth() == 2 && bank->effect_state(music) == SoundState::playing &&
-        bank->effect_state(arena) == SoundState::stopped && pending.pixels == stack_frame(app).pixels,
+    require(stack.depth() == 2 && music.state() == SoundState::playing &&
+        arena.state() == SoundState::stopped && pending.pixels == stack_frame(app).pixels,
         "The first partial outgoing menu tick completed the exit or lost its pending page");
     record("stage-exit-partial");
     tick(fade + dt);
-    require(stack.depth() == 2 && bank->effect_state(music) == SoundState::stopped &&
+    require(stack.depth() == 2 && music.state() == SoundState::stopped &&
         pending.pixels != stack_frame(app).pixels,
         "The outgoing menu fade failed to stop its voice and dispatch exactly one match");
     record("stage-exit-complete");
     play.music_volume = 0;
     const int opening_steps = static_cast<int>((data.tuning()->match().countdown + 1.0f) / dt) + 4;
     for (int step = 0; step < opening_steps; ++step) { tick(); }
-    require(bank->effect_state(arena) == SoundState::playing && bank->is_effect_looping(arena) &&
-        bank->effect_state(music) == SoundState::stopped,
+    require(arena.state() == SoundState::playing && arena.is_looping() &&
+        music.state() == SoundState::stopped,
         "Menu handoff failed to leave only the actual arena loop playing");
     tap(Key::escape); tick(0.0f);
     require(stack.depth() == 3, "Menu-music return fixture did not reach actual Pause");
     tap(Key::down); tap(Key::down); tap(Key::down); tap(Key::enter); tick(0.0f);
     tap(Key::up); tap(Key::enter);
-    require(stack.depth() == 2 && bank->effect_state(arena) == SoundState::stopped,
+    require(stack.depth() == 2 && arena.state() == SoundState::stopped,
         "Actual Quit did not return to the persistent GameMenu or stop arena ownership");
     tick();
     playing();
     record("quit-home");
     stack.clear();
-    require(bank->effect_state(music) == SoundState::stopped,
+    require(music.state() == SoundState::stopped,
         "Destroying the actual GameMenu retained its music voice");
     record("owner-destroyed");
     require(evidence.good(), "Menu-music flow evidence write failed");
@@ -213,8 +238,8 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
 {
     StateContext& stack = app;
     SoundBank* bank = app.audio_resources()->sound_bank(presentation.menu().sound_bank);
-    require(bank->audible(), "Results-music hardware flow requires the accepted real sound bank");
-    const auto music = bank->resolve_effect(presentation.results_menu().music.name);
+    const auto music = MusicProbeHandle::resolve(app.audio_resources(), bank, presentation.results_menu().music.name);
+    require(bank->audible() && music.audible(), "Results-music hardware flow requires the accepted real sound bank and music stream");
     auto& play = live_play_settings(*data.settings_session());
     struct RestoreVolume
     {
@@ -244,12 +269,12 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
         GameLevel* game = owned.get();
         const EndMenuAction exit_action = count == 2 ? EndMenuAction::change_teams : EndMenuAction::exit;
         bool ended = false;
-        stack.push<EndMenuAction>(std::move(owned), [&](const EndMenuAction& action)
+        stack.push<GameMenu::MatchReturn>(std::move(owned), [&](const GameMenu::MatchReturn& result)
         {
-            if (action != exit_action)
+            if (result.action != exit_action)
             {
                 throw std::runtime_error("Results-music fixture returned action " +
-                    std::to_string(static_cast<int>(action)) + ", expected " +
+                    std::to_string(static_cast<int>(result.action)) + ", expected " +
                     std::to_string(static_cast<int>(exit_action)) + " for " + std::to_string(count) + "P");
             }
             ended = true;
@@ -268,7 +293,7 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
         const auto record = [&](int round, const char* phase)
         {
             evidence << count << ',' << round << ',' << phase << ',' << stack.depth() << ','
-                << static_cast<int>(bank->effect_state(music)) << '\n';
+                << static_cast<int>(music.state()) << '\n';
         };
         const auto reach_results = [&]
         {
@@ -295,7 +320,7 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
 #if COLOURWARS_DEV_TOOLS
             if (count == 1) { expected = SoundState::paused; }
 #endif
-            require(bank->effect_state(music) == expected && bank->is_effect_looping(music),
+            require(music.state() == expected && music.is_looping(),
                 "Actual results page did not begin the owned looping results track");
         };
         const auto results_ready = [&]
@@ -311,11 +336,11 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
             if (count == 1)
             {
                 require(data.debug().impl()->execute("pause on").ok &&
-                    bank->effect_state(music) == SoundState::paused,
+                    music.state() == SoundState::paused,
                     "Cannot suspend the muted End coda with the developer clock");
                 tap(Key::enter);
                 require(stack.depth() == (round == 1 ? 2 : 1) &&
-                    bank->effect_state(music) == SoundState::stopped,
+                    music.state() == SoundState::stopped,
                     "A paused developer clock blocked an ordinary muted End Rematch/Exit action");
                 record(round, "end-clock-paused-dispatch");
                 require(data.debug().impl()->execute("pause off").ok,
@@ -330,7 +355,7 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
             const auto frozen = resume_observation(game->level());
             tap(Key::enter);
             const Frame pending = stack_frame(app);
-            require(stack.depth() == 3 && !ended && bank->effect_state(music) == SoundState::playing,
+            require(stack.depth() == 3 && !ended && music.state() == SoundState::playing,
                 "An audible End action skipped its pending coda fade");
             tap(Key::enter); tap(Key::enter); tap(Key::escape); tap(Key::up);
             tick(0.0f); tick(-1.0f);
@@ -342,12 +367,12 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
             // latched action, its page and the finished world remain frozen.
             const Frame interrupted = stack_frame(app);
             tick(presentation.music_mix().fade_out + 1.0f);
-            require(stack.depth() == 3 && !ended && bank->effect_state(music) == SoundState::paused &&
+            require(stack.depth() == 3 && !ended && music.state() == SoundState::paused &&
                 frozen == resume_observation(game->level()),
                 "An unfocused End fade dispatched its action or advanced the finished world");
             stack.notify_activation(true);
             tick(presentation.music_mix().fade_out * 0.25f);
-            require(stack.depth() == 3 && !ended && bank->effect_state(music) == SoundState::playing &&
+            require(stack.depth() == 3 && !ended && music.state() == SoundState::playing &&
                 interrupted.pixels == stack_frame(app).pixels && frozen == resume_observation(game->level()),
                 "A partial End fade dispatched early or changed its pending page/world");
             record(round, "end-exit-partial");
@@ -359,43 +384,43 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
             reach_results();
             record(round, "results");
             stack.notify_activation(false);
-            require(bank->effect_state(music) == SoundState::paused,
+            require(music.state() == SoundState::paused,
                 "Focus loss under the actual results page did not pause the coda");
             record(round, "results-unfocused");
             stack.notify_activation(true);
 #if COLOURWARS_DEV_TOOLS
             if (count == 1)
             {
-                require(bank->effect_state(music) == SoundState::paused,
+                require(music.state() == SoundState::paused,
                     "Focus return woke a results coda created under the paused developer clock");
                 record(round, "results-clock-paused-focus-return");
                 require(data.debug().impl()->execute("pause off").ok,
                     "Cannot release the clock held before Results opened");
             }
 #endif
-            require(bank->effect_state(music) == SoundState::playing,
+            require(music.state() == SoundState::playing,
                 "Focus return under the covering results page did not resume the coda");
 #if COLOURWARS_DEV_TOOLS
             if (count == 2 && round == 1)
             {
                 const auto frozen = resume_observation(game->level());
                 resume_native_tap(app, VK_F10);
-                require(stack.depth() == 4 && bank->effect_state(music) == SoundState::paused,
+                require(stack.depth() == 4 && music.state() == SoundState::paused,
                     "The developer menu above Results did not pause its owned coda");
                 stack.notify_activation(false);
                 tick();
                 stack.notify_activation(true);
                 tick();
-                require(stack.depth() == 4 && bank->effect_state(music) == SoundState::paused &&
+                require(stack.depth() == 4 && music.state() == SoundState::paused &&
                     frozen == resume_observation(game->level()),
                     "Focus return under the developer menu woke the results coda or changed the finished world");
                 record(round, "results-debug-menu-focus-return");
                 resume_native_tap(app, VK_F10);
-                require(stack.depth() == 3 && bank->effect_state(music) == SoundState::paused,
+                require(stack.depth() == 3 && music.state() == SoundState::paused,
                     "Closing the developer menu failed to return to the Results page");
                 tick();
-                require(bank->effect_state(music) == SoundState::playing &&
-                    bank->is_effect_looping(music) && frozen == resume_observation(game->level()),
+                require(music.state() == SoundState::playing &&
+                    music.is_looping() && frozen == resume_observation(game->level()),
                     "The uncovered Results page failed to resume its existing coda with the finished world frozen");
                 record(round, "results-debug-menu-closed");
             }
@@ -405,18 +430,18 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
             // active (unfocused Results ignores input per F050). A page-owned
             // replacement would start a new playing coda here, making a restart
             // detectable without a production-only accessor.
-            bank->pause_effect(music);
-            require(bank->effect_state(music) == SoundState::paused,
+            music.pause();
+            require(music.state() == SoundState::paused,
                 "Results coda ended before the page-continuity check");
             tap(Key::enter);
-            require(stack.depth() == 3 && bank->effect_state(music) == SoundState::paused,
+            require(stack.depth() == 3 && music.state() == SoundState::paused,
                 "Results-to-End replaced, restarted or stopped its paused coda");
             stack.notify_activation(false);
-            require(bank->effect_state(music) == SoundState::paused,
+            require(music.state() == SoundState::paused,
                 "Focus loss under the End page did not keep the coda paused");
             record(round, "end-unfocused");
             stack.notify_activation(true);
-            require(bank->effect_state(music) == SoundState::playing,
+            require(music.state() == SoundState::playing,
                 "Focus return under the End page did not resume the same coda");
             record(round, "end");
             if (round == 1)
@@ -424,7 +449,7 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
                 // Rematch is the initial action. Its real callback must stop
                 // the previous coda before the new round can create another.
                 choose_end(round);
-                require(stack.depth() == 2 && bank->effect_state(music) == SoundState::stopped &&
+                require(stack.depth() == 2 && music.state() == SoundState::stopped &&
                     game->level().state() != LevelState::finished,
                     "Actual Rematch retained the old coda or failed to rebuild the round");
                 record(round, "rematch");
@@ -436,10 +461,10 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
                     // PR #105 made ResultsAudio a looping track; verify it keeps
                     // looping across focus loss and return until End exits.
                     stack.notify_activation(false);
-                    require(bank->effect_state(music) == SoundState::paused,
+                    require(music.state() == SoundState::paused,
                         "Focus loss on the End page did not pause the looping results track");
                     stack.notify_activation(true);
-                    require(bank->effect_state(music) == SoundState::playing && bank->is_effect_looping(music),
+                    require(music.state() == SoundState::playing && music.is_looping(),
                         "Focus return on the End page did not resume the looping results track");
                     record(round, "end-focus-return");
                 }
@@ -454,7 +479,7 @@ void results_music_flow_matrix(Application& app, GameData& data, const Presentat
                 const int moves = replay_rows + (count == 2 ? 1 : 4);
                 for (int move = 0; move < moves; ++move) { tap(Key::down); }
                 choose_end(round);
-                require(ended && stack.depth() == 1 && bank->effect_state(music) == SoundState::stopped,
+                require(ended && stack.depth() == 1 && music.state() == SoundState::stopped,
                     "Leaving the actual End page did not destroy and stop its owned coda");
                 record(round, count == 2 ? "change-teams" : "exit");
             }
@@ -470,11 +495,11 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
 {
     StateContext& stack = app;
     SoundBank* bank = app.audio_resources()->sound_bank("paint_exe");
-    require(bank->audible(), "Arena-music hardware flow requires the accepted real sound bank");
     // The cue the stage's own file names, not a copy of it here.
     const LevelLoadedInfo* stage = data.stage_catalog()->level_infos().get("close_quarters");
     require(stage->has_music(), "Arena-music flow needs Close Quarters to name its music");
-    const auto music = bank->resolve_effect(stage->music_name());
+    const auto music = MusicProbeHandle::resolve(app.audio_resources(), bank, stage->music_name());
+    require(bank->audible() && music.audible(), "Arena-music hardware flow requires the accepted real sound bank and music stream");
     const auto weapon = bank->resolve_effect(
         tuning.weapon(WeaponType::sprayer).loop_sounds.sound_name(PlayerTeam::a, 0));
     const float duration = presentation.pause_menu().resume_countdown;
@@ -499,9 +524,9 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
         auto owned = std::make_unique<GameLevel>(&data, settings);
         GameLevel* game = owned.get();
         bool ended = false;
-        stack.push<EndMenuAction>(std::move(owned), [&](const EndMenuAction& action)
+        stack.push<GameMenu::MatchReturn>(std::move(owned), [&](const GameMenu::MatchReturn& result)
         {
-            require(action == EndMenuAction::exit, "Arena-music fixture left with the wrong end action");
+            require(result.action == EndMenuAction::exit, "Arena-music fixture left with the wrong end action");
             ended = true;
         });
         const auto tick = [&](float elapsed = dt)
@@ -518,7 +543,7 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
         const auto record = [&](const char* phase)
         {
             evidence << count << ',' << phase << ',' << stack.depth() << ','
-                << static_cast<int>(bank->effect_state(music)) << ',' << bank->is_effect_looping(music)
+                << static_cast<int>(music.state()) << ',' << music.is_looping()
                 << ',' << static_cast<int>(bank->effect_state(weapon)) << '\n';
         };
         const auto enter_live = [&]
@@ -526,7 +551,7 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
             if (game->level().intro_playing()) { tap(Key::enter); }
             for (int step = 0; step < 2400 && game->level().state() != LevelState::active; ++step) { tick(); }
             require(stack.depth() == 2 && game->level().state() == LevelState::active &&
-                bank->effect_state(music) == SoundState::playing && bank->is_effect_looping(music),
+                music.state() == SoundState::playing && music.is_looping(),
                 "Actual arena GameLevel did not begin its looping stage track");
         };
         const auto pause = [&]
@@ -538,7 +563,7 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
         };
         const auto quiet_music = [&]
         {
-            require(bank->effect_state(music) == SoundState::playing && bank->is_effect_looping(music) &&
+            require(music.state() == SoundState::playing && music.is_looping() &&
                 bank->effect_state(weapon) == SoundState::paused,
                 "Covered arena did not retain only its music while the fire loop stayed paused");
         };
@@ -550,7 +575,7 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
             require(frozen == resume_observation(game->level()),
                 "Covered arena music tick advanced the simulation or cosmetics");
             stack.notify_activation(false);
-            require(bank->effect_state(music) == SoundState::paused &&
+            require(music.state() == SoundState::paused &&
                 bank->effect_state(weapon) == SoundState::paused,
                 "Focus loss under a pause/settings page left an arena or fire loop playing");
             tick(duration + 1.0f);
@@ -574,19 +599,19 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
             const auto frozen = resume_observation(game->level());
             native_tap(menu ? VK_F10 : VK_OEM_3);
             require(stack.depth() == depth + 1 && data.debug().match_audio_paused() &&
-                bank->effect_state(music) == SoundState::paused && bank->effect_state(weapon) == SoundState::paused,
+                music.state() == SoundState::paused && bank->effect_state(weapon) == SoundState::paused,
                 "A developer page above Pause/Controls failed to hard-pause arena/fire loops immediately");
             stack.notify_activation(false);
             tick(duration + 1.0f);
             stack.notify_activation(true);
             tick(duration + 1.0f);
             require(stack.depth() == depth + 1 && game->resume_remaining() == 0.0f &&
-                frozen == resume_observation(game->level()) && bank->effect_state(music) == SoundState::paused,
+                frozen == resume_observation(game->level()) && music.state() == SoundState::paused,
                 "Focus return under a covering developer page woke arena music or advanced the world");
             record(phase);
             native_tap(menu ? VK_F10 : VK_ESCAPE);
             require(stack.depth() == depth && !data.debug().match_audio_paused() &&
-                bank->effect_state(music) == SoundState::paused,
+                music.state() == SoundState::paused,
                 "Closing a developer page failed to return to its still-paused underlying page");
             tick();
             quiet_music();
@@ -603,7 +628,7 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
         native_tap(VK_OEM_3);
         tick();
         require(debug.live_console_open() && !data.debug().match_audio_paused() && stack.depth() == 2 &&
-            debug.level_updates() > before_live_console && bank->effect_state(music) == SoundState::playing,
+            debug.level_updates() > before_live_console && music.state() == SoundState::playing,
             "The live console suspended arena music or the active simulation");
         native_tap(VK_OEM_3);
         require(!debug.live_console_open() && debug.execute("console.live 0").ok,
@@ -622,13 +647,13 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
         const int before_pause = debug.level_updates();
         tick(0.5f);
         require(debug.level_updates() == before_pause && clock_frozen == resume_observation(game->level()) &&
-            bank->effect_state(music) == SoundState::paused && bank->effect_state(weapon) == SoundState::paused,
+            music.state() == SoundState::paused && bank->effect_state(weapon) == SoundState::paused,
             "Developer pause advanced the arena or retained playing music/fire loops");
         record("debug-pause");
         require(debug.execute("step 1").ok, "Cannot step the arena-music developer clock");
         tick();
         require(debug.level_updates() == before_pause + 1 &&
-            bank->effect_state(music) == SoundState::paused && bank->effect_state(weapon) == SoundState::paused,
+            music.state() == SoundState::paused && bank->effect_state(weapon) == SoundState::paused,
             "One developer step failed to run once or leaked playing arena/fire loops");
         record("debug-step");
         require(debug.execute("pause off").ok && debug.execute("timescale 4").ok,
@@ -636,7 +661,7 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
         const int before_fast = debug.level_updates();
         tick();
         require(debug.level_updates() == before_fast + 4 &&
-            bank->effect_state(music) == SoundState::playing && bank->is_effect_looping(music),
+            music.state() == SoundState::playing && music.is_looping(),
             "Developer fast-forward failed to run four simulation steps with the arena track playing");
         require(debug.execute("timescale 1").ok, "Cannot reset the arena-music developer timescale");
         record("debug-fast-forward");
@@ -678,7 +703,7 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
             "Arena-music count-in advanced simulation or cosmetics");
         stack.notify_activation(false);
         const float remaining = game->resume_remaining();
-        require(bank->effect_state(music) == SoundState::paused,
+        require(music.state() == SoundState::paused,
             "Focus loss during the count-in left arena music playing");
         tick(duration + 1.0f);
         require(game->resume_remaining() == remaining && frozen == resume_observation(game->level()),
@@ -693,7 +718,7 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
         tick(duration * 0.25f);
         const float covered_remaining = game->resume_remaining();
         stack.push(std::make_unique<ResumeProbeRoot>());
-        require(stack.depth() == 3 && bank->effect_state(music) == SoundState::paused &&
+        require(stack.depth() == 3 && music.state() == SoundState::paused &&
             bank->effect_state(weapon) == SoundState::paused,
             "An unrelated state covering the count-in did not hard-pause arena/fire loops");
         stack.notify_activation(false);
@@ -702,7 +727,7 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
         tick(duration + 1.0f);
         require(stack.depth() == 3 && game->resume_remaining() == covered_remaining &&
             frozen == resume_observation(game->level()) &&
-            bank->effect_state(music) == SoundState::paused && bank->effect_state(weapon) == SoundState::paused,
+            music.state() == SoundState::paused && bank->effect_state(weapon) == SoundState::paused,
             "Focus return under an unrelated covering state woke arena music or advanced the count-in/world");
         record("count-in-unrelated-cover-focus-return");
         stack.pop();
@@ -713,14 +738,14 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
         record("count-in-uncovered");
         tick(duration + 1.0f);
         require(game->resume_remaining() == 0.0f && frozen == resume_observation(game->level()) &&
-            bank->effect_state(music) == SoundState::playing && bank->is_effect_looping(music) &&
+            music.state() == SoundState::playing && music.is_looping() &&
             bank->effect_state(weapon) == SoundState::stopped,
             "Count-in completion advanced the world, lost the stage loop or revived the old fire loop");
         record("count-in-complete");
         tick();
         app.mouse()->on_button_down(MouseButton::left);
         for (int step = 0; step < 12 && bank->effect_state(weapon) != SoundState::playing; ++step) { tick(); }
-        require(bank->effect_state(music) == SoundState::playing && bank->is_effect_looping(music) &&
+        require(music.state() == SoundState::playing && music.is_looping() &&
             bank->effect_state(weapon) == SoundState::playing,
             "Fresh gameplay failed to keep the stage loop and restart deliberate fire");
         record("restored-live-fire");
@@ -728,7 +753,7 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
         app.mouse()->on_button_up(MouseButton::left);
         tap(Key::down); tap(Key::enter); tick(0.0f);
         tap(Key::up); tap(Key::enter);
-        require(stack.depth() == 2 && bank->effect_state(music) == SoundState::stopped &&
+        require(stack.depth() == 2 && music.state() == SoundState::stopped &&
             bank->effect_state(weapon) == SoundState::stopped,
             "Actual Restart retained the old arena track or fire-loop ownership");
         record("restart");
@@ -736,7 +761,7 @@ void arena_music_flow_matrix(Application& app, GameData& data, const GameTuning&
         pause();
         tap(Key::down); tap(Key::down); tap(Key::down); tap(Key::enter); tick(0.0f);
         tap(Key::up); tap(Key::enter);
-        require(ended && stack.depth() == 1 && bank->effect_state(music) == SoundState::stopped &&
+        require(ended && stack.depth() == 1 && music.state() == SoundState::stopped &&
             bank->effect_state(weapon) == SoundState::stopped,
             "Actual Quit retained arena music or fire-loop ownership");
         record("quit");

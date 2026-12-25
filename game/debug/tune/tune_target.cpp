@@ -105,6 +105,11 @@ void PresentationTarget::validate(std::string_view candidate_text, const std::st
 		validate_quick_match_body(context->render_resources(), *this->tuning_, *candidate);
 		validate_mode_stage_rules(context->render_resources(), *candidate);
 		validate_mode_variants(context->render_resources(), *candidate);
+		if (context->stages() != nullptr && !context->stages()->empty())
+		{
+			candidate->validate_stage_counts(*context->render_resources(),
+				context->stages()->size(), random_stage_indices(*context->stages()).size());
+		}
 	}
 	this->candidate_ = std::move(candidate);
 }

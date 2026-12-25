@@ -33,7 +33,8 @@ namespace acceptance
         for (size_t group = 0; group < assets.size(); ++group)
         {
             const std::string kind = assets.at(group).string("kind");
-            if (kind != "font" && kind != "sprite_sheet" && kind != "sound_bank" && kind != "level")
+            if (kind != "font" && kind != "sprite_sheet" && kind != "sound_bank" &&
+                kind != "music" && kind != "level")
             {
                 throw std::runtime_error("manifest.json lists a kind no probe World loads: " + kind);
             }
@@ -75,6 +76,10 @@ namespace acceptance
         for (const ManifestEntry& bank : manifest_entries(content, "sound_bank", ".xwb"))
         {
             audio.add_sound_bank(bank.name, labrador::SoundBank::silent());
+        }
+        for (const ManifestEntry& track : manifest_entries(content, "music", ".ogg"))
+        {
+            audio.add_music(track.name, labrador::MusicStream::silent());
         }
     }
 

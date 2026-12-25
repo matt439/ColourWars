@@ -259,8 +259,16 @@ void DebugDirectorImpl::after_level_build(DebugMatchTarget& match)
 	{
 		const PendingGoto pending = *this->pending_goto_;
 		this->pending_goto_.reset();
-		const DebugStatus status = this->apply_goto(match, pending.station, pending.seat);
-		this->log_.write(status.ok ? DebugSeverity::info : DebugSeverity::error, status.message);
+		if (this->play_armed_ != nullptr || this->record_armed_)
+		{
+			this->log_.warning("dropped queued goto " + pending.station +
+				": a recording or replay is armed");
+		}
+		else
+		{
+			const DebugStatus status = this->apply_goto(match, pending.station, pending.seat);
+			this->log_.write(status.ok ? DebugSeverity::info : DebugSeverity::error, status.message);
+		}
 	}
 	// Bots, a replay or a recording start with the level's first update, and
 	// perf's next interval with its first draw (not the build before it).

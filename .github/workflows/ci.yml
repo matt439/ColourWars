@@ -361,7 +361,12 @@ jobs:
         run: |
           $packages = @(Get-ChildItem -LiteralPath (Join-Path $env:COLOURWARS_RELEASE_PACKAGE_BUILD 'packages') -File -Filter 'ColourWars-*-windows-x64.zip')
           if ($packages.Count -ne 1) { throw 'Expected one ordinary Release ZIP.' }
-          ./scripts/check-release-package.ps1 -Zip $packages[0].FullName -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ColourWars-release')
+          $cmake = Get-Content -Raw 'CMakeLists.txt'
+          if ($cmake -notmatch 'project\(ColourWars VERSION ([0-9]+\.[0-9]+\.[0-9]+)') { throw 'Could not read project(VERSION).' }
+          $version = $Matches[1]
+          $commit = (git rev-parse HEAD).Trim()
+          $pin = (git -C external/labrador rev-parse HEAD).Trim()
+          ./scripts/check-release-package.ps1 -Zip $packages[0].FullName -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ColourWars-release') -RequireClean -ExpectedVersion $version -ExpectedCommit $commit -ExpectedEnginePin $pin
 
       - name: Ordinary Release reports its renderer refusal on the hosted runner
         if: ${{ !cancelled() && steps.inspect.outcome == 'success' }}
@@ -518,7 +523,7 @@ jobs:
           SYMBOLS: ${{ steps.release.outputs.symbols_asset }}
           PRERELEASE: ${{ steps.release.outputs.prerelease }}
         run: |
-          python3 scripts/ci/release.py notes --version "$VERSION" --output notes.md
+          python3 scripts/ci/release.py notes --version "$VERSION" --output notes.md --changelog CHANGELOG.md
           # REL#6: a 0.x version is a pre-release.
           prerelease=()
           if [ "$PRERELEASE" = "true" ]; then prerelease=(--prerelease); fi

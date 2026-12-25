@@ -529,3 +529,40 @@
 		require(world.wave_plays(sub_tuning.empty_sound.name) == 3,
 			"SubWeapon::reset did not clear empty_repeat_remaining_");
 	}
+
+	void check_hit_confirm_and_grenade_burst(World& world)
+	{
+		using namespace labrador;
+		world.set_sfx_volume(40);
+		world.build(OpeningMode::off);
+		world.until([&] { return world.level->state() == LevelState::active; });
+		const auto& hit_sound = world.tuning.player().hit_confirm_sound;
+		const auto& burst_sound = world.tuning.sub(SubType::grenade).burst_sound;
+		require(burst_sound.has_value(), "Grenade tuning must author burst_sound");
+		// Hit-confirm sound is authored and resolvable in the shipped bank.
+		const SoundBank* bank = world.audio.sound_bank("paint_exe");
+		require(bank != nullptr && bank->resolve_wave(hit_sound.name).valid(),
+			"C36: hit_confirm_sound failed to resolve in paint_exe");
+		require(bank->resolve_wave(burst_sound->name).valid(),
+			"C36: grenade burst_sound failed to resolve in paint_exe");
+		// Live match: fire grenade straight down so it impacts and bursts.
+		world.begin = recorded_sounds(world.device).size();
+		auto throw_sub = world.idle;
+		const int p0 = world.level->player(0).player_num();
+		throw_sub[static_cast<size_t>(p0)].sub_pressed = true;
+		throw_sub[static_cast<size_t>(p0)].shoot_direction = { 0.0f, 1.0f };
+		throw_sub[static_cast<size_t>(p0)].shoot_direction_requested = true;
+		world.level->update(acceptance::slot_seats(*world.level, throw_sub), weapon_step);
+		for (int i = 0; i < 180; ++i)
+		{
+			world.level->update(acceptance::slot_seats(*world.level, world.idle), weapon_step);
+			if (world.wave_plays(burst_sound->name) > 0) { break; }
+		}
+		require(world.wave_plays(burst_sound->name) >= 1,
+			"C36: grenade burst did not trigger sub.grenade.burst audio");
+		// Direct enemy hit-confirm playback on human player.
+		world.begin = recorded_sounds(world.device).size();
+		const_cast<Player&>(world.level->player(0)).on_enemy_hit(false);
+		require(world.wave_plays(hit_sound.name) == 1,
+			"C36: on_enemy_hit did not trigger hit_confirm audio");
+	}

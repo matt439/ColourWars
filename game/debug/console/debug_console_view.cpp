@@ -81,7 +81,7 @@ void DebugConsoleView::init(const GameData& data)
 	// of the last glyph), so the advance is the difference of two runs.
 	const float advance = resources->measure_text(this->handles_.font, L"MM").x -
 		resources->measure_text(this->handles_.font, L"M").x;
-	this->char_width_ = std::max(1.0f, advance * data.presentation()->debug_overlay().font_scale);
+	this->glyph_advance_ = advance;
 }
 
 DebugConsoleView::Outcome DebugConsoleView::update(const Keyboard& keyboard, float dt,
@@ -197,8 +197,9 @@ void DebugConsoleView::draw(Renderer& renderer, const GameData& data,
 				look.font_scale, 0.0f, Vector2F::zero, 0.0f);
 		};
 
+	const float char_width = std::max(1.0f, this->glyph_advance_ * look.font_scale);
 	const std::size_t columns = static_cast<std::size_t>(std::max(8.0f,
-		(viewport.width - 2.0f * margin) / this->char_width_));
+		(viewport.width - 2.0f * margin) / char_width));
 
 	// Input line, bottom of the panel, scrolled so the caret stays visible.
 	const DebugTextField& field = director.field();
@@ -211,7 +212,7 @@ void DebugConsoleView::draw(Renderer& renderer, const GameData& data,
 		text(prompt + visible, margin, y, look.colour);
 		if (std::fmod(this->caret_time_, 1.0f) < 0.5f)
 		{
-			const float caret_x = margin + this->char_width_ *
+			const float caret_x = margin + char_width *
 				static_cast<float>(prompt.size() + (field.caret() - first));
 			text("_", caret_x, y + 2.0f, echo_colour);
 		}

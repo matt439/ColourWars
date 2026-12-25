@@ -478,6 +478,45 @@ namespace level_editor_acceptance
         }, "Existing paint heading accepted an invalid NUL-bearing enum suffix");
         std::cout << "PASS NUL-bearing unknown metadata edits, duplicate names and complete enum validation; "
             "exact bytes, private paths and undo/redo preserved\n";
+
+        // Wave 3 parity checks: duplicate keys, blank/NBSP/multiline display names,
+        // fractional ramps, float spawn checks, and NUL identifiers.
+        {
+            const fs::path dup_path = scratch / "duplicate-key.json";
+            write_text(dup_path,
+                R"({"format":1,"display_name":"Dup","display_name":"Two","icon_frame":"square_white_4","sound":{"sound_bank_name":"paint_exe"},"spawn_locations":{"team_a":[{"x":100,"y":100},{"x":100,"y":100},{"x":100,"y":100},{"x":100,"y":100}],"team_b":[{"x":1000,"y":100},{"x":1000,"y":100},{"x":1000,"y":100},{"x":1000,"y":100}]},"level_bounds":{"out_of_bounds":{"x":0,"y":0,"width":2000,"height":1000},"camera_bounds":{"x":0,"y":0,"width":2000,"height":1000},"zoom_out_start_bounds":{"x":0,"y":0,"width":2000,"height":1000},"zoom_out_finish_bounds":{"x":0,"y":0,"width":2000,"height":1000}},"collision_objects":[],"non_collision_objects":[]})");
+            LevelDocument dup_doc;
+            bool dup_rejected = false;
+            try { dup_doc.load(dup_path); }
+            catch (const std::exception&) { dup_rejected = true; }
+            require(dup_rejected, "C38: editor rejected duplicate JSON keys on load");
+
+            LevelDocument name_doc;
+            const Entry level = entry(name_doc, EntryKind::level);
+            for (const std::string& bad : { std::string("   "), std::string("\xC2\xA0"),
+                std::string("Line1\nLine2"), std::string("Line1\rLine2") })
+            {
+                reject_without_change(name_doc, [&] { name_doc.set_property(level, "/display_name", bad); },
+                    "C34: editor accepted blank or multi-line display_name");
+            }
+            reject_without_change(name_doc, [&]
+            {
+                name_doc.set_property(level, "/sound/sound_bank_name", std::string("a\0b", 3));
+            }, "C40: editor accepted embedded NUL in sound_bank_name");
+            name_doc.set_property(level, "/backdrop", "crossfeed_canvas");
+            require(parse(name_doc.serialize())["backdrop"].GetString() == std::string("crossfeed_canvas"),
+                "C39: editor can add backdrop");
+            name_doc.set_property(level, "/backdrop", "");
+            require(!parse(name_doc.serialize()).HasMember("backdrop"),
+                "C39: editor can clear backdrop");
+
+            const fs::path frac_ramp = scratch / "fractional-ramp.json";
+            write_text(frac_ramp,
+                R"({"format":1,"display_name":"Frac","icon_frame":"square_white_4","sound":{"sound_bank_name":"paint_exe"},"spawn_locations":{"team_a":[{"x":0,"y":100},{"x":0,"y":100},{"x":0,"y":100},{"x":0,"y":100}],"team_b":[{"x":1000,"y":100},{"x":1000,"y":100},{"x":1000,"y":100},{"x":1000,"y":100}]},"level_bounds":{"out_of_bounds":{"x":-500,"y":-500,"width":2000,"height":2000},"camera_bounds":{"x":-500,"y":-500,"width":2000,"height":2000},"zoom_out_start_bounds":{"x":-500,"y":-500,"width":2000,"height":2000},"zoom_out_finish_bounds":{"x":-500,"y":-500,"width":2000,"height":2000}},"collision_objects":[{"type":"StructureRamp","collision_type":"STRUCTURE_RAMP_RIGHT","sheet_name":"sprite_sheet_1","frame_name":"square_white_4","colour":"GAINSBORO","triangle":{"x1":-100.1,"y1":100.0,"x2":0.3,"y2":100.0,"x3":0.3,"y3":0.0}}],"non_collision_objects":[]})");
+            LevelDocument frac_doc;
+            frac_doc.load(frac_ramp);
+            require(frac_doc.validate().empty(), "C40: fractional upright ramp (-100.1..0.3) validates");
+        }
         std::cout << "PASS unknown fields, Unicode paths and both rectangle encodings\n";
     }
 }

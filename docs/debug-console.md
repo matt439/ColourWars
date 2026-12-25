@@ -247,7 +247,7 @@ registry as a menu page: the same entries as the console, grouped.
 | tuning | the `tuning` and `presentation` trees, then tune.diff, tune.reset, tune.save |
 | replay | checksum, play (picker over the recordings), record, replay.timelapse, replays |
 | content | reload, screenshot |
-| console | binds, binds.reset, console.live, exec.list, exec.stop, quit, status |
+| console | binds, binds.reset, console.live, exec.list, exec.stop, quit, script.background, status |
 
 - **Up/Down** move; **A/Enter** selects; **B/Escape** goes back a level
   (picker -> entries -> categories) and closes at the top; **Left/Right** step a
@@ -1418,7 +1418,7 @@ A script is a file of console lines: `exec <name>` runs `<name>.cfg`.
 | `review_turbulence_family`, `review_turbulence_extra_stations`, `review_turbulence_end` | shared Turbulence review frames, station tails and cleanup |
 | `tuning_profile_begin`, `movement_profile`, `tools_profile` | shared live-comparison setup and parameterized movement/tool tuning |
 | `review_bots_boost` | seed 7, four seats on Crossfeed: P1 (a paint bot drives it; drop `bot 1 paint` to play) with a Hard shipping bot against an Easy bot on Boost +2 and a Normal bot on Boost +1; `status` lists the roster, then 30 match seconds at x4, the checksum and a paused screenshot, into `screens\review-bots-boost-<time>\` |
-| `wow_feel_ab` | four-player combat-feel A/B capture script on Crossfeed |
+| `wow_feel_ab` | live baseline-tuning A/B preset for the current match (no stage, players, or screenshot commands) |
 | `yard_fill_pass` | helper driving a paint-fill capture pass on Turbulence Yard - Fill Trial |
 
 The jump and Crossfeed scripts change tuning live and globally, and do not put

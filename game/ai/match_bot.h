@@ -104,6 +104,8 @@ struct MatchBotObservation
 	labrador::RectangleF support_bounds;
 	// Visible in-range non-team top paint on the current support, even where
 	// this pose's launch clearance rejects every tile. Refreshed with it.
+	// True when the driver populated support_open with a fresh surface scan.
+	bool support_scanned = false;
 	bool support_open = false;
 	// Non-team top tiles on the current support, seen or not; negative when
 	// this step did not scan the paint.
@@ -205,6 +207,9 @@ private:
 	float finish_anchor_ = 0.0f;
 	// The moving support ridden last step and the hold left on this ride.
 	bool riding_ = false;
+	bool cached_support_open_ = false;
+	bool fill_override_allowed_ = true;
+	bool canopy_hold_ = false;
 	MatchBotSupport ride_support_;
 	int ride_hold_left_ = 0;
 	// The fewest unpainted tiles seen on this ride, and the steps able to

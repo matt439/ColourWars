@@ -172,7 +172,7 @@ class ProductionChecks(unittest.TestCase):
                 output.setparams((2, 2, 44100, 0, "NONE", "PCM"))
                 output.writeframes(samples.tobytes())
             append_loop(source, 0, 999)
-            cue = {"id": "music.probe", "path": source.relative_to(pipeline.REPOSITORY).as_posix(), "loop": True}
+            cue = {"id": "music.probe", "path": source.relative_to(pipeline.REPOSITORY).as_posix(), "loop": True, "stream": False}
             measured = {"id": cue["id"], **pipeline.inspect_pcm(source, True)}
             report = pipeline.build({"cues": [cue]}, {"cues": [measured], "warnings": []}, folder / "built")
             self.assertEqual(report["bank"]["entries"], 1)
@@ -191,6 +191,38 @@ class ProductionChecks(unittest.TestCase):
             bank_path.write_bytes(bank)
             with self.assertRaisesRegex(pipeline.InvalidAudio, "block alignment"):
                 pipeline.inspect_bank(bank_path, report["exports"])
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and
+                         (pipeline.REPOSITORY / "scripts/audio/tools/XWBTool.exe").is_file(),
+                         "integration check requires ffmpeg and the bundled XWBTool")
+    def test_looping_music_exports_ogg_stream_separately_from_bank(self) -> None:
+        scratch_parent = pipeline.REPOSITORY / "out/audio-pipeline-tests"
+        scratch_parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch_parent) as scratch:
+            folder = Path(scratch)
+            music_source = folder / "music.wav"
+            sfx_source = folder / "sfx.wav"
+            samples = array("h", [(index * 37 % 2000) - 1000 for index in range(2000)])
+            if sys.byteorder != "little":
+                samples.byteswap()
+            for target in (music_source, sfx_source):
+                with wave.open(str(target), "wb") as output:
+                    output.setparams((2, 2, 44100, 0, "NONE", "PCM"))
+                    output.writeframes(samples.tobytes())
+            append_loop(music_source, 0, 999)
+            cues = [
+                {"id": "music.loop_test", "path": music_source.relative_to(pipeline.REPOSITORY).as_posix(), "loop": True},
+                {"id": "ui.click", "path": sfx_source.relative_to(pipeline.REPOSITORY).as_posix(), "loop": False},
+            ]
+            measured = [{"id": cue["id"], **pipeline.inspect_pcm(folder / ("music.wav" if cue["loop"] else "sfx.wav"), cue["loop"])} for cue in cues]
+            report = pipeline.build({"cues": cues}, {"cues": measured, "warnings": []}, folder / "built")
+            self.assertEqual(report["bank"]["entries"], 1)
+            self.assertEqual([e["id"] for e in report["bank_exports"]], ["ui.click"])
+            self.assertEqual([e["id"] for e in report["music_streams"]], ["music.loop_test"])
+            ogg_path = Path(report["music_streams"][0]["export_path"])
+            self.assertTrue(ogg_path.is_file())
+            self.assertEqual(ogg_path.suffix, ".ogg")
+            self.assertGreater(ogg_path.stat().st_size, 0)
 
 
 if __name__ == "__main__":

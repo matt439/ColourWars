@@ -562,6 +562,72 @@ namespace
             " accepted, " << refused << " refused), five Shoot and five Sub clicks, each refused the other's, clicks ignored elsewhere, key+click chords, "
             "conflict with a pending key Shoot, focus and Escape cancellation\n";
     }
+
+    // Wave 4 (#21/#22): Pause can unbind to None with Backspace/Delete while Jump
+    // still refuses them, and Shoot/Sub accept sole sub-frame mouse clicks.
+    void pause_clear_and_subframe_clicks()
+    {
+        InputBindings pending;
+        for (const Key clear : { Key::backspace, Key::del })
+        {
+            DesktopHarness h(pending, KeyboardAction::pause);
+            h.keyboard.on_key_down(clear); h.frame();
+            require(h.capture.phase() == Phase::holding && h.capture.candidate_control() == DesktopControl{},
+                "C21: Pause clear key did not hold unbound candidate");
+            h.keyboard.on_key_up(clear); h.frame();
+            require(h.capture.phase() == Phase::complete && h.capture.control_result().has_value() &&
+                *h.capture.control_result() == DesktopControl{},
+                "C21: Releasing Backspace/Delete did not unbind Pause (also) to None");
+
+            DesktopHarness jump_h(pending, KeyboardAction::jump);
+            jump_h.keyboard.on_key_down(clear); jump_h.frame();
+            require(jump_h.capture.phase() == Phase::waiting_neutral &&
+                jump_h.capture.rejection() == Rejection::unsupported,
+                "C21: Jump stopped rejecting Backspace/Delete as unsupported");
+        }
+        // Sole sub-frame click in ready state completes immediately for Shoot.
+        {
+            DesktopHarness h(pending, KeyboardAction::shoot);
+            h.mouse.on_button_down(MouseButton::middle);
+            h.mouse.on_button_up(MouseButton::middle);
+            h.frame();
+            require(h.capture.phase() == Phase::complete && h.capture.control_result().has_value() &&
+                h.capture.control_result()->button == MouseButton::middle,
+                "C22: Sole sub-frame mouse click did not complete Shoot capture");
+        }
+        // Sub-frame click during waiting_neutral drains without arming/accepting.
+        {
+            Keyboard keyboard;
+            Mouse mouse;
+            KeyboardKeyCapture capture;
+            capture.reset(pending, KeyboardAction::shoot);
+            keyboard.set_focused(true); mouse.set_focused(true);
+            keyboard.poll(); mouse.poll();
+            keyboard.poll(); mouse.poll();
+            mouse.on_button_down(MouseButton::middle);
+            mouse.on_button_up(MouseButton::middle);
+            keyboard.poll(); mouse.poll();
+            capture.update(keyboard.state(), keyboard.previous_state(), mouse.state(), mouse.previous_state());
+            require(capture.phase() == Phase::waiting_neutral && !capture.control_result(),
+                "C22: Sub-frame click during waiting_neutral was not drained");
+            keyboard.poll(); mouse.poll();
+            capture.update(keyboard.state(), keyboard.previous_state(), mouse.state(), mouse.previous_state());
+            require(capture.phase() == Phase::ready, "C22: Frame after drained sub-frame click did not arm capture");
+        }
+        // Epoch change suppresses sub-frame click edge.
+        {
+            DesktopHarness h(pending, KeyboardAction::shoot);
+            MouseState before = h.mouse.state();
+            MouseState now = before;
+            now.button_epoch = before.button_epoch + 1;
+            now.pressed_buttons = static_cast<uint8_t>(1u << static_cast<unsigned int>(MouseButton::middle));
+            now.released_buttons = now.pressed_buttons;
+            h.capture.update(h.keyboard.state(), h.keyboard.previous_state(), now, before);
+            require(h.capture.phase() == Phase::ready && !h.capture.control_result(),
+                "C22: Sub-frame click across button_epoch change was accepted");
+        }
+        std::cout << "PASS keyboard capture pause-clear & sub-frame clicks\n";
+    }
 }
 
 int main(int argc, char** argv)
@@ -575,8 +641,9 @@ int main(int argc, char** argv)
         cancellations();
         menu_ownership(argv[1]);
         targeted_actions();
+        pause_clear_and_subframe_clicks();
         std::cout.flush();
-        std::fputs("PASS keyboard Jump capture: all six check groups completed\n", stdout);
+        std::fputs("PASS keyboard Jump capture: all seven check groups completed\n", stdout);
         require(std::fflush(stdout) == 0, "Could not flush the completed capture acceptance receipt");
         return EXIT_SUCCESS;
     });

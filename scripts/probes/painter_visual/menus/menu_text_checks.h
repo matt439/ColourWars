@@ -17,7 +17,7 @@ void menu_text_matrix(Application& app, Registry<LevelLoadedInfo>& levels, const
     constexpr std::array<const wchar_t*, 11> headings{ L"Make your mark.", L"Options", L"Credits",
         L"Controls / audio", L"Pad sticks", L"Number of Players", L"Join Players", L"Mode Select",
         L"Team Select", L"Weapon Select", L"Choose your arena" };
-    constexpr std::array<const wchar_t*, 21> prompts{
+    constexpr std::array<const wchar_t*, 22> prompts{
         L"A/Enter Start", L"A/Enter Select    B/Esc Back",
         L"Left/Right Change    A/Enter Select    B/Esc Back",
         L"Left/Right Change    A/Enter Select    B/Esc Back (discard unapplied changes)",
@@ -29,7 +29,9 @@ void menu_text_matrix(Application& app, Registry<LevelLoadedInfo>& levels, const
         L"Left/Right Tool, then sub    X/R Boost    A/Enter Confirm    B/Esc Cancel",
         L"Left/Right Browse arenas    A/Enter Lock arena    B/Esc Back",
         L"A/Enter Start match    B/Esc Unlock arena", L" Reconnect controller    B/Esc Change players",
-        L"A/Enter Select    B/Start/Esc Resume", L" Reconnect, then Start    A/Enter Select",
+        L"A/Enter Select    B/Start/Esc Resume",
+        L"A/Enter Select    Left/Right Change    B/Start/Esc Resume",
+        L" Reconnect, then Start    A/Enter Select",
         L"A/Enter Select", L"A/Enter Back    B/Esc Back",
         L"P1 Up/Down Row    Left/Right Team    A/Enter Ready    B/Esc Cancel    X/R Random teams",
         L"P1 Up/Down Row    Left/Right Tool, then sub    X/R Boost    A/Enter Ready    B/Esc Cancel",

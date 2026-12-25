@@ -633,6 +633,16 @@ int wmain(int argc, wchar_t** argv)
 		check_refill_retreat(tuning);
 		check_disabled_refill(tuning);
 		check_umbrella_defence(tuning);
+		// Wave 6 (#2): broken canopy must not mute an engaged in-range Umbrella.
+		{
+			MatchBot bot(&tuning, BotDifficulty::hard, 29);
+			auto view = fixture(tuning, WeaponType::umbrella);
+			view.engage_distance = 220.0f;
+			view.canopy_broken = true;
+			view.enemies.push_back({ { 120.0f, 0.0f }, {}, 300.0f });
+			const auto fire = react(bot, view, tuning, BotDifficulty::hard);
+			require(fire.primary_shoot, "C02: Broken canopy muted an engaged in-range Umbrella shot");
+		}
 		bot_refill_acceptance::check_driver(tuning);
 		bot_fill_acceptance::check_driver(tuning);
 		{

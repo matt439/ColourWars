@@ -358,9 +358,9 @@ void team_setup_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
     auto owned_game = std::make_unique<GameLevel>(&data, series);
     GameLevel* game = owned_game.get();
     bool left_series = false;
-    stack.push<EndMenuAction>(std::move(owned_game), [&](const EndMenuAction& action)
+    stack.push<GameMenu::MatchReturn>(std::move(owned_game), [&](const GameMenu::MatchReturn& result)
     {
-        require(action == EndMenuAction::exit, "Fixed-team series left through an unexpected action");
+        require(result.action == EndMenuAction::exit, "Fixed-team series left through an unexpected action");
         left_series = true;
     });
     const auto game_tick = [&](float elapsed = dt)

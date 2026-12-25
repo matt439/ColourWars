@@ -113,6 +113,17 @@ void sound_groups::assign(AudioResources& audio, const GameTuning& tuning,
 		if (sound.group == SoundGroupRole::none && !silence_rest) { continue; }
 		const SoundGroupHandle into = sound.group == SoundGroupRole::music ? music :
 			sound.group == SoundGroupRole::sfx ? sfx : rest;
+		if (sound.group == SoundGroupRole::music)
+		{
+			MusicStream* stream = nullptr;
+			try { stream = audio.music(sound.name); }
+			catch (const std::out_of_range&) {}
+			if (stream != nullptr)
+			{
+				stream->set_group(into);
+				continue;
+			}
+		}
 		SoundBank* bank = audio.sound_bank(sound.bank);
 		if (sound.effect)
 		{

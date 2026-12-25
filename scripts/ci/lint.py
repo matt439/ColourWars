@@ -86,6 +86,9 @@ def check_changes(event_name, event, cwd=None):
         return False
 
     def is_doc(path):
+        # README.md holds the default controls table checked by controls_help.
+        if path == "README.md":
+            return False
         suffix = PurePosixPath(path).suffix
         return suffix == ".md" or (path.startswith("docs/images/") and suffix in DOC_MEDIA)
 

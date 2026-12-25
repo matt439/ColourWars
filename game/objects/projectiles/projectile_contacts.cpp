@@ -154,11 +154,46 @@ namespace
     bool launch_leaves_overlap(const RectangleF& start,
         const RectangleF& finish, const RectangleF& obstacle);
 
+    // Clip an umbrella canopy horizontally from its holder's centre toward its
+    // far edge against solid non-jump-through structures so it cannot poke
+    // through cover and block shots on the far side of a wall.
+    std::optional<RectangleF> clip_canopy_to_cover(const Vector2F& holder_centre,
+        const RectangleF& canopy, std::span<CollisionObject* const> objects)
+    {
+        float left = canopy.left();
+        float right = canopy.right();
+        const bool facing_right = canopy.center().x >= holder_centre.x;
+        for (CollisionObject* object : objects)
+        {
+            const Structure* structure = Collider::of(*object).structure();
+            if (structure == nullptr || structure->jump_through() ||
+                object->layer() != collision_layers::structure) { continue; }
+            const RectangleF wall = structure->shape()->bounding_box();
+            // Only vertical cover overlapping the holder's vertical centre can
+            // stop a canopy horizontally; a floor below or ceiling above must
+            // never clip or delete the shield.
+            if (wall.bottom() <= holder_centre.y || wall.top() >= holder_centre.y) { continue; }
+            if (facing_right)
+            {
+                if (wall.left() < holder_centre.x || wall.left() >= right) { continue; }
+                right = std::min(right, wall.left());
+            }
+            else
+            {
+                if (wall.right() > holder_centre.x || wall.right() <= left) { continue; }
+                left = std::max(left, wall.right());
+            }
+        }
+        if (right <= left) { return std::nullopt; }
+        return RectangleF(left, canopy.top(), right - left, canopy.height);
+    }
+
     // Planted subs win an exact tie with a canopy, then participant order
     // settles tied canopies. Ask each owner again after every previous hit.
     std::optional<ProjectileBreakableHit> first_breakable(const Projectile& shot,
         const RectangleF& start, const RectangleF& finish,
-        ProjectileBreakables breakables, std::optional<float> radius, bool launch = false)
+        ProjectileBreakables breakables, std::span<CollisionObject* const> objects,
+        std::optional<float> radius, bool launch = false)
     {
         std::optional<ProjectileBreakableHit> first;
         for (Projectile* target : breakables.planted)
@@ -176,8 +211,10 @@ namespace
         {
             const auto canopy = holder->canopy();
             if (!canopy || canopy->team == shot.team()) { continue; }
-            if (launch && launch_leaves_overlap(start, finish, canopy->bounds)) { continue; }
-            const auto interval = shot_interval(start, finish, canopy->bounds, radius);
+            const auto clipped = clip_canopy_to_cover(holder->center(), canopy->bounds, objects);
+            if (!clipped) { continue; }
+            if (launch && launch_leaves_overlap(start, finish, *clipped)) { continue; }
+            const auto interval = shot_interval(start, finish, *clipped, radius);
             if (interval && (!first || interval->first < first->interval.first))
             {
                 first = ProjectileBreakableHit{ *interval, nullptr, holder };
@@ -639,7 +676,7 @@ void Projectile::resolve_double_sweep(const RectangleF& start,
         }
         // Planted subs stand still, so their world-frame entry is a fraction of
         // this tick like the movers' segment times.
-        if (const auto breakable = first_breakable(*this, start, finish, breakables, radius, launch);
+        if (const auto breakable = first_breakable(*this, start, finish, breakables, objects, radius, launch);
             breakable && breakable_first(breakable->interval.first, closest_entry, obstruction))
         {
             this->strike_breakable(start, finish, *breakable);
@@ -817,7 +854,7 @@ void Projectile::resolve_sweep(const RectangleF& start,
             }
         }
         if (const auto breakable = first_breakable(*this, start, finish, breakables,
-            radius, launch);
+            objects, radius, launch);
             breakable && breakable_first(breakable->interval.first, closest.first, obstruction))
         {
             this->strike_breakable(start, finish, *breakable);

@@ -22,11 +22,13 @@ void WeaponUmbrella::reset_canopy()
 {
     state_ = { false, weapon_tuning_->canopy.hits, 0.0f };
     prepared_ = false;
+    block_sound_cooldown_ = 0.0f;
 }
 
 void WeaponUmbrella::advance_canopy(bool held, float dt)
 {
     if (!(dt > 0.0f) || !std::isfinite(dt)) { return; }
+    block_sound_cooldown_ = std::max(0.0f, block_sound_cooldown_ - dt);
     if (state_.recovery_remaining > 0.0f)
     {
         state_.recovery_remaining = std::max(0.0f, state_.recovery_remaining - dt);
@@ -69,15 +71,22 @@ std::optional<WeaponCanopy> WeaponUmbrella::canopy() const
 void WeaponUmbrella::take_canopy_hit(float damage)
 {
     if (!state_.open) { return; }
-    state_.hits_left = std::max(0, state_.hits_left - Projectile::breakable_hit_cost(damage));
+    const int cost = Projectile::breakable_hit_cost(damage);
+    if (cost <= 0) { return; }
+    state_.hits_left = std::max(0, state_.hits_left - cost);
     this->note_heavy_rumble();
     if (state_.hits_left == 0)
     {
         state_.open = false;
         state_.recovery_remaining = weapon_tuning_->canopy.recover;
+        block_sound_cooldown_ = 0.0f;
         play_feedback_sound(break_sound_, weapon_tuning_->canopy.break_sound);
     }
-    else { play_pitched_feedback_sound(block_sound_, weapon_tuning_->canopy.block_sound); }
+    else if (block_sound_cooldown_ <= 0.0f)
+    {
+        block_sound_cooldown_ = block_sound_min_interval_;
+        play_pitched_feedback_sound(block_sound_, weapon_tuning_->canopy.block_sound);
+    }
 }
 
 void WeaponUmbrella::handle_shoot_sound(bool fired, bool /*holding*/)

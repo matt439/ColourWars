@@ -663,7 +663,7 @@ namespace presentation_read
 	MenuText read_menu_text(const JsonValue& root)
 	{
 		const JsonValue json = root.object("menu_text");
-		// stage_scan and arena_gags are optional, so a misspelt key must fail rather than be skipped.
+		// stage_scan is optional, so a misspelt key must fail rather than be skipped.
 		content_value::require_known_keys(json, { "brand", "solo_practice_hint", "practice_tool", "practice_sub",
 			"quick_match", "learn", "graphics", "options_palette_timing", "title", "home_subtitle", "display_trial_countdown", "help",
 			"keyboard_jump", "pad_buttons", "profiles", "status", "values", "confirmations", "end",

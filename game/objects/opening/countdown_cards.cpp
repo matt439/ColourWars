@@ -5,6 +5,7 @@
 #include "game/config/presentation/presentation.h"
 #include "game/config/tuning.h"
 #include "game/input/controls_text.h"
+#include "engine/input/keyboard.h"
 #include "engine/render/renderer.h"
 #include "engine/render/resolution_manager.h"
 #include <algorithm>
@@ -100,11 +101,17 @@ void CountdownCards::build(const std::vector<Player*>& players, const PaperCard&
 	if (anyone_on_keyboard)
 	{
 		this->keyboard_bindings_ = this->input_bindings_ ? *this->input_bindings_ : InputBindings{};
+		this->keyboard_label_revision_ = this->keyboard_ != nullptr ? this->keyboard_->label_revision() : 0;
 		add_reminder(copy.keyboard_heading,
-			controls_text::keyboard_controls_reminder(copy, this->keyboard_bindings_));
+			controls_text::keyboard_controls_reminder(copy, this->keyboard_bindings_, this->keyboard_));
 		this->keyboard_controls_ = this->controls_reminders_.back().text.get();
 	}
 	this->centre_controls_text();
+}
+
+void CountdownCards::set_keyboard(const Keyboard* keyboard)
+{
+	this->keyboard_ = keyboard;
 }
 
 void CountdownCards::refresh_controls()
@@ -117,12 +124,15 @@ void CountdownCards::refresh_controls()
 		this->gamepad_pads_ = this->input_bindings_->pads;
 		changed = true;
 	}
+	const uint64_t label_revision = this->keyboard_ != nullptr ? this->keyboard_->label_revision() : 0;
 	if (this->keyboard_controls_ && this->input_bindings_ &&
-		!same_keyboard(this->keyboard_bindings_, *this->input_bindings_))
+		(!same_keyboard(this->keyboard_bindings_, *this->input_bindings_) ||
+			this->keyboard_label_revision_ != label_revision))
 	{
 		this->keyboard_controls_->set_text(
-			controls_text::keyboard_controls_reminder(copy, *this->input_bindings_));
+			controls_text::keyboard_controls_reminder(copy, *this->input_bindings_, this->keyboard_));
 		this->keyboard_bindings_ = *this->input_bindings_;
+		this->keyboard_label_revision_ = label_revision;
 		changed = true;
 	}
 	if (changed) { this->centre_controls_text(); }

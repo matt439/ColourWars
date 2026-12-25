@@ -101,5 +101,5 @@ private:
 	std::array<DebugKeyRepeat, repeat_count> repeats_{};
 
 	OverlayHandles handles_;
-	float char_width_ = 8.0f;
+	float glyph_advance_ = 8.0f;
 };

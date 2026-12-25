@@ -54,8 +54,29 @@ def is_prerelease(version: str) -> bool:
     return version.split(".", 1)[0] == "0"
 
 
-def release_notes(version: str) -> str:
-    return NOTES.format(package=package_name(version), symbols=SYMBOLS)
+def changelog_section(text: str, version: str) -> str:
+    """Return the body of `## v<version>` (or `## <version>`) in a changelog, or empty."""
+    pattern = re.compile(rf"^##\s+v?{re.escape(version)}(?:\s|$).*$", re.MULTILINE)
+    match = pattern.search(text)
+    if match is None:
+        return ""
+    start = match.end()
+    next_heading = re.search(r"^##\s+", text[start:], re.MULTILINE)
+    body = text[start:start + next_heading.start()] if next_heading else text[start:]
+    return body.strip()
+
+
+def release_notes(version: str, changelog: Path | None = None) -> str:
+    base = NOTES.format(package=package_name(version), symbols=SYMBOLS)
+    if changelog is None or not changelog.is_file():
+        return base
+    text = changelog.read_text(encoding="utf-8")
+    highlights = changelog_section(text, version)
+    if not highlights and not re.search(r"^##\s+", text, re.MULTILINE):
+        highlights = text.strip()
+    if not highlights:
+        return base
+    return f"## What's new in v{version}\n\n{highlights}\n\n{base}"
 
 
 def _git(args: list[str], cwd: Path | None) -> subprocess.CompletedProcess:
@@ -111,6 +132,8 @@ def main(argv: list[str] | None = None) -> int:
     notes = commands.add_parser("notes", help="write the release notes")
     notes.add_argument("--version", required=True)
     notes.add_argument("--output", required=True, type=Path)
+    notes.add_argument("--changelog", type=Path, default=None,
+                       help="optional Markdown file whose contents lead the release notes")
     arguments = parser.parse_args(argv)
 
     if arguments.command == "check":
@@ -125,7 +148,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{arguments.tag} is on master and names project(VERSION {version}).")
         return 0
 
-    arguments.output.write_text(release_notes(arguments.version), encoding="utf-8", newline="\n")
+    arguments.output.write_text(
+        release_notes(arguments.version, arguments.changelog),
+        encoding="utf-8", newline="\n")
     return 0
 
 

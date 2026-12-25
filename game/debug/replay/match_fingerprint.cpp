@@ -221,6 +221,9 @@ MatchFingerprint MatchFingerprint::of(const Level& level, int updates)
         state = mix(state, static_cast<std::uint32_t>(fill->last_team()));
         state = mix(state, static_cast<std::uint32_t>(fill->leader()));
         state = mix(state, static_cast<std::uint32_t>(fill->pending_owner()));
+        state = mix(state, fill->unlocked() ? 1u : 0u);
+        state = mix(state, fill->needs_trigger_tap() ? 1u : 0u);
+        state = mix(state, bits_from_float(fill->unlock_time_remaining()));
         const auto cooldown = std::bit_cast<std::uint64_t>(fill->cooldown_remaining());
         state = mix(state, static_cast<std::uint32_t>(cooldown));
         state = mix(state, static_cast<std::uint32_t>(cooldown >> 32));

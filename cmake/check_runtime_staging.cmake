@@ -39,7 +39,7 @@ function(create_fixture_directory_link target link)
         # directory junctions exercise the same path checks without it.
         file(WRITE "${fixture}/junction.ps1"
             "param([string]$Link, [string]$Target)\nNew-Item -ItemType Junction -Path $Link -Target $Target -ErrorAction Stop | Out-Null\n")
-        execute_process(COMMAND powershell.exe -NoProfile -File "${fixture}/junction.ps1"
+        execute_process(COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${fixture}/junction.ps1"
             -Link "${link}" -Target "${target}"
             RESULT_VARIABLE result OUTPUT_QUIET ERROR_VARIABLE error)
     endif()

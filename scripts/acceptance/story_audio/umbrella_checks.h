@@ -25,9 +25,23 @@ void check_umbrella_cues(World& world)
 	update_weapon(*weapon, true);
 	require(world.wave_plays(canopy.open_sound.name) == 2,
 		"Reopening the umbrella did not play its opening sound");
-	for (int i = 1; i < canopy.hits; ++i) { weapon->take_canopy_hit(); }
+	// Wave 5 (#10): advance past the 0.065s block-sound cooldown between distinct
+	// hits, and verify an immediate second hit in the same frame is throttled.
+	for (int i = 1; i < canopy.hits; ++i)
+	{
+		if (i == 1)
+		{
+			weapon->take_canopy_hit();
+			require(world.wave_plays(canopy.block_sound.name) == 1,
+				"Rapid back-to-back canopy hits bypassed block sound cooldown");
+			update_weapon(*weapon, true, 0.07f);
+			continue;
+		}
+		update_weapon(*weapon, true, 0.07f);
+		weapon->take_canopy_hit();
+	}
 	weapon->take_canopy_hit();
-	require(world.wave_plays(canopy.block_sound.name) == canopy.hits - 1 &&
+	require(world.wave_plays(canopy.block_sound.name) == canopy.hits - 2 &&
 		world.wave_plays(canopy.break_sound.name) == 1,
 		"Umbrella ordinary blocks, final break or hits during recovery sounded out of order");
 	const float gain = world.preferences.sfx_gain();

@@ -17,6 +17,7 @@
 #include <fstream>
 #include <limits>
 #include <string_view>
+#include <unordered_set>
 
 using namespace labrador;
 namespace key = level_format::key;
@@ -310,7 +311,7 @@ void LevelLoadedInfo::validate_stations(const RectangleF& out_of_bounds) const
 	const JsonValue stations = root.array(key::stations);
 	const station_contract::Rectangle arena{ out_of_bounds.x, out_of_bounds.y,
 		out_of_bounds.width, out_of_bounds.height };
-	std::vector<std::string> seen;
+	std::unordered_set<std::string> seen;
 	for (size_t index = 0; index < stations.size(); ++index)
 	{
 		const JsonValue station = stations.at(index);
@@ -425,7 +426,13 @@ void LevelLoadedInfo::validate_content(const LevelObjectBuilder& builder,
 		const SoundBank* bank = audio_resources.sound_bank(this->sound_bank_name());
 		if (this->has_music())
 		{
-			bank->resolve_effect(this->music_name());
+			bool has_stream = false;
+			try { has_stream = audio_resources.music(this->music_name()) != nullptr; }
+			catch (const std::out_of_range&) {}
+			if (!has_stream)
+			{
+				bank->resolve_effect(this->music_name());
+			}
 		}
 		if (this->has_end_sting())
 		{

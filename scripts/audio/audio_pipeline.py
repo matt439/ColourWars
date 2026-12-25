@@ -367,6 +367,10 @@ def inspect_bank(path: Path, exports: list[dict]) -> dict:
     return {"path": str(path), "bytes": len(data), "entries": count, "sha256": sha256(path)}
 
 
+def is_music_stream(cue: dict) -> bool:
+    return bool(cue.get("stream", cue["id"].startswith("music.") and bool(cue["loop"])))
+
+
 def build(manifest: dict, report: dict, output: Path, root: Path = REPOSITORY) -> dict:
     require(output.resolve().is_relative_to((root / "out").resolve()),
             "derived output must stay under repository out/; publish_runtime_bank.py replaces the live bank")
@@ -376,9 +380,26 @@ def build(manifest: dict, report: dict, output: Path, root: Path = REPOSITORY) -
     require(xwbtool.is_file(), "checked-in XWBTool.exe is missing")
     waves = output / "waves"
     waves.mkdir(parents=True, exist_ok=True)
+    music_dir = output / "music"
+    music_dir.mkdir(parents=True, exist_ok=True)
     exports = []
+    bank_exports = []
+    music_streams = []
     for cue, measured in zip(manifest["cues"], report["cues"], strict=True):
         source = repository_file(cue["path"], root)
+        if is_music_stream(cue):
+            ogg_target = music_dir / f"{cue['id']}.ogg"
+            subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+                            "-i", str(source), "-vn", "-map_metadata", "-1",
+                            "-c:a", "libvorbis", "-q:a", "6", str(ogg_target)], check=True)
+            ogg_sha = sha256(ogg_target)
+            ogg_bytes = ogg_target.stat().st_size
+            stream_entry = {**measured, "export_path": str(ogg_target), "encoding": "ogg-vorbis",
+                            "export_frames": measured["frames"], "export_sha256": ogg_sha,
+                            "export_bytes": ogg_bytes}
+            music_streams.append(stream_entry)
+            exports.append(stream_entry)
+            continue
         target = waves / f"{cue['id']}.wav"
         exported = {**measured, "export_path": str(target), "encoding": "pcm16", "export_frames": measured["frames"]}
         if cue["id"].startswith("music."):
@@ -400,10 +421,12 @@ def build(manifest: dict, report: dict, output: Path, root: Path = REPOSITORY) -
         else:
             shutil.copyfile(source, target)
         exported["export_sha256"] = sha256(target)
+        bank_exports.append(exported)
         exports.append(exported)
+    require(bool(bank_exports), "no wave-bank cues to pack")
     bank = output / "paint_exe.xwb"
     listing = output / "waves.txt"
-    listing.write_text("\n".join(exported["export_path"] for exported in exports) + "\n", encoding="utf-8")
+    listing.write_text("\n".join(exported["export_path"] for exported in bank_exports) + "\n", encoding="utf-8")
     subprocess.run([str(xwbtool), "-nologo", "-nc", "-f", "-y", "-o", str(bank), "-flist", str(listing)], check=True)
     # XWBTool's WAVEBANKDATA ends with its wall-clock BuildTime (FILETIME).
     # It has no playback role. Clear it so a fresh export reproduces the receipt.
@@ -416,14 +439,15 @@ def build(manifest: dict, report: dict, output: Path, root: Path = REPOSITORY) -
                 "cannot identify XWBTool bank metadata")
         output_bank.seek(metadata + length - 8)
         output_bank.write(bytes(8))
-    bank_report = inspect_bank(bank, exports)
-    definition = {"waves": [cue["id"] for cue in manifest["cues"]],
+    bank_report = inspect_bank(bank, bank_exports)
+    definition = {"waves": [exported["id"] for exported in bank_exports],
                   "create_effect_instance_for_each_wave": False, "sound_effect_instances": []}
     (output / "paint_exe.json").write_text(json.dumps(definition, indent=2) + "\n", encoding="utf-8")
     decoded_warnings = [f"{exported['id']} (decoded MS-ADPCM): {warning}"
-                        for exported in exports for warning in exported.get("decoded", {}).get("warnings", [])]
+                        for exported in bank_exports for warning in exported.get("decoded", {}).get("warnings", [])]
     return {**report, "warnings": report["warnings"] + decoded_warnings,
-            "exports": exports, "bank": bank_report,
+            "exports": exports, "bank_exports": bank_exports, "music_streams": music_streams,
+            "bank": bank_report,
             "tools": {"ffmpeg": subprocess.run([ffmpeg, "-version"], capture_output=True, text=True, check=True).stdout.splitlines()[0],
                       "xwbtool_sha256": sha256(xwbtool)}}
 

@@ -111,17 +111,29 @@ namespace
 		return rectangle;
 	}
 
-	// A ramp's triangle, with its bounding box inside the format's limits.
-	TriangleRightAxisAligned decode_triangle(const JsonValue& json)
+	// A ramp's triangle, validated against the shared upright right-triangle
+	// contract and the format's bounding-box limits.
+	TriangleRightAxisAligned decode_triangle(const JsonValue& json, bool rise_right)
 	{
 		const JsonValue triangle_json = json.object(key::triangle);
+		const double x1 = triangle_json.number("x1");
+		const double y1 = triangle_json.number("y1");
+		const double x2 = triangle_json.number("x2");
+		const double y2 = triangle_json.number("y2");
+		const double x3 = triangle_json.number("x3");
+		const double y3 = triangle_json.number("y3");
+		try
+		{
+			level_format::validate_ramp_triangle(x1, y1, x2, y2, x3, y3, rise_right);
+		}
+		catch (const std::invalid_argument& error)
+		{
+			throw std::runtime_error(triangle_json.where() + " " + error.what());
+		}
 		const TriangleRightAxisAligned triangle(
-			triangle_json.number("x1"),
-			triangle_json.number("y1"),
-			triangle_json.number("x2"),
-			triangle_json.number("y2"),
-			triangle_json.number("x3"),
-			triangle_json.number("y3"));
+			static_cast<float>(x1), static_cast<float>(y1),
+			static_cast<float>(x2), static_cast<float>(y2),
+			static_cast<float>(x3), static_cast<float>(y3));
 		const RectangleF box = triangle.bounding_box();
 		try
 		{
@@ -552,7 +564,8 @@ std::unique_ptr<CollisionObject>
 	{
 		const CollisionObjectType collision_type = collision_type_of(json, type);
 
-		const TriangleRightAxisAligned triangle = decode_triangle(json);
+		const TriangleRightAxisAligned triangle = decode_triangle(
+			json, collision_type == CollisionObjectType::structure_ramp_right);
 
 		// The sheet's ramp frame is right-handed; mirror it for left-handed collision geometry.
 		const SpriteFlip flip =
@@ -647,7 +660,8 @@ LevelObjectBuilder::StageContext
 		}
 		else if (type == object_type::structure_ramp)
 		{
-			const TriangleRightAxisAligned triangle = decode_triangle(object);
+			const TriangleRightAxisAligned triangle = decode_triangle(
+				object, collision_type_of(object, type) == CollisionObjectType::structure_ramp_right);
 			int corner_index = -1;
 			for (int i = 0; i < 3; ++i)
 			{
@@ -847,7 +861,9 @@ std::vector<std::unique_ptr<GameObject>>
 		{
 			const JsonValue entry = non_collision_json.at(index);
 			if (!entry.has(key::name)) { continue; }
-			const std::string name = entry.string(key::name);
+			std::string name;
+			try { name = entry.string(key::name); }
+			catch (const std::runtime_error&) { continue; }
 			if (!paper_sky_index && name == "paper_sky")
 			{
 				paper_sky_index = index;

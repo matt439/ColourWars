@@ -46,16 +46,19 @@ game/                  the game executable and the colourwars_game library
                        shader playground is compiled into the executable
   content/             runtime assets staged beside the exe: manifest, tuning,
                        presentation, levels, fonts, textures, the sound bank
+                       (sounds/paint_exe.xwb) and streamed music (music/*.ogg)
   art/, audio/         sources, recipes and provenance for that content; never staged
 editor/                ColourWarsEditor.exe, the desktop level editor, and the
                        colourwars_level_document library it shares with its checks;
                        colourwars_editor_shell is the window the DPI probe also links
 scripts/               acceptance probes, check and build scripts; see scripts/README.md
 docs/                  guides, owners of open work and frozen reviews; see docs/README.md
-cmake/                 runtime staging, the build stamp, wave-bank and font checks,
-                       release packaging
+cmake/                 runtime staging, the build stamp, wave-bank, music-stream
+                       and font checks, release packaging
 external/labrador/     the engine, a submodule at a pinned revision
-external/rapidjson/    vendored JSON reader for the save and level files
+external/rapidjson/    vendored JSON reader/writer and schema validator for
+                       level files, locales, paint_fill, tune_spans and the
+                       level editor; save files use labrador::JsonWriter
 ```
 
 On a first run with neither a per-user nor legacy save, the shell's

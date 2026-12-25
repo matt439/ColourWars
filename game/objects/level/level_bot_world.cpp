@@ -88,7 +88,7 @@ BotBody LevelBotWorld::body(int participant) const
     body.ammo = player.weapon_ammo();
     body.handicap = player.handicap();
     body.underfoot_enabled = underfoot.enabled;
-    body.underfoot_team = underfoot.step_team;
+    body.underfoot_team = player.upcoming_underfoot_team();
     body.weapon = weapon.type();
     body.canopy_broken = body.weapon == WeaponType::umbrella && weapon.canopy_state().recovery_remaining > 0.0f;
     const WeaponReadiness readiness = weapon.readiness();
@@ -116,6 +116,18 @@ std::optional<BotFillObservation> LevelBotWorld::visible_fill(PlayerTeam viewer,
     const std::function<bool(Vector2F)>& sees) const
 {
     if (!this->fill_ || !this->fill_->unlocked() || viewer == PlayerTeam::none) { return std::nullopt; }
+    // Skip per-tile visibility raycasts when our team already holds the fill.
+    if (this->fill_->last_team() == viewer ||
+        (this->fill_->leader() == viewer && !this->fill_->needs_trigger_tap()))
+    {
+        return std::nullopt;
+    }
+    const auto& targets = this->fill_->target_tiles();
+    if (std::none_of(targets.begin(), targets.end(),
+        [viewer](const PaintSurfaceSample& tile) { return tile.team != viewer; }))
+    {
+        return std::nullopt;
+    }
     const auto visible_tiles = [&](const std::vector<PaintSurfaceSample>& tiles)
     {
         std::vector<BotFillTile> visible;
@@ -163,6 +175,12 @@ std::optional<Vector2F> LevelBotWorld::active_fill_beacon(PlayerTeam viewer) con
     if (this->fill_->last_team() == viewer ||
         (this->fill_->leader() == viewer && !this->fill_->needs_trigger_tap()) ||
         this->fill_->cooldown_remaining() > 3.0)
+    {
+        return std::nullopt;
+    }
+    const auto& targets = this->fill_->target_tiles();
+    if (std::none_of(targets.begin(), targets.end(),
+        [viewer](const PaintSurfaceSample& tile) { return tile.team != viewer; }))
     {
         return std::nullopt;
     }

@@ -1,5 +1,9 @@
 #include "game/pch.h"
 #include "game/ai/match_bot_driver.h"
+#include "game/debug/dev_tools.h"
+#if COLOURWARS_DEV_TOOLS
+#include "game/debug/replay/match_fingerprint.h"
+#endif
 #include "game/objects/terrain/paint_fill.h"
 #include "scripts/acceptance/bot_navigation/fixtures.h"
 
@@ -352,6 +356,33 @@ namespace
             require(same_tap.burst && pre_full.last_team() == a && !pre_full.needs_trigger_tap(),
                 "A post-unlock tap by Team A on a 100% pre-painted trigger did not burst");
         }
+#if COLOURWARS_DEV_TOOLS
+        // C06: MatchFingerprint::of() includes PaintFill state (unlocked,
+        // needs_trigger_tap, unlock_time_remaining) and reacts to fill transitions.
+        {
+            auto settings = one_bot_roster(stage, 120, b, WeaponType::sprayer, BotDifficulty::normal);
+            auto level = world.build(settings);
+            level->start_without_countdown();
+            const MatchFingerprint before = MatchFingerprint::of(*level, 0);
+            auto inputs = physical_inputs();
+            require(level->place_player(0, { 1670, 680 }), "C06: cannot position sprayer");
+            for (int tick = 0; tick < 240 && level->paint_fill()->last_team() == neutral; ++tick)
+            {
+                const auto centre = level->player(0).center();
+                const float y = 738.0f + static_cast<float>(tick % 50);
+                const float angle = std::atan2(y - centre.y, 1940.0f - centre.x);
+                inputs.front().primary_shoot = true;
+                inputs.front().shoot_direction_requested = true;
+                inputs.front().shoot_angle = angle;
+                inputs.front().shoot_direction = Vector2F::unit_vec_from_angle(angle);
+                level->update(inputs, dt);
+            }
+            const MatchFingerprint after = MatchFingerprint::of(*level, 0);
+            require(before.paint_fill_hash.has_value() && after.paint_fill_hash.has_value() &&
+                *before.paint_fill_hash != *after.paint_fill_hash,
+                "C06: MatchFingerprint paint_fill_hash did not reflect PaintFill transition");
+        }
+#endif
     }
 }
 

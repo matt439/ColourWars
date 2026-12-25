@@ -10,7 +10,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <string>
-#include <vector>
+#include <unordered_set>
 
 namespace station_contract
 {
@@ -30,7 +30,7 @@ namespace station_contract
 
     // Spelling, the reserved spawn names and repeats; `seen` holds the names
     // before this one and gains it.
-    inline void validate_name(const std::string& name, std::vector<std::string>& seen)
+    inline void validate_name(const std::string& name, std::unordered_set<std::string>& seen)
     {
         const bool spelled = !name.empty() && std::all_of(name.begin(), name.end(),
             [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'; });
@@ -44,11 +44,10 @@ namespace station_contract
             throw std::invalid_argument("names a station '" + name +
                 "', which every level already has (its team's first spawn).");
         }
-        if (std::find(seen.begin(), seen.end(), name) != seen.end())
+        if (!seen.insert(name).second)
         {
             throw std::invalid_argument("repeats the station name '" + name + "'.");
         }
-        seen.push_back(name);
     }
 
     // A player built outside out_of_bounds is eliminated on its first tick.

@@ -23,7 +23,7 @@ namespace
     constexpr unsigned int level_seed = 5242;
     constexpr double frame_budget_us = 1.0e6 / 60.0;
     const float dt = simulation::seconds_per_step;
-    const char* const stages[] = { "crossfeed", "close_quarters", "king_of_the_hill", "turbulence", "press_tower" };
+    const char* const stages[] = { "crossfeed", "close_quarters", "king_of_the_hill", "turbulence", "press_tower", "sluice_works" };
 
     double micros(Clock::duration elapsed)
     { return std::chrono::duration<double, std::micro>(elapsed).count(); }
@@ -61,7 +61,7 @@ namespace
         int bots;
         int rotation;
         BotDifficulty difficulty;
-        WeaponType tool(int seat) const { return static_cast<WeaponType>((rotation + seat) % 5); }
+        WeaponType tool(int seat) const { return static_cast<WeaponType>((rotation + seat) % 6); }
     };
 
     // One idle human view; bots alternate teams so every roster has opponents.
@@ -259,8 +259,12 @@ int main(int argc, char** argv)
         }
         report("all", all);
         std::cout << "MEASURE bot scan cost trials=" << trials << " bots_moved=" << moved << '/' << bots << '\n';
-        require(trials == 225 && bots == 450 && moved == bots, "A scan-cost bot did not move");
-        std::cout << "PASS 225 bounded 1-3 bot scan-cost trials over five shipped arenas, five tool rotations and three "
+        const int expected_trials = static_cast<int>(std::size(stages)) * 3 * 3 * 5;
+        const int expected_bots = static_cast<int>(std::size(stages)) * 6 * 3 * 5;
+        require(trials == expected_trials && bots == expected_bots && moved == bots,
+            "A scan-cost bot did not move");
+        std::cout << "PASS " << trials << " bounded 1-3 bot scan-cost trials over " << std::size(stages)
+            << " shipped arenas, five tool rotations (covering six tools) and three "
             "difficulties, 1800 active steps each; every bot moved; timings are measurements against a "
             << std::setprecision(1) << frame_budget_us / 1000.0 << " ms frame\n";
         return 0;

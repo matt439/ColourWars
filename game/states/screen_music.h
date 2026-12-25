@@ -22,15 +22,21 @@ public:
 	void suspend();
 	void resume();
 	void fade_out();
+	void cancel_fade_out();
 	bool finished() const;
 private:
 	const PlaySettings* preferences_ = nullptr;
 	PresentationSound music_;
 	MusicMixPresentation mix_;
+	labrador::MusicStream* stream_ = nullptr;
 	labrador::SoundBank::EffectHandle effect_;
 	MusicEnvelope envelope_;
 	bool loop_ = false;
 	bool leaving_ = false;
 	void apply_gain();
 	bool restart_lost_loop();
+	bool voice_audible() const;
+	labrador::SoundState voice_state() const;
+	void play_voice(bool loop, float volume);
+	void stop_voice();
 };

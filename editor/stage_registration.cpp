@@ -53,10 +53,20 @@ namespace colourwars_editor
             return text;
         }
 
+        fs::path strip_trailing_separators(const fs::path& path)
+        {
+            fs::path result = path.lexically_normal();
+            while (!result.has_filename() && result != result.root_path())
+            {
+                result = result.parent_path();
+            }
+            return result;
+        }
+
         bool same_path(const fs::path& first, const fs::path& second)
         {
-            const std::wstring a = first.lexically_normal().native();
-            const std::wstring b = second.lexically_normal().native();
+            const std::wstring a = strip_trailing_separators(first).native();
+            const std::wstring b = strip_trailing_separators(second).native();
             return a.size() <= static_cast<std::size_t>(std::numeric_limits<int>::max()) &&
                 b.size() <= static_cast<std::size_t>(std::numeric_limits<int>::max()) &&
                 CompareStringOrdinal(a.data(), static_cast<int>(a.size()),
@@ -65,7 +75,7 @@ namespace colourwars_editor
 
         fs::path safe_existing(const fs::path& path, bool directory)
         {
-            const fs::path absolute = fs::absolute(path).lexically_normal();
+            const fs::path absolute = strip_trailing_separators(fs::absolute(path));
             fs::path at = absolute.root_path();
             for (const auto& component : absolute.relative_path())
             {
@@ -95,6 +105,22 @@ namespace colourwars_editor
         bool valid_basename(const std::string& name)
         {
             return user_stage_contract::usable_name(name);
+        }
+
+        // Music stream identifiers use dot-separated segments (e.g. music.close_quarters).
+        bool valid_music_basename(const std::string& name)
+        {
+            if (name.empty() || name.size() > user_stage_contract::max_name_length) return false;
+            std::size_t start = 0;
+            while (start <= name.size())
+            {
+                const std::size_t dot = name.find('.', start);
+                const std::size_t end = dot == std::string::npos ? name.size() : dot;
+                if (!valid_basename(name.substr(start, end - start))) return false;
+                if (dot == std::string::npos) break;
+                start = dot + 1;
+            }
+            return true;
         }
 
         bool asset_path(const std::string& value)
@@ -180,27 +206,7 @@ namespace colourwars_editor
 
         bool is_blank_after_transliteration(std::string_view value)
         {
-            static const std::vector<std::string> spaces = []
-            {
-                std::vector<std::string> result;
-                for (const drawable_text_contract::Transliteration& entry : drawable_text_contract::transliterations)
-                {
-                    if (!entry.ascii.empty() && entry.ascii.find_first_not_of(' ') == std::string_view::npos)
-                    {
-                        result.push_back(utf8_code_point(entry.code_point));
-                    }
-                }
-                return result;
-            }();
-            while (!value.empty())
-            {
-                if (value.front() == ' ') { value.remove_prefix(1); continue; }
-                const auto match = std::find_if(spaces.begin(), spaces.end(),
-                    [value](const std::string& candidate) { return value.starts_with(candidate); });
-                if (match == spaces.end()) { return false; }
-                value.remove_prefix(match->size());
-            }
-            return true;
+            return !drawable_text_contract::is_single_line_nonblank(value);
         }
 
         rapidjson::Document json_document(const std::string& source, const std::string& label)
@@ -629,17 +635,19 @@ namespace colourwars_editor
                 level_group = index; ++level_groups;
                 if (directory != "levels/") fail("Registration requires one level group for ./levels/");
             }
-            else if (kind == "sound_bank")
+            else if (kind == "sound_bank" || kind == "music")
             {
                 const Json& optional = field(group, "optional");
-                if (!optional.IsBool() || !optional.GetBool()) fail("Sound banks must remain optional");
+                if (!optional.IsBool() || !optional.GetBool())
+                    fail(kind == "music" ? "Music streams must remain optional" : "Sound banks must remain optional");
             }
             const Json& names = field(group, "names");
             if (!names.IsArray() || names.Empty()) fail("Manifest names must be nonempty arrays");
             for (const Json& value : names.GetArray())
             {
                 const std::string name = text(value, "name");
-                if (!valid_basename(name)) fail("Invalid manifest basename: " + name);
+                if (!(kind == "music" ? valid_music_basename(name) : valid_basename(name)))
+                    fail("Invalid manifest basename: " + name);
                 if (!identifiers.insert(kind + ":" + folded(name)).second)
                     fail("Duplicate/case-alias manifest identifier: " + name);
                 if (kind == "level") level_names.push_back(name);

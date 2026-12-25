@@ -148,7 +148,7 @@ void practice_replay_checks(Application& app, Registry<LevelLoadedInfo>& levels,
     {
         stack.clear(); stack.push(std::make_unique<ResumeProbeRoot>());
         auto owned = std::make_unique<GameLevel>(&data, plan, start); GameLevel* game = owned.get();
-        stack.push<EndMenuAction>(std::move(owned), [](const EndMenuAction&) {});
+        stack.push<GameMenu::MatchReturn>(std::move(owned), [](const GameMenu::MatchReturn&) {});
         return game;
     };
     const auto live = [&](GameLevel& game)

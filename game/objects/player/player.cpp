@@ -730,6 +730,15 @@ PlayerPaintUnderfootState Player::paint_underfoot_state() const
     return { true, this->underfoot_support_team_, this->underfoot_step_team_ };
 }
 
+PlayerTeam Player::upcoming_underfoot_team() const
+{
+    if (!this->player_tuning().paint_underfoot.enabled || !this->can_act()) { return PlayerTeam::none; }
+    const bool fixed_slab_ground = this->is_on_ramp() && this->fixed_slab_support_.has_value();
+    if (!this->on_flat_ground() && !fixed_slab_ground) { return PlayerTeam::none; }
+    return this->underfoot_support_team_ != PlayerTeam::none ?
+        this->underfoot_support_team_ : this->underfoot_step_team_;
+}
+
 float Player::underfoot_speed_multiplier() const
 {
     const PaintUnderfootTuning& effect = this->player_tuning().paint_underfoot;

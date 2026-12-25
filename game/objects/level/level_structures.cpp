@@ -240,6 +240,116 @@ void LevelStructures::admit_horizontal(const Scene& scene, std::span<Player* con
     }
 }
 
+void LevelStructures::validate_static_admission(const RectangleF& out_of_bounds,
+    std::span<const std::unique_ptr<CollisionObject>> built_objects,
+    const PlayerTuning& player_tuning)
+{
+    std::vector<const TranslatingStructurePaintable*> movers;
+    std::vector<const CollisionObject*> obstacles;
+    for (const auto& entry : built_objects)
+    {
+        if (entry == nullptr) { continue; }
+        const CollisionObject* object = entry.get();
+        obstacles.push_back(object);
+        const Structure* surface = Collider::of(*object).structure();
+        if (surface != nullptr && surface->mover() != nullptr)
+        {
+            movers.push_back(surface->mover());
+        }
+    }
+    if (movers.empty()) { return; }
+    const HorizontalBox world = horizontal_box(out_of_bounds);
+    const Vector2F body_size = player_tuning.size;
+    horizontal_finite(body_size.x);
+    horizontal_finite(body_size.y);
+    if (!(body_size.x > 0.0f) || !(body_size.y > 0.0f))
+    { throw std::invalid_argument("Horizontal motion requires positive player body size."); }
+    for (const TranslatingStructurePaintable* mover : movers)
+    {
+        const HorizontalBox path = horizontal_path(*mover);
+        if (!horizontal_contains(world, path))
+        { throw std::invalid_argument("Horizontal motion platform envelope leaves Scene bounds."); }
+        const HorizontalBox standing = horizontal_motion_contract::standing(path, body_size.x, body_size.y);
+        if (!horizontal_contains(world, standing))
+        { throw std::invalid_argument("Horizontal motion standing envelope leaves Scene bounds."); }
+        const bool lift = mover->motion_state().spec.vertical();
+        const HorizontalBox underside = lift ?
+            horizontal_motion_contract::underside(path, body_size.x, body_size.y) : HorizontalBox{};
+        if (lift && !horizontal_contains(world, underside))
+        { throw std::invalid_argument("Vertical lift clearance beneath its lowest pose leaves Scene bounds."); }
+        const HorizontalBox column = lift ?
+            horizontal_motion_contract::column(path, body_size.x, body_size.y) : HorizontalBox{};
+        for (const CollisionObject* object : obstacles)
+        {
+            const Structure* surface = Collider::of(*object).structure();
+            if (object == mover || surface == nullptr) { continue; }
+            if (object->shape() == nullptr)
+            { throw std::invalid_argument("Horizontal motion blocking geometry has no shape."); }
+            const RectangleF actual = object->shape()->bounding_box();
+            const HorizontalBox obstacle = surface->mover() != nullptr ?
+                horizontal_path(*surface->mover()) : horizontal_box(actual);
+            horizontal_finite(static_cast<double>(body_size.x) + actual.width);
+            horizontal_finite(static_cast<double>(body_size.y) + actual.height);
+            if (horizontal_intersects(path, obstacle))
+            { throw std::invalid_argument("Horizontal motion platform envelope intersects blocking geometry."); }
+            if (horizontal_intersects(standing, obstacle))
+            { throw std::invalid_argument("Horizontal motion standing envelope intersects blocking geometry."); }
+            if (lift && horizontal_intersects(underside, obstacle))
+            { throw std::invalid_argument("Vertical lift needs a full body height clear beneath its lowest pose."); }
+            if (lift && horizontal_intersects(column, obstacle))
+            { throw std::invalid_argument("Vertical lift needs a body width clear beside its whole shaft."); }
+        }
+    }
+    // Initial zero-velocity fixed-step budget check (matching validate_budget).
+    for (float value : { player_tuning.max_velocity.x, player_tuning.max_velocity.y,
+        player_tuning.x_initial_velocity, player_tuning.x_acceleration, player_tuning.x_deacceleration,
+        player_tuning.gravity, player_tuning.ramp_gravity_multiplier, player_tuning.jump_launch_velocity,
+        player_tuning.drop_down_velocity, player_tuning.jump_acceleration,
+        player_tuning.paint_underfoot.own_speed_multiplier, player_tuning.paint_underfoot.enemy_speed_multiplier })
+    { horizontal_finite(static_cast<double>(value)); }
+    const double factor = player_tuning.paint_underfoot.enabled ?
+        std::max(1.0, static_cast<double>(player_tuning.paint_underfoot.own_speed_multiplier)) : 1.0;
+    const double step = static_cast<double>(simulation::seconds_per_step);
+    const double cap_x = horizontal_up(std::abs(static_cast<double>(player_tuning.max_velocity.x)) * factor);
+    const double cap_y = horizontal_up(std::abs(static_cast<double>(player_tuning.max_velocity.y)));
+    const double personal_x = horizontal_up(cap_x * step);
+    const double personal_y = horizontal_up(cap_y * step);
+    double maximum_path = 0.0;
+    double maximum_lift = 0.0;
+    for (const TranslatingStructurePaintable* mover : movers)
+    {
+        const HorizontalMotionSpec spec = mover->motion_state().spec;
+        HorizontalMotion::validate_spec(spec);
+        double& maximum = spec.vertical() ? maximum_lift : maximum_path;
+        maximum = std::max(maximum, horizontal_up(
+            2.0 * static_cast<double>(spec.travel()) / static_cast<double>(spec.period_seconds) * step));
+    }
+    const double x_scale = horizontal_finite(std::max(std::abs(world.left), std::abs(world.right)) + personal_x + maximum_path);
+    const double y_scale = horizontal_finite(std::max(std::abs(world.top), std::abs(world.bottom)) + personal_y + maximum_lift);
+    const double x_ulp = horizontal_ulp(horizontal_finite(2.0 * x_scale));
+    const double y_ulp = horizontal_ulp(horizontal_finite(2.0 * y_scale));
+    const double personal = horizontal_up(personal_x + 4.0 * x_ulp);
+    const double vertical = horizontal_up(personal_y + 4.0 * y_ulp);
+    const double body_width = static_cast<double>(body_size.x) - 2.0 * x_ulp;
+    const double body_height = static_cast<double>(body_size.y) - 2.0 * y_ulp;
+    for (const TranslatingStructurePaintable* mover : movers)
+    {
+        const HorizontalMotionSpec spec = mover->motion_state().spec;
+        const bool lift = spec.vertical();
+        const double movement = horizontal_up(
+            2.0 * static_cast<double>(spec.travel()) / static_cast<double>(spec.period_seconds) * step +
+            16.0 * (lift ? y_ulp : x_ulp));
+        const double mover_width = static_cast<double>(spec.anchor.width) - 2.0 * x_ulp;
+        const double mover_height = static_cast<double>(spec.anchor.height) - 2.0 * y_ulp;
+        if (!(personal + (lift ? 16.0 * x_ulp : movement) < std::min(body_width, mover_width)))
+        { throw std::invalid_argument("Horizontal motion relative horizontal displacement is unsafe."); }
+        const double height_bound = horizontal_finite(body_height + mover_height);
+        const double relative_vertical = lift ? horizontal_up(vertical + movement) : vertical;
+        if (!(body_height > 0.0) || !(mover_height > 0.0) || !(relative_vertical < height_bound))
+        { throw std::invalid_argument("Horizontal motion relative vertical displacement is unsafe."); }
+    }
+}
+
 void LevelStructures::validate_admission(const Scene& scene, std::span<Player* const> players) const
 {
     if (!this->has_horizontal_motion()) { return; }

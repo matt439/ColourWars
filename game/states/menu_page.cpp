@@ -206,7 +206,12 @@ void MenuPage::set_prompts(const std::wstring& legend, const PromptBarPresentati
 
 void MenuPage::draw(Renderer& renderer) const
 {
-	crt_trial::clear(renderer, this->data()->crt_runtime());
+	// Only full-screen pages clear the CRT target; overlays (Pause/Results/End)
+	// draw over GameLevel's already-cleared frame.
+	if (this->covers_screen())
+	{
+		crt_trial::clear(renderer, this->data()->crt_runtime());
+	}
 	std::vector<UiLayer> layers;
 
 	layers.push_back({ this->texture_container_.get(), TextureFilter::point });

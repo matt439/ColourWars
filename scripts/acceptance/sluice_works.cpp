@@ -107,9 +107,14 @@ namespace
         const auto& gate = *level->team_gates().front();
         const auto bridge = world.named("inspection_bridge");
         int open_ticks = 0, bridge_ticks = 0, gate_ticks = 0;
-        for (int tick = 0; tick < 1200; ++tick)
+        const PaintFill* fill = level->paint_fill();
+        require(fill != nullptr && !fill->unlocked(),
+            "Sluice Works Act-3 paint_fill must start locked on a 60s match");
+        bool saw_unlock = false;
+        for (int tick = 0; tick < 2400; ++tick)
         {
             level->update(inputs, dt);
+            if (fill->unlocked()) { saw_unlock = true; }
             if (gate.open_for() != PlayerTeam::none) { ++open_ticks; }
             for (int seat = 1; seat < 4; ++seat)
             {
@@ -126,8 +131,10 @@ namespace
                 }
             }
         }
-        std::cout << "MEASURE Sluice Works seed=" << trial_seed << " ticks=1200 open_ticks=" << open_ticks
-            << " bot_bridge_ticks=" << bridge_ticks << " bot_gate_ticks=" << gate_ticks << '\n';
+        std::cout << "MEASURE Sluice Works seed=" << trial_seed << " ticks=2400 open_ticks=" << open_ticks
+            << " bot_bridge_ticks=" << bridge_ticks << " bot_gate_ticks=" << gate_ticks
+            << " act3_unlocked=" << saw_unlock << '\n';
+        require(saw_unlock, "Sluice Works Act-3 paint_fill did not unlock by 30s remaining");
         require(open_ticks > 0 && bridge_ticks > 0 && gate_ticks > 0,
             "The seeded bots did not use both the upper bridge and the paint-opened channel");
     }

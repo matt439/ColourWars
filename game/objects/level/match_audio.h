@@ -74,7 +74,8 @@ public:
 
 private:
 	// The arena loop resumes only from a pause, and at the gain the fade and
-	// the duck have reached, not where it was left.
+	// the duck have reached, not where it was left. Prefers a streamed
+	// MusicStream from AudioResources, falling back to a SoundBank effect.
 	class MusicVoice final : public MatchVoice
 	{
 	public:
@@ -82,9 +83,17 @@ private:
 		MusicVoice(const MatchAudio* audio, const std::string& sound_bank_name,
 			const labrador::AudioResources* audio_resources,
 			const std::string& effect_name);
+		bool valid() const override;
+		bool audible() const override;
+		void play(bool loop, float volume, float pitch = 0.0f) override;
+		void set_volume(float volume) override;
+		labrador::SoundState state() const override;
+		void pause() override;
 		void resume() override;
+		void stop() override;
 	private:
 		const MatchAudio* audio_ = nullptr;
+		labrador::MusicStream* stream_ = nullptr;
 	};
 
 	MusicVoice& active_music();

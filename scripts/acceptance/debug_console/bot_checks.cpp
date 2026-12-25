@@ -125,6 +125,15 @@ namespace debug_console_acceptance
 		impl.execute("status");
 		require(log_contains(impl.log(), " idle team b sprayer bot paint", DebugSeverity::info),
 			"status names each seat's bot");
+		// C47: players N idle assigns "idle" (matching bot all idle); players N off clears dummy_bot_.
+		require(impl.execute("players 4 idle").ok &&
+			director.before_match_update(match, 1.0f / 60.0f) &&
+			impl.status_strip().find("BOTS 3x idle") != std::string::npos,
+			"C47: players 4 idle assigns idle to the three dummies: " + impl.status_strip());
+		require(impl.execute("players 4 off").ok &&
+			director.before_match_update(match, 1.0f / 60.0f) &&
+			impl.status_strip().find("BOTS") == std::string::npos,
+			"C47: players 4 off clears dummy_bot_: " + impl.status_strip());
 		director.detach_match(match);
 		impl.execute("bot off");
 

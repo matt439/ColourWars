@@ -256,7 +256,7 @@ void debug_background_checks(Application& app, Registry<LevelLoadedInfo>& levels
         }
         stack.push(std::make_unique<ResumeProbeRoot>());
         auto owner = std::make_unique<GameLevel>(&data, settings); game = owner.get();
-        stack.push<EndMenuAction>(std::move(owner), [](const EndMenuAction&) {});
+        stack.push<GameMenu::MatchReturn>(std::move(owner), [](const GameMenu::MatchReturn&) {});
     };
     const auto live = [&]
     {

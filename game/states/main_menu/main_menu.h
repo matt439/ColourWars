@@ -193,6 +193,7 @@ protected:
 private:
     void refresh();
     int page_ = 0;
+    uint64_t label_revision_ = 0;
     std::unique_ptr<MenuPaperArtwork> paper_;
     std::unique_ptr<labrador::UiTexture> background_;
     std::unique_ptr<labrador::UiText> heading_, body_, next_, back_;
@@ -413,6 +414,7 @@ private:
 	std::vector<std::unique_ptr<colourwars::UiTextDropShadow>> players_;
 	std::vector<std::unique_ptr<JoinMotionRow>> join_motion_;
 	int host_row_ = 1;
+	std::array<std::optional<int>, input_slots::pad_count> pre_profile_boost_{};
 	std::unique_ptr<labrador::UiTexture> host_cursor_;
 	bool change_host_row(labrador::Direction direction);
 };

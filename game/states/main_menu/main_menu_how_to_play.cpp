@@ -25,8 +25,10 @@ void MainMenuHowToPlay::refresh()
             return slots;
         }();
         const auto& bindings = this->settings_session()->input_bindings();
+        const Keyboard* keyboard = this->data()->keyboard();
+        this->label_revision_ = keyboard != nullptr ? keyboard->label_revision() : 0;
         copy = words.learn_controls + L"\n" + words.controls.keyboard_heading + L"\n" +
-            controls_text::keyboard_controls_reminder(words.controls, bindings) + L"\n" +
+            controls_text::keyboard_controls_reminder(words.controls, bindings, keyboard) + L"\n" +
             words.controls.gamepad_heading + L"\n" +
             controls_text::pad_controls_reminder(words.controls, bindings, pads);
     }
@@ -42,6 +44,14 @@ void MainMenuHowToPlay::refresh()
 void MainMenuHowToPlay::update_page(float)
 {
     if (!this->context()->active()) { return; }
+    if (this->page_ == 1)
+    {
+        if (const Keyboard* keyboard = this->data()->keyboard();
+            keyboard != nullptr && keyboard->label_revision() != this->label_revision_)
+        {
+            this->refresh();
+        }
+    }
     for (const auto& input : this->menu_inputs())
     {
         if (input.action == MenuInputAction::back)

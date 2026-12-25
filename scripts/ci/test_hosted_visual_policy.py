@@ -10,7 +10,7 @@ class HostedVisualPolicy(unittest.TestCase):
         workflow = (ROOT / '.github/workflows/nightly.yml').read_text(encoding="utf-8")
         self.assertEqual(workflow.count('check-paint-fx.ps1'), 0)
         for entry, count in [('check-painter.ps1', 1),
-                             ('check-painter-sweep.ps1', 2)]:
+                             ('check-painter-sweep.ps1', 3)]:
             self.assertEqual(workflow.count(f'-File scripts/{entry} -HostedSoftwareFunctional -Preset'), count)
 
     def test_ci_runs_paint_fx_hosted_software_functional(self):

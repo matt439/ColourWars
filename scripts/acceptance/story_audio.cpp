@@ -91,6 +91,7 @@ namespace
 		ViewportManager viewports{ &resolution };
 		Partitioner partitioner;
 		std::map<std::string, AudioDevice::VoiceHandle> voices;
+		std::map<std::string, AudioDevice::StreamHandle> streams;
 		std::map<std::string, int> waves;
 		std::unique_ptr<LevelBuilder> builder;
 		std::unique_ptr<Level> level;
@@ -119,6 +120,12 @@ namespace
 			}
 			this->audio.add_sound_bank("paint_exe", std::make_unique<SoundBank>(
 				&this->device, bank, std::move(effects)));
+			for (const acceptance::ManifestEntry& track : acceptance::manifest_entries(content, "music", ".ogg"))
+			{
+				const auto handle = this->device.open_music_stream(path_to_utf8(track.path));
+				this->streams.emplace(track.name, handle);
+				this->audio.add_music(track.name, std::make_unique<MusicStream>(&this->device, handle));
+			}
 			this->tuning.validate_resources(this->render, this->audio);
 			this->tuning.validate_match_sounds(this->render, this->audio, "paint_exe");
 			// Every manifest stage, so every authored stage cue is resolved.
@@ -172,16 +179,73 @@ namespace
 			this->level = this->builder->build_level(settings, TeamColourPair::blue_orange, opening, MatchRandom());
 		}
 
-		int plays(const std::string& name) const
+		bool is_stream(const std::string& name) const
 		{
-			const auto voice = this->voices.at(name);
-			int count = 0;
+			return this->streams.contains(name);
+		}
+
+		int cue_calls(const std::string& name, SoundCall voice_kind) const
+		{
 			const auto& calls = recorded_sounds(this->device);
+			int count = 0;
+			if (const auto stream = this->streams.find(name); stream != this->streams.end())
+			{
+				const SoundCall stream_kind =
+					voice_kind == SoundCall::play_voice ? SoundCall::play_stream :
+					voice_kind == SoundCall::stop_voice ? SoundCall::stop_stream :
+					voice_kind == SoundCall::pause_voice ? SoundCall::pause_stream :
+					voice_kind == SoundCall::resume_voice ? SoundCall::resume_stream :
+					voice_kind == SoundCall::set_voice_volume ? SoundCall::set_stream_volume :
+					voice_kind;
+				for (size_t i = this->begin; i < calls.size(); ++i)
+				{
+					count += calls[i].call == stream_kind && calls[i].stream == stream->second ? 1 : 0;
+				}
+				return count;
+			}
+			const auto voice = this->voices.at(name);
 			for (size_t i = this->begin; i < calls.size(); ++i)
 			{
-				count += calls[i].call == SoundCall::play_voice && calls[i].voice == voice ? 1 : 0;
+				count += calls[i].call == voice_kind && calls[i].voice == voice ? 1 : 0;
 			}
 			return count;
+		}
+
+		int plays(const std::string& name) const
+		{
+			return this->cue_calls(name, SoundCall::play_voice);
+		}
+
+		int looping_plays(const std::string& name) const
+		{
+			const auto& calls = recorded_sounds(this->device);
+			int count = 0;
+			if (const auto stream = this->streams.find(name); stream != this->streams.end())
+			{
+				for (size_t i = this->begin; i < calls.size(); ++i)
+				{
+					const auto& call = calls[i];
+					count += call.call == SoundCall::play_stream && call.stream == stream->second && call.loop ? 1 : 0;
+				}
+				return count;
+			}
+			const auto voice = this->voices.at(name);
+			for (size_t i = this->begin; i < calls.size(); ++i)
+			{
+				const auto& call = calls[i];
+				count += call.call == SoundCall::play_voice && call.voice == voice && call.loop ? 1 : 0;
+			}
+			return count;
+		}
+
+		void stop_cue(const std::string& name) const
+		{
+			if (const auto stream = this->streams.find(name); stream != this->streams.end())
+			{
+				this->device.stop_stream(stream->second);
+				return;
+			}
+			this->device.stop_voice(this->voices.at(name), true);
 		}
 
 		int wave_plays(const std::string& name) const
@@ -230,13 +294,27 @@ namespace
 
 		SoundState state(const std::string& name) const
 		{
+			if (const auto stream = this->streams.find(name); stream != this->streams.end())
+			{
+				return this->device.stream_state(stream->second);
+			}
 			return this->device.voice_state(this->voices.at(name));
 		}
 
 		float last_volume(const std::string& name) const
 		{
-			const auto voice = this->voices.at(name);
 			const auto& calls = recorded_sounds(this->device);
+			if (const auto stream = this->streams.find(name); stream != this->streams.end())
+			{
+				for (size_t i = calls.size(); i > this->begin; --i)
+				{
+					const auto& call = calls[i - 1];
+					if (call.stream == stream->second && (call.call == SoundCall::play_stream ||
+						call.call == SoundCall::set_stream_volume)) { return call.volume; }
+				}
+				throw std::runtime_error("Expected a volume for an owned music stream");
+			}
+			const auto voice = this->voices.at(name);
 			for (size_t i = calls.size(); i > this->begin; --i)
 			{
 				const auto& call = calls[i - 1];
@@ -359,6 +437,7 @@ int main(int argc, char** argv)
 		check_roller_contacts(world);
 		check_player_weapon_lifecycle(world);
 		check_sub_empty_repeat(world);
+		check_hit_confirm_and_grenade_burst(world);
 		check_movement_content(world, content);
 		check_movement_landings(world);
 		check_movement_impact_gain(world);

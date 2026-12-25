@@ -20,24 +20,20 @@
 
 namespace colourwars_editor
 {
-    using namespace level_json;
-
     namespace level_document_detail
     {
-        Json& entry_json(Document& document, const Entry& entry);
-        Json& entry_array(Document& document, EntryKind kind);
-        void set_number(Json& object, const char* name, double value);
-        void move_shape(Json& object, const Rect& rectangle);
+        level_json::Json& entry_json(level_json::Document& document, const Entry& entry);
+        level_json::Json& entry_array(level_json::Document& document, EntryKind kind);
+        void set_number(level_json::Json& object, const char* name, double value);
+        void move_shape(level_json::Json& object, const Rect& rectangle);
         bool matches_saved_source(std::istream& input, std::string_view baseline);
         // The added entry as entries() lists it, label included.
         Entry labelled(const std::vector<Entry>& entries, const Entry& added);
     }
 
-    using namespace level_document_detail;
-
     struct LevelDocument::Impl
     {
-        Document document;
+        level_json::Document document;
         std::filesystem::path path;
         std::filesystem::path motion_tuning;
         std::vector<std::string> history;
@@ -78,12 +74,12 @@ namespace colourwars_editor
 
         template<typename Operation> void mutate(Operation operation)
         {
-            Document candidate;
+            level_json::Document candidate;
             candidate.CopyFrom(document, candidate.GetAllocator());
             operation(candidate);
-            validate_document(candidate, motion_tuning);
+            level_json::validate_document(candidate, motion_tuning);
             if (candidate == document) { return; }
-            std::string snapshot = json_text(candidate);
+            std::string snapshot = level_json::json_text(candidate);
             if (snapshot == history[history_index]) { return; }
             // Allocate before changing anything (HYG#97): once the capacity is
             // reserved, erasing the redo tail, moving the snapshot in and

@@ -774,14 +774,37 @@ namespace colourwars_editor
         if (!group_.empty() && (id == edit_duplicate || id == edit_delete || id == edit_mirror ||
             id == edit_copy || id == edit_align_origin)) return;
         if (id == edit_align_origin && (!selection_ || selection_->kind == EntryKind::level)) return;
+        if ((id == edit_delete || id == edit_duplicate || id == edit_copy || id == edit_mirror) &&
+            (!selection_ || selection_->kind == EntryKind::level || selection_->kind == EntryKind::bounds))
+        {
+            return;
+        }
+        if (id == edit_mirror && selection_->kind == EntryKind::station) return;
+        // Handle Undo/Redo before apply_pending() so leaving an edited inspector
+        // draft does not commit over and wipe the redo stack.
+        if (id == edit_undo)
+        {
+            if (pending())
+            {
+                select_property(property_index_);
+                return;
+            }
+            document_.undo();
+            if (!group_.empty()) { group_.clear(); selection_.reset(); }
+            refresh(true);
+            return;
+        }
+        if (id == edit_redo)
+        {
+            if (pending()) { select_property(property_index_); }
+            document_.redo();
+            if (!group_.empty()) { group_.clear(); selection_.reset(); }
+            refresh(true);
+            return;
+        }
         if (!apply_pending()) return;
         switch (id)
         {
-        case edit_undo:
-        case edit_redo:
-            if (id == edit_undo) document_.undo(); else document_.redo();
-            if (!group_.empty()) { group_.clear(); selection_.reset(); }
-            refresh(true); break;
         case apply_property: break;
         case edit_align_origin: document_.align_origin(*selection_, snap_); refresh(true); break;
         case edit_duplicate:

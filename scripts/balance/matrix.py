@@ -380,10 +380,20 @@ def main(argv=None):
     parser.add_argument('--parallel',type=int,default=4)
     parser.add_argument('--timeout',type=int,default=3600)
     parser.add_argument('--plan-only',action='store_true')
+    parser.add_argument('--variant',action='append',default=[],help='run only the named variant(s)')
     args=parser.parse_args(argv)
     try:
         design=json.load(sys.stdin) if args.design_stdin else json.loads(args.design.read_text(encoding='utf-8-sig'))
         jobs,variants=design_jobs(design);out=output_path(args.out)
+        if args.variant:
+            wanted=[name.strip() for item in args.variant for name in item.split(',') if name.strip()]
+            known_names={v['Name'] for v in variants}
+            unknown=[name for name in wanted if name not in known_names]
+            if unknown:
+                raise ValueError('Unknown variant(s): '+', '.join(unknown))
+            wanted_set=set(wanted)
+            variants=[v for v in variants if v['Name'] in wanted_set]
+            jobs=[j for j in jobs if j['variant'] in wanted_set]
         if not 1<=args.parallel<=16 or not 1<=args.timeout<=86400:
             raise ValueError('Parallel needs 1..16; timeout needs 1..86400 seconds')
         print(f"{design['Name']}: {len(jobs)} jobs, {sum(len(j['seeds']) for j in jobs)} matches, {args.parallel} workers",flush=True)

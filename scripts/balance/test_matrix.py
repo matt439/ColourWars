@@ -38,6 +38,20 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual({tuple(job['tools']) for job in jobs}, {
             ('umbrella', 'sniper'), ('sniper', 'umbrella'), ('umbrella', 'umbrella'), ('sniper', 'sniper')})
 
+    def test_variant_cli_filter(self):
+        multi = design()
+        multi['Variants'] = [dict(Name='baseline', Patch={}), dict(Name='tuned', Patch={'bots.sub_reserve': 0.42})]
+        with tempfile.TemporaryDirectory() as temp:
+            design_path = Path(temp) / 'design.json'
+            design_path.write_text(json.dumps(multi), encoding='utf-8')
+            out = matrix.REPO / 'out' / 'test-variant-filter'
+            rc = matrix.main(['--design', str(design_path), '--design-source', str(design_path),
+                              '--out', str(out), '--variant', 'tuned', '--plan-only'])
+            self.assertEqual(rc, 0)
+            rc_bad = matrix.main(['--design', str(design_path), '--design-source', str(design_path),
+                                  '--out', str(out), '--variant', 'nonexistent', '--plan-only'])
+            self.assertEqual(rc_bad, 1)
+
     def test_cartesian_consecutive_seeds_and_side_swaps(self):
         jobs,_=matrix.design_jobs(design())
         self.assertEqual(len(jobs),4)

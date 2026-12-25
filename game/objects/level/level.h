@@ -40,6 +40,11 @@ namespace crt_trial { class Runtime; }
 #include <span>
 #include <string_view>
 
+namespace labrador
+{
+	class Keyboard;
+}
+
 class MatchBotDriver;
 class BotWorld;
 class LevelBotWorld;
@@ -164,7 +169,8 @@ public:
 	// The post-match zoom-out or reveal is on screen: confirm/Start/Space skips it.
 	bool reveal_playing() const;
 	// The match ends on the person's monitor, which shows the winner and the
-	// coverage; the results page then keeps only the percentages.
+	// coverage; the results page keeps the team bars, headline, contributions
+	// and artwork visible after the reveal (plus Save arena PNG / Watch Replay).
 	bool revealed() const;
 
 	// Read-only participants for developer status; the index is the stable
@@ -254,6 +260,8 @@ public:
 	// The pad each pad input slot reads (MatchSetup::pad_devices), so
 	// a HUD names the pad a reclaimed seat now uses. Rebuilds only on change.
 	void set_pad_devices(const std::array<int, input_slots::pad_count>& devices);
+	// Supplies the live keyboard so in-match reminders reflect layout labels.
+	void set_keyboard(const labrador::Keyboard* keyboard);
 	// By pad identity slot: the name of the player profile that pad wears,
 	// empty for a bare pad (REV#35). A human pad seat's HUD identity box
 	// shows it as its last line. Rebuilds only on change.

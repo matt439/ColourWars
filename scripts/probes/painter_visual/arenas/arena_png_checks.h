@@ -69,7 +69,7 @@ void arena_png_checks(Application& app, Registry<LevelLoadedInfo>& levels, GameT
     stack.push(std::make_unique<ResumeProbeRoot>());
     auto match = std::make_unique<GameLevel>(&data, setup, MatchStart::menu);
     GameLevel* const game = match.get();
-    stack.push<EndMenuAction>(std::move(match), [](const EndMenuAction&) {});
+    stack.push<GameMenu::MatchReturn>(std::move(match), [](const GameMenu::MatchReturn&) {});
 
     const auto tick = [&](float elapsed)
     {

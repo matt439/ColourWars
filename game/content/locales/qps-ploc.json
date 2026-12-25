@@ -10,7 +10,7 @@
     "menu_text": {
       "quick_match": {
   "title": "[Play a bot]",
-  "body": "[2v2 Quick Play: you + 3 Normal bots, {duration} rounds, Rotate arenas.]\n[Press Start to jump straight in, or Customise for full setup.]",
+  "body": "[2v2 Best of 3: you + 3 Normal bots, {duration} rounds, Rotate arenas.]\n[Press Start to jump straight in, or Customise for full setup.]",
   "start": "[Start 2v2]",
   "customise": "[Customise]"
 },
@@ -331,6 +331,7 @@
         "arena_locked": "[A/Enter Start match    B/Esc Unlock arena]",
         "missing_player": "[ Reconnect controller    B/Esc Change players]",
         "pause": "[A/Enter Select    B/Start/Esc Resume]",
+        "pause_practice": "[A/Enter Select    Left/Right Change    B/Start/Esc Resume]",
         "pause_missing": "[ Reconnect, then Start    A/Enter Select]",
         "select": "[A/Enter Select]",
         "credits": "[A/Enter Back    B/Esc Back]",

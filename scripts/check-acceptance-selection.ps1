@@ -348,6 +348,9 @@ try {
         $childOutput = Join-Path $run 'runner-file-child'
         $arguments = @('-NoProfile', '-NonInteractive', '-File', $runner, '-SkipBuild',
             '-OutputDirectory', $childOutput, '-Cases', ' ammo , TeXt_WrAp ')
+        if ($PSVersionTable.PSEdition -eq 'Desktop') {
+            $arguments = @('-ExecutionPolicy', 'Bypass') + $arguments
+        }
         $start = [Diagnostics.ProcessStartInfo]::new()
         $start.FileName = $hostPath
         $start.Arguments = (@($arguments | ForEach-Object { Quote-ChildArgument $_ }) -join ' ')

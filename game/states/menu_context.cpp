@@ -78,7 +78,11 @@ void MenuContext::complete_music_exit()
 	if (finish) { finish(); }
 }
 
-void MenuContext::cancel_music_exit() { this->music_exit_ = nullptr; }
+void MenuContext::cancel_music_exit()
+{
+	this->music_exit_ = nullptr;
+	if (this->owner_ != nullptr) { this->owner_->cancel_music_fade_out(); }
+}
 
 void MenuContext::update_connection_audio()
 {

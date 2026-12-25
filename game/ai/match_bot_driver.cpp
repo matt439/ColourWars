@@ -245,6 +245,7 @@ MatchBotObservation MatchBotDriver::build_observation(const BotWorld& world, Mat
 	const bool replan = bot.needs_territory();
 	if ((replan || support_shot(bot, player)) && !surfaces.empty())
 	{
+		view.support_scanned = true;
 		const bool deliberate = bot.deliberate(view.weapon);
 		// Guarantee a local scoring face can be considered even when a
 		// small deck is missed by all of Easy's global random samples.

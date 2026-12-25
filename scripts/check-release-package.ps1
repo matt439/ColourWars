@@ -12,7 +12,11 @@
 [CmdletBinding()]
 param(
     [string]$Zip,
-    [string]$OutputDirectory
+    [string]$OutputDirectory,
+    [switch]$RequireClean,
+    [string]$ExpectedVersion,
+    [string]$ExpectedCommit,
+    [string]$ExpectedEnginePin
 )
 
 $ErrorActionPreference = 'Stop'
@@ -53,9 +57,19 @@ $checks = 0
 if ($LASTEXITCODE -ne 0) { throw 'Packaged assets, notices or provenance failed validation.' }
 $checks++
 
+$manifest = Get-Content -Raw (Join-Path $package 'manifest.json') | ConvertFrom-Json
+$allowedMusic = @{}
+foreach ($group in $manifest.assets) {
+    if ($group.kind -eq 'music') {
+        foreach ($name in $group.names) {
+            $allowedMusic[(Join-Path $package "music\$name.ogg")] = $true
+        }
+    }
+}
 $files = @(Get-ChildItem -LiteralPath $package -File -Recurse)
 $leaked = @($files | Where-Object {
-    $_.Extension -in '.wav', '.mp3', '.ogg', '.flac', '.pdb' -or $_.FullName -eq (Join-Path $package 'README.md') -or
+    $_.Extension -in '.wav', '.mp3', '.flac', '.pdb' -or $_.FullName -eq (Join-Path $package 'README.md') -or
+    ($_.Extension -eq '.ogg' -and -not $allowedMusic.ContainsKey($_.FullName)) -or
     ($_.Extension -eq '.xwb' -and $_.FullName -ne (Join-Path $package 'sounds\paint_exe.xwb')) -or
     ($_.Extension -eq '.exe' -and $_.Name -ne 'ColourWars.exe')
 })
@@ -72,11 +86,56 @@ foreach ($required in 'SDL3.dll', 'msvcp140.dll',
     $checks++
 }
 
+# Validate packaged build-info.txt fields. Strict clean/commit checks are opt-in
+# via -RequireClean or -Expected* so local dirty dev packages stay inspectable.
+$buildInfo = @{}
+foreach ($line in Get-Content -LiteralPath (Join-Path $package 'build-info.txt')) {
+    if ($line -match '^([^:]+): (.*)$') { $buildInfo[$Matches[1]] = $Matches[2] }
+}
+foreach ($pair in @(@('Configuration', 'Release'), @('Render', 'd3d11'), @('Audio', 'sdl3'))) {
+    if (-not $buildInfo.ContainsKey($pair[0]) -or $buildInfo[$pair[0]] -cne $pair[1]) {
+        $actual = if ($buildInfo.ContainsKey($pair[0])) { $buildInfo[$pair[0]] } else { '<missing>' }
+        throw "Packaged build-info.txt $($pair[0]) is '$actual', expected '$($pair[1])'."
+    }
+    $checks++
+}
+if ($RequireClean -or $ExpectedVersion -or $ExpectedCommit -or $ExpectedEnginePin) {
+    foreach ($key in 'Version', 'ColourWars', 'Labrador') {
+        if (-not $buildInfo.ContainsKey($key) -or -not $buildInfo[$key]) {
+            throw "Packaged build-info.txt is missing '$key'."
+        }
+        $value = $buildInfo[$key]
+        if ($value -like '*-dirty*' -or $value -ceq 'source-archive') {
+            throw "Packaged build-info.txt '$key' is not from a clean commit: '$value'."
+        }
+        $checks++
+    }
+    if ($ExpectedVersion -and $buildInfo['Version'] -cne $ExpectedVersion) {
+        throw "Packaged build-info.txt Version is '$($buildInfo['Version'])', expected '$ExpectedVersion'."
+    }
+    if ($ExpectedCommit -and $buildInfo['ColourWars'] -cne $ExpectedCommit) {
+        throw "Packaged build-info.txt ColourWars is '$($buildInfo['ColourWars'])', expected '$ExpectedCommit'."
+    }
+    if ($ExpectedEnginePin -and $buildInfo['Labrador'] -cne $ExpectedEnginePin) {
+        throw "Packaged build-info.txt Labrador is '$($buildInfo['Labrador'])', expected '$ExpectedEnginePin'."
+    }
+}
+
 $receipt = Get-Content -Raw (Join-Path $repository 'scripts/audio/runtime-bank.json') | ConvertFrom-Json
 if ((Get-FileHash -LiteralPath (Join-Path $package 'sounds/paint_exe.xwb')).Hash -ine $receipt.sha256) {
     throw 'Packaged bank differs from the accepted publication'
 }
 $checks++
+foreach ($stream in $receipt.music_streams) {
+    $streamPath = Join-Path $package ("music/" + $stream.file)
+    if (-not (Test-Path -LiteralPath $streamPath -PathType Leaf)) {
+        throw "Packaged music stream missing: $($stream.file)"
+    }
+    if ((Get-FileHash -LiteralPath $streamPath).Hash -ine $stream.sha256) {
+        throw "Packaged music stream differs from the accepted publication: $($stream.file)"
+    }
+    $checks++
+}
 
 # The developer console is Debug-only. Its polymorphic classes would leave
 # MSVC RTTI names in the binary if any of it were linked. Keep this list

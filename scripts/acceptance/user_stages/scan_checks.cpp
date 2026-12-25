@@ -789,6 +789,62 @@ namespace user_stages_acceptance
 		std::cout << "PASS format limits: bounds, object size and distance, ramp distance, object count, paint length, "
 			"file size and nesting refused with one line each and by the manifest's reader; a stage at the object, file "
 			"and nesting limits loads; a folder of " << files << " files is read for its first " << limit::max_user_stage_files << "\n";
+
+		// C27: colliding mover user stages are refused during scan instead of crashing on match start.
+		{
+			const std::filesystem::path bad_mover = fresh(scratch / "bad-mover-admission");
+			rapidjson::Document doc;
+			doc.Parse(stage.data(), stage.size());
+			require(!doc.HasParseError() && doc.IsObject(), "C27: parse base stage fixture");
+			rapidjson::Value blocker(rapidjson::kObjectType);
+			blocker.AddMember("type", "Structure", doc.GetAllocator());
+			blocker.AddMember("collision_type", "STRUCTURE", doc.GetAllocator());
+			blocker.AddMember("sheet_name", "sprite_sheet_1", doc.GetAllocator());
+			blocker.AddMember("frame_name", "square_white_4", doc.GetAllocator());
+			blocker.AddMember("colour", "808080", doc.GetAllocator());
+			rapidjson::Value brect(rapidjson::kObjectType);
+			brect.AddMember("x", 900, doc.GetAllocator());
+			brect.AddMember("y", 400, doc.GetAllocator());
+			brect.AddMember("width", 100, doc.GetAllocator());
+			brect.AddMember("height", 200, doc.GetAllocator());
+			blocker.AddMember("rectangle", brect, doc.GetAllocator());
+			doc["collision_objects"].PushBack(blocker, doc.GetAllocator());
+
+			rapidjson::Value mover(rapidjson::kObjectType);
+			mover.AddMember("type", "StructurePaintable", doc.GetAllocator());
+			mover.AddMember("collision_type", "STRUCTURE_PAINTABLE", doc.GetAllocator());
+			mover.AddMember("sheet_name", "sprite_sheet_1", doc.GetAllocator());
+			mover.AddMember("frame_name", "square_white_4", doc.GetAllocator());
+			mover.AddMember("colour", "GAINSBORO", doc.GetAllocator());
+			rapidjson::Value mrect(rapidjson::kObjectType);
+			mrect.AddMember("x", 600, doc.GetAllocator());
+			mrect.AddMember("y", 450, doc.GetAllocator());
+			mrect.AddMember("width", 200, doc.GetAllocator());
+			mrect.AddMember("height", 40, doc.GetAllocator());
+			mover.AddMember("rectangle", mrect, doc.GetAllocator());
+			rapidjson::Value faces(rapidjson::kObjectType);
+			faces.AddMember("left", false, doc.GetAllocator());
+			faces.AddMember("top", true, doc.GetAllocator());
+			faces.AddMember("right", false, doc.GetAllocator());
+			faces.AddMember("bottom", false, doc.GetAllocator());
+			mover.AddMember("paintable_faces", faces, doc.GetAllocator());
+			rapidjson::Value motion(rapidjson::kObjectType);
+			motion.AddMember("type", "horizontal", doc.GetAllocator());
+			motion.AddMember("travel_x", 400, doc.GetAllocator());
+			motion.AddMember("period", 4.0, doc.GetAllocator());
+			motion.AddMember("phase", 0.0, doc.GetAllocator());
+			mover.AddMember("motion", motion, doc.GetAllocator());
+			doc["collision_objects"].PushBack(mover, doc.GetAllocator());
+
+			acceptance::write_document(doc, bad_mover / "colliding_mover.json");
+			Shipped mover_catalog;
+			const UserStageScan mover_scan = scan(fixture, content, bad_mover, mover_catalog);
+			require(mover_scan.accepted.empty() && !mover_catalog.levels.contains("colliding_mover") &&
+				refused(mover_scan, "colliding_mover.json", "moving structure admission"),
+				"C27: colliding mover user stage must be refused by scan (got accepted=" +
+					std::to_string(mover_scan.accepted.size()) + ", refused=" +
+					(mover_scan.refused.empty() ? std::string("<none>") : mover_scan.refused[0]) + ")");
+		}
 	}
 
 }

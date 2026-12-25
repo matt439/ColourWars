@@ -63,6 +63,11 @@ void DebugDirectorImpl::register_player_commands()
 			{
 				return *refused;
 			}
+			if (this->record_armed_)
+			{
+				return DebugStatus::failure("goto: recording '" + this->record_armed_->name +
+					"' is armed and would not capture this; 'record stop' first");
+			}
 			if (this->match_ == nullptr)
 			{
 				// Launch arguments and the menus: the first build of the match

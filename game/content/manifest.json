@@ -52,6 +52,20 @@
             "names": [
                 "paint_exe"
             ]
+        },
+        {
+            "kind": "music",
+            "directory": "./music/",
+            "optional": true,
+            "names": [
+                "music.close_quarters",
+                "music.crossfeed",
+                "music.hurry_up",
+                "music.king_of_the_hill",
+                "music.menu",
+                "music.results",
+                "music.turbulence"
+            ]
         }
     ]
 }

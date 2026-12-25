@@ -57,4 +57,51 @@ namespace drawable_text_contract
         }
         return {};
     }
+
+    // Whether a UTF-8 display name is nonblank after transliteration and has no
+    // CR/LF line breaks. Does not check font glyph coverage (callers check that).
+    constexpr bool is_single_line_nonblank(std::string_view value)
+    {
+        bool saw_non_space = false;
+        while (!value.empty())
+        {
+            const unsigned char byte = static_cast<unsigned char>(value.front());
+            if (byte == '\r' || byte == '\n') { return false; }
+            if (byte == ' ') { value.remove_prefix(1); continue; }
+            if (byte < 0x80)
+            {
+                saw_non_space = true;
+                value.remove_prefix(1);
+                continue;
+            }
+            // Decode UTF-8 for the contract's space transliterations (U+00A0, U+2007, U+202F).
+            char32_t cp = 0;
+            std::size_t len = 1;
+            if ((byte & 0xE0) == 0xC0 && value.size() >= 2)
+            {
+                cp = ((byte & 0x1F) << 6) | (static_cast<unsigned char>(value[1]) & 0x3F);
+                len = 2;
+            }
+            else if ((byte & 0xF0) == 0xE0 && value.size() >= 3)
+            {
+                cp = ((byte & 0x0F) << 12) | ((static_cast<unsigned char>(value[1]) & 0x3F) << 6) |
+                    (static_cast<unsigned char>(value[2]) & 0x3F);
+                len = 3;
+            }
+            else if ((byte & 0xF8) == 0xF0 && value.size() >= 4)
+            {
+                cp = ((byte & 0x07) << 18) | ((static_cast<unsigned char>(value[1]) & 0x3F) << 12) |
+                    ((static_cast<unsigned char>(value[2]) & 0x3F) << 6) |
+                    (static_cast<unsigned char>(value[3]) & 0x3F);
+                len = 4;
+            }
+            const std::string_view ascii = transliteration(cp);
+            if (ascii.empty() || ascii.find_first_not_of(' ') != std::string_view::npos)
+            {
+                saw_non_space = true;
+            }
+            value.remove_prefix(len);
+        }
+        return saw_non_space;
+    }
 }

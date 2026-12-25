@@ -54,6 +54,13 @@ public:
 
 	void sound(const SoundReference& sound) const
 	{
+		if (sound.group == SoundGroupRole::music)
+		{
+			bool has_stream = false;
+			try { has_stream = audio_.music(sound.name) != nullptr; }
+			catch (const std::out_of_range&) {}
+			if (has_stream) { return; }
+		}
 		if (sound.effect) { effect(sound.key, sound.bank, sound.name); }
 		else { wave(sound.key, sound.bank, sound.name); }
 	}

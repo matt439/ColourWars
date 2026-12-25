@@ -432,7 +432,7 @@ void controls_menu_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
     stack.push(std::make_unique<ResumeProbeRoot>());
     auto owned = std::make_unique<GameLevel>(&data, settings);
     GameLevel* game = owned.get();
-    stack.push<EndMenuAction>(std::move(owned), [](const EndMenuAction&)
+    stack.push<GameMenu::MatchReturn>(std::move(owned), [](const GameMenu::MatchReturn&)
     {
         throw std::runtime_error("Controls/audio return unexpectedly ended its paused match");
     });

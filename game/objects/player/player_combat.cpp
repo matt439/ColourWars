@@ -58,6 +58,18 @@ void Player::on_projectile_contact(Projectile& source,
 		this->air_own_paint_momentum_ = false;
 		this->clear_carrier();
 	}
+	const auto record_shooter_hit = [&](int owner, bool fatal)
+	{
+		for (ShooterHitEvent& existing : this->pending_shooter_hits_)
+		{
+			if (existing.attacker_owner == owner)
+			{
+				existing.fatal = existing.fatal || fatal;
+				return;
+			}
+		}
+		this->pending_shooter_hits_.push_back({ owner, fatal });
+	};
 	if (vulnerable && this->health_ <= 0.0f)
 	{
 		this->primary_->reset_canopy();
@@ -68,7 +80,7 @@ void Player::on_projectile_contact(Projectile& source,
 		if (from_enemy && owner >= 0 && owner < paint_owners::count)
 		{
 			++this->lethal_projectiles_.enemy_by_owner[static_cast<size_t>(owner)];
-			this->pending_shooter_hits_.push_back({ owner, true });
+			record_shooter_hit(owner, true);
 		}
 		else { ++this->lethal_projectiles_.uncredited; }
 		if (from_enemy && source.team() != PlayerTeam::none)
@@ -83,7 +95,7 @@ void Player::on_projectile_contact(Projectile& source,
 		const int owner = source.player_num();
 		if (from_enemy && owner >= 0 && owner < paint_owners::count)
 		{
-			this->pending_shooter_hits_.push_back({ owner, false });
+			record_shooter_hit(owner, false);
 		}
 		// Directional knockback for impactful hits (Sniper, Bucket, Umbrella pellets,
 		// Roller, Grenade), clamped to player max_velocity so tunnelling bounds hold.

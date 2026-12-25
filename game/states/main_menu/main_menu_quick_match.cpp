@@ -80,6 +80,12 @@ void MainMenuQuickMatch::update_page(float)
             this->activating_slot_=static_cast<int>(i);
             if(this->activate_focus()==Activation::ran) return;
         }
+        else if (input.action == MenuInputAction::pause)
+        {
+            this->activating_slot_ = static_cast<int>(i);
+            this->accept(false);
+            return;
+        }
         else if(this->focus_.move(0,input.direction))
         {
             this->play_wave(this->direction_sound_);

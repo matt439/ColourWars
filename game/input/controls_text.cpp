@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "game/input/controls_text.h"
 #include "game/config/drawable_text.h"
+#include "engine/input/keyboard.h"
 #include <algorithm>
 #include <stdexcept>
 #include <string>
@@ -73,19 +74,21 @@ namespace
         return result;
     }
 
-    std::wstring label(const ControlLabels& labels, const InputBindings& bindings, KeyboardAction action)
+    std::wstring label(const ControlLabels& labels, const InputBindings& bindings, KeyboardAction action,
+        const labrador::Keyboard* keyboard)
     {
-        return controls_text::desktop_label(labels, keyboard_control(bindings, action));
+        return controls_text::desktop_label(labels, keyboard_control(bindings, action), keyboard);
     }
 
     // Escape always pauses; an extra key follows it.
-    std::wstring pause_label(const ControlLabels& labels, const InputBindings& bindings)
+    std::wstring pause_label(const ControlLabels& labels, const InputBindings& bindings,
+        const labrador::Keyboard* keyboard)
     {
         std::wstring text = labels.escape;
         if (bindings.keyboard_pause != labrador::Key::none)
         {
             text += L" / ";
-            text += controls_text::key_label(labels, bindings.keyboard_pause);
+            text += controls_text::key_label(labels, bindings.keyboard_pause, keyboard);
         }
         return text;
     }
@@ -93,16 +96,16 @@ namespace
     // {jump} is always required; the other six are required by the reminder
     // and optional in the Controls help.
     std::vector<Token> keyboard_tokens(const ControlLabels& labels, const InputBindings& bindings,
-        bool all_required)
+        bool all_required, const labrador::Keyboard* keyboard)
     {
         return {
-            { L"{jump}", label(labels, bindings, KeyboardAction::jump) },
-            { L"{left}", label(labels, bindings, KeyboardAction::move_left), all_required },
-            { L"{right}", label(labels, bindings, KeyboardAction::move_right), all_required },
-            { L"{drop}", label(labels, bindings, KeyboardAction::drop), all_required },
-            { L"{shoot}", label(labels, bindings, KeyboardAction::shoot), all_required },
-            { L"{pause}", pause_label(labels, bindings), all_required },
-            { L"{sub}", label(labels, bindings, KeyboardAction::sub), all_required } };
+            { L"{jump}", label(labels, bindings, KeyboardAction::jump, keyboard) },
+            { L"{left}", label(labels, bindings, KeyboardAction::move_left, keyboard), all_required },
+            { L"{right}", label(labels, bindings, KeyboardAction::move_right, keyboard), all_required },
+            { L"{drop}", label(labels, bindings, KeyboardAction::drop, keyboard), all_required },
+            { L"{shoot}", label(labels, bindings, KeyboardAction::shoot, keyboard), all_required },
+            { L"{pause}", pause_label(labels, bindings, keyboard), all_required },
+            { L"{sub}", label(labels, bindings, KeyboardAction::sub, keyboard), all_required } };
     }
 
     std::vector<Token> choice_tokens(const ControlLabels& labels, const PadProfile& pad)
@@ -160,21 +163,47 @@ std::array<labrador::Key, 27> controls_text::keyboard_keys()
     return ::keyboard_keys();
 }
 
-std::wstring controls_text::key_label(const ControlLabels& labels, labrador::Key key)
+std::wstring controls_text::key_label(const ControlLabels& labels, labrador::Key key,
+    const labrador::Keyboard* keyboard)
 {
     // input_key_legend refuses a key outside A-Z and Space.
     const std::wstring_view legend = input_key_legend(key);
-    return key == labrador::Key::space ? labels.space : std::wstring(legend);
+    if (key == labrador::Key::space) { return labels.space; }
+    if (keyboard != nullptr)
+    {
+        if (const std::optional<std::string_view> raw = keyboard->label(key); raw && !raw->empty())
+        {
+            std::wstring widened;
+            widened.reserve(raw->size());
+            bool drawable = true;
+            for (unsigned char ch : *raw)
+            {
+                if (ch >= 'a' && ch <= 'z') { ch = static_cast<unsigned char>(ch - ('a' - 'A')); }
+                if (ch < drawable_text::first_drawable || ch > drawable_text::last_drawable)
+                {
+                    drawable = false;
+                    break;
+                }
+                widened.push_back(static_cast<wchar_t>(ch));
+            }
+            if (drawable && widened.find_first_not_of(L' ') != std::wstring::npos)
+            {
+                return widened;
+            }
+        }
+    }
+    return std::wstring(legend);
 }
 
-std::wstring controls_text::desktop_label(const ControlLabels& labels, const DesktopControl& control)
+std::wstring controls_text::desktop_label(const ControlLabels& labels, const DesktopControl& control,
+    const labrador::Keyboard* keyboard)
 {
     // desktop_control_name refuses a control that is both, an unsupported button
     // or a key outside A-Z and Space.
     std::ignore = desktop_control_name(control);
     if (control.key == labrador::Key::none && control.button == labrador::MouseButton::none) { return labels.none; }
     if (control.button != labrador::MouseButton::none) { return mouse_label(labels, control.button); }
-    return key_label(labels, control.key);
+    return key_label(labels, control.key, keyboard);
 }
 
 std::wstring controls_text::pad_label(const ControlLabels& labels, PadControl control)
@@ -186,33 +215,36 @@ std::wstring controls_text::pad_label(const ControlLabels& labels, PadControl co
     return std::wstring(legend);
 }
 
-std::wstring controls_text::controls_help(const ControlsCopy& copy, std::wstring_view authored, labrador::Key jump)
+std::wstring controls_text::controls_help(const ControlsCopy& copy, std::wstring_view authored, labrador::Key jump,
+    const labrador::Keyboard* keyboard)
 {
     // Only the label is checked here; a Jump key that conflicts with a
     // default still formats, as label coverage includes A/D/S.
     const InputBindings bindings = with_jump(jump);
     return replace_tokens(authored,
-        with_pad_tokens(keyboard_tokens(copy.labels, bindings, false), copy, bindings), true);
+        with_pad_tokens(keyboard_tokens(copy.labels, bindings, false, keyboard), copy, bindings), true);
 }
 
 std::wstring controls_text::controls_help(const ControlsCopy& copy, std::wstring_view authored,
-    const InputBindings& bindings)
+    const InputBindings& bindings, const labrador::Keyboard* keyboard)
 {
     bindings.validate();
     return replace_tokens(authored,
-        with_pad_tokens(keyboard_tokens(copy.labels, bindings, false), copy, bindings), true);
+        with_pad_tokens(keyboard_tokens(copy.labels, bindings, false, keyboard), copy, bindings), true);
 }
 
-std::wstring controls_text::keyboard_controls_reminder(const ControlsCopy& copy, labrador::Key jump)
+std::wstring controls_text::keyboard_controls_reminder(const ControlsCopy& copy, labrador::Key jump,
+    const labrador::Keyboard* keyboard)
 {
     // Formatting only: label coverage includes keys that conflict with a default.
-    return replace_tokens(copy.keyboard_reminder, keyboard_tokens(copy.labels, with_jump(jump), true), true);
+    return replace_tokens(copy.keyboard_reminder, keyboard_tokens(copy.labels, with_jump(jump), true, keyboard), true);
 }
 
-std::wstring controls_text::keyboard_controls_reminder(const ControlsCopy& copy, const InputBindings& bindings)
+std::wstring controls_text::keyboard_controls_reminder(const ControlsCopy& copy, const InputBindings& bindings,
+    const labrador::Keyboard* keyboard)
 {
     bindings.validate_keyboard();
-    return replace_tokens(copy.keyboard_reminder, keyboard_tokens(copy.labels, bindings, true), true);
+    return replace_tokens(copy.keyboard_reminder, keyboard_tokens(copy.labels, bindings, true, keyboard), true);
 }
 
 std::wstring controls_text::pad_choice_label(const ControlLabels& labels, const PadActionChoice& choice)
@@ -251,11 +283,12 @@ std::wstring controls_text::pad_controls_reminder(const ControlsCopy& copy, cons
     return replace_tokens(copy.gamepad_per_pad_reminder, { { L"{pads}", pads } }, true);
 }
 
-std::wstring controls_text::key_line(const ControlLabels& labels, std::wstring_view authored, std::wstring_view label)
+std::wstring controls_text::key_line(const ControlLabels& labels, std::wstring_view authored, std::wstring_view label,
+    const labrador::Keyboard* keyboard)
 {
     const auto keys = keyboard_keys();
     const auto buttons = shoot_mouse_buttons();
-    if (std::none_of(keys.begin(), keys.end(), [&](labrador::Key key) { return key_label(labels, key) == label; }) &&
+    if (std::none_of(keys.begin(), keys.end(), [&](labrador::Key key) { return key_label(labels, key, keyboard) == label; }) &&
         std::none_of(buttons.begin(), buttons.end(), [&](labrador::MouseButton button)
             { return mouse_label(labels, button) == label; }))
     { throw std::invalid_argument("Controls key label must name A-Z, Space or a Shoot mouse button."); }

@@ -87,6 +87,7 @@ checks and full Release qualification in
 | `display_name` | String | Authored stage label. Startup checks it against the game's drawable text rules and fonts. A shipped stage is drawn by its `presentation.json` `menu_text.stage_names` entry, whose English must equal this byte for byte ([Stage names](localisation.md#stage-names)); a user stage draws this itself. |
 | `icon_frame` | String | Existing frame in `sprite_sheet_1`. Required legacy icon metadata; stage selection now draws a live arena preview. |
 | `include_in_random` | Optional boolean | Defaults to `true`; `false` keeps an experimental stage out of Random without removing its explicit menu entry. A [user stage](feature-roadmap.md#user-stages-road16) defaults to `false` instead: it joins Random only when its file says `true` (since 2026-11-05). |
+| `backdrop` | Optional string | Optional arena backdrop mode. Currently only `"crossfeed_canvas"`, which reads Crossfeed-specific anchor coordinates (`paper_sky`, `cloud_a`, `sun`, etc.) from string-named decorative entries; omit on other arenas. |
 | `sound` | Object | Bank identifier and independent optional music/sting pairs, below. |
 | `spawn_locations` | Object | `team_a` and `team_b` arrays of points, at least four entries each. |
 | `level_bounds` | Object | All four named rectangles, below. |
@@ -162,7 +163,9 @@ Every object needs `type`, `sheet_name`, `frame_name` and `colour`. Collision
 objects also need an allowed `collision_type` and may name a `material`
 ([Materials](#materials)). A `name` is optional authoring
 metadata: the editor uses a string name as its list label, and the runtime
-does not use it for lookup, collision or uniqueness.
+inspects string `name` metadata when binding `paint_fill` objects or
+`crossfeed_canvas` backdrop anchors (non-string `name` values are ignored by
+backdrop anchor lookup).
 
 | Array | `type` | Allowed `collision_type` | Geometry and extra fields |
 |---|---|---|---|
@@ -237,12 +240,13 @@ through one rule in `game/contracts/horizontal_motion_contract.h`, so the editor
 a bad record before save and the game refuses it at load.
 
 This is the existing horizontal triangular mover, with its existing safety
-limits. On actual Level admission the entire platform envelope and expanded
-standing corridor must lie inside Scene bounds and clear every other structure
-over its complete path. The actual player dimensions/rates must leave safe
-relative displacement at the fixed step. Two individually valid records can
-therefore still fail when combined into a stage. The schema and startup object
-validation alone cannot establish this scene-level contract.
+limits. On both startup source validation (`validate_stage_objects`) and actual
+Level admission, the entire platform envelope and expanded standing corridor
+must lie inside Scene bounds and clear every other structure over its complete
+path, and the actual player dimensions/rates must leave safe relative
+displacement at the fixed step. Two individually valid records can therefore
+still fail when combined into a stage; the JSON schema alone cannot establish
+this scene-level contract.
 
 Moving anchors do not permanently bury static paint or terrain edges and do
 not leave a static airbrush shadow. A material-bearing moving platform casts
@@ -315,10 +319,11 @@ This example is an upright right ramp: a horizontal bottom edge, with the high
 corner on the right, paired with `STRUCTURE_RAMP_RIGHT`. For a left ramp, put
 the high corner at the left and use `STRUCTURE_RAMP_LEFT`. The editor accepts
 the three distinct corners in any order and checks that they match the tag.
-The runtime constructs `TriangleRightAxisAligned` from the six numbers and
-uses its bounding box for the sprite; it does not perform the editor's full
-orientation/degeneracy check at construction. The schema checks the coordinate
-fields, not that geometric relationship. Author upright nondegenerate ramps.
+The runtime enforces the same shared `level_format::validate_ramp_triangle`
+rule at construction (positive width and height, three distinct corners of
+an upright axis-aligned right triangle matching `collision_type`). The schema
+checks the coordinate fields, not that geometric relationship. Author upright
+nondegenerate ramps.
 The loader mirrors the sprite horizontally for a left ramp, so its source
 `frame_name` should contain the right-facing artwork. Paint projectiles pass
 through ramps under the current collision masks.
@@ -662,16 +667,16 @@ represent the 32-unit step the terrain outline walks, so that loop never ended.
 | Distance of any rectangle or ramp edge from the origin (`max_coordinate`) | 1,048,576 units | 7,388 | 142x |
 | Width or height of a `level_bounds` rectangle (`max_bounds_extent`) | 1,048,576 units | 6,200 | 169x |
 | Width or height of an object (`max_object_extent`) | 1,048,576 units | 7,000 | 150x |
-| Entries in `collision_objects`, and in `non_collision_objects` (`max_objects`) | 512 each | 41 and 24 | 12x and 21x |
+| Entries in `collision_objects`, and in `non_collision_objects` (`max_objects`) | 512 each | 41 and 25 | 12x and 20x |
 | Paintable face length over the stage (`max_paint_length`) | 524,288 units | 26,560 | 20x |
 | Paint tiles on one face (`max_face_tiles`) | 1,048,576 | 1,500 (a 6,000-unit face) | about 700x |
 | Level file size (`max_file_bytes`) | 1,048,576 bytes | 35,076 | 30x |
 | Arrays and objects open at once (`max_nesting`) | 64 | 5 (a lesson's `area`) | 12x |
-| `.json` files read from the user stage folder (`max_user_stage_files`) | 256 | 13 shipped stages | 20x |
+| `.json` files read from the user stage folder (`max_user_stage_files`) | 256 | 15 shipped stages | 17x |
 
-The shipped figures were measured on 2026-11-10 over the thirteen files in
-`game/content/levels/` and `editor/template.json`; the largest file, object
-count and paint length are all King of the Hill's. Each limit sits an order of
+The shipped object/file figures were originally measured on 2026-11-10 over the
+files in `game/content/levels/` and `editor/template.json`; the count now
+stands at 15 shipped stages and up to 25 decorative objects (`press_tower.json`). Each limit sits an order of
 magnitude or more above the largest shipped value, so a stage several times
 the size of anything shipped is still inside all of them and only a mistake
 meets one.

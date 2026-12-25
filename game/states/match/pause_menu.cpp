@@ -290,14 +290,14 @@ void PauseMenuInitial::refresh_connections()
 		}
 		else
 		{
-			this->set_prompts(MenuPrompt::pause);
+			this->set_prompts(this->practice() ? MenuPrompt::pause_practice : MenuPrompt::pause);
 		}
 	}
 }
 
 void PauseMenuInitial::init()
 {
-	this->set_prompts(MenuPrompt::pause);
+	this->set_prompts(this->practice() ? MenuPrompt::pause_practice : MenuPrompt::pause);
 
 	const MenuStyle& style = this->menu_style();
 	const PauseMenuPresentation& look = this->look();

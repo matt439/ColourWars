@@ -113,7 +113,8 @@ public:
 	static constexpr float breakable_damage_unit = 0.025f;
 	static int breakable_hit_cost(float player_damage) noexcept
 	{
-		if (!(player_damage > 0.0f) || !std::isfinite(player_damage)) { return 1; }
+		if (!std::isfinite(player_damage)) { return 1; }
+		if (!(player_damage > 0.0f)) { return 0; }
 		return std::max(1, static_cast<int>(std::ceil(player_damage / breakable_damage_unit - 0.0001f)));
 	}
 	const labrador::Colour& team_colour() const;

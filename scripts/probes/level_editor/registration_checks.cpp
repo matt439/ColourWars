@@ -660,6 +660,13 @@ namespace level_editor_acceptance
     {
         RegistrationFixture fixture(repo, scratch);
         check_registration_success(fixture);
+        // C35: trailing backslash on --repo must be accepted.
+        {
+            const fs::path trailing = fixture.repository.wstring() + L"\\";
+            const StageRegistrationPreview preview = preview_stage_registration(trailing, fixture.stage);
+            require(preview.already_registered || !preview.manifest.original.empty(),
+                "C35: preview_stage_registration accepts --repo with trailing backslash");
+        }
         check_registration_refusals(fixture, scratch);
         check_registration_stale(fixture);
         check_registration_failures(fixture);

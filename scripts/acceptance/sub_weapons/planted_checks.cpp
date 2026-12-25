@@ -181,19 +181,23 @@ namespace sub_weapons_acceptance
         ProjectileWall* wall = stand_wall();
         require(bots_list(*level, wall, PlayerTeam::a, SubType::wall),
             "The bots' world did not list a standing wall as it stands");
-        // A shot of the burst record (small, so it clears the floor) at the
-        // wall's middle from one side, moving across it.
-        const ProjectileTuning& shot = tuning.burst;
-        const auto shoot = [&](PlayerTeam team)
+        // A damaging sprayer shot stops on the wall and costs 1 durability,
+        // while a 0-damage burst drop stops on it without spending durability (#10).
+        const ProjectileTuning& zero_drop = tuning.burst;
+        const ProjectileTuning& shot = game.projectile(ProjectileType::spray);
+        const auto shoot_with = [&](const ProjectileTuning& proj, PlayerTeam team)
         {
             const RectangleF target = wall->bounds();
             level->admit_projectile(std::make_unique<ProjectileBall>(
-                RectangleF(Vector2F(target.left() - 40.0f, target.center().y), shot.details.col_rect_size),
-                Vector2F(1500.0f, 0.0f), team, 1, Colour::white, &world.assets.render, strip(shot), &shot));
+                RectangleF(Vector2F(target.left() - 40.0f, target.center().y), proj.details.col_rect_size),
+                Vector2F(1500.0f, 0.0f), team, 1, Colour::white, &world.assets.render, strip(proj), &proj));
             for (int count = 0; count < 4; ++count) { step(); }
         };
+        const auto shoot = [&](PlayerTeam team) { shoot_with(shot, team); };
         shoot(PlayerTeam::a);
         require(wall->hits_left() == tuning.hits, "Its own team's shot was stopped by a wall");
+        shoot_with(zero_drop, PlayerTeam::b);
+        require(wall->hits_left() == tuning.hits, "C10: A 0-damage burst drop spent wall durability");
         shoot(PlayerTeam::b);
         require(wall->hits_left() == tuning.hits - 1, "An enemy shot passed a standing wall");
         for (int count = 0; count < static_cast<int>(tuning.interval / dt) * 2; ++count) { step(); }
@@ -449,6 +453,27 @@ namespace sub_weapons_acceptance
                 under_ceil->resolve_launch_obstruction(under_ceil->launch_origin(owner_centre), targets);
                 require(!under_ceil->for_deletion() && !under_ceil->planted(),
                     "ProjectileWall planted on or deleted by a low ceiling during launch");
+            }
+            // Low solid ceiling with enough headroom (190u gap for a 180u wall):
+            // must clear launch and plant cleanly on the floor below the ceiling.
+            {
+                const RectangleF ceil_rect(owner_centre.x - 100.0f, floor_rect.top() - 230.0f, 400.0f, 40.0f);
+                auto ceiling = std::make_unique<Structure>("sprite_sheet_1", "square_white_4",
+                    ceil_rect, std::make_unique<RectangleF>(ceil_rect),
+                    &world.assets.render, CollisionObjectType::structure);
+                std::array<CollisionObject*, 2> targets{ floor_obj.get(), ceiling.get() };
+                auto under_ceil = make_wall(drop_centre);
+                under_ceil->resolve_launch_obstruction(under_ceil->launch_origin(owner_centre), targets);
+                require(!under_ceil->for_deletion() && !under_ceil->planted(),
+                    "ProjectileWall planted on or deleted by a ceiling during launch");
+                for (int i = 0; !under_ceil->planted() && i < 60; ++i)
+                {
+                    under_ceil->update(dt);
+                    under_ceil->resolve_movement_contacts(targets);
+                }
+                require(under_ceil->planted() && close_to(under_ceil->bounds().bottom(), floor_rect.top(), 2.0f) &&
+                    under_ceil->bounds().top() >= ceil_rect.bottom() - 0.5f,
+                    "ProjectileWall did not drop and plant cleanly beneath a low ceiling");
             }
         }
         std::cout << "PASS wall: set down " << tuning.reach << " to either side at the player's feet; it stands, "

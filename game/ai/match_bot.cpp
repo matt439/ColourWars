@@ -349,6 +349,7 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	const bool wounded_disengaging = wounded && losing_trade && !this->refilling_ && enemy_can_hit && !enemy_critical;
 	const bool seek_fill = view.fill_beacon.has_value() && this->difficulty_ != BotDifficulty::easy &&
 		!this->refilling_ && !wounded_disengaging &&
+		this->blocked_steps_ < this->tuning_->bots().stuck_jump_steps * 2 &&
 		(this->difficulty_ == BotDifficulty::hard ?
 			(!engaging || nearest > (view.engage_distance * 0.45f) * (view.engage_distance * 0.45f)) :
 			!engaging);
@@ -368,7 +369,16 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	if (seek_fill)
 	{
 		Vector2F standing;
-		goal = this->standing_goal(view, *view.fill_beacon, standing) ? standing : *view.fill_beacon;
+		if (this->standing_goal(view, *view.fill_beacon, standing))
+		{
+			goal = standing;
+		}
+		else
+		{
+			// Standoff horizontally from the solid trigger pillar rather than hugging its centre.
+			const float side = view.center.x <= view.fill_beacon->x ? -1.0f : 1.0f;
+			goal = Vector2F(view.fill_beacon->x + side * view.size.x * 2.5f, view.fill_beacon->y);
+		}
 	}
 	else if (enemy != nullptr && !this->refilling_)
 	{
@@ -554,6 +564,8 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	}
 	const bool save_on_own_paint = this->update_top_up(view, engaging, enemy != nullptr,
 		sprinkler != nullptr, finishing, seek_fill);
+	this->fill_override_allowed_ = !this->refilling_ && !this->topping_up_ && !engaging &&
+		!save_on_own_paint && !(this->difficulty_ == BotDifficulty::easy && easy_idle_beat);
 	// Easy bots pause on their idle roaming beats and take brief burst gaps
 	// in extended combat so beginners (and Normal/Hard bots) have clear openings.
 	const bool easy_combat_gap = this->difficulty_ == BotDifficulty::easy &&
@@ -565,6 +577,7 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	// only drains the reserve the bot needs on reaching scoring ground.
 	this->decision_.primary_shoot = !this->refilling_ && (!view.refill_enabled || !view.shot_empty) &&
 		!save_on_own_paint && !easy_breather && (targeted || !this->unscored_floor(view));
+	this->canopy_hold_ = canopy_threat != nullptr && !engaging;
 	this->apply_sub_decision(view, enemy, engaging, canopy_threat, recovering);
 	// The window steers each step; a held decision would count as blocked.
 	if (finishing) { this->decision_.x_movement = 0.0f; this->decision_.left_analog_stick = {}; }
@@ -579,6 +592,9 @@ void MatchBot::reset_for_death(const PlayerInputData& neutral)
 	this->had_alive_step_ = false;
 	this->jump_was_held_ = this->refilling_ = false;
 	this->riding_ = false;
+	this->cached_support_open_ = false;
+	this->fill_override_allowed_ = true;
+	this->canopy_hold_ = false;
 	this->ride_hold_left_ = 0;
 	this->decision_ = neutral;
 	this->aim_error_ = 0.0f;
@@ -693,7 +709,8 @@ void MatchBot::aim_deliberate_or_fill(const MatchBotObservation& view, PlayerInp
 	else if (slow && (this->ascending_ || this->climbing_ramp_ || this->continue_ascent_)) { input.primary_shoot = false; }
 	// A fill is a shot of opportunity, independent of the movement plan.
 	// Recheck its reach from this pose before spending a ready shot.
-	if (!view.fill_triggers.empty() && input.shoot_direction_requested && !input.sub_pressed && !this->refilling_)
+	if (this->fill_override_allowed_ && !view.fill_triggers.empty() &&
+		input.shoot_direction_requested && !input.sub_pressed && !this->refilling_)
 	{
 		const WeaponTuning& tool = this->tuning_->weapon(view.weapon);
 		const ProjectileTuning& projectile = this->tuning_->projectile(tool.details.proj_type);
@@ -782,6 +799,8 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 		this->has_territory_goal_ = false;
 	}
 	if (this->recovery_left_ == 0 && this->replan_in_-- <= 0) { this->choose_territory(view); }
+	if (!view.grounded) { this->cached_support_open_ = false; }
+	else if (view.support_scanned) { this->cached_support_open_ = view.support_open; }
 	const auto* canopy_threat = nearest_canopy_threat(view);
 	if (--this->react_in_ <= 0) { this->decide(view, canopy_threat); }
 	PlayerInputData input = this->decision_;
@@ -803,13 +822,18 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 	// priority over saving the paint for the next affordable volley.
 	if (this->refilling_ || (view.refill_enabled && view.shot_empty))
 	{
-		input.primary_shoot = canopy_threat != nullptr && input.shoot_direction_requested && !input.sub_pressed;
+		const bool can_block = canopy_threat != nullptr &&
+			!(view.weapon == WeaponType::umbrella && view.canopy_broken);
+		input.primary_shoot = can_block && input.shoot_direction_requested && !input.sub_pressed;
 		if (input.primary_shoot)
 		{
 			set_aim(input, (canopy_threat->center - view.center).angle() + this->aim_error_);
 		}
 	}
-	if (view.weapon == WeaponType::umbrella && view.canopy_broken) { input.primary_shoot = false; }
+	if (view.weapon == WeaponType::umbrella && view.canopy_broken && this->canopy_hold_)
+	{
+		input.primary_shoot = false;
+	}
 	input.jump_held = this->jump_left_ > 0;
 	input.jump_pressed = input.jump_held && !this->jump_was_held_;
 	this->jump_was_held_ = input.jump_held;

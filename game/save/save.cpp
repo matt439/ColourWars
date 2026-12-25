@@ -15,11 +15,6 @@
 #include <array>
 #include <cmath>
 #include <optional>
-// The engine reads JSON; the game uses RapidJSON to write player settings.
-#include <rapidjson/stringbuffer.h>
-#include <rapidjson/writer.h>
-
-using namespace rapidjson;
 using namespace directory_consts;
 using namespace labrador;
 
@@ -303,26 +298,23 @@ namespace
     class FileSaveWriter final : public SaveWriter
     {
     public:
-        explicit FileSaveWriter(Writer<StringBuffer>& writer) : writer_(writer) {}
-        void key(const char* name) override { this->writer_.Key(name); }
-        void integer(int value) override { this->writer_.Int(value); }
+        explicit FileSaveWriter(JsonWriter& writer) : writer_(writer) {}
+        void key(const char* name) override { this->writer_.key(name); }
+        void integer(int value) override { this->writer_.integer(value); }
         void number(float value) override
         {
             // JSON has no NaN or infinity; a section never writes one, and a
             // zero keeps the document parseable if one ever does.
-            this->writer_.Double(std::isfinite(value) ? static_cast<double>(value) : 0.0);
+            this->writer_.number(std::isfinite(value) ? static_cast<double>(value) : 0.0);
         }
-        void boolean(bool value) override { this->writer_.Bool(value); }
-        void string(const std::string& value) override
-        {
-            this->writer_.String(value.c_str(), static_cast<SizeType>(value.size()));
-        }
-        void begin_object() override { this->writer_.StartObject(); }
-        void end_object() override { this->writer_.EndObject(); }
-        void begin_array() override { this->writer_.StartArray(); }
-        void end_array() override { this->writer_.EndArray(); }
+        void boolean(bool value) override { this->writer_.boolean(value); }
+        void string(const std::string& value) override { this->writer_.string(value); }
+        void begin_object() override { this->writer_.begin_object(); }
+        void end_object() override { this->writer_.end_object(); }
+        void begin_array() override { this->writer_.begin_array(); }
+        void end_array() override { this->writer_.end_array(); }
     private:
-        Writer<StringBuffer>& writer_;
+        JsonWriter& writer_;
     };
 
     // Copies the save beside itself as save_data.<tag>-<n>.json, taking the
@@ -529,20 +521,17 @@ bool Save::first_run() const { return this->first_run_; }
 
 bool Save::write_save_file(const SaveData& data) const
 {
-    StringBuffer buffer;
-    Writer<StringBuffer> json(buffer);
+    JsonWriter json(false);
     FileSaveWriter writer(json);
-    json.StartObject();
+    json.begin_object();
     writer.key("save_version");
     writer.integer(Save::version);
     for (const SaveSection* section : save_sections())
     {
         section->write(writer, data);
     }
-    if (!json.EndObject())
-    {
-        return false;
-    }
+    json.end_object();
+    const std::string serialized = json.finish();
 
     const std::filesystem::path path = path_from_utf8(save_file_path());
     if (this->newer_save_version_ > Save::version)
@@ -556,7 +545,7 @@ bool Save::write_save_file(const SaveData& data) const
         }
     }
     // A failed write leaves the existing settings as they were.
-    if (!replace_file_atomically(path, std::string_view(buffer.GetString(), buffer.GetSize())))
+    if (!replace_file_atomically(path, serialized))
     {
         return false;
     }

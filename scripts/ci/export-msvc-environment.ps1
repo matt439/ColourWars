@@ -42,5 +42,5 @@ foreach ($line in $lines) {
 if (-not ($exported | Where-Object { $_ -like 'INCLUDE=*' })) {
     throw 'export-msvc-environment: vcvars64.bat set no INCLUDE; the MSVC environment is incomplete.'
 }
-Add-Content -LiteralPath $EnvironmentFile -Encoding utf8 -Value $exported
+[IO.File]::AppendAllLines($EnvironmentFile, [string[]]$exported, [Text.UTF8Encoding]::new($false))
 Write-Host "export-msvc-environment: $($exported.Count) variables from $vcvars"

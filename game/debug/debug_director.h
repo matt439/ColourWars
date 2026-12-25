@@ -119,6 +119,14 @@ public:
 	// Whether the debug clock is paused, so the match's voices stay paused.
 	bool match_audio_paused() const;
 
+	// Whether the shipping post-match CRT time-lapse may run automatically on
+	// zoom_out -> overview. Suppressed in Debug while recording, replaying, or
+	// paused so deterministic dev tools are not hijacked. Always true in Release.
+	bool allow_post_match_timelapse() const;
+	// Whether live Space/Enter/menu input may skip the reveal. False while a
+	// Debug replay drives the match. Always true in Release.
+	bool allow_reveal_skip() const;
+
 	// Session-only Debug policy. Background scripts never imply window focus
 	// or physical input, and hiding/minimising/power suspension remain gates.
 	bool background_scripts() const;
@@ -207,6 +215,8 @@ inline bool DebugDirector::after_match_step(DebugMatchTarget&) { return true; }
 inline void DebugDirector::end_match_steps(DebugMatchTarget&, int) {}
 inline void DebugDirector::timelapse_frame(DebugMatchTarget&, int, int) {}
 inline bool DebugDirector::match_audio_paused() const { return false; }
+inline bool DebugDirector::allow_post_match_timelapse() const { return true; }
+inline bool DebugDirector::allow_reveal_skip() const { return true; }
 inline bool DebugDirector::background_scripts() const { return false; }
 inline bool DebugDirector::background_updates_allowed() const { return false; }
 inline void DebugDirector::sync_background_audio(bool) {}

@@ -86,11 +86,8 @@ void Presentation::Validation::validate_menu_chrome() const
 		std::pair{ "menu_text.arena_gags.drafts_label", &gags.drafts_label },
 		std::pair{ "menu_text.arena_gags.untitled_bar", &gags.untitled_bar } })
 	{
-		if (!entry.second->empty())
-		{
-			drawable_text::check_font_can_draw(&render, gag_font, *entry.second,
-				this->presentation.source_path_ + ": " + entry.first);
-		}
+		drawable_text::check_font_can_draw(&render, gag_font, *entry.second,
+			this->presentation.source_path_ + ": " + entry.first);
 	}
 }
 

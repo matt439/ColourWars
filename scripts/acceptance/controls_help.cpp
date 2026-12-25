@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/input/action_bindings.h"
+#include "game/input/controls_text.h"
 #include "game/input/input_bindings.h"
 #include "engine/input/keyboard.h"
 #include "scripts/acceptance/support/probe.h"
@@ -393,6 +394,30 @@ int main(int argc, char** argv)
         require(space != std::string::npos && space < stale.find('\n', jump), "HOW-TO-PLAY.txt Jump line names no Space");
         stale.replace(space, 5, "Enter");
         require(!check(guide_table(stale), expected).empty(), "a guide naming Enter for Jump passed");
+
+        // Wave 4 (#41): controls_text honours live Keyboard::label() when
+        // printable ASCII and falls back to input_key_legend() otherwise.
+        {
+            ControlLabels labels;
+            labels.space = L"Space";
+            labels.none = L"None";
+            labels.escape = L"Esc";
+            labrador::Keyboard keyboard;
+            const uint64_t rev0 = keyboard.label_revision();
+            require(controls_text::key_label(labels, labrador::Key::a, &keyboard) == L"A",
+                "Default Key::a label should remain A");
+            keyboard.on_key_label(labrador::Key::a, "q");
+            keyboard.on_key_label(labrador::Key::w, "z");
+            keyboard.on_key_label(labrador::Key::d, "\xC3\xA9"); // non-ASCII UTF-8
+            keyboard.poll();
+            require(keyboard.label_revision() != rev0, "Publishing labels must advance label_revision");
+            require(controls_text::key_label(labels, labrador::Key::a, &keyboard) == L"Q",
+                "Key::a should reflect lowercase layout label uppercased to Q");
+            require(controls_text::key_label(labels, labrador::Key::w, &keyboard) == L"Z",
+                "Key::w should reflect layout label Z");
+            require(controls_text::key_label(labels, labrador::Key::d, &keyboard) == L"D",
+                "Non-ASCII layout label must fall back to legend D");
+        }
 
         std::cout << "controls help: " << expected.size() << " default controls named on both tables' rows\n";
         return 0;

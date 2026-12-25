@@ -397,10 +397,10 @@
             "type": "object",
             "required": ["sound_bank_name"],
             "properties": {
-                "sound_bank_name": { "type": "string" },
-                "music_name": { "type": "string" },
+                "sound_bank_name": { "type": "string", "minLength": 1 },
+                "music_name": { "type": "string", "minLength": 1 },
                 "music_volume": { "type": "number", "minimum": 0, "maximum": 1 },
-                "end_sting_name": { "type": "string" },
+                "end_sting_name": { "type": "string", "minLength": 1 },
                 "end_sting_volume": { "type": "number", "minimum": 0, "maximum": 1 }
             },
             "dependencies": {

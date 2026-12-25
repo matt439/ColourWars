@@ -19,6 +19,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 namespace colourwars_editor
@@ -153,21 +154,57 @@ namespace colourwars_editor
             return result;
         }
 
+        void validate_no_duplicate_keys(const Json& value, const std::string& where)
+        {
+            if (value.IsObject())
+            {
+                std::unordered_set<std::string_view> keys;
+                keys.reserve(value.MemberCount());
+                for (auto it = value.MemberBegin(); it != value.MemberEnd(); ++it)
+                {
+                    const std::string_view key(it->name.GetString(), it->name.GetStringLength());
+                    if (!keys.insert(key).second)
+                    {
+                        fail(where + " repeats the JSON key '" + std::string(key) + "'.");
+                    }
+                    validate_no_duplicate_keys(it->value, where + "." + std::string(key));
+                }
+            }
+            else if (value.IsArray())
+            {
+                for (rapidjson::SizeType index = 0; index < value.Size(); ++index)
+                {
+                    validate_no_duplicate_keys(value[index], where + "[" + std::to_string(index) + "]");
+                }
+            }
+        }
+
+        void reject_nul(const std::string& value, const char* label)
+        {
+            if (value.find('\0') != std::string::npos)
+            {
+                fail(std::string(label) + " must not contain a NUL character.");
+            }
+        }
+
         void validate_display_name(std::string_view name)
         {
             // The game's drawable-text rule: its fonts cover printable ASCII,
-            // line breaks are layout, and it normalizes the contract's
-            // punctuation and spaces before requesting font glyphs.
+            // display names must be nonblank and single-line (no CR/LF), and
+            // it normalizes the contract's punctuation and spaces before
+            // requesting font glyphs.
             static const std::vector<std::string> punctuation = []
             {
                 std::vector<std::string> result;
                 for (const drawable_text_contract::Transliteration& entry : drawable_text_contract::transliterations)
                 { result.push_back(utf8(entry.code_point)); }
-                result.push_back(utf8(U'\n'));
-                result.push_back(utf8(U'\r'));
                 return result;
             }();
             if (name.empty()) { fail("The level needs a display name."); }
+            if (!drawable_text_contract::is_single_line_nonblank(name))
+            {
+                fail("The display name must be nonblank and single-line.");
+            }
             while (!name.empty())
             {
                 const char32_t first = static_cast<unsigned char>(name.front());
@@ -287,7 +324,7 @@ namespace colourwars_editor
             const station_contract::Rectangle out_of_bounds = contract_rectangle(arena);
             const station_contract::Rectangle camera = contract_rectangle(
                 plain_rectangle(member(member(document, key::level_bounds), key::camera_bounds)));
-            std::vector<std::string> seen;
+            std::unordered_set<std::string> seen;
             for (rapidjson::SizeType index = 0; index < stations.Size(); ++index)
             {
                 const Json& station = stations[index];
@@ -422,23 +459,20 @@ namespace colourwars_editor
                 {
                     fail("A ramp needs STRUCTURE_RAMP_RIGHT or STRUCTURE_RAMP_LEFT collision.");
                 }
-                const Rect box = checked_object_rectangle(object);
+                checked_object_rectangle(object);
                 const Json& triangle = member(object, key::triangle);
                 const bool right = level_format::collision_named(collision_type) ==
                     level_format::Collision::structure_ramp_right;
-                std::array<bool, 3> corners{};
-                for (int index = 1; index <= 3; ++index)
+                try
                 {
-                    const double x = number(triangle, ("x" + std::to_string(index)).c_str());
-                    const double y = number(triangle, ("y" + std::to_string(index)).c_str());
-                    if (x == box.x && y == box.y + box.height) { corners[0] = true; }
-                    else if (x == box.x + box.width && y == box.y + box.height) { corners[1] = true; }
-                    else if (x == (right ? box.x + box.width : box.x) && y == box.y) { corners[2] = true; }
-                    else { fail("Ramp points must form an upright axis-aligned ramp matching its direction."); }
+                    level_format::validate_ramp_triangle(
+                        number(triangle, "x1"), number(triangle, "y1"),
+                        number(triangle, "x2"), number(triangle, "y2"),
+                        number(triangle, "x3"), number(triangle, "y3"), right);
                 }
-                if (!corners[0] || !corners[1] || !corners[2])
+                catch (const std::invalid_argument& error)
                 {
-                    fail("A ramp must have three distinct corners.");
+                    fail(error.what());
                 }
                 validate_material(object, collision_type);
                 return;
@@ -492,6 +526,7 @@ namespace colourwars_editor
                         "; supported format is " + std::to_string(level_format::current) + ".");
                 }
             }
+            validate_no_duplicate_keys(document, "level");
             validate_display_name(string(document, key::display_name));
             if (document.HasMember(key::include_in_random) && !document[key::include_in_random].IsBool())
             {
@@ -505,16 +540,25 @@ namespace colourwars_editor
                     fail("Unknown backdrop '" + backdrop + "'; use crossfeed_canvas or remove the field.");
                 }
             }
+            // Leave embedded-NUL resource names to ContentCatalog's unresolved
+            // warning (metadata_checks.h pins that escaped-warning path).
             if (string(document, key::icon_frame).empty()) { fail("The level needs an icon frame."); }
             const Json& sound = member(document, key::sound);
-            if (string(sound, key::sound_bank_name).empty()) { fail("The level needs a sound bank."); }
+            const std::string sound_bank = string(sound, key::sound_bank_name);
+            if (sound_bank.empty()) { fail("The level needs a sound bank."); }
+            reject_nul(sound_bank, "sound_bank_name");
             // Music is optional as a pair; a stage with neither is silent.
             const bool named = sound.HasMember(key::music_name);
             if (named != sound.HasMember(key::music_volume))
             {
                 fail("Music name and music volume come together, or neither for a silent stage.");
             }
-            if (named && string(sound, key::music_name).empty()) { fail("The music name must not be empty."); }
+            if (named)
+            {
+                const std::string music = string(sound, key::music_name);
+                if (music.empty()) { fail("The music name must not be empty."); }
+                reject_nul(music, "music_name");
+            }
             if (named && (number(sound, key::music_volume) < 0.0 || number(sound, key::music_volume) > 1.0))
             {
                 fail("music_volume must be 0..1.");
@@ -524,7 +568,12 @@ namespace colourwars_editor
             {
                 fail("end_sting_name and end_sting_volume come together, or neither.");
             }
-            if (sting && string(sound, key::end_sting_name).empty()) { fail("end_sting_name must not be empty."); }
+            if (sting)
+            {
+                const std::string end_sting = string(sound, key::end_sting_name);
+                if (end_sting.empty()) { fail("end_sting_name must not be empty."); }
+                reject_nul(end_sting, "end_sting_name");
+            }
             if (sting && (number(sound, key::end_sting_volume) < 0.0 || number(sound, key::end_sting_volume) > 1.0))
             {
                 fail("end_sting_volume must be 0..1.");
@@ -532,6 +581,10 @@ namespace colourwars_editor
             const Json& bounds = member(document, key::level_bounds);
             for (const char* name : bounds_names) { check_limits(plain_rectangle(member(bounds, name)), name, true); }
             const Rect arena = plain_rectangle(member(bounds, key::out_of_bounds));
+            const float arena_x = static_cast<float>(arena.x);
+            const float arena_y = static_cast<float>(arena.y);
+            const float arena_w = static_cast<float>(arena.width);
+            const float arena_h = static_cast<float>(arena.height);
             const Json& spawns = member(document, key::spawn_locations);
             for (const char* team : { key::team_a, key::team_b })
             {
@@ -539,15 +592,15 @@ namespace colourwars_editor
                 if (points.Size() < level_format::min_team_spawns) { fail(std::string(team) + " needs at least four spawn points."); }
                 for (const Json& point : points.GetArray())
                 {
-                    const double x = number(point, "x");
-                    const double y = number(point, "y");
-                    if (x < arena.x || x > arena.x + arena.width ||
-                        y < arena.y || y > arena.y + arena.height)
+                    const float x = static_cast<float>(number(point, "x"));
+                    const float y = static_cast<float>(number(point, "y"));
+                    if (x < arena_x || x > arena_x + arena_w ||
+                        y < arena_y || y > arena_y + arena_h)
                     {
                         fail(std::string(team) + " has a spawn outside the out-of-bounds rectangle.");
                     }
                     // The opening previews each team's colour over its own half.
-                    if (!level_format::on_own_half(std::string(team) == key::team_a, x, arena.x, arena.width))
+                    if (!level_format::on_own_half(std::string(team) == key::team_a, x, arena_x, arena_w))
                     {
                         fail("Team A spawns on the left half of the stage and team B on the right.");
                     }
