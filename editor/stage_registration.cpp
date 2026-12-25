@@ -53,10 +53,20 @@ namespace colourwars_editor
             return text;
         }
 
+        fs::path strip_trailing_separators(const fs::path& path)
+        {
+            fs::path result = path.lexically_normal();
+            while (!result.has_filename() && result != result.root_path())
+            {
+                result = result.parent_path();
+            }
+            return result;
+        }
+
         bool same_path(const fs::path& first, const fs::path& second)
         {
-            const std::wstring a = first.lexically_normal().native();
-            const std::wstring b = second.lexically_normal().native();
+            const std::wstring a = strip_trailing_separators(first).native();
+            const std::wstring b = strip_trailing_separators(second).native();
             return a.size() <= static_cast<std::size_t>(std::numeric_limits<int>::max()) &&
                 b.size() <= static_cast<std::size_t>(std::numeric_limits<int>::max()) &&
                 CompareStringOrdinal(a.data(), static_cast<int>(a.size()),
@@ -65,7 +75,7 @@ namespace colourwars_editor
 
         fs::path safe_existing(const fs::path& path, bool directory)
         {
-            const fs::path absolute = fs::absolute(path).lexically_normal();
+            const fs::path absolute = strip_trailing_separators(fs::absolute(path));
             fs::path at = absolute.root_path();
             for (const auto& component : absolute.relative_path())
             {
@@ -180,27 +190,7 @@ namespace colourwars_editor
 
         bool is_blank_after_transliteration(std::string_view value)
         {
-            static const std::vector<std::string> spaces = []
-            {
-                std::vector<std::string> result;
-                for (const drawable_text_contract::Transliteration& entry : drawable_text_contract::transliterations)
-                {
-                    if (!entry.ascii.empty() && entry.ascii.find_first_not_of(' ') == std::string_view::npos)
-                    {
-                        result.push_back(utf8_code_point(entry.code_point));
-                    }
-                }
-                return result;
-            }();
-            while (!value.empty())
-            {
-                if (value.front() == ' ') { value.remove_prefix(1); continue; }
-                const auto match = std::find_if(spaces.begin(), spaces.end(),
-                    [value](const std::string& candidate) { return value.starts_with(candidate); });
-                if (match == spaces.end()) { return false; }
-                value.remove_prefix(match->size());
-            }
-            return true;
+            return !drawable_text_contract::is_single_line_nonblank(value);
         }
 
         rapidjson::Document json_document(const std::string& source, const std::string& label)

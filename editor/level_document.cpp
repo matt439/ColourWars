@@ -33,6 +33,7 @@
 namespace colourwars_editor
 {
     using namespace level_json;
+    using namespace level_document_detail;
 
     namespace
     {
@@ -581,7 +582,12 @@ namespace colourwars_editor
             {
                 metadata.AddMember(rapidjson::StringRef(key::include_in_random), true, metadata.GetAllocator());
             }
+            const bool has_backdrop = metadata.HasMember(key::backdrop);
             append_properties(metadata, "", result);
+            if (!has_backdrop)
+            {
+                result.push_back({ key::backdrop, "backdrop (crossfeed_canvas)", "", false, false });
+            }
         }
         else if (entry.kind == EntryKind::station)
         {
@@ -680,6 +686,17 @@ namespace colourwars_editor
                 if (value != "true" && value != "false") { fail("Use true or false for this property."); }
                 object.AddMember(rapidjson::StringRef(key::include_in_random), value == "true", document.GetAllocator());
                 return;
+            }
+            if (entry.kind == EntryKind::level && pointer_text == "/backdrop")
+            {
+                if (value.empty()) { object.RemoveMember(key::backdrop); return; }
+                if (target == nullptr)
+                {
+                    object.AddMember(rapidjson::StringRef(key::backdrop),
+                        Json(value.data(), static_cast<rapidjson::SizeType>(value.size()), document.GetAllocator()),
+                        document.GetAllocator());
+                    return;
+                }
             }
             if (pointer_text == "/gate" && entry.kind == EntryKind::collision && value.empty())
             {

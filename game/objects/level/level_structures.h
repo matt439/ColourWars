@@ -43,6 +43,13 @@ public:
     void admit(const labrador::Scene& scene, std::span<Player* const> players,
         const PlayerTuning& player_tuning);
 
+    // Static admission check for startup and user-stage validation (no Scene or
+    // live Players required): verifies mover/lift corridors against world bounds
+    // and blocking geometry plus fixed-step budget at initial zero velocity.
+    static void validate_static_admission(const labrador::RectangleF& out_of_bounds,
+        std::span<const std::unique_ptr<labrador::CollisionObject>> built_objects,
+        const PlayerTuning& player_tuning);
+
     bool has_horizontal_motion() const;
     Frame prepare(float dt, const labrador::Scene& scene,
         std::span<Player* const> players, const PlayerTuning& player_tuning) const;

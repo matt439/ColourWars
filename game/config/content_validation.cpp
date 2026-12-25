@@ -8,6 +8,7 @@
 #include "game/config/text_wrap.h"
 #include "game/config/tunnelling_limits.h"
 #include "game/contracts/team_gate_contract.h"
+#include "game/objects/level/level_structures.h"
 #include "game/objects/terrain/team_gate_structure_paintable.h"
 
 #include <algorithm>
@@ -74,6 +75,26 @@ void validate_stage_objects(const GameTuning& tuning, const LevelObjectBuilder& 
 	info.validate_content(builder, render, audio);
 	check_stage_tunnelling(tuning, builder, info.collision_objects_json());
 	check_stage_gates(tuning, builder, info);
+	// Validate mover and vertical-lift corridor admission and initial-velocity
+	// fixed-step budget before the stage can enter StageCatalog or Random.
+	const JsonValue objects = info.collision_objects_json();
+	bool has_motion = false;
+	for (size_t index = 0; index < objects.size(); ++index)
+	{
+		if (objects.at(index).has(level_format::key::motion)) { has_motion = true; break; }
+	}
+	if (has_motion)
+	{
+		const auto built = builder.build_collision_objects(objects, TeamColour{});
+		try
+		{
+			LevelStructures::validate_static_admission(info.out_of_bounds_rectangle(), built, tuning.player());
+		}
+		catch (const std::invalid_argument& error)
+		{
+			throw std::runtime_error(std::string("moving structure admission: ") + error.what());
+		}
+	}
 	tuning.validate_match_sounds(render, audio, info.sound_bank_name());
 }
 

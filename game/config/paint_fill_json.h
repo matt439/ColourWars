@@ -190,8 +190,10 @@ namespace paint_fill_json
             const Json& cd = binding_member(declaration, "cooldown");
             if (!cd.IsNumber()) { fail("cooldown must be a number"); }
             const double value = cd.GetDouble();
-            if (!(value > 0.0 && value <= 3600.0)) { fail("cooldown must be in (0, 3600]"); }
-            region.cooldown = static_cast<float>(value);
+            const float narrowed = static_cast<float>(value);
+            if (!(value > 0.0 && value <= 3600.0 && std::isfinite(narrowed) && narrowed > 0.0f))
+            { fail("cooldown must be in (0, 3600]"); }
+            region.cooldown = narrowed;
         }
         const Json& faces = binding_member(trigger, "faces");
         if (!faces.IsArray() || faces.Empty() || faces.Size() > 4) { fail("trigger.faces needs one to four distinct faces"); }

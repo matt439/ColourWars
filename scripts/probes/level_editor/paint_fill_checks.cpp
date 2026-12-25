@@ -39,8 +39,8 @@ namespace level_editor_acceptance
         reopened.load(split_path);
         require(reopened.validate().empty() && parse(reopened.serialize()) == split,
             "A distinct target object with a trigger's face name did not open");
-        // F020/F061: duplicate "name" keys on a collision object (in either order)
-        // and out-of-range fixed-slab coordinates must fail with paint_fill.
+        // C25 / F020 / F061: duplicate "name" keys on a collision object (in either order)
+        // are now rejected by general duplicate-key validation before paint_fill runs.
         const std::string needle = "\"name\": \"centre_baffle\"";
         const std::size_t name_at = original.find(needle);
         require(name_at != std::string::npos, "Fill Trial must contain centre_baffle name field");
@@ -52,7 +52,7 @@ namespace level_editor_acceptance
             raw.replace(name_at, needle.size(), replacement);
             const fs::path dup_path = scratch / file_name;
             write_text(dup_path, raw);
-            refuses_file(reopened, dup_path, "paint_fill",
+            refuses_file(reopened, dup_path, "repeats the JSON key 'name'",
                 (std::string("The editor accepted duplicate collision object name keys in ") + file_name).c_str());
         }
         auto far_slab = parse(original);

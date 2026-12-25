@@ -4,6 +4,7 @@
 #include "game/contracts/level_format.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <exception>
 #include <optional>
@@ -13,6 +14,8 @@
 
 namespace colourwars_editor
 {
+    using namespace level_json;
+    using namespace level_document_detail;
     namespace
     {
         void set_text(Json& object, const char* name, const std::string& text, Allocator& allocator)
@@ -158,7 +161,48 @@ namespace colourwars_editor
 
         // Names are labels, not shape: a centred object reflects onto itself
         // under another name. A ferry's heading and phase have no mirror rule.
-        void strip_unmirrored(Json& object, bool ferry)
+        // Canonicalize rectangle encodings, ramp vertex ordering, and explicit
+        // default "drive": "cycle" on the temporary symmetry copy.
+        void canonicalize_for_symmetry(Json& object, Allocator& allocator)
+        {
+            if (!object.IsObject()) { return; }
+            if (object.HasMember(key::rectangle_tlbr) && object[key::rectangle_tlbr].IsObject())
+            {
+                const Rect rect = plain_rectangle(object[key::rectangle_tlbr]);
+                object.RemoveMember(key::rectangle_tlbr);
+                Json replacement(rapidjson::kObjectType);
+                replacement.AddMember("x", rect.x, allocator);
+                replacement.AddMember("y", rect.y, allocator);
+                replacement.AddMember("width", rect.width, allocator);
+                replacement.AddMember("height", rect.height, allocator);
+                object.AddMember(rapidjson::StringRef(key::rectangle), replacement, allocator);
+            }
+            if (object.HasMember(key::triangle) && object[key::triangle].IsObject())
+            {
+                Json& tri = object[key::triangle];
+                std::array<std::pair<double, double>, 3> pts = { {
+                    { number(tri, "y1"), number(tri, "x1") },
+                    { number(tri, "y2"), number(tri, "x2") },
+                    { number(tri, "y3"), number(tri, "x3") } } };
+                std::sort(pts.begin(), pts.end());
+                for (int i = 0; i < 3; ++i)
+                {
+                    set_number(tri, ("y" + std::to_string(i + 1)).c_str(), pts[static_cast<size_t>(i)].first);
+                    set_number(tri, ("x" + std::to_string(i + 1)).c_str(), pts[static_cast<size_t>(i)].second);
+                }
+            }
+            if (object.HasMember(key::motion) && object[key::motion].IsObject())
+            {
+                Json& motion = object[key::motion];
+                if (motion.HasMember("drive") && motion["drive"].IsString() &&
+                    std::string_view(motion["drive"].GetString(), motion["drive"].GetStringLength()) == "cycle")
+                {
+                    motion.RemoveMember("drive");
+                }
+            }
+        }
+
+        void strip_unmirrored(Json& object, bool ferry, Allocator& allocator)
         {
             if (object.IsObject()) { object.RemoveMember(key::name); }
             if (ferry)
@@ -166,6 +210,7 @@ namespace colourwars_editor
                 Json& motion = object[key::motion];
                 for (const char* field : { "drive", "team_a_heads", "phase" }) { motion.RemoveMember(field); }
             }
+            canonicalize_for_symmetry(object, allocator);
         }
 
         // Equal shapes up to the rounding the reflection itself introduces.
@@ -251,7 +296,7 @@ namespace colourwars_editor
                 const Json& source = entry_json(work, objects[i]);
                 ferry[i] = paint_ferry(source);
                 shapes[i].CopyFrom(source, allocator);
-                strip_unmirrored(shapes[i], ferry[i]);
+                strip_unmirrored(shapes[i], ferry[i], allocator);
                 // Reflect the path alone: without its drive a ferry mirrors as
                 // an ordinary mover, and its phase is then dropped like its heading.
                 reflections[i].CopyFrom(source, allocator);
@@ -266,6 +311,7 @@ namespace colourwars_editor
                 {
                     if (ferry[i]) { reflections[i][key::motion].RemoveMember("phase"); }
                     reflections[i].RemoveMember(key::name);
+                    canonicalize_for_symmetry(reflections[i], allocator);
                 }
             }
             std::vector<bool> used(objects.size(), false);

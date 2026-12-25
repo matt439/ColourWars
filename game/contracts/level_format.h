@@ -17,6 +17,7 @@
 // are part of this format: station_contract.h (stations and lessons),
 // team_gate_contract.h (gates), horizontal_motion_contract.h (a mover's drive)
 // and fixed_slab_paint_geometry.h with paint_polygon_geometry.h (slab shapes).
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -326,9 +327,50 @@ namespace level_format
 		}
 	}
 
+	// Upright axis-aligned right-triangle ramp rule shared by runtime and editor.
+	// Compares vertices directly against the triangle's own min/max coordinates
+	// (never left + width, avoiding floating-point rounding drift) and requires
+	// positive width and height plus three distinct corners matching `rise_right`.
+	inline void validate_ramp_triangle(double x1, double y1, double x2, double y2,
+		double x3, double y3, bool rise_right)
+	{
+		const double xs[3] = { x1, x2, x3 };
+		const double ys[3] = { y1, y2, y3 };
+		for (int i = 0; i < 3; ++i)
+		{
+			if (!std::isfinite(xs[i]) || !std::isfinite(ys[i]))
+			{
+				throw std::invalid_argument("Ramp points must be finite coordinates.");
+			}
+		}
+		const double left = std::min({ x1, x2, x3 });
+		const double right = std::max({ x1, x2, x3 });
+		const double top = std::min({ y1, y2, y3 });
+		const double bottom = std::max({ y1, y2, y3 });
+		if (!(right > left && bottom > top))
+		{
+			throw std::invalid_argument("A ramp must have positive width and height.");
+		}
+		std::array<bool, 3> corners{};
+		for (int i = 0; i < 3; ++i)
+		{
+			if (xs[i] == left && ys[i] == bottom) { corners[0] = true; }
+			else if (xs[i] == right && ys[i] == bottom) { corners[1] = true; }
+			else if (xs[i] == (rise_right ? right : left) && ys[i] == top) { corners[2] = true; }
+			else
+			{
+				throw std::invalid_argument("Ramp points must form an upright axis-aligned ramp matching its direction.");
+			}
+		}
+		if (!corners[0] || !corners[1] || !corners[2])
+		{
+			throw std::invalid_argument("A ramp must have three distinct corners.");
+		}
+	}
+
 	// Upper limits. The largest shipped stage is 35,076 bytes with bounds 6200
 	// wide, an object 7000 tall, an edge 7388 from the origin, 41 collision and
-	// 24 decorative objects and 26,560 units of paintable face; every cap sits
+	// 25 decorative objects and 26,560 units of paintable face; every cap sits
 	// an order of magnitude or more above that, so only a mistake meets one
 	// (docs/level-format.md, "Limits"). The check functions throw
 	// std::invalid_argument carrying the rule's words; each caller adds its own

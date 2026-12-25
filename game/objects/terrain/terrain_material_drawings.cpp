@@ -160,10 +160,12 @@ namespace
 			{
 				const Vector2F& a = p[(i + 1) % 3];
 				const Vector2F& b = p[(i + 2) % 3];
-				if (a.y == p[i].y && b.x == p[i].x) { return { p[i], a, b }; }
-				if (b.y == p[i].y && a.x == p[i].x) { return { p[i], b, a }; }
+				if (a.y == p[i].y && b.x == p[i].x && a.x != p[i].x && b.y != p[i].y)
+				{ return { p[i], a, b }; }
+				if (b.y == p[i].y && a.x == p[i].x && b.x != p[i].x && a.y != p[i].y)
+				{ return { p[i], b, a }; }
 			}
-			throw std::invalid_argument("a set square needs an axis-aligned right triangle");
+			throw std::invalid_argument("a set square needs a nondegenerate axis-aligned right triangle");
 		}
 
 		RightTriangle scaled(float factor) const
