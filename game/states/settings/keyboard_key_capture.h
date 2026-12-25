@@ -45,6 +45,7 @@ private:
 	Phase phase_ = Phase::waiting_neutral;
 	Rejection rejection_ = Rejection::none;
 	DesktopControl candidate_;
+	labrador::Key clear_key_ = labrador::Key::none;
 	std::optional<DesktopControl> result_;
 	bool focus_cancelled_ = false;
 };

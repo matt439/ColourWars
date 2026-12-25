@@ -56,6 +56,12 @@ public:
 	void init() override;
 	void on_deactivated() override;
 
+	struct MatchReturn
+	{
+		EndMenuAction action = EndMenuAction::exit;
+		std::array<int, input_slots::pad_count> pad_devices = input_slots::per_pad(-1);
+	};
+
 private:
 	GameData* game_data_ = nullptr;
 	UserStageFolder* user_stages_ = nullptr;
@@ -67,13 +73,14 @@ private:
 	// MenuOwner, for the pages above this frame.
 	void update_menu_music(float dt) override;
 	void suspend_menu_music() override;
+	void cancel_music_fade_out() override;
 	void rescan_stages() override;
 	const UserStageScan* stage_scan() const override;
 
 	void open_menu(MainMenuScreen screen);
 
 	void start_match(MatchStart start);
-	void on_match_ended(const EndMenuAction& action);
+	void on_match_ended(const MatchReturn& result);
 	GameData* data() const;
 };
 

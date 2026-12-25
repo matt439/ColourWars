@@ -1540,7 +1540,8 @@ changed none of the facts. Re-read 2026-10-23 at `19cf650`: the bump answered
 none of them, and added the runtime-install and listener/voice entries below
 as residue of reports 15 and 6. `window_size_changed` is still ignored
 (`application.cpp:468,495`), there is still no desktop-size query, and `json.h`
-still only reads.
+still only reads (superseded at `v0.5.0`, which added `labrador::JsonWriter`;
+`game/save/save.cpp` switched to it and dropped RapidJSON's writer headers).
 
 - **Who owns a resolution-independent world height.** This entry used to say
   `CameraTools` never sets a scale, so a 4K player saw nine times the world a

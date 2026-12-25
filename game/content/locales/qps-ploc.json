@@ -331,6 +331,7 @@
         "arena_locked": "[A/Enter Start match    B/Esc Unlock arena]",
         "missing_player": "[ Reconnect controller    B/Esc Change players]",
         "pause": "[A/Enter Select    B/Start/Esc Resume]",
+        "pause_practice": "[A/Enter Select    Left/Right Change    B/Start/Esc Resume]",
         "pause_missing": "[ Reconnect, then Start    A/Enter Select]",
         "select": "[A/Enter Select]",
         "credits": "[A/Enter Back    B/Esc Back]",

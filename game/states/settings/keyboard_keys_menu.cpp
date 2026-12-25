@@ -79,10 +79,11 @@ bool KeyboardKeysMenu::debug_collision() const
 
 void KeyboardKeysMenu::refresh_values()
 {
+	const Keyboard* keyboard = this->data()->keyboard();
 	for (size_t index = 0; index < keyboard_action_count; ++index)
 	{
 		this->rows_[index]->set_value(controls_text::desktop_label(this->text().controls.labels,
-			keyboard_control(this->selection_, static_cast<KeyboardAction>(index))));
+			keyboard_control(this->selection_, static_cast<KeyboardAction>(index)), keyboard));
 	}
 	// The help text follows only the debug collision flag, so it is rebuilt
 	// when that changes.
@@ -143,7 +144,8 @@ void KeyboardKeysMenu::refresh_capture_status()
 	const auto& copy = this->text().keyboard_jump;
 	if (this->capture_.phase() == KeyboardKeyCapture::Phase::holding)
 	{
-		this->set_status(copy.release_key(controls_text::desktop_label(copy.labels, this->capture_.candidate_control())));
+		this->set_status(copy.release_key(controls_text::desktop_label(copy.labels,
+			this->capture_.candidate_control(), this->data()->keyboard())));
 	}
 	else if (this->capture_.phase() == KeyboardKeyCapture::Phase::cancelling)
 	{

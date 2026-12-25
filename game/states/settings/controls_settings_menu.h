@@ -32,4 +32,5 @@ private:
 	std::unique_ptr<OptionRow> reduce_effects_;
 	labrador::UiText* controls_ = nullptr;
 	labrador::RectangleF controls_limit_;
+	uint64_t label_revision_ = 0;
 };

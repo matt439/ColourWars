@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "game/config/crt_trial.h"
 #include "game/objects/level/level.h"
+#include "game/objects/opening/countdown_cards.h"
 #include "game/config/presentation/presentation.h"
 #include "game/debug/debug_overlay_draw.h"
 #include "game/input/input_slots.h"
@@ -249,6 +250,11 @@ void Level::emphasise_players()
 void Level::set_pad_devices(const std::array<int, input_slots::pad_count>& devices)
 {
 	this->identity_->set_pad_devices(devices, this->players_, this->roster_);
+}
+
+void Level::set_keyboard(const Keyboard* keyboard)
+{
+	if (this->cards_) { this->cards_->set_keyboard(keyboard); }
 }
 
 void Level::set_profile_names(const std::array<std::string_view, input_slots::pad_count>& names)

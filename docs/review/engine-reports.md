@@ -582,6 +582,18 @@ package's typed startup refusal on a runner without a usable hardware adapter.
 
 Moved to [Closed Labrador engine reports](../records/engine-reports-closed.md#23-resizing-a-hidden-window-activates-it--42bc478).
 
+## 40. `write_json_file` writes non-atomically - **draft, not filed**
+
+**Observed at `v0.5.0`.** `labrador::write_json_file(const char* path, std::string_view json)` (`engine/assets/json.h`) writes straight to the target path, so a crash, disk-full error, or locked handle mid-write can leave a truncated or corrupted save file.
+
+**Exhibit in this repository.** [game/save/atomic_file.cpp](../../game/save/atomic_file.cpp) (`replace_file_atomically` / `create_file_atomically`) creates an exclusive sibling `.tmp` file, calls `FlushFileBuffers`, closes it, and replaces the target with `MoveFileExW(..., MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`. `game/save/save.cpp` now serializes through `labrador::JsonWriter(false)`, but keeps `replace_file_atomically` until the engine offers an atomic write path.
+
+## 41. Windows `user_save_directory` ignores `%LOCALAPPDATA%` and eagerly creates directories - **draft, not filed**
+
+**Observed at `v0.5.0`.** Labrador's Windows save-directory helper does not honor per-process `%LOCALAPPDATA%` redirection (which isolated probes and tests rely on) and eagerly creates directories on lookup.
+
+**Exhibit in this repository.** [game/directory_consts.cpp](../../game/directory_consts.cpp) reads `_wdupenv_s(..., L"LOCALAPPDATA")` directly, keeps lookups side-effect-free (no `create_directories`), and falls back to `executable_directory()/save` only when `%LOCALAPPDATA%` is unset.
+
 ## Verification of the 2026-12-16 bump
 
 On MattPC (`d3d11` / `sdl3` / `sdl3` / `win32`):

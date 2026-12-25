@@ -68,6 +68,13 @@ void ScreenMusic::fade_out()
 	if (this->finished()) { this->stop_effect(this->effect_, true); }
 }
 
+void ScreenMusic::cancel_fade_out()
+{
+	if (!this->leaving_) { return; }
+	this->leaving_ = false;
+	this->envelope_.fade_to(1.0f, this->mix_.fade_in);
+}
+
 bool ScreenMusic::finished() const
 {
 	return this->effect_state(this->effect_) == labrador::SoundState::stopped ||

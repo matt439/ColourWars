@@ -22,6 +22,7 @@ public:
 	void suspend();
 	void resume();
 	void fade_out();
+	void cancel_fade_out();
 	bool finished() const;
 private:
 	const PlaySettings* preferences_ = nullptr;

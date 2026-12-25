@@ -446,6 +446,7 @@ void MainMenuJoin::update_page(float /*dt*/)
 			}
 			if (settings->release_input_slot(slot))
 			{
+				if (input_slots::is_pad(slot)) { this->pre_profile_boost_[static_cast<size_t>(slot)].reset(); }
 				roster_changed = true;
 				changed_rows[static_cast<size_t>(player)] = true;
 				this->play_wave(this->unready_sound_, this->look().unready_sound.volume);
@@ -459,6 +460,7 @@ void MainMenuJoin::update_page(float /*dt*/)
 			}
 			if (settings->claim_input_slot(slot))
 			{
+				if (input_slots::is_pad(slot)) { this->pre_profile_boost_[static_cast<size_t>(slot)].reset(); }
 				roster_changed = true;
 				changed_rows[static_cast<size_t>(settings->player_index_for_slot(slot))] = true;
 				this->take_profile_boost(slot);
@@ -468,10 +470,25 @@ void MainMenuJoin::update_page(float /*dt*/)
 		else if (inputs[slot].action == MenuInputAction::shuffle && player >= 0 && input_slots::is_pad(slot))
 		{
 			// A joined pad steps through the profiles it may wear, then none.
+			const int worn = this->settings_session()->worn_profile(slot);
 			const int next = this->settings_session()->next_wearable_profile(slot, 1);
-			if (next != this->settings_session()->worn_profile(slot) && this->settings_session()->wear_profile(slot, next))
+			if (next != worn && this->settings_session()->wear_profile(slot, next))
 			{
-				this->take_profile_boost(slot);
+				if (worn == -1 && next >= 0)
+				{
+					this->pre_profile_boost_[static_cast<size_t>(slot)] =
+						settings->player_settings()[static_cast<size_t>(player)].handicap;
+				}
+				if (next == -1)
+				{
+					settings->set_player_handicap(player,
+						this->pre_profile_boost_[static_cast<size_t>(slot)].value_or(0));
+					this->pre_profile_boost_[static_cast<size_t>(slot)].reset();
+				}
+				else
+				{
+					this->take_profile_boost(slot);
+				}
 				roster_changed = true;
 				changed_rows[static_cast<size_t>(player)] = true;
 				this->play_wave(this->direction_sound_);

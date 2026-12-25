@@ -64,9 +64,9 @@ void GameMenu::start_match(MatchStart start)
 	this->menu_context_->cancel_music_exit();
 	this->music_.reset();
 	// Keep the menu context and its settings alive beneath the match.
-	this->context()->push<EndMenuAction>(
+	this->context()->push<MatchReturn>(
 		std::make_unique<GameLevel>(this->data(), *this->match_setup_, start),
-		[this](const EndMenuAction& action) { this->on_match_ended(action); });
+		[this](const MatchReturn& result) { this->on_match_ended(result); });
 }
 
 void GameMenu::on_deactivated()
@@ -93,6 +93,11 @@ void GameMenu::suspend_menu_music()
 	if (this->music_) { this->music_->suspend(); }
 }
 
+void GameMenu::cancel_music_fade_out()
+{
+	if (this->music_) { this->music_->cancel_fade_out(); }
+}
+
 // Only this frame lends the rescan: a match's frame has none, so the stage
 // list holds still under a running match or series.
 void GameMenu::rescan_stages()
@@ -105,17 +110,31 @@ const UserStageScan* GameMenu::stage_scan() const
 	return this->user_stages_ != nullptr ? &this->user_stages_->latest_scan() : nullptr;
 }
 
-void GameMenu::on_match_ended(const EndMenuAction& action)
+void GameMenu::on_match_ended(const MatchReturn& result)
 {
-	switch (action)
+	const auto apply_reclaimed_devices = [&]
+	{
+		for (int slot = 0; slot < input_slots::pad_count; ++slot)
+		{
+			const int device = result.pad_devices[static_cast<size_t>(slot)];
+			if (this->match_setup_->player_index_for_slot(slot) != -1 && device >= 0)
+			{
+				(void)this->match_setup_->move_to_device(slot, device);
+			}
+		}
+	};
+	switch (result.action)
 	{
 	case EndMenuAction::change_teams:
+		apply_reclaimed_devices();
 		this->open_menu(MainMenuScreen::team_select);
 		break;
 	case EndMenuAction::change_weapons:
+		apply_reclaimed_devices();
 		this->open_menu(MainMenuScreen::weapon_select);
 		break;
 	case EndMenuAction::change_level:
+		apply_reclaimed_devices();
 		this->open_menu(MainMenuScreen::stage_select);
 		break;
 	case EndMenuAction::exit:
@@ -287,6 +306,7 @@ void GameLevel::build_and_enter_level()
 	this->player_input_->release_toggles();
 	if (!this->level_->practice()) { this->tape_.start(random.seed(), this->settings_); }
 	this->data()->debug().after_level_build(*this);
+	this->level_->set_keyboard(this->data()->keyboard());
 	this->sync_level_pads();
 	this->menu_context_->reset_connection_audio();
 	this->resume_audio_ = std::make_unique<ResumeAudio>(this->data()->audio_resources(),
@@ -855,7 +875,7 @@ void GameLevel::leave_match(EndMenuAction action)
 	}
 	this->post_match_finished_level_.reset();
 	this->menu_context_->cancel_music_exit();
-	this->context()->pop(action);
+	this->context()->pop(GameMenu::MatchReturn{ action, this->settings_.pad_devices() });
 }
 
 int GameLevel::check_for_pause_input(
