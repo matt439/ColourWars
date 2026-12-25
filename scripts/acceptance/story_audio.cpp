@@ -359,6 +359,7 @@ int main(int argc, char** argv)
 		check_roller_contacts(world);
 		check_player_weapon_lifecycle(world);
 		check_sub_empty_repeat(world);
+		check_hit_confirm_and_grenade_burst(world);
 		check_movement_content(world, content);
 		check_movement_landings(world);
 		check_movement_impact_gain(world);

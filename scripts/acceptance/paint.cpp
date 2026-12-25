@@ -2,6 +2,7 @@
 #include "game/objects/level/level_object_builder.h"
 #include "game/objects/level/level_end_info.h"
 #include "game/objects/projectiles/projectile_spray.h"
+#include "game/objects/terrain/backdrop_splats.h"
 #include "game/config/presentation/presentation.h"
 #include "scripts/acceptance/support/sprite_sheet.h"
 #include "scripts/acceptance/support/json_fixture.h"
@@ -250,6 +251,25 @@ int main(int argc, char** argv)
                 require(total < perimeter, "Buried course surface still contributes to coverage");
             }
             std::cout << name << " exposed paint area=" << total << " of perimeter " << perimeter << '\n';
+        }
+        // Wave 5 (#36/#44): BackdropSplats ring-buffer wrapping and active bounds.
+        {
+            BackdropSplats splats(RectangleF(0.0f, 0.0f, 4000.0f, 2000.0f), &render);
+            require(splats.cull_bounds(0.0f) == RectangleF::zero,
+                "C36: Empty BackdropSplats must report zero cull_bounds");
+            splats.stamp(Vector2F(100.0f, 100.0f), Colour::red, 50.0f, 1u);
+            const RectangleF first_bounds = splats.cull_bounds(0.0f);
+            require(first_bounds.width > 0.0f && first_bounds.height > 0.0f,
+                "C36: Stamped BackdropSplats must expand cull_bounds");
+            // Overwrite the entire ring buffer with splats far away on the right.
+            for (std::size_t i = 0; i < BackdropSplats::max_splats; ++i)
+            {
+                splats.stamp(Vector2F(3000.0f, 1500.0f), Colour::blue, 40.0f,
+                    static_cast<std::uint32_t>(i + 10u));
+            }
+            const RectangleF wrapped = splats.cull_bounds(0.0f);
+            require(wrapped.left() > 2500.0f && wrapped.top() > 1000.0f,
+                "C36: Wrapping BackdropSplats did not evict old splat from active bounds");
         }
         std::cout << "PASS exposed surfaces, partial tiles, ownership and stage coverage\n";
         return 0;

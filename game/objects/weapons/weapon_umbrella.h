@@ -38,6 +38,8 @@ private:
     // True only between the two halves of a live Level tick, so direct weapon
     // updates and the pre-contact sweep advance the same clock exactly once.
     bool prepared_ = false;
+    float block_sound_cooldown_ = 0.0f;
+    static constexpr float block_sound_min_interval_ = 0.065f;
     labrador::SoundBank::WaveHandle open_sound_;
     labrador::SoundBank::WaveHandle block_sound_;
     labrador::SoundBank::WaveHandle break_sound_;

@@ -132,6 +132,16 @@ void BackdropSplats::stamp(const Vector2F& world_pos, const Colour& team_colour,
 		has_bounds = true;
 	};
 
+	const auto emit_cross = [&](const Vector2F& centre, const Vector2F& rad, const Colour& col)
+	{
+		const float rx = std::max(0.0f, rad.x);
+		const float ry = std::max(0.0f, rad.y);
+		if (rx <= 0.0f || ry <= 0.0f) { return; }
+		// Compact 2-rect rounded cross (keeps tiny droplets/bulbs cheap).
+		emit(RectangleF(centre.x - rx, centre.y - ry * 0.62f, rx * 2.0f, ry * 1.24f), col);
+		emit(RectangleF(centre.x - rx * 0.62f, centre.y - ry, rx * 1.24f, ry * 2.0f), col);
+	};
+
 	const auto emit_mass = [&](const Colour& col, float pad)
 	{
 		for (const Lobe& lobe : cores)
@@ -143,13 +153,11 @@ void BackdropSplats::stamp(const Vector2F& world_pos, const Colour& team_colour,
 			const float stem_w = std::max(4.0f, d.w - 2.0f) + pad * 2.0f;
 			const float bulb_r = d.w * 0.62f + pad;
 			emit(RectangleF(d.x - stem_w * 0.5f, d.top, stem_w, d.len), col);
-			CrudeDrawing::blob(emit, Vector2F(d.x, d.top + d.len), Vector2F(bulb_r, bulb_r * 1.15f),
-				std::max(2.5f, step * 0.7f), col);
+			emit_cross(Vector2F(d.x, d.top + d.len), Vector2F(bulb_r, bulb_r * 1.15f), col);
 		}
 		for (const Lobe& drop : drops)
 		{
-			CrudeDrawing::blob(emit, drop.pos, drop.rad + Vector2F(pad),
-				std::max(2.5f, step * 0.75f), col);
+			emit_cross(drop.pos, drop.rad + Vector2F(pad), col);
 		}
 	};
 

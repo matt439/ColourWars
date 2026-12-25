@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/states/match/game_states.h"
+#include "game/config/crt_trial.h"
 #include "engine/core/file_path.h"
 #include "game/directory_consts.h"
 #include "game/save/last_match_setup.h"
@@ -40,9 +41,9 @@ void GameMenu::update(float /*dt*/)
 
 }
 
-void GameMenu::draw(Renderer& /*renderer*/) const
+void GameMenu::draw(Renderer& renderer) const
 {
-
+	crt_trial::clear(renderer, this->data()->crt_runtime());
 }
 
 void GameMenu::open_menu(MainMenuScreen screen)
