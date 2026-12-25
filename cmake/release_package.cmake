@@ -24,6 +24,8 @@ install(CODE "
     set(BANK_DIR \"${PROJECT_SOURCE_DIR}/game/content/sounds\")
     set(REQUIRE_BANK ON)
     include(\"${CMAKE_CURRENT_LIST_DIR}/check_wave_bank.cmake\")
+    set(FONT_DIR \"${PROJECT_SOURCE_DIR}/game/content/fonts\")
+    include(\"${CMAKE_CURRENT_LIST_DIR}/check_sprite_fonts.cmake\")
 ")
 install(TARGETS ColourWars RUNTIME DESTINATION .)
 # Follow the imported targets, not whichever DLLs happen to be in game/.

@@ -21,6 +21,7 @@ param(
     # reported, not failed.
     [string] $KnownFailures,
     [switch] $DebugOnlyLeaves,
+    [switch] $DebugDualModeLeaves,
     # Software-only functional evidence, never hardware acceptance.
     [switch] $HostedSoftwareFunctional,
     [string] $OutputDirectory
@@ -31,7 +32,12 @@ Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'lib/check-path.ps1')
 
 if ($Shard -ge $Shards) { throw 'Shard must be less than Shards.' }
-if ($DebugOnlyLeaves -and $Preset -ne 'x64-debug') { throw 'DebugOnlyLeaves applies only to x64-debug.' }
+if (($DebugOnlyLeaves -or $DebugDualModeLeaves) -and $Preset -ne 'x64-debug') {
+    throw 'DebugOnlyLeaves and DebugDualModeLeaves apply only to x64-debug.'
+}
+if ($DebugOnlyLeaves -and $DebugDualModeLeaves) {
+    throw 'Choose only one of DebugOnlyLeaves and DebugDualModeLeaves.'
+}
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '../out/validation/painter-sweep' }
 $root = Join-Path (Resolve-CheckFileSystemPath $OutputDirectory) "$Preset-$Shard-of-$Shards"
 $null = New-Item -ItemType Directory -Path $root -Force
@@ -44,8 +50,14 @@ $debugLeaves = @('TeamTuneColoursOnly', 'TuneColoursOnly', 'WeaponTuneColoursOnl
 foreach ($name in $debugLeaves) {
     if ($name -cnotin $leaves) { throw "$name is no longer a painter leaf." }
 }
+# Dual-mode leaves whose #if COLOURWARS_DEV_TOOLS branches run only in Debug.
+$debugDualModeLeaves = @('RumbleOnly', 'ExposedColourAlphaOnly', 'DurationTextOnly', 'PracticeReplayOnly')
+foreach ($name in $debugDualModeLeaves) {
+    if ($name -cnotin $leaves) { throw "$name is no longer a painter leaf." }
+}
 $allLeaves = $leaves
 if ($DebugOnlyLeaves) { $leaves = $debugLeaves }
+elseif ($DebugDualModeLeaves) { $leaves = $debugDualModeLeaves }
 elseif ($Preset -ne 'x64-debug') { $leaves = @($leaves | Where-Object { $_ -cnotin $debugLeaves }) }
 
 $known = @()
@@ -57,7 +69,8 @@ if ($KnownFailures) {
 }
 
 $mine = @(for ($index = $Shard; $index -lt $leaves.Count; $index += $Shards) { $leaves[$index] })
-$shell = if ($PSVersionTable.PSEdition -ceq 'Core') { 'pwsh' } else { 'powershell' }
+$shell = if ($PSVersionTable.PSEdition -ceq 'Core') { Join-Path $PSHOME 'pwsh.exe' } else { Join-Path $PSHOME 'powershell.exe' }
+$shellFlags = if ($PSVersionTable.PSEdition -ceq 'Core') { @('-NoProfile') } else { @('-NoProfile', '-ExecutionPolicy', 'Bypass') }
 $records = [System.Collections.Generic.List[object]]::new()
 foreach ($leaf in $mine) {
     $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -66,7 +79,7 @@ foreach ($leaf in $mine) {
     $ErrorActionPreference = 'Continue'
     $adapterArguments = @()
     if ($HostedSoftwareFunctional) { $adapterArguments += '-HostedSoftwareFunctional' }
-    & $shell -NoProfile -File $painter -Preset $Preset -SkipBuild "-$leaf" @adapterArguments -OutputDirectory (Join-Path $root 'evidence') *>&1 |
+    & $shell @shellFlags -File $painter -Preset $Preset -SkipBuild "-$leaf" @adapterArguments -OutputDirectory (Join-Path $root 'evidence') *>&1 |
         Out-File -LiteralPath $log -Encoding utf8
     $code = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'

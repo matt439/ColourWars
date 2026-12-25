@@ -60,6 +60,22 @@ class Notes(unittest.TestCase):
             self.assertEqual(main(["notes", "--version", "2.3.4", "--output", str(output)]), 0)
             self.assertEqual(output.read_text(encoding="utf-8"), release_notes("2.3.4"))
 
+    def test_notes_prepends_changelog_when_present(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            changelog = Path(scratch) / "CHANGELOG.md"
+            changelog.write_text("# Changelog\n\n## v0.2.0\n\n- Umbrella tool.\n\n## v0.1.0\n\n- First release.\n",
+                                 encoding="utf-8")
+            output = Path(scratch) / "notes.md"
+            self.assertEqual(main(["notes", "--version", "0.2.0", "--output", str(output),
+                                   "--changelog", str(changelog)]), 0)
+            text = output.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("## What's new in v0.2.0\n\n- Umbrella tool.\n\n"))
+            self.assertNotIn("First release.", text)
+            self.assertIn("`ColourWars-0.2.0-windows-x64.zip`", text)
+            self.assertEqual(release_notes("9.9.9", changelog), release_notes("9.9.9"))
+            missing = Path(scratch) / "missing.md"
+            self.assertEqual(release_notes("0.2.0", missing), release_notes("0.2.0"))
+
 
 class TagChecks(unittest.TestCase):
     def setUp(self) -> None:

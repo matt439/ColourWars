@@ -12,7 +12,11 @@
 [CmdletBinding()]
 param(
     [string]$Zip,
-    [string]$OutputDirectory
+    [string]$OutputDirectory,
+    [switch]$RequireClean,
+    [string]$ExpectedVersion,
+    [string]$ExpectedCommit,
+    [string]$ExpectedEnginePin
 )
 
 $ErrorActionPreference = 'Stop'
@@ -70,6 +74,41 @@ foreach ($required in 'SDL3.dll', 'msvcp140.dll',
         throw "Package is missing $required"
     }
     $checks++
+}
+
+# Validate packaged build-info.txt fields. Strict clean/commit checks are opt-in
+# via -RequireClean or -Expected* so local dirty dev packages stay inspectable.
+$buildInfo = @{}
+foreach ($line in Get-Content -LiteralPath (Join-Path $package 'build-info.txt')) {
+    if ($line -match '^([^:]+): (.*)$') { $buildInfo[$Matches[1]] = $Matches[2] }
+}
+foreach ($pair in @(@('Configuration', 'Release'), @('Render', 'd3d11'), @('Audio', 'sdl3'))) {
+    if (-not $buildInfo.ContainsKey($pair[0]) -or $buildInfo[$pair[0]] -cne $pair[1]) {
+        $actual = if ($buildInfo.ContainsKey($pair[0])) { $buildInfo[$pair[0]] } else { '<missing>' }
+        throw "Packaged build-info.txt $($pair[0]) is '$actual', expected '$($pair[1])'."
+    }
+    $checks++
+}
+if ($RequireClean -or $ExpectedVersion -or $ExpectedCommit -or $ExpectedEnginePin) {
+    foreach ($key in 'Version', 'ColourWars', 'Labrador') {
+        if (-not $buildInfo.ContainsKey($key) -or -not $buildInfo[$key]) {
+            throw "Packaged build-info.txt is missing '$key'."
+        }
+        $value = $buildInfo[$key]
+        if ($value -like '*-dirty*' -or $value -ceq 'source-archive') {
+            throw "Packaged build-info.txt '$key' is not from a clean commit: '$value'."
+        }
+        $checks++
+    }
+    if ($ExpectedVersion -and $buildInfo['Version'] -cne $ExpectedVersion) {
+        throw "Packaged build-info.txt Version is '$($buildInfo['Version'])', expected '$ExpectedVersion'."
+    }
+    if ($ExpectedCommit -and $buildInfo['ColourWars'] -cne $ExpectedCommit) {
+        throw "Packaged build-info.txt ColourWars is '$($buildInfo['ColourWars'])', expected '$ExpectedCommit'."
+    }
+    if ($ExpectedEnginePin -and $buildInfo['Labrador'] -cne $ExpectedEnginePin) {
+        throw "Packaged build-info.txt Labrador is '$($buildInfo['Labrador'])', expected '$ExpectedEnginePin'."
+    }
 }
 
 $receipt = Get-Content -Raw (Join-Path $repository 'scripts/audio/runtime-bank.json') | ConvertFrom-Json

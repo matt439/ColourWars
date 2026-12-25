@@ -53,7 +53,7 @@ class ChangeChecks(unittest.TestCase):
             "base": {"sha": base}, "head": {"sha": head}}}, cwd=self.repo)
 
     def test_markdown_and_document_media_are_docs_only(self) -> None:
-        for path in ("README.md", "AGENTS.md", "TODO.md", "docs/guide.md",
+        for path in ("AGENTS.md", "TODO.md", "docs/guide.md",
                 "game/audio/paint_exe/PROVENANCE.md", "scripts/README.md",
                 "docs/images/example.png", "docs/images/nested/example.jpg",
                 "docs/images/example.jpeg", "docs/images/example.gif",
@@ -61,6 +61,14 @@ class ChangeChecks(unittest.TestCase):
                 "docs/images/example.mp4"):
             self.write(path)
         self.assertTrue(self.push(self.initial, self.commit()))
+
+    def test_readme_keeps_full_ci(self) -> None:
+        # controls_help validates README.md's default controls table.
+        self.write("README.md")
+        before = self.commit()
+        self.assertFalse(self.push(self.initial, before))
+        self.git("rm", "README.md")
+        self.assertFalse(self.push(before, self.commit()))
 
     def test_push_includes_every_commit_in_range(self) -> None:
         self.write("docs/first.md")
@@ -152,8 +160,8 @@ class ChangeChecks(unittest.TestCase):
         self.assertFalse(self.push(before, self.commit()))
 
     def test_deleting_ordinary_markdown_remains_docs_only(self) -> None:
-        # The player guide replaces the developer README in the Release ZIP.
-        for path in ("docs/obsolete.md", "README.md"):
+        # README.md is tested separately because controls_help reads it.
+        for path in ("docs/obsolete.md",):
             with self.subTest(path=path):
                 self.write(path)
                 before = self.commit()

@@ -868,9 +868,9 @@ Not run under the sanitizer: the painter, which `HYG#99` did not take up,
 `check-stage-registration.ps1` and `check-failure-reporting.ps1`
 (still `x64-debug` and `x64-release` only), and the game past its title
 screen: `x64-asan` is not Debug, so it takes no launch arguments, and driving
-a match needs the foreground. The nightly `asan` leg still runs only the
-default cases; adding `-OptIn` would add over an hour for `bot_team_trials`
-alone.
+a match needs the foreground. The nightly `asan` leg runs the default cases, `reader_mutations`, and
+`check-level-editor.ps1 -Preset x64-asan`; adding the full `-OptIn` list
+would add over an hour for `bot_team_trials` alone.
 
 #### The `/analyze` verdicts (2026-11-10)
 

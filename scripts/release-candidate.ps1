@@ -121,7 +121,9 @@ try {
     Copy-Item -LiteralPath $zip -Destination (Join-Path $run ([IO.Path]::GetFileName($zip)))
 
     $packageRoot = Join-Path $run 'package'
-    $inspected = Invoke-Step 'package' 'check-release-package.ps1' @('-Zip', $zip, '-OutputDirectory', $packageRoot) $null
+    $inspected = Invoke-Step 'package' 'check-release-package.ps1' @(
+        '-Zip', $zip, '-OutputDirectory', $packageRoot,
+        '-RequireClean', '-ExpectedVersion', $version, '-ExpectedCommit', $commit, '-ExpectedEnginePin', $pin) $null
     $game = Join-Path $packageRoot 'ColourWars-windows-x64'
 
     # The packaged stamp, not the build tree's: it is what a player has.
@@ -129,18 +131,23 @@ try {
     if (Test-Path -LiteralPath $buildInfo -PathType Leaf) {
         Copy-Item -LiteralPath $buildInfo -Destination (Join-Path $run 'build-info.txt')
         $receipt.build_info = Join-Path $run 'build-info.txt'
-        $details = @{}
-        foreach ($line in Get-Content -LiteralPath $buildInfo) {
-            if ($line -match '^([^:]+): (.*)$') { $details[$Matches[1]] = $Matches[2] }
-        }
-        $expected = [ordered]@{ Version = $version; ColourWars = $commit; Labrador = $pin; Configuration = 'Release' }
-        $wrong = @($expected.Keys | Where-Object { -not $details.ContainsKey($_) -or $details[$_] -cne $expected[$_] })
-        if ($wrong.Count -eq 0) {
+        if ($inspected) {
             $checks.Add([ordered]@{ name = 'build-info'; outcome = 'passed' })
         }
         else {
-            $found = ($wrong | ForEach-Object { "$_ is '$(if ($details.ContainsKey($_)) { $details[$_] })', expected '$($expected[$_])'" }) -join '; '
-            Add-Failure 'build-info' "the packaged build-info.txt does not describe this clean commit: $found"
+            $details = @{}
+            foreach ($line in Get-Content -LiteralPath $buildInfo) {
+                if ($line -match '^([^:]+): (.*)$') { $details[$Matches[1]] = $Matches[2] }
+            }
+            $expected = [ordered]@{ Version = $version; ColourWars = $commit; Labrador = $pin; Configuration = 'Release' }
+            $wrong = @($expected.Keys | Where-Object { -not $details.ContainsKey($_) -or $details[$_] -cne $expected[$_] })
+            if ($wrong.Count -eq 0) {
+                $checks.Add([ordered]@{ name = 'build-info'; outcome = 'passed' })
+            }
+            else {
+                $found = ($wrong | ForEach-Object { "$_ is '$(if ($details.ContainsKey($_)) { $details[$_] })', expected '$($expected[$_])'" }) -join '; '
+                Add-Failure 'build-info' "the packaged build-info.txt does not describe this clean commit: $found"
+            }
         }
     }
     else { Add-Failure 'build-info' 'the package has no build-info.txt' }
