@@ -169,15 +169,18 @@ namespace
             if (structure == nullptr || structure->jump_through() ||
                 object->layer() != collision_layers::structure) { continue; }
             const RectangleF wall = structure->shape()->bounding_box();
-            if (wall.bottom() <= canopy.top() || wall.top() >= canopy.bottom()) { continue; }
+            // Only vertical cover overlapping the holder's vertical centre can
+            // stop a canopy horizontally; a floor below or ceiling above must
+            // never clip or delete the shield.
+            if (wall.bottom() <= holder_centre.y || wall.top() >= holder_centre.y) { continue; }
             if (facing_right)
             {
-                if (wall.right() <= holder_centre.x || wall.left() >= right) { continue; }
+                if (wall.left() < holder_centre.x || wall.left() >= right) { continue; }
                 right = std::min(right, wall.left());
             }
             else
             {
-                if (wall.left() >= holder_centre.x || wall.right() <= left) { continue; }
+                if (wall.right() > holder_centre.x || wall.right() <= left) { continue; }
                 left = std::max(left, wall.right());
             }
         }

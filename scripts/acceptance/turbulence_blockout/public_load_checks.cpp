@@ -41,6 +41,7 @@ namespace turbulence_blockout_acceptance
                     render.add_font(name, std::move(font));
                 }
                 else if (kind == "sound_bank") { audio.add_sound_bank(name, SoundBank::silent()); }
+                else if (kind == "music") { audio.add_music(name, MusicStream::silent()); }
                 else
                 {
                     require(kind == "level", "Unknown manifest kind in candidate public loader");

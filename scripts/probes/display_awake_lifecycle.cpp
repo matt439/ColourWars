@@ -141,11 +141,11 @@ namespace
             { ++key_taps; app.keyboard()->on_key_down(value); tick(); app.keyboard()->on_key_up(value); tick(); };
             const auto push_game = [&]()
             { stack.push(std::make_unique<EmptyState>()); auto game = std::make_unique<GameLevel>(&data, settings); GameLevel* borrowed = game.get();
-                stack.push<EndMenuAction>(std::move(game), [](const EndMenuAction&) {}); ++game_initializations; require(borrowed->level().state() == LevelState::start_countdown, "Actual solo GameLevel did not initialize its authored countdown"); return borrowed; };
+                stack.push<GameMenu::MatchReturn>(std::move(game), [](const GameMenu::MatchReturn&) {}); ++game_initializations; require(borrowed->level().state() == LevelState::start_countdown, "Actual solo GameLevel did not initialize its authored countdown"); return borrowed; };
             phase = "standalone-menu"; stack.push(std::make_unique<GameMenu>(&data)); require(stack.depth() == 2, "Actual GameMenu/title did not initialize"); held(0, false); stack.clear(); finish_case(phase, 0, 0);
             phase = "normal-pause-focus-restart-quit"; stack.push(std::make_unique<EmptyState>());
             auto owned = std::make_unique<GameLevel>(&data, settings); GameLevel* game = owned.get(); held(1, true); bool ended = false;
-            stack.push<EndMenuAction>(std::move(owned), [&](const EndMenuAction& action) { require(action == EndMenuAction::exit, "Actual Quit returned wrong action"); ended = true; }); ++game_initializations;
+            stack.push<GameMenu::MatchReturn>(std::move(owned), [&](const GameMenu::MatchReturn& result) { require(result.action == EndMenuAction::exit, "Actual Quit returned wrong action"); ended = true; }); ++game_initializations;
             const auto enter_live = [&]()
             {
                 // The first large portion stays STRICTLY in countdown, so
