@@ -16,7 +16,8 @@
 #                the slowest cases in CI timings (acceptance-summary.json).
 #   SlowInDebug  Left out by -SkipSlowDebug for a quicker local Debug run:
 #                minutes each under Debug's checked iterators. CI runs them.
-#   Utf8Output   Its output is decoded as UTF-8; such a case runs serially.
+#   Utf8Output   Its output is decoded as UTF-8 (all probes decode UTF-8 per
+#                command via OwnedCommand and can run in parallel).
 #   Quick        An opt-in case short enough for every pull request; CI runs
 #                these in Release with -QuickOptIn.
 #   OwnLeg       Debug CI gives it a leg of its own (-OwnLegOnly; -SkipOwnLeg is
@@ -192,8 +193,8 @@ Cases = @(
     @{ Name = 'cursor_marker' }
     @{
         # Reuses only the reviewed measurement and serializer, not their
-        # fixture or main. Its console output is UTF-8, decoded on its own
-        # after any parallel batch because native decoding is process-wide.
+        # fixture or main. Its console output is UTF-8, decoded per command
+        # via OwnedCommand.
         Name = 'balance_runner'
         Group = 'debug-only'
         Sources = @('scripts/acceptance/balance_regions/metrics.cpp', 'scripts/acceptance/balance_regions/csv.cpp')

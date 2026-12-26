@@ -111,7 +111,7 @@ if ($Zip) {
     $output = & $driver -Zip $real -OutputDirectory (Join-Path $root 'host-trial') -HostTrial
     $output | ForEach-Object { Write-Output "  $_" }
     $run = ([string]@($output | Where-Object { "$_" -like 'Sandbox run folder: *' })[0]).Substring('Sandbox run folder: '.Length)
-    $receipt = Get-Content -LiteralPath (Join-Path $run 'results/receipt.json') -Raw | ConvertFrom-Json
+    $receipt = Get-Content -LiteralPath (Join-Path $run 'results/receipt.json') -Raw -Encoding utf8 | ConvertFrom-Json
     Assert-True ($receipt.zip.sha256 -ceq (Get-FileHash -LiteralPath $real -Algorithm SHA256).Hash) 'the host trial receipt hash differs'
     Assert-True ($receipt.outcome -ceq 'passed' -and $receipt.game.exit_code -eq 0 -and $receipt.game.window_found -and $receipt.game.save_created) "the host trial did not pass: $($receipt.diagnostic)"
     Assert-True ($receipt.game.screenshot -ceq 'not captured: host trial' -and -not (Test-Path -LiteralPath (Join-Path $run 'results/screen.png'))) 'the host trial captured the host screen'

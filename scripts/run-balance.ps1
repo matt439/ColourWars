@@ -227,9 +227,11 @@ try {
         'game/objects/terrain/structure_paintable.cpp','game/objects/level/level.h','game/objects/level/level.cpp')) {
         $result.source_pins += Get-Pin (Join-Path $repo $producer)
     }
-    if (Get-Command git -ErrorAction SilentlyContinue) {
-        $result.revision=(& git -C $repo rev-parse HEAD).Trim()
-        $result.working_changes=@(& git -C $repo status --porcelain)
+    if ((Test-Path -LiteralPath (Join-Path $repo '.git')) -and (Get-Command git -ErrorAction SilentlyContinue)) {
+        $revOut = & git -C $repo rev-parse HEAD
+        if ($LASTEXITCODE -eq 0 -and $revOut) { $result.revision = ($revOut | Out-String).Trim() }
+        $statusOut = @(& git -C $repo status --porcelain)
+        if ($LASTEXITCODE -eq 0) { $result.working_changes = $statusOut }
     }
     Save-Result
     $env:PATH="$content;$previousPath"

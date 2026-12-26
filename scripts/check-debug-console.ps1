@@ -439,8 +439,12 @@ try {
             Save-Shot 'p3-06-tune-save.png'
             Close-Console
             if (-not (Wait-Transcript 'tune.save: 1 value(s) written to' 5)) { throw 'tune.save did not report a write.' }
-            $numstat = (& git -C $repo diff --numstat -- game/content/tuning.json) -join "`n"
-            $patch = (& git -C $repo diff -U0 -- game/content/tuning.json) -join "`n"
+            $numstatLines = & git -C $repo diff --numstat -- game/content/tuning.json
+            if ($LASTEXITCODE -ne 0) { throw "git diff --numstat failed with exit code $LASTEXITCODE." }
+            $numstat = $numstatLines -join "`n"
+            $patchLines = & git -C $repo diff -U0 -- game/content/tuning.json
+            if ($LASTEXITCODE -ne 0) { throw "git diff -U0 failed with exit code $LASTEXITCODE." }
+            $patch = $patchLines -join "`n"
             Set-Content -LiteralPath (Join-Path $output 'p3-tune-save.diff') -Value $patch -Encoding UTF8
             $changed = @($patch -split "`n" | Where-Object { $_ -match '^[+-]\s' -or $_ -match '^[+-]\s*"' })
             $savedLine = $velocityLine.Replace('"x": ' + $velocityToken + ',', '"x": ' + $savedToken + ',')

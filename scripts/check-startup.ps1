@@ -207,7 +207,7 @@ function Assert-DpiAware {
 
 function Read-StartupError {
     if (Test-Path -LiteralPath $stderrPath) {
-        return [string](Get-Content -LiteralPath $stderrPath -Raw)
+        return [string](Get-Content -LiteralPath $stderrPath -Raw -Encoding utf8)
     }
     return ''
 }

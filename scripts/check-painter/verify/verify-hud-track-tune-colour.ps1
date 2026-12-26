@@ -68,7 +68,7 @@ foreach($path in @($hudTrackSummaryPath,$hudTrackCSVPath,(Join-Path $run 'run.lo
     if(!(Test-Path -LiteralPath $path -PathType Leaf)){throw 'HUD Track required evidence file missing'}
 }
 if(@(Get-ChildItem -LiteralPath $captures -Filter 'hud-track-failure-*' -File).Count){throw 'HUD Track failure artifacts remain'}
-$hudTrackSummary=Get-Content $hudTrackSummaryPath -Raw|ConvertFrom-Json;$hudTrackRows=@(Import-Csv $hudTrackCSVPath)
+$hudTrackSummary=Get-Content -LiteralPath $hudTrackSummaryPath -Raw -Encoding utf8|ConvertFrom-Json;$hudTrackRows=@(Import-Csv -LiteralPath $hudTrackCSVPath)
 $hudTrackCounts=[ordered]@{readbacks=54;csv_rows=12;crops=12;crop_width=192;crop_height=32;crop_pixels=73728;ppm_bytes=221352;
     contexts=3;palettes=4;roi_pixels=6144;source_rois=2;base_case_reads=48;blank_reads=0;selected_track_writes=2;maximum_selected_writes_per_pixel=1;
     controls=6;track_discriminations=12;partial_straight_reads=2;partial_squared_reads=2;alpha0_straight_reads=2;
@@ -166,7 +166,7 @@ if($debug){
     $hudTrackTunePath=Join-Path $captures 'hud-track-colour-tune-summary.json';$hudTrackTuneCSV=Join-Path $captures 'hud-track-colour-tune.csv'
     $hudTrackTranscript=Join-Path $captures 'hud-track-colour-tune-commands.log'
     $hudTrackPrefs=Get-PainterSavePath (Join-Path $captures 'hud-track-colour-tune-scratch/profile')
-    $hudTrackTune=Get-Content $hudTrackTunePath -Raw|ConvertFrom-Json;$hudTrackTuneRows=@(Import-Csv $hudTrackTuneCSV)
+    $hudTrackTune=Get-Content -LiteralPath $hudTrackTunePath -Raw -Encoding utf8|ConvertFrom-Json;$hudTrackTuneRows=@(Import-Csv -LiteralPath $hudTrackTuneCSV)
     $hudTrackTuneCounts=[ordered]@{commands=9;states=9;contexts=1;readbacks=36;csv_rows=9;crops=0;saved_tokens=1;private_seed_saves=2;fill_role_guard_cases=9}
     Assert-PainterKeys $hudTrackTune (@($hudTrackTuneCounts.Keys)+$hudTrackUpdates+@('scope','event_fade','paired_context')) 'Debug'
     foreach($key in $hudTrackTuneCounts.Keys){Assert-PainterInteger $hudTrackTune $key $hudTrackTuneCounts[$key]}
@@ -181,11 +181,11 @@ if($debug){
         Assert-HudTrackSourceNames $row.source_models ($row.state -cin @('rgba128','reset-saved','reset-all-saved'))
         if($row.fill_width -cne '96' -or $row.full_cover_invariant -cne 'not-applicable' -or $row.private_bytes -cne 'true' -or $row.adoption -cne 'live'){throw 'HUD Track Debug half-prefix/private-byte/live flag differs'}
     }
-    if(!(Test-Path $hudTrackTranscript -PathType Leaf) -or (Get-Item $hudTrackTranscript).Length -le 0 -or
-        !(Test-Path $hudTrackPrefs -PathType Leaf) -or (Get-Item $hudTrackPrefs).Length -le 0 -or $hudTrackSaves -ne 2 -or $hudTrackSaveSuccess -ne 2){throw 'HUD Track Debug transcript/preference seed Save evidence differs'}
+    if(!(Test-Path -LiteralPath $hudTrackTranscript -PathType Leaf) -or (Get-Item -LiteralPath $hudTrackTranscript).Length -le 0 -or
+        !(Test-Path -LiteralPath $hudTrackPrefs -PathType Leaf) -or (Get-Item -LiteralPath $hudTrackPrefs).Length -le 0 -or $hudTrackSaves -ne 2 -or $hudTrackSaveSuccess -ne 2){throw 'HUD Track Debug transcript/preference seed Save evidence differs'}
     # Native owns actual one-token Save/rebase/full-HUD original/saved resets,
     # private source/staged bytes, default display/JumpJ and empty queues.
-    foreach($path in @($hudTrackTunePath,$hudTrackTuneCSV,$hudTrackTranscript,$hudTrackPrefs)){$hudTrackArtifacts[(Split-Path $path -Leaf)]=[ordered]@{bytes=(Get-Item $path).Length;sha256=(Get-FileHash $path).Hash}}
+    foreach($path in @($hudTrackTunePath,$hudTrackTuneCSV,$hudTrackTranscript,$hudTrackPrefs)){$hudTrackArtifacts[(Split-Path $path -Leaf)]=[ordered]@{bytes=(Get-Item -LiteralPath $path).Length;sha256=(Get-FileHash -LiteralPath $path).Hash}}
     $hudTrackObserved.developer_commands=$hudTrackTune;$hudTrackObserved.readbacks += $hudTrackTune.readbacks;$hudTrackObserved.csv_rows += $hudTrackTune.csv_rows
-}elseif($hudTrackSaves -ne 0 -or $hudTrackSaveSuccess -ne 0 -or @(Get-ChildItem $captures -Filter 'hud-track-colour-tune-*').Count){throw 'Release HUD Track proof must remain consumer-only without developer artifacts or private Saves'}
+}elseif($hudTrackSaves -ne 0 -or $hudTrackSaveSuccess -ne 0 -or @(Get-ChildItem -LiteralPath $captures -Filter 'hud-track-colour-tune-*').Count){throw 'Release HUD Track proof must remain consumer-only without developer artifacts or private Saves'}
 $result.observed_counts=$hudTrackObserved

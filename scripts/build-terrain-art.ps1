@@ -258,7 +258,7 @@ try {
     }
     $foreign=[ColourWars.TerrainArt]::Foreign($atlas,$paletteArgb)
     if ($foreign) { throw "$foreign opaque terrain texels are not Muted Day palette colours." }
-    $gap=[ColourWars.TerrainArt]::Gutters($atlas,$rects.ToArray(),1)
+    $gap=[ColourWars.TerrainArt]::Gutters($atlas,$rects.ToArray(),$gutter)
     if ($gap) { throw "Terrain atlas: $gap." }
 
     [ColourWars.TerrainArt]::SavePng($atlas,(Join-Path $working 'terrain.png'))

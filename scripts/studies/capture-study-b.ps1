@@ -201,6 +201,11 @@ function Build-Variant([string]$variant) {
     $tree = Get-Worktree $variant
     $bat = Join-Path $output "build-$variant.bat"
     $log = Join-Path $logs "build-$variant.log"
+    foreach ($candidate in $vcvars, $vcpkg, $tree, $bat) {
+        if ($candidate -match '["%\r\n]') {
+            throw "Build path contains unsupported cmd.exe metacharacters: $candidate"
+        }
+    }
     $configure = if (Test-Path -LiteralPath (Join-Path $tree "out\build\$preset\CMakeCache.txt")) { '' } else { "cmake --preset $preset || exit /b 1" }
     $lines = @(
         '@echo off',

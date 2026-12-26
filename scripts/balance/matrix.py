@@ -387,6 +387,8 @@ def main(argv=None):
         jobs,variants=design_jobs(design);out=output_path(args.out)
         if args.variant:
             wanted=[name.strip() for item in args.variant for name in item.split(',') if name.strip()]
+            if not wanted:
+                raise ValueError('No variant names supplied to --variant')
             known_names={v['Name'] for v in variants}
             unknown=[name for name in wanted if name not in known_names]
             if unknown:

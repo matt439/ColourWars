@@ -77,6 +77,11 @@ try {
     $callerVcpkg = $env:VCPKG_ROOT
     $vcvars = Join-Path $vs 'VC/Auxiliary/Build/vcvars64.bat'
     $vcvarsLog = Join-Path $root "out/vcvars-$Preset.log"
+    foreach ($candidate in $vcvars, $vcvarsLog) {
+        if ($candidate -match '["%\r\n]') {
+            throw "Visual Studio/build path contains unsupported cmd.exe metacharacters: $candidate"
+        }
+    }
     $previous = $ErrorActionPreference
     $previousOutputEncoding = [Console]::OutputEncoding
     try {

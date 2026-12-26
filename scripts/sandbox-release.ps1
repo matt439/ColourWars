@@ -162,7 +162,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "The logon script exited $LASTEXITCODE on the host." }
     }
 
-    $receipt = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+    $receipt = Get-Content -LiteralPath $receiptPath -Raw -Encoding utf8 | ConvertFrom-Json
     if ($receipt.schema -cne 'colourwars-sandbox-receipt/1') { throw "Unknown receipt schema '$($receipt.schema)'." }
     # A guest that failed before hashing the ZIP leaves zip null; report why
     # rather than calling it a hash mismatch.

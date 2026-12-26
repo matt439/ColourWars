@@ -319,7 +319,7 @@ try {
             try {
                 $command = [ColourWars.Acceptance.OwnedCommand]::Start(
                     $Spec.Executable, [string[]]$Spec.Arguments, $Spec.WorkingDirectory,
-                    $log, [Console]::OutputEncoding.CodePage, $Spec.RunTimeoutSeconds, $Spec.ProbeControl)
+                    $log, 65001, $Spec.RunTimeoutSeconds, $Spec.ProbeControl)
                 while (-not $command.Poll(100)) { }
                 $native = $command.Result
                 $lines = @(Get-Content -LiteralPath $log -Encoding utf8 -ErrorAction Stop)
@@ -368,9 +368,9 @@ try {
 
     # Start the longest cases first so none of them is left running alone at
     # the end; StartRank in cases.psd1 is from CI timings, slowest first.
-    $parallelSpecs = @($specs | Where-Object { -not $_.Utf8 } | Sort-Object { $_.StartRank },
+    $parallelSpecs = @($specs | Sort-Object { $_.StartRank },
         { [array]::IndexOf($selectedCases, $_.Case) })
-    $serialSpecs = @($specs | Where-Object { $_.Utf8 })
+    $serialSpecs = @()
     if ($Parallel -gt 1) {
         # A runspace pool rather than ForEach-Object -Parallel, so this also
         # runs under Windows PowerShell. Results print as each case finishes.
@@ -427,17 +427,12 @@ try {
     foreach ($spec in $serialSpecs) {
         if ($failures.Count -gt 0) { break }
         Write-Host "Compile acceptance: $($spec.Case) ($Preset)"
-        # Scope native decoding to that executable and restore the caller even
-        # after a refusal.
-        $previousNativeEncoding = [Console]::OutputEncoding
         try {
-            if ($spec.Utf8) { [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false) }
             & $report (& $runCase $spec $CompileOnly.IsPresent)
         } catch {
             $runnerFailures[$spec.Case] = "$_"
             throw
         } finally {
-            [Console]::OutputEncoding = $previousNativeEncoding
             # Stopped mid-case (Ctrl+C runs no catch): reached, not completed.
             if (-not $timedResults.ContainsKey($spec.Case) -and
                 -not $runnerFailures.ContainsKey($spec.Case)) { $interruptedCases[$spec.Case] = $true }

@@ -389,7 +389,7 @@ try {
         throw "No configured build at $build. Run without -SkipBuild first."
     }
     $cache = @{}
-    foreach ($line in Get-Content -LiteralPath $cachePath) {
+    foreach ($line in Get-Content -LiteralPath $cachePath -Encoding utf8) {
         if ($line -match '^([^/#][^:]*):[^=]*=(.*)$') {
             $cache[$Matches[1]] = $Matches[2]
         }
