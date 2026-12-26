@@ -37,7 +37,7 @@ struct WeaponLoopSounds
 
 struct WeaponDetails
 {
-	labrador::Vector2F offset = { 0.0f, 0.0f }; // From player centre to weapon sprite top-left.
+	labrador::Vector2F offset = { 0.0f, 0.0f }; // From player centre to weapon sprite left-centre pivot.
 	labrador::Vector2F size = { 0.0f, 0.0f };
 	labrador::Vector2F nozzle_offset = { 0.0f, 0.0f }; // From weapon sprite right-centre to nozzle.
 	float shoot_interval = 0.0f;

@@ -21,7 +21,12 @@ PlayerInput::PlayerInput(const Gamepads* gamepads, const Keyboard* keyboard,
 	gamepads_(gamepads), keyboard_(keyboard), mouse_(mouse), tuning_(tuning), preferences_(preferences),
 	input_bindings_(input_bindings)
 {
-	if (this->input_bindings_ == nullptr) { throw std::invalid_argument("PlayerInput requires input bindings"); }
+	if (this->gamepads_ == nullptr || this->keyboard_ == nullptr ||
+		this->mouse_ == nullptr || this->tuning_ == nullptr ||
+		this->preferences_ == nullptr || this->input_bindings_ == nullptr)
+	{
+		throw std::invalid_argument("PlayerInput requires non-null input, tuning, settings, and bindings");
+	}
 	this->keyboard_bindings_ = effective_action_bindings(*this->input_bindings_);
 	this->keyboard_choices_ = *this->input_bindings_;
 	this->pad_profiles_ = this->input_bindings_->pads;
@@ -75,11 +80,11 @@ SlotInput PlayerInput::pad_input(const Gamepads& gamepads, int device, int slot)
 	const ActionSample shoot = action(GameAction::shoot);
 	FireToggle& toggle = this->fire_toggles_[static_cast<std::size_t>(slot)];
 	const bool toggles = this->preferences_->toggle_fire_enabled(slot);
-	if (!toggles || gamepads.just_connected(device)) { toggle = {}; }
+	if (!toggles || gamepads.just_connected(device) || toggle.device != device) { toggle = {}; toggle.device = device; }
 	else if (!shoot.pressed) { toggle.flipped = false; }
 	else if (!toggle.flipped || !same_snapshot(toggle.now, pad) || !same_snapshot(toggle.before, before))
 	{
-		toggle = { !toggle.firing, true, pad, before };
+		toggle = { device, !toggle.firing, true, pad, before };
 	}
 	result.primary_shoot = toggles ? toggle.firing : shoot.held;
 	// Like jump, a button already held across a reconnect throws nothing.
@@ -101,15 +106,22 @@ SlotInput PlayerInput::pad_input(const Gamepads& gamepads, int device, int slot)
 	result.drop_through = pad.left_stick.y >
 		this->tuning_->player().drop_down_analog_threshold;
 
-	// Apply a radial deadzone, then normalize and verify finiteness before
-	// retaining the aim direction (guards NaN and underflowing subnormals).
-	const Vector2F aim = response.aim.normalized();
-	result.shoot_direction_requested = std::isfinite(aim.x) && std::isfinite(aim.y) &&
-		aim != Vector2F::zero;
-	if (result.shoot_direction_requested)
+	// Apply a radial deadzone, then verify finiteness before normalizing
+	// (guards NaN, Inf, and underflowing subnormals).
+	if (!std::isfinite(response.aim.x) || !std::isfinite(response.aim.y))
 	{
-		result.shoot_direction = aim;
-		result.shoot_angle = aim.angle();
+		result.shoot_direction_requested = false;
+	}
+	else
+	{
+		const Vector2F aim = response.aim.normalized();
+		result.shoot_direction_requested = std::isfinite(aim.x) && std::isfinite(aim.y) &&
+			aim != Vector2F::zero;
+		if (result.shoot_direction_requested)
+		{
+			result.shoot_direction = aim;
+			result.shoot_angle = aim.angle();
+		}
 	}
 
 	result.left_analog_stick = pad.left_stick;

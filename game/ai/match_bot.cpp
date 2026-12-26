@@ -676,8 +676,11 @@ void MatchBot::update_ride_state(const MatchBotObservation& view, const BotTunin
 		{ this->ride_unpainted_ = view.support_unpainted; this->ride_stalled_ = 0; }
 		else if (!this->refilling_ && (!view.refill_enabled || !view.shot_empty))
 		{
-			const int shots = static_cast<int>(std::ceil(2.0 * static_cast<double>(
-				this->tuning_->weapon(view.weapon).details.shoot_interval) * simulation::simulation_hz));
+			const double raw_shots = std::ceil(2.0 * static_cast<double>(
+				this->tuning_->weapon(view.weapon).details.shoot_interval) * simulation::simulation_hz);
+			const int shots = !std::isfinite(raw_shots) || raw_shots <= 0.0 ? 0 :
+				(raw_shots >= static_cast<double>((std::numeric_limits<int>::max)())
+					? (std::numeric_limits<int>::max)() : static_cast<int>(raw_shots));
 			if (++this->ride_stalled_ >= std::max(policy.progress_window_steps, shots))
 			{
 				this->ride_hold_left_ = 0;

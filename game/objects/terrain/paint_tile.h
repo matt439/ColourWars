@@ -95,7 +95,8 @@ public:
 	// while FixedSlabPaintable draws rigid splashes before its merged opaque
 	// surface pass (and standalone PaintTile::draw draws splash then surface).
 	void draw_splash(labrador::DrawList& draw_list) const;
-	void draw_surface(labrador::DrawList& draw_list) const;
+	void draw_surface(labrador::DrawList& draw_list,
+		const std::optional<labrador::RectangleF>& clip = std::nullopt) const;
 	void draw_splash_rigid(labrador::DrawList& draw_list,
 		const FixedSlabGeometry& geometry) const;
 	// A rigid structure may join same-team tiles into one opaque visual base.

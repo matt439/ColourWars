@@ -32,7 +32,6 @@ std::vector<std::unique_ptr<Projectile>>
 {
 	// Require a tuning record before constructing any projectile of this kind.
 	const ProjectileTuning& tuning = this->tuning_->projectile(type);
-	const RectangleF rectangle(position, tuning.details.col_rect_size);
 	const RenderResources::SheetStrip strip = this->strips_.at(static_cast<size_t>(type));
 
 	std::vector<std::unique_ptr<Projectile>> projectiles;
@@ -42,7 +41,7 @@ std::vector<std::unique_ptr<Projectile>>
     case ProjectileType::spray:
 		projectiles.push_back(
 			std::make_unique<ProjectileSpray>(
-				rectangle, velocity, team, player_num, team_colour,
+				position, velocity, team, player_num, team_colour,
 				render_resources, strip, &tuning));
 		return projectiles;
 	case ProjectileType::pellet:
@@ -51,13 +50,13 @@ std::vector<std::unique_ptr<Projectile>>
     case ProjectileType::jet:
 		projectiles.push_back(
 			std::make_unique<ProjectileJet>(
-				rectangle, velocity, team, player_num, team_colour,
+				position, velocity, team, player_num, team_colour,
 				render_resources, strip, &tuning));
 		return projectiles;
 	case ProjectileType::rolling:
 		projectiles.push_back(
 			std::make_unique<ProjectileRolling>(
-				rectangle, velocity, team, player_num, team_colour,
+				position, velocity, team, player_num, team_colour,
 				render_resources, strip, &tuning));
 		return projectiles;
 	case ProjectileType::mist:
@@ -67,7 +66,7 @@ std::vector<std::unique_ptr<Projectile>>
 	case ProjectileType::ball:
 		projectiles.push_back(
 			std::make_unique<ProjectileBall>(
-				rectangle, velocity, team, player_num, team_colour,
+				position, velocity, team, player_num, team_colour,
 				render_resources, strip, &tuning));
 		return projectiles;
 	}
@@ -98,8 +97,6 @@ std::vector<std::unique_ptr<Projectile>>
 	// Five pellets and their centre-out order are mechanics; their angle is tuning.
 	constexpr float spread[] = { 0.0f, 1.0f, -1.0f, 2.0f, -2.0f };
 
-	const RectangleF rectangle(position, mist->details.col_rect_size);
-
 	std::vector<std::unique_ptr<Projectile>> projectiles;
 	projectiles.reserve(std::size(spread));
 
@@ -107,7 +104,7 @@ std::vector<std::unique_ptr<Projectile>>
 	{
 		projectiles.push_back(
 			std::make_unique<ProjectileMist>(
-				rectangle,
+				position,
 				Vector2F::rotate_vector(velocity, step * mist->spread_step),
 				team,
 				player_num,

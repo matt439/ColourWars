@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
+#include <stdexcept>
 
 // The airbrush speckle under one exposed underside of a floating platform:
 // baked tiles from the terrain sheet laid along the span, the last one
@@ -28,9 +30,29 @@ public:
 	// lockstep and nothing varies between frames or views. The tiles at the
 	// ends are cropped, never stretched. `place(source, left, right)` draws
 	// each non-empty tile.
+	static void check_span(const Tiles& tiles, float begin, float end)
+	{
+		const float width = static_cast<float>(tiles[0].width);
+		if (!(width > 0.0f) || !std::isfinite(begin) || !std::isfinite(end))
+		{
+			throw std::invalid_argument("AirbrushShadow requires positive tile width and finite span.");
+		}
+		const float first = std::floor(begin / width) * width;
+		const float last = std::floor(end / width) * width;
+		const double lower = static_cast<double>((std::numeric_limits<long long>::min)());
+		const double upper = -lower;
+		if (!std::isfinite(first) || !std::isfinite(last) ||
+			!(first + width > first) || !(last + width > last) ||
+			static_cast<double>(std::floor(first / width)) < lower ||
+			!(static_cast<double>(std::floor(last / width)) < upper))
+		{
+			throw std::invalid_argument("AirbrushShadow requires a representable progressing grid span.");
+		}
+	}
 	template <typename Place>
 	static void lay(const Tiles& tiles, float begin, float end, const Place& place)
 	{
+		check_span(tiles, begin, end);
 		const float width = static_cast<float>(tiles[0].width);
 		for (float x = std::floor(begin / width) * width; x < end; x += width)
 		{

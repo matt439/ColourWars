@@ -132,7 +132,6 @@ void Level::dispatch_combat_events()
 			this->backdrop_splats_->stamp(burst->origin, burst->colour,
 				eb.backdrop_splat_radius, ++this->backdrop_splat_seq_ ^ (seq * 2654435761u));
 		}
-		const Vector2F size = eb.drop.details.col_rect_size;
 		for (int spoke = 0; spoke < burst_count; ++spoke)
 		{
 			const int angle_step = static_cast<int>((seq * 7u +
@@ -145,7 +144,7 @@ void Level::dispatch_combat_events()
 			const float speed = base_speed * (1.0f + static_cast<float>(speed_step) * 0.05f);
 			const Vector2F velocity = Vector2F::unit_vec_from_angle(angle) * speed;
 			auto drop = std::make_unique<ProjectileBall>(
-				RectangleF(burst->origin, size), velocity,
+				burst->origin, velocity,
 				burst->team, burst->owner, burst->colour,
 				this->render_resources_, this->elimination_burst_strip_,
 				&eb.drop);

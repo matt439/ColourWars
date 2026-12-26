@@ -25,6 +25,27 @@ ProjectileRolling::ProjectileRolling(const RectangleF& rectangle,
 
 	this->rectangle_.offset(-col_size.x / 2.0f, -col_size.y / 2.0f);
 }
+
+ProjectileRolling::ProjectileRolling(const Vector2F& centre,
+	const Vector2F& velocity,
+	PlayerTeam team,
+	int player_num,
+	const Colour& team_colour,
+	RenderResources* render_resources,
+	RenderResources::SheetStrip strip,
+	const ProjectileTuning* tuning,
+	float rotation,
+	const Vector2F& origin,
+	SpriteFlip flip,
+	float layer_depth) :
+	Projectile(velocity, team, player_num, team_colour,
+		ProjectileType::rolling, render_resources, strip,
+		tuning,
+		team_colour, rotation, origin, flip, layer_depth),
+	rectangle_(centre - this->details().col_rect_size * 0.5f,
+		this->details().col_rect_size)
+{
+}
 void ProjectileRolling::update(float dt)
 {
 	const ProjectileDetails& details = this->details();

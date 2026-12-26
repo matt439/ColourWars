@@ -15,22 +15,7 @@ float TranslatedAirbrushShadow::checked_left(const TranslatingStructurePaintable
     if (resources == nullptr) { throw std::invalid_argument("A translated shadow needs render resources."); }
     const RectangleF rectangle = source.motion_state().spec.anchor;
     const SpriteSheet* sheet = resources->sprite_sheet(resources->resolve_sprite_sheet(TerrainMaterial::sheet_name));
-    const RectangleI tile = sheet->sprite_frame(sheet->resolve_sprite_frame(AirbrushShadow::first_tile)).source_rectangle();
-    const float pitch = static_cast<float>(tile.width);
-    if (!(pitch > 0.0f)) { throw std::invalid_argument("A translated shadow needs a positive anchor grid pitch."); }
-    const float first = std::floor(rectangle.left() / pitch) * pitch;
-    const float last = std::floor(rectangle.right() / pitch) * pitch;
-    // The composed legacy recipe iterates float grid positions and casts a
-    // cell to int64. Refuse coordinates at which that recipe cannot progress.
-    const double lower = static_cast<double>((std::numeric_limits<long long>::min)());
-    const double upper = -lower;
-    if (!std::isfinite(first) || !std::isfinite(last) ||
-        !(first + pitch > first) || !(last + pitch > last) ||
-        static_cast<double>(std::floor(first / pitch)) < lower ||
-        !(static_cast<double>(std::floor(last / pitch)) < upper))
-    {
-        throw std::invalid_argument("A translated shadow needs a representable progressing anchor grid.");
-    }
+    AirbrushShadow::check_span(AirbrushShadow::tiles(*sheet), rectangle.left(), rectangle.right());
     return rectangle.left();
 }
 TranslatedAirbrushShadow::TranslatedAirbrushShadow(const TranslatingStructurePaintable& source,

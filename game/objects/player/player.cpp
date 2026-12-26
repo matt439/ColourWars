@@ -482,7 +482,8 @@ void Player::record_landing_feedback()
 }
 
 void Player::resolve_contact_cues_and_motion(std::span<const Contact> contacts,
-    std::span<const HorizontalSupportRef> supports, bool established_support)
+    std::span<const HorizontalSupportRef> supports, bool established_support,
+    const std::optional<PaintedSupport>& pre_jump_paint)
 {
     // Ground-aware tool feedback sees the completed contact phase, including a
     // buffered jump. Fatal contacts and spawn settling silently reset history.
@@ -496,7 +497,8 @@ void Player::resolve_contact_cues_and_motion(std::span<const Contact> contacts,
     // Separation from a wall or an overlapping spawn is not walked distance.
     const float distance = resolved_x * this->movement_requested_x_ > 0.0f ?
         std::min(std::abs(resolved_x), std::abs(this->movement_requested_x_)) : 0.0f;
-    const std::optional<PaintedSupport> paint = this->painted_support();
+    const std::optional<PaintedSupport> paint = pre_jump_paint.has_value()
+        ? pre_jump_paint : this->painted_support();
     const bool enemy_paint = paint.has_value() && paint->team != PlayerTeam::none &&
         this->team_ != PlayerTeam::none && paint->team != this->team_;
     const MovementContactCues cues = this->movement_audio_.end_contacts(acting, this->supported_this_tick_,
@@ -565,6 +567,7 @@ void Player::end_contacts(std::span<const Contact> contacts,
         this->underfoot_support_team_ = this->gameplay_support_team();
     }
 
+    std::optional<PaintedSupport> pre_jump_paint;
     if (!this->can_act())
     {
         this->reset_jump_input();
@@ -588,6 +591,9 @@ void Player::end_contacts(std::span<const Contact> contacts,
         else if (this->jump_buffer_remaining_ > 0.0f &&
             !this->jump_waiting_for_release_)
         {
+            // Sample painted support before start_jump() clears fixed_slab_support_
+            // and changes move_state_ so landing audio still hears slab paint.
+            pre_jump_paint = this->painted_support();
             // Contacts run after movement. Launch here so a buffered landing
             // responds on the contact tick, after every separation is complete.
             this->start_jump();
@@ -595,7 +601,7 @@ void Player::end_contacts(std::span<const Contact> contacts,
         }
     }
 
-    this->resolve_contact_cues_and_motion(contacts, supports, established_support);
+    this->resolve_contact_cues_and_motion(contacts, supports, established_support, pre_jump_paint);
 
     this->supported_this_tick_ = false;
     this->hit_ceiling_this_tick_ = false;
@@ -915,7 +921,7 @@ void Player::on_ramp_contact(const Structure& other,
 {
     // A ramp's vertical face and flat underside resolve as walls; only its
     // hypotenuse needs slope handling.
-    if (normal.y <= 0.0f)
+    if (normal.y < labrador::min_axis_alignment)
     {
         this->on_solid_contact(other, normal, penetration);
         return;
@@ -1022,7 +1028,8 @@ void Player::on_jump_through_contact(const Structure& other)
     const bool moving_down = this->velocity().y > 0.0f;
 
     const RectangleF other_rect = other.shape()->bounding_box();
-    const bool was_above = this->prev_rectangle_.bottom() <= other_rect.top();
+    const bool was_above = this->prev_rectangle_.bottom() <= other_rect.top() ||
+        feet_at(this->prev_rectangle_, other_rect.top());
 
     if (moving_down && was_above &&
         this->move_state() != PlayerMoveState::dropping_down)
@@ -1198,10 +1205,7 @@ void Player::update(float dt)
     this->update_redraw_sound(dt);
 }
 std::vector<std::unique_ptr<Projectile>>
-    Player::update_weapon_and_get_projectiles(float dt,
-    std::span<CollisionObject* const> objects,
-    std::optional<ProjectileTargetFlags> known, std::span<Player* const> canopy_holders,
-    std::span<Projectile* const> planted_breakables)
+    Player::spawn_weapon_projectiles(float dt)
 {
     this->weapon_contact_dt_ = dt;
     // Moving projectile contacts can be fatal before this phase, while state_
@@ -1249,6 +1253,14 @@ std::vector<std::unique_ptr<Projectile>>
     {
         this->primary_->reset_ammo(false);
     }
+    return projectiles;
+}
+
+void Player::resolve_spawned_projectiles(std::vector<std::unique_ptr<Projectile>>& projectiles,
+    std::span<CollisionObject* const> objects,
+    std::optional<ProjectileTargetFlags> known, std::span<Player* const> canopy_holders,
+    std::span<Projectile* const> planted_breakables)
+{
     // A launch can stop a grenade at once, against cover beside the thrower;
     // it bursts there, and its drops launch from where it stopped.
     const size_t launched = projectiles.size();
@@ -1288,6 +1300,17 @@ std::vector<std::unique_ptr<Projectile>>
             this->launch_retirements_.count(*projectile, false);
             return true;
         });
+}
+
+std::vector<std::unique_ptr<Projectile>>
+    Player::update_weapon_and_get_projectiles(float dt,
+    std::span<CollisionObject* const> objects,
+    std::optional<ProjectileTargetFlags> known, std::span<Player* const> canopy_holders,
+    std::span<Projectile* const> planted_breakables)
+{
+    auto projectiles = this->spawn_weapon_projectiles(dt);
+    this->resolve_spawned_projectiles(projectiles, objects, known,
+        canopy_holders, planted_breakables);
     return projectiles;
 }
 void Player::update_prev_rectangle()
@@ -1413,6 +1436,10 @@ void Player::update_movement(float dt)
     {
         this->reset_jump_input();
         colourwars::MovingObject::alter_velocity_y(this->player_tuning().drop_down_velocity);
+        colourwars::MovingObject::set_velocity_y(std::clamp(
+            colourwars::MovingObject::velocity_y(),
+            -this->player_tuning().max_velocity.y,
+            this->player_tuning().max_velocity.y));
         this->set_move_state(PlayerMoveState::dropping_down);
     }
 	else

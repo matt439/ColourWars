@@ -207,7 +207,11 @@ void Projectile::alter_timer(float time)
 }
 Vector2F Projectile::update_movement(float gravity, float wind_resistance, float dt)
 {
-    if (!(dt > 0.0f) || !std::isfinite(dt)) { return Vector2F::zero; }
+    if (!(dt > 0.0f) || !std::isfinite(dt))
+    {
+        this->previous_rectangle_ = this->shape()->bounding_box();
+        return Vector2F::zero;
+    }
     this->moving_contact_ready_ = true;
     this->moving_paint_completed_.clear();
     this->previous_rectangle_ = this->shape()->bounding_box();
@@ -267,6 +271,7 @@ Vector2F Projectile::update_movement(float gravity, float wind_resistance, float
     else if (this->timer() > this->delete_timer())
     {
         this->set_for_deletion(true);
+        return Vector2F::zero;
     }
 
     return displacement;

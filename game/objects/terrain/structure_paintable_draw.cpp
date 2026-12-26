@@ -248,7 +248,7 @@ void StructurePaintable::draw_paint(DrawList& draw_list) const
 	}
 	for (const auto& paint_tile : this->paint_tiles_)
 	{
-		paint_tile.draw_surface(draw_list);
+		paint_tile.draw_surface(draw_list, this->rectangle());
 	}
 	this->draw_paint_overhang(draw_list);
 	if (this->active_splashes_)
@@ -299,10 +299,15 @@ void StructurePaintable::draw_paint_overhang(DrawList& draw_list) const
 			{
 				++index;
 			}
-			const RectangleF first_bounds = this->paint_tiles_[
-				static_cast<size_t>(strip.begin + run_start)].bounds();
-			const RectangleF last_bounds = this->paint_tiles_[
-				static_cast<size_t>(strip.begin + index - 1)].bounds();
+			const RectangleF first_bounds = clipped(this->paint_tiles_[
+				static_cast<size_t>(strip.begin + run_start)].bounds(), this->rectangle());
+			const RectangleF last_bounds = clipped(this->paint_tiles_[
+				static_cast<size_t>(strip.begin + index - 1)].bounds(), this->rectangle());
+			if (!(first_bounds.width > 0.0f && first_bounds.height > 0.0f &&
+				last_bounds.width > 0.0f && last_bounds.height > 0.0f))
+			{
+				continue;
+			}
 			const Colour team_col = this->team_colours_.team_colour(team);
 			if (strip.top)
 			{

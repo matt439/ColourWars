@@ -206,6 +206,7 @@ protected:
 	// Whether a launch volume crossing an enemy between owner and muzzle hits
 	// them, as it hits cover there.
 	virtual bool launch_hits_players() const { return true; }
+	virtual bool hits_breakables() const { return true; }
 	// Whether a sweep should ignore a structure along start -> finish
 	// (e.g. a Paint Wall passing past an overhead jump-through platform).
 	virtual bool ignores_structure(const Structure& /*structure*/,

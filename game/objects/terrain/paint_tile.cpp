@@ -67,30 +67,81 @@ void PaintTile::draw_splash(DrawList& draw_list) const
 		this->team_colours_.team_colour(this->team_));
 }
 
-void PaintTile::draw_surface(DrawList& draw_list) const
+namespace
+{
+	RectangleF clipped_rect(const RectangleF& rectangle, const RectangleF& limit)
+	{
+		const float x = std::max(rectangle.left(), limit.left());
+		const float y = std::max(rectangle.top(), limit.top());
+		const float right = std::min(rectangle.right(), limit.right());
+		const float bottom = std::min(rectangle.bottom(), limit.bottom());
+		if (!(right > x && bottom > y)) { return RectangleF::zero; }
+		return RectangleF(x, y, right - x, bottom - y);
+	}
+
+	RectangleF band_in_rect(const RectangleF& rect, bool along_x, bool leading,
+		float offset, float depth)
+	{
+		RectangleF band = rect;
+		if (along_x)
+		{
+			band.y = leading ? rect.top() + offset : rect.bottom() - offset - depth;
+			band.height = depth;
+		}
+		else
+		{
+			band.x = leading ? rect.left() + offset : rect.right() - offset - depth;
+			band.width = depth;
+		}
+		return band;
+	}
+}
+
+void PaintTile::draw_surface(DrawList& draw_list,
+	const std::optional<RectangleF>& clip) const
 {
 	// Pass tint as a draw parameter: render workers share this tile.
 	if (this->team_ == PlayerTeam::none)
 	{
 		return;
 	}
+	const RectangleF surface = clip ? clipped_rect(this->rectangle_, *clip) : this->rectangle_;
+	if (!(surface.width > 0.0f && surface.height > 0.0f))
+	{
+		return;
+	}
 	const Colour tint = this->team_colours_.team_colour(this->team_);
 
-	this->TextureObject::draw_with(draw_list, this->rectangle_,
+	this->TextureObject::draw_with(draw_list, surface,
 		this->frame(), tint, this->origin(),
 		this->flip(), this->draw_rotation());
 
 	// A single inward edge follows the whole exposed face. Never border the
 	// short ends of individual four-unit tiles: that would turn paint into a grid.
-	const float depth = this->along_x_ ? this->rectangle_.height : this->rectangle_.width;
+	const float depth = this->along_x_ ? surface.height : surface.width;
 	const float edge = std::min(this->paint_->edge_width, depth);
-	this->TextureObject::draw_with(draw_list, this->face_band(depth - edge, edge),
+	this->TextureObject::draw_with(draw_list,
+		band_in_rect(surface, this->along_x_, this->leading_, depth - edge, edge),
 		this->frame(), Colour::black, Vector2F::zero, SpriteFlip::none, 0.0f);
 
-	if (const std::optional<WetBand> wet = this->wet_band(tint))
+	if (this->wet_age_ < this->paint_->wet_duration)
 	{
-		this->TextureObject::draw_with(draw_list, wet->band,
-			this->frame(), wet->shine, Vector2F::zero, SpriteFlip::none, 0.0f);
+		const float progress = this->wet_age_ / this->paint_->wet_duration;
+		const float colour_depth = depth - edge;
+		const float shine_depth = std::min(this->paint_->settle_depth, colour_depth);
+		if (shine_depth > 0.0f)
+		{
+			const float offset = std::min(this->paint_->settle_depth * progress,
+				colour_depth - shine_depth);
+			const float amount = this->paint_->wet_highlight * (1.0f - progress);
+			const Colour shine(
+				tint.r + (1.0f - tint.r) * amount,
+				tint.g + (1.0f - tint.g) * amount,
+				tint.b + (1.0f - tint.b) * amount, 1.0f);
+			this->TextureObject::draw_with(draw_list,
+				band_in_rect(surface, this->along_x_, this->leading_, offset, shine_depth),
+				this->frame(), shine, Vector2F::zero, SpriteFlip::none, 0.0f);
+		}
 	}
 }
 

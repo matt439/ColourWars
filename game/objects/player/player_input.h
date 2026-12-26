@@ -71,6 +71,7 @@ private:
 	// snapshots and still hold a press edge.
 	struct FireToggle
 	{
+		int device = -1;
 		bool firing = false;
 		bool flipped = false;
 		labrador::GamepadState now;

@@ -10,7 +10,10 @@ namespace
 	// Format remaining time as mm:ss, rounding up and clamping at zero.
 	std::wstring format_clock(float seconds)
 	{
-		const int total = std::max(0, static_cast<int>(std::ceil(seconds)));
+		const double rounded = std::ceil(static_cast<double>(seconds));
+		const int total = !std::isfinite(rounded) || rounded <= 0.0 ? 0 :
+			(rounded >= static_cast<double>((std::numeric_limits<int>::max)())
+				? (std::numeric_limits<int>::max)() : static_cast<int>(rounded));
 		const int minutes = total / 60;
 		const int remainder = total % 60;
 
