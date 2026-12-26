@@ -266,6 +266,11 @@ is retained here:
 | `sources/fonts/` | The [font recipe](#sprite-font-recipe-gap87) `fonts.json`, its three TTF faces and licences, and the historical font command example `cmd.txt` |
 | `tools/` | Existing texconv (now used only for `sprite_sheet_1`'s BC3 DDS) and MakeSpriteFont executables |
 
+Note on `sprite_sheet_1.dds` (`CR26-130`): the legacy DXT4 atlas retains
+unreferenced pixel blocks (~1.86 MB, 82.1%) from pruned frames. Lossy
+recompression is intentionally deferred until the next lossless repack under
+`POL#16`.
+
 The historical 2022–2023 `archive/textures/` and `archive/levels/` folders were removed from the live tree on 2026-12-20; Git history retains them.
 
 The 138 relocated files were byte-checked before recipe edits. The weapon packer

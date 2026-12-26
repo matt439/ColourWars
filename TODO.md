@@ -32,7 +32,7 @@ questions in the polish sub-docs are superseded, not open.
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `POL#16` | DECISION | MED | S | Review Crossfeed's December 13 drafting canvas (`#F2F2EC` + style-board gags) and the November 14 backdrops for Close Quarters, Press Tower and Slab Yard on a real GPU and in play. Decide whether Close Quarters' centre cover stays a paint tin. [Backdrops](docs/polish/polish-terrain.md#per-arena-backdrops-pol16-2026-11-14). |
+| `POL#16` | DECISION | MED | S | Review Crossfeed's December 13 drafting canvas (`#F2F2EC` + style-board gags) and the November 14 backdrops for Close Quarters, Press Tower and Slab Yard on a real GPU and in play. Decide whether Close Quarters' centre cover stays a paint tin. Also defers repacking `sprite_sheet_1.dds` (82.1% unused legacy DXT4 blocks, `CR26-130`) until lossless source art is repacked. [Backdrops](docs/polish/polish-terrain.md#per-arena-backdrops-pol16-2026-11-14). |
 | `POL#35` | DECISION | LOW | S | `CrossfeedGagsLayer` shipped 6 localised captions/signage; review wording alongside `POL#16`. [Terrain](docs/polish/polish-terrain.md#stage-approval-and-remaining-environment-work-2026-10-20). |
 
 ## Comparable-game gaps

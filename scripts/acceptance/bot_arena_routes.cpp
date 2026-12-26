@@ -36,7 +36,7 @@ namespace
             "mountain_level_6", "mountain_level_6", "mountain_level_7", "mountain_level_7", 2000.0f, 4000.0f, 2 },
         { "turbulence", "lower_deck", "boundary_floor", "boundary_floor",
             "left_bottom_left_jump", "right_bottom_right_jump", "left_lower_paint", "right_lower_paint",
-            825.0f, 5385.0f, 2 },
+            825.0f, 5175.0f, 2 },
         { "turbulence", "mid_deck", "left_lower_paint", "right_lower_paint",
             "left_mid_left_jump", "right_mid_right_jump", "left_mid_paint", "right_mid_paint", 1190.0f, 4810.0f, 2 }
     }};

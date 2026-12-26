@@ -168,7 +168,7 @@ namespace colourwars_editor
             const COLORREF colours[] = {RGB(239, 108, 113), RGB(131, 190, 236), RGB(204, 151, 246), RGB(240, 197, 95)};
             outline(dc, screen, colours[item.entry.index % 4], 1, PS_DASH);
             SetTextColor(dc, colours[item.entry.index % 4]);
-            const std::wstring label = wide(item.entry.label);
+            const std::wstring label = visible_label(item.entry.label);
             TextOutW(dc, screen.left + pixels(5), screen.top + pixels(4), label.c_str(), static_cast<int>(label.size()));
         }
         else if (is_marker(item.entry))
@@ -183,7 +183,7 @@ namespace colourwars_editor
             outline(dc, screen, colour, station ? 1 : 2, station ? PS_DASH : PS_SOLID);
             line(dc, screen.left - pixels(5), screen.top, screen.left + pixels(5), screen.top, colour, 2);
             line(dc, screen.left, screen.top - pixels(5), screen.left, screen.top + pixels(5), colour, 2);
-            const std::wstring label = station ? wide(value(level_format::key::name)) :
+            const std::wstring label = station ? visible_label(value(level_format::key::name)) :
                 (item.entry.kind == EntryKind::spawn_a ? L"A" : L"B") + std::to_wstring(item.entry.index + 1);
             SetTextColor(dc, colour); TextOutW(dc, screen.left + pixels(3), screen.top - pixels(21), label.c_str(), static_cast<int>(label.size()));
         }
