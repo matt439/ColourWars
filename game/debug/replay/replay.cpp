@@ -881,6 +881,14 @@ namespace replay_codec
 				return false;
 			}
 			values[i] = float_from_bits(bits);
+			if (!std::isfinite(values[i]))
+			{
+				return false;
+			}
+		}
+		if (values[3] < -labrador::pi || values[3] > labrador::pi)
+		{
+			return false;
 		}
 		input = PlayerInputData();
 		input.jump_pressed = (flags & 1u) != 0;

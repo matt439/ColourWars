@@ -25,7 +25,7 @@ void Level::start_without_countdown()
 std::optional<Vector2F> Level::loadout_change_place() const
 {
 	const Player& player = this->player(this->participant_for_view(0));
-	if (player.state() != PlayerState::alive) { return std::nullopt; }
+	if (!player.can_act()) { return std::nullopt; }
 	return player.rectangle().position();
 }
 

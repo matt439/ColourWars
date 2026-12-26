@@ -75,9 +75,13 @@ void TeammateMarker::draw(DrawList& draw_list, const TeammateMarkerPlacement& pl
         placement.opacity);
 
     draw_list.set_filter(TextureFilter::point);
-    // The pointer's last dab is centred half its width short of the tip, so
-    // the square dab ends at the tip and never leaves the pane margin.
-    const Vector2F end = placement.tip - placement.direction * (pointer * 0.5f);
+    // The pointer's last dab is an axis-aligned square of width `pointer`.
+    // Scale the radial pull-back by the dominant axis component so diagonal
+    // square corners also end at the tip and never leave the pane margin.
+    const float max_comp = std::max(std::abs(placement.direction.x), std::abs(placement.direction.y));
+    const float total_len = (placement.tip - placement.centre).length();
+    const float pull_back = max_comp > 0.0f ? std::min(total_len, (pointer * 0.5f) / max_comp) : 0.0f;
+    const Vector2F end = placement.tip - placement.direction * pull_back;
     this->line(draw_list, placement.centre, end, pointer, ink);
     const float core = pointer - keyline * 2.0f;
     if (core > 0.0f)

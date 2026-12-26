@@ -93,7 +93,7 @@ void PracticeLessons::centre(const PaperCard& paper)
 void PracticeLessons::update(const Player& focus)
 {
 	this->active_ = -1;
-	if (focus.state() != PlayerState::alive) { return; }
+	if (!focus.can_act()) { return; }
 	const Vector2F centre = focus.center();
 	for (size_t index = 0; index < this->lessons_.size(); ++index)
 	{

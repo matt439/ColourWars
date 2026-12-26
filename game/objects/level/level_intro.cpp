@@ -85,12 +85,15 @@ void Level::enter_reveal_now(const LevelEndInfo& end_info)
 	if (this->opening_ != nullptr)
 	{
 		this->opening_->start_reveal(end_info);
+		this->opening_->update_acting(0.0f, this->opening_clock(), this->players_);
 	}
 	this->refresh_views();
 }
 
 void Level::finish_immediately()
 {
+	this->zoom_out_timer_ = 0.0f;
+	this->zoom_out_camera_ = this->zoom_out_finish_camera_;
 	this->end_sting_pending_ = false;
 	this->stop_live_play_effects();
 	if (this->opening_ != nullptr)
@@ -98,6 +101,7 @@ void Level::finish_immediately()
 		this->opening_->skip_reveal(this->players_);
 	}
 	this->state_ = LevelState::finished;
+	this->refresh_views();
 }
 
 bool Level::skip_requested() const

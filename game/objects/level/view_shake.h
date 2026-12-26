@@ -25,5 +25,5 @@ private:
     float duration_ = 0.0f;
     float cycles_ = 0.0f;
 
-    void impulse(float amplitude);
+    bool impulse(float amplitude);
 };

@@ -700,6 +700,7 @@ void MatchOpening::update_acting(float dt, const OpeningClock& clock,
 	}
 
 	const OpeningPresentation& look = this->presentation_->opening();
+	const bool reduce = this->preferences_ != nullptr && this->preferences_->reduce_effects;
 	this->acts_.assign(players.size(), FigureAct::none);
 	for (size_t participant = 0; participant < players.size(); ++participant)
 	{
@@ -721,12 +722,16 @@ void MatchOpening::update_acting(float dt, const OpeningClock& clock,
 		{
 		case FigureAct::cheat:
 			// Knees shaking: a jitter of the whole figure, a few times a second.
-			pose.offset.x = (static_cast<int>(time * 18.0f) % 2 == 0 ? 1.0f : -1.0f) *
-				look.shake * player->rectangle().width;
+			// Suppressed under Reduce effects.
+			if (!reduce)
+			{
+				pose.offset.x = (static_cast<int>(time * 18.0f) % 2 == 0 ? 1.0f : -1.0f) *
+					look.shake * player->rectangle().width;
+			}
 			break;
 		case FigureAct::celebrate:
-			// Landed once the results are up.
-			pose.offset.y = clock.state == LevelState::finished ? 0.0f :
+			// Landed once the results are up, or kept still under Reduce effects.
+			pose.offset.y = (reduce || clock.state == LevelState::finished) ? 0.0f :
 				-std::abs(std::sin(time * pi * 2.2f)) * look.hop * height;
 			pose.tool = false;
 			break;
@@ -772,12 +777,23 @@ void MatchOpening::draw_acting(DrawList& list, const std::vector<Player*>& playe
 				player->drawn_strokes());
 			break;
 		case FigureAct::cheat:
-			// Darting: one side, then the other, never at the person.
-			this->acting_->draw_eyes(list, figure, right,
-				Vector2F(std::sin(time * 4.3f) > 0.0f ? 1.0f : -1.0f, -0.2f),
-				player->drawn_strokes());
-			this->acting_->draw_sweat(list, figure, right, time);
+		{
+			const bool reduce = this->preferences_ != nullptr && this->preferences_->reduce_effects;
+			if (reduce)
+			{
+				this->acting_->draw_eyes(list, figure, right,
+					Vector2F(across, -0.2f), player->drawn_strokes());
+			}
+			else
+			{
+				// Darting: one side, then the other, never at the person.
+				this->acting_->draw_eyes(list, figure, right,
+					Vector2F(std::sin(time * 4.3f) > 0.0f ? 1.0f : -1.0f, -0.2f),
+					player->drawn_strokes());
+				this->acting_->draw_sweat(list, figure, right, time);
+			}
 			break;
+		}
 		case FigureAct::slump:
 			this->acting_->draw_eyes(list, figure, right, Vector2F(0.0f, 1.0f),
 				player->drawn_strokes());

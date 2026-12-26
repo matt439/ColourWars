@@ -1,5 +1,6 @@
 #include "game/pch.h"
 #include "game/states/screen_music.h"
+#include "game/config/sound_groups.h"
 
 namespace
 {
@@ -119,5 +120,6 @@ bool ScreenMusic::finished() const
 {
 	return this->voice_state() == labrador::SoundState::stopped ||
 		(this->leaving_ && (this->envelope_.gain() == 0.0f ||
+			sound_groups::muted() ||
 			this->music_.volume * this->preferences_->music_gain() == 0.0f));
 }

@@ -43,7 +43,21 @@ std::unique_ptr<Level>
 	LevelBuilder::build_level(const MatchSetup& settings, TeamColourPair palette,
 		OpeningMode opening, const MatchRandom& random, bool practice)
 {
+	const auto viewport_count = [](ScreenLayout layout)
+	{
+		switch (layout)
+		{
+		case ScreenLayout::one_player: return 1;
+		case ScreenLayout::two_player: return 2;
+		case ScreenLayout::three_player: return 3;
+		case ScreenLayout::four_player: return 4;
+		}
+		return 0;
+	};
 	if (settings.player_count() < 1 || settings.human_count() < 1 ||
+		viewport_count(settings.screen_layout()) < settings.human_count() ||
+		(this->viewport_manager_ != nullptr &&
+			viewport_count(this->viewport_manager_->layout()) < settings.human_count()) ||
 		(settings.bot_count() != 0 &&
 			settings.screen_layout() != layout_for_humans(settings.human_count())))
 	{ throw std::invalid_argument("Level layout must match its human participants"); }

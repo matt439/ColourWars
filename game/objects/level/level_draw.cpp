@@ -106,13 +106,14 @@ void Level::draw_player_overlay(int view_index, DrawList& list) const
 	}
 	// Bots share human views. Their stable roster number and explicit difficulty
 	// travel with their world figure, never masquerading as an unclaimed human.
-	// A bot's badge and label stay inside this pane, even when its body is
-	// at or past the edge, so its identity is never cut off.
+	// Skip off-screen bots (matching ROAD#18: no off-screen enemy tracking);
+	// clamp badges/labels only when an edge-straddling bot's body is visible.
 	const RectangleF visible = this->scene_->view(view_index).camera.visible_rectangle(
 		Viewport(player_vp.pixel_rect()));
 	for (int bot = 0; bot < this->player_count(); ++bot)
 	{
 		if (!this->is_bot(bot) || !this->player_identity_visible(bot)) { continue; }
+		if (!this->players_[static_cast<size_t>(bot)]->rectangle().intersects(visible)) { continue; }
 		list.set_filter(TextureFilter::point);
 		this->identity_->draw_bot(list, this->player_identity_bounds_for(bot, player->player_num()),
 			bot, visible, this->paper_);

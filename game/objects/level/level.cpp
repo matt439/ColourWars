@@ -59,6 +59,13 @@ Level::Level(LevelWorld world, const LevelServices& services, LevelStage stage, 
     this->crt_runtime_ = services.crt_runtime;
 	this->presentation_ = presentation;
 	this->render_resources_ = render_resources;
+	if (this->players_.empty() || this->players_.size() > max_players)
+	{ throw std::invalid_argument("Level requires between 1 and max_players participants"); }
+	for (const Player* participant : this->players_)
+	{
+		if (participant == nullptr)
+		{ throw std::invalid_argument("Level participant pointers must not be null"); }
+	}
 	this->roster_.resize(this->players_.size());
 	if (roster != nullptr)
 	{
@@ -344,6 +351,15 @@ void Level::update_state_active(const std::vector<PlayerInputData>& commands,
 	}
 	if (this->timer_ <= 0.0f)
 	{
+		// Settle any player eliminated on the final live tick so reveal draws
+		// them dead/whole at spawn rather than stuck alive where they fell.
+		for (Player* player : this->players_)
+		{
+			if (!player->can_act() && player->state() == PlayerState::alive)
+			{
+				player->settle_death();
+			}
+		}
 		this->state_ = LevelState::zoom_out;
 		this->post_match_elapsed_ = 0.0f;
 		this->blocked_shot_feedback_->clear();
@@ -503,7 +519,7 @@ void Level::update_level_logic(const std::vector<PlayerInputData>& commands,
 	if (this->paint_fill_)
 	{
 		const PaintFill::Events events = this->paint_fill_->settle(
-			dt, this->practice() ? -1.0f : this->timer_);
+			dt, this->practice() ? -1.0f : std::max(0.0f, this->timer_ - dt));
 		if (events.burst) { this->paint_audio_->fill_burst(); }
 		else if (events.unlocked) { this->paint_audio_->fill_unlock(); }
 	}

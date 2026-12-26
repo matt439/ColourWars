@@ -20,7 +20,7 @@ bool MatchVoice::valid() const
 
 bool MatchVoice::audible() const
 {
-	return this->sound_bank()->audible();
+	return this->valid() && this->sound_bank()->audible();
 }
 
 void MatchVoice::play(bool loop, float volume, float pitch)

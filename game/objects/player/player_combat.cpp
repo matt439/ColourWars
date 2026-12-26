@@ -269,6 +269,28 @@ void Player::kill()
 	this->primary_->reset_motion();
 }
 
+void Player::settle_death()
+{
+	if (this->state_ != PlayerState::alive || this->health_ > 0.0f) { return; }
+	this->state_ = PlayerState::dead;
+	this->respawn_timer_ = this->player_tuning().respawn_delay;
+	this->flight_time_ = 0.0f;
+	this->primary_->reset_motion();
+	this->movement_audio_.reset();
+	this->movement_feedback_.clear();
+	this->had_ground_support_ = false;
+	this->landing_feedback_ready_ = false;
+	this->ramp_support_.reset();
+	this->fixed_slab_support_.reset();
+	this->reset_jump_input();
+	this->set_move_state(PlayerMoveState::in_air);
+	this->start_action(PlayerAnimationState::elimination);
+	this->air_own_paint_momentum_ = false;
+	this->hit_confirm_combo_timer_ = 0.0f;
+	this->hit_confirm_combo_count_ = 0;
+	this->hit_confirm_cooldown_ = 0.0f;
+}
+
 const PlayerLethalProjectiles& Player::lethal_projectiles() const
 {
 	return this->lethal_projectiles_;

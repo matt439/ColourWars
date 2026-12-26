@@ -95,11 +95,13 @@ void Bot::hold_jump(PlayerInputData& input, bool held)
 
 void Bot::aim(PlayerInputData& input, const Vector2F& direction)
 {
-	if (direction == Vector2F::zero)
+	const Vector2F normalized = direction.normalized();
+	if (!std::isfinite(normalized.x) || !std::isfinite(normalized.y) ||
+		normalized == Vector2F::zero)
 	{
 		return;
 	}
-	input.shoot_direction = direction.normalized();
+	input.shoot_direction = normalized;
 	input.shoot_direction_requested = true;
 	input.shoot_angle = input.shoot_direction.angle();
 	input.right_analog_stick = input.shoot_direction;

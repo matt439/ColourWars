@@ -40,9 +40,10 @@ SeatCommands SeatCommandBuilder::build(const Level& level, const std::vector<Slo
 void SeatCommandBuilder::resolve_mouse_aim(const Player& player, int view,
 	PlayerInputData& input) const
 {
-	if (this->mouse_ == nullptr || !this->mouse_->focused())
+	if (this->mouse_ == nullptr || !this->mouse_->focused() ||
+		this->viewports_ == nullptr || view < 0)
 	{
-		// Without a valid cursor, leave aim unrequested rather than reuse a stale direction.
+		// Without a valid cursor or viewport, leave aim unrequested rather than reuse a stale direction.
 		return;
 	}
 

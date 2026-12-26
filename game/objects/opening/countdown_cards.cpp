@@ -151,7 +151,16 @@ RectangleF CountdownCards::gamepad_controls_text_bounds() const
 RectangleF CountdownCards::gamepad_controls_card_bounds() const
 {
 	for (const ControlsReminder& reminder : this->controls_reminders_)
-	{ if (reminder.text.get() == this->gamepad_controls_) { return reminder.card; } }
+	{
+		if (reminder.text.get() == this->gamepad_controls_)
+		{
+			const Vector2F resolution = this->resolution_manager_->resolution_vec();
+			const Vector2F reference = this->presentation_->match().reference_size;
+			const float scale = std::min(resolution.x / reference.x, resolution.y / reference.y);
+			const float shadow = std::max(1.0f, this->presentation_->match().countdown_art.shadow_offset * scale);
+			return RectangleF(reminder.card.position(), reminder.card.size() + Vector2F(shadow, shadow));
+		}
+	}
 	return RectangleF::zero;
 }
 
@@ -168,7 +177,16 @@ RectangleF CountdownCards::keyboard_controls_text_bounds() const
 RectangleF CountdownCards::keyboard_controls_card_bounds() const
 {
 	for (const ControlsReminder& reminder : this->controls_reminders_)
-	{ if (reminder.text.get() == this->keyboard_controls_) { return reminder.card; } }
+	{
+		if (reminder.text.get() == this->keyboard_controls_)
+		{
+			const Vector2F resolution = this->resolution_manager_->resolution_vec();
+			const Vector2F reference = this->presentation_->match().reference_size;
+			const float scale = std::min(resolution.x / reference.x, resolution.y / reference.y);
+			const float shadow = std::max(1.0f, this->presentation_->match().countdown_art.shadow_offset * scale);
+			return RectangleF(reminder.card.position(), reminder.card.size() + Vector2F(shadow, shadow));
+		}
+	}
 	return RectangleF::zero;
 }
 
@@ -352,11 +370,15 @@ void CountdownCards::centre_controls_text()
 
 std::vector<RectangleF> CountdownCards::cards() const
 {
+	const Vector2F resolution = this->resolution_manager_->resolution_vec();
+	const Vector2F reference = this->presentation_->match().reference_size;
+	const float scale = std::min(resolution.x / reference.x, resolution.y / reference.y);
+	const float shadow = std::max(1.0f, this->presentation_->match().countdown_art.shadow_offset * scale);
 	std::vector<RectangleF> cards;
 	cards.push_back(this->countdown_card_);
 	for (const ControlsReminder& reminder : this->controls_reminders_)
 	{
-		cards.push_back(reminder.card);
+		cards.emplace_back(reminder.card.position(), reminder.card.size() + Vector2F(shadow, shadow));
 	}
 	if (!this->stage_entry_name().empty()) { cards.push_back(this->stage_entry_card_); }
 	return cards;

@@ -157,6 +157,10 @@ void Level::dispatch_combat_events()
 			{
 				this->pending_projectiles_.push_back(this->scene_->add(std::move(drop)));
 			}
+			else
+			{
+				this->drop_launch_retirements_.count(*drop, false);
+			}
 		}
 	}
 }

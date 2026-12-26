@@ -94,7 +94,9 @@ namespace
 	{
 		if (!std::isfinite(rectangle.x) || !std::isfinite(rectangle.y) ||
 			!std::isfinite(rectangle.width) || !std::isfinite(rectangle.height) ||
-			rectangle.width <= 0.0f || rectangle.height <= 0.0f)
+			rectangle.width <= 0.0f || rectangle.height <= 0.0f ||
+			!std::isfinite(rectangle.right()) || !std::isfinite(rectangle.bottom()) ||
+			!(rectangle.right() > rectangle.left()) || !(rectangle.bottom() > rectangle.top()))
 		{
 			throw std::runtime_error(json.where() +
 				" needs finite coordinates and positive width and height");
@@ -668,10 +670,10 @@ LevelObjectBuilder::StageContext
 				const Vector2F p = triangle.points[i];
 				const Vector2F u = triangle.points[(i + 1) % 3];
 				const Vector2F v = triangle.points[(i + 2) % 3];
-				const bool u_vert = std::abs(u.x - p.x) <= 1e-3f;
-				const bool u_horiz = std::abs(u.y - p.y) <= 1e-3f;
-				const bool v_vert = std::abs(v.x - p.x) <= 1e-3f;
-				const bool v_horiz = std::abs(v.y - p.y) <= 1e-3f;
+				const bool u_vert = u.x == p.x;
+				const bool u_horiz = u.y == p.y;
+				const bool v_vert = v.x == p.x;
+				const bool v_horiz = v.y == p.y;
 				if ((u_vert && v_horiz) || (u_horiz && v_vert))
 				{
 					corner_index = i;

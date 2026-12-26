@@ -101,13 +101,15 @@ SlotInput PlayerInput::pad_input(const Gamepads& gamepads, int device, int slot)
 	result.drop_through = pad.left_stick.y >
 		this->tuning_->player().drop_down_analog_threshold;
 
-	// Apply a radial deadzone, then retain only the non-zero aim direction.
-	const Vector2F aim = response.aim;
-	result.shoot_direction_requested = aim != Vector2F::zero;
+	// Apply a radial deadzone, then normalize and verify finiteness before
+	// retaining the aim direction (guards NaN and underflowing subnormals).
+	const Vector2F aim = response.aim.normalized();
+	result.shoot_direction_requested = std::isfinite(aim.x) && std::isfinite(aim.y) &&
+		aim != Vector2F::zero;
 	if (result.shoot_direction_requested)
 	{
-		result.shoot_direction = aim.normalized();
-		result.shoot_angle = result.shoot_direction.angle();
+		result.shoot_direction = aim;
+		result.shoot_angle = aim.angle();
 	}
 
 	result.left_analog_stick = pad.left_stick;

@@ -353,6 +353,9 @@ public:
     void force_respawn();
     // Health to zero, ignoring god: the next update dies as a fatal hit does.
     void kill();
+    // Settles an alive player whose health is already zero into PlayerState::dead
+    // (used at match end so final-tick eliminations draw dead/whole at spawn).
+    void settle_death();
 
     // In the opening the figures are grey until they see their colour
     // (docs/backstory.md): uniform and tool in `grey` until coloured.

@@ -117,22 +117,30 @@ void DebugText::draw_debug_info(DrawList& draw_list,
     lines.push_back(state_string);
 
     Vector2F text_pos = look.position;
+    const float stack_height = static_cast<float>(lines.size()) * look.line_spacing;
+    const float available_height = static_cast<float>(viewport.height) - look.position.y;
+    const float fit = (stack_height > 0.0f && available_height > 0.0f &&
+        stack_height > available_height) ? (available_height / stack_height) : 1.0f;
+    const float font_scale = look.font_scale * fit;
+    const float shadow_scale = look.shadow_scale * fit;
+    const Vector2F shadow_offset = look.shadow_offset * fit;
+    const float line_spacing = look.line_spacing * fit;
 
     // Draw in pane-local coordinates; the camera is displayed as data, not applied as a transform.
     draw_list.set_filter(TextureFilter::linear);
 
     for (size_t i = 0; i < lines.size(); i++)
     {
-        const Vector2F shadow_pos = text_pos + look.shadow_offset;
+        const Vector2F shadow_pos = text_pos + shadow_offset;
 
         draw_list.draw_text(this->font_, lines[i], shadow_pos,
-            CrudeDrawing::premultiplied(look.shadow_colour), look.shadow_scale, 0.0f, Vector2F::zero,
+            CrudeDrawing::premultiplied(look.shadow_colour), shadow_scale, 0.0f, Vector2F::zero,
             0.0f);
 
         draw_list.draw_text(this->font_, lines[i], text_pos, CrudeDrawing::premultiplied(look.colour),
-            look.font_scale, 0.0f, Vector2F::zero, 0.0f);
+            font_scale, 0.0f, Vector2F::zero, 0.0f);
 
-        text_pos.y += look.line_spacing;
+        text_pos.y += line_spacing;
     }
 
     draw_list.set_filter(TextureFilter::point);
