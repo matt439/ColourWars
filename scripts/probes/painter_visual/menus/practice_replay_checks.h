@@ -28,6 +28,26 @@ namespace practice_replay_acceptance
         using Type = void (GameLevel::*)(const std::vector<SlotInput>&, float, SeatInputFilter*);
         friend Type member(UpdateTag);
     };
+    struct PostMatchTimelapseTag
+    {
+        using Type = bool GameLevel::*;
+        friend Type member(PostMatchTimelapseTag);
+    };
+    struct PostMatchTimelapseDoneTag
+    {
+        using Type = bool GameLevel::*;
+        friend Type member(PostMatchTimelapseDoneTag);
+    };
+    struct PostMatchTimelapseElapsedTag
+    {
+        using Type = float GameLevel::*;
+        friend Type member(PostMatchTimelapseElapsedTag);
+    };
+    struct PostMatchFinishedLevelTag
+    {
+        using Type = std::unique_ptr<Level> GameLevel::*;
+        friend Type member(PostMatchFinishedLevelTag);
+    };
     template struct Access<TapeTag, &GameLevel::tape_>;
     template struct Access<SettingsTag, &GameLevel::settings_>;
     template struct Access<StartTag, &GameLevel::start_>;
@@ -37,6 +57,10 @@ namespace practice_replay_acceptance
     template struct Access<EndReplayTag, &GameLevel::end_replay>;
     template struct Access<ReplayPlayerTag, &GameLevel::replay_player_>;
     template struct Access<UpdateTag, &GameLevel::step_match>;
+    template struct Access<PostMatchTimelapseTag, &GameLevel::post_match_timelapse_>;
+    template struct Access<PostMatchTimelapseDoneTag, &GameLevel::post_match_timelapse_done_>;
+    template struct Access<PostMatchTimelapseElapsedTag, &GameLevel::post_match_timelapse_elapsed_>;
+    template struct Access<PostMatchFinishedLevelTag, &GameLevel::post_match_finished_level_>;
 
     const RoundTape& tape(const GameLevel& game) { return game.*member(TapeTag{}); }
     // The replay's tape player while a viewing owns the GameLevel, else null.
@@ -404,6 +428,140 @@ void practice_replay_checks(Application& app, Registry<LevelLoadedInfo>& levels,
     (game->*member(BuildTag{}))(); empty(*game); live(*game);
     for (int step = 0; step < 600; ++step) { tick(); ++practice_steps; }
     pause(); resume(*game); empty(*game); note("timed-to-practice-clears-old-tape", *game);
+
+    // CR26-056: natural post-match CRT time-lapse completion, 0.35s skip gate
+    // restoring the saved finished Level, DebugDirector guards, and subsequent
+    // EndMenu Watch Replay launch. Keep practice-replay.csv/.json exact.
+    {
+        PlaySettings live_play = preferences_session.play_settings();
+        live_play.reduce_effects = false;
+        require(preferences_session.set_play_settings_and_save(live_play),
+            "Could not enable non-reduced effects for post-match timelapse checks");
+        const auto run_to_timelapse = [&]() -> GameLevel*
+        {
+            GameLevel* match = push(settings("crossfeed", 2), MatchStart::menu);
+            for (int step = 0; step < 3600 && !(match->*member(PostMatchTimelapseTag{})); ++step)
+            {
+                tick();
+            }
+            require((match->*member(PostMatchTimelapseTag{})) &&
+                (match->*member(PostMatchTimelapseDoneTag{})) &&
+                (match->*member(PostMatchFinishedLevelTag{})) != nullptr &&
+                replay(*match) != nullptr,
+                "2P timed GameLevel did not enter post-match CRT time-lapse naturally");
+            return match;
+        };
+        // 1) Natural completion -> overview -> Results -> End -> Watch Replay.
+        {
+            GameLevel* match = run_to_timelapse();
+            for (int step = 0; step < 600 && (match->*member(PostMatchTimelapseTag{})); ++step)
+            {
+                tick();
+            }
+            require(!(match->*member(PostMatchTimelapseTag{})) &&
+                (match->*member(PostMatchFinishedLevelTag{})) == nullptr &&
+                match->level().state() == LevelState::overview,
+                "Natural post-match timelapse did not finish into overview and drop saved level");
+            for (int step = 0; step < 1200 && stack.depth() == 2; ++step) { tick(); }
+            require(stack.depth() == 3, "Natural post-match timelapse overview did not open Results");
+            const auto& rlook = presentation.results_menu();
+            const int wait_ticks = static_cast<int>((rlook.team_fill_delay + rlook.team_fill_time +
+                rlook.show_results_delay + 1.0f) / dt) + 4;
+            for (int step = 0; step < wait_ticks; ++step) { tick(); }
+            tap(Key::enter); tick(0.0f);
+            tap(Key::down); tap(Key::enter);
+            require(stack.depth() == 2 && replay(*match) != nullptr &&
+                match->level().state() == LevelState::start_countdown,
+                "EndMenu Watch Replay did not launch after natural post-match timelapse");
+            (match->*member(EndReplayTag{}))();
+        }
+        // 2) Skip gate: ignored < 0.35s, restores saved finished Level >= 0.35s.
+        {
+            GameLevel* match = run_to_timelapse();
+            const Moment saved_moment = moment(*(match->*member(PostMatchFinishedLevelTag{})));
+            tap(Key::space);
+            require((match->*member(PostMatchTimelapseTag{})) &&
+                (match->*member(PostMatchTimelapseElapsedTag{})) < 0.35f,
+                "Post-match timelapse skipped before its 0.35s guard");
+            for (int step = 0; step < 60 && (match->*member(PostMatchTimelapseElapsedTag{})) < 0.36f; ++step)
+            {
+                tick();
+            }
+            require((match->*member(PostMatchTimelapseTag{})) &&
+                (match->*member(PostMatchTimelapseElapsedTag{})) >= 0.35f,
+                "Post-match timelapse did not stay active past 0.35s guard");
+            tap(Key::enter);
+            require(!(match->*member(PostMatchTimelapseTag{})) &&
+                (match->*member(PostMatchFinishedLevelTag{})) == nullptr &&
+                stack.depth() == 3 &&
+                moment(match->level()) == saved_moment,
+                "Skipping post-match timelapse after 0.35s did not restore saved finished Level and open Results");
+            const auto& rlook = presentation.results_menu();
+            const int wait_ticks = static_cast<int>((rlook.team_fill_delay + rlook.team_fill_time +
+                rlook.show_results_delay + 1.0f) / dt) + 4;
+            for (int step = 0; step < wait_ticks; ++step) { tick(); }
+            tap(Key::enter); tick(0.0f);
+            tap(Key::down); tap(Key::enter);
+            require(stack.depth() == 2 && replay(*match) != nullptr &&
+                match->level().state() == LevelState::start_countdown,
+                "EndMenu Watch Replay did not launch after skipped post-match timelapse");
+            (match->*member(EndReplayTag{}))();
+        }
+#if COLOURWARS_DEV_TOOLS
+        // 3) DebugDirector guards: pause, record, and play suppress timelapse & reveal skip.
+        {
+            DebugDirector guard_director(&tuning, &presentation);
+            struct RestoreDirector
+            {
+                StateContext& stack;
+                GameData& data;
+                DebugDirector* previous;
+                ~RestoreDirector() { stack.clear(); data.set_debug(previous); }
+            } restore_director{ stack, data, nullptr };
+            data.set_debug(&guard_director);
+            DebugDirectorImpl& guard = *guard_director.impl();
+            guard.set_content_directories(output / "unused-source", output / "unused-content");
+            guard.set_user_directory(output / "practice-replay-profile" / "debug");
+            guard.set_script_directories({ output / "practice-replay-profile" / "debug" });
+            guard.log().set_mirror_to_debugger(false);
+            guard_director.attach(&app, &data);
+
+            GameLevel* match = push(settings("crossfeed", 2), MatchStart::menu);
+            live(*match);
+            require(guard_director.allow_post_match_timelapse() && guard_director.allow_reveal_skip(),
+                "Idle DebugDirector must allow post-match timelapse and reveal skip");
+            require(guard.execute("pause 1").ok &&
+                !guard_director.allow_post_match_timelapse() && guard_director.allow_reveal_skip(),
+                "Paused DebugDirector must suppress post-match timelapse while allowing reveal skip");
+            require(guard.execute("pause 0").ok &&
+                guard_director.allow_post_match_timelapse() && guard_director.allow_reveal_skip(),
+                "Unpaused DebugDirector must restore post-match timelapse and reveal skip");
+            require(guard.execute("record guard_timelapse").ok,
+                "Could not start recording for DebugDirector timelapse guard check");
+            // Advance one tick so the armed recording rebuilds and attaches recorder_.
+            tick();
+            require(!guard_director.allow_post_match_timelapse() && guard_director.allow_reveal_skip(),
+                "Recording DebugDirector must suppress post-match timelapse while allowing reveal skip");
+            for (int step = 0; step < 3600 && match->level().state() != LevelState::overview; ++step)
+            {
+                tick();
+            }
+            require(match->level().state() == LevelState::overview &&
+                !(match->*member(PostMatchTimelapseTag{})) &&
+                !(match->*member(PostMatchTimelapseDoneTag{})),
+                "Recording match unexpectedly launched post-match timelapse");
+            std::ignore = guard.execute("record stop");
+            stack.clear();
+        }
+#endif
+        live_play.reduce_effects = true;
+        std::ignore = preferences_session.set_play_settings_and_save(live_play);
+        std::cout << "PASS post-match CRT timelapse: natural completion, 0.35s skip gate, saved-level restore, EndMenu Watch Replay"
+#if COLOURWARS_DEV_TOOLS
+            ", and DebugDirector pause/record guards"
+#endif
+            "\n";
+    }
     require(csv.good(), "Cannot retain actual GameLevel replay cases");
     std::ofstream summary(output / "practice-replay-summary.json");
     summary << "{\"outcome\":\"passed\",\"scope\":\"actual-GameLevel-practice-replay\",\"practice_steps\":" << practice_steps <<

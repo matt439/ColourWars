@@ -192,7 +192,7 @@ int main(int argc, char** argv)
                 float paint = 0.0f;
                 for (const PlayerTeam team : { PlayerTeam::a, PlayerTeam::b })
                 {
-                    for (int tool = 0; tool < 5; ++tool)
+                    for (int tool = 0; tool < tuned_weapon_count; ++tool)
                     {
                         for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
                         {
@@ -206,17 +206,17 @@ int main(int argc, char** argv)
                     }
                 }
                 std::cout << "MEASURE bot slab routes stage=" << stage << " start=" << start_name(start) <<
-                    " slab_grounded=" << grounded << "/30 slab_steps=" << steps << " slab_top_painted=" << painted <<
-                    "/30 slab_top_paint=" << paint << " crossover_arrivals=" << arrived << "/30 arrivals_via_slab=" <<
-                    via_slab << "/30\n";
+                    " slab_grounded=" << grounded << "/36 slab_steps=" << steps << " slab_top_painted=" << painted <<
+                    "/36 slab_top_paint=" << paint << " crossover_arrivals=" << arrived << "/36 arrivals_via_slab=" <<
+                    via_slab << "/36\n";
                 // The mover trial has no slab, so its gap windows must read zero.
                 require(slab_stage || (steps == 0 && paint == 0.0f && via_slab == 0),
                     "Mover trial reported slab contact where it has no slab");
             }
         }
-        require(trials == 120, "Slab-route matrix changed size");
-        std::cout << "PASS 120 bounded actual-driver slab/mover trials (two stages, approach and spawn starts, both "
-            "sides, five tools, three difficulties, 2400 steps); slab and crossover counts are measurements\n";
+        require(trials == 144, "Slab-route matrix changed size");
+        std::cout << "PASS 144 bounded actual-driver slab/mover trials (two stages, approach and spawn starts, both "
+            "sides, six tools, three difficulties, 2400 steps); slab and crossover counts are measurements\n";
         return 0;
     });
 }

@@ -285,8 +285,20 @@ void MatchBotDriver::populate_paint_observation(const BotWorld& world, MatchBot&
 		{
 			// Off this support, only a slow straight shot that lands qualifies.
 			if (!deliberate || surface.face != PaintSurfaceFace::top) { continue; }
-			const Vector2F rough_center = (surface.corners[0] + surface.corners[2]) * 0.5f;
-			if (Vector2F::distance_squared(rough_center, view.center) > lip_reject_sq) { continue; }
+			float min_x = surface.corners[0].x, max_x = min_x;
+			float min_y = surface.corners[0].y, max_y = min_y;
+			for (size_t c = 1; c < 4; ++c)
+			{
+				min_x = std::min(min_x, surface.corners[c].x);
+				max_x = std::max(max_x, surface.corners[c].x);
+				min_y = std::min(min_y, surface.corners[c].y);
+				max_y = std::max(max_y, surface.corners[c].y);
+			}
+			const float clamp_dx = view.center.x < min_x ? (min_x - view.center.x) :
+				(view.center.x > max_x ? (view.center.x - max_x) : 0.0f);
+			const float clamp_dy = view.center.y < min_y ? (min_y - view.center.y) :
+				(view.center.y > max_y ? (view.center.y - max_y) : 0.0f);
+			if (clamp_dx * clamp_dx + clamp_dy * clamp_dy > lip_reject_sq) { continue; }
 			const std::optional<match_bot_territory::SupportTop> lip = match_bot_territory::scoring_top_point(
 				view, surface, thickness);
 			if (!lip) { continue; }

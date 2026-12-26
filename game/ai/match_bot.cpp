@@ -878,26 +878,22 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 	// Once a Normal/Hard bot reaches its territory goal, release it so it keeps
 	// cruising forward until the next replan instead of overshooting and turning
 	// back to an already-visited spot.
-	if ((this->has_territory_goal_ || this->has_descent_goal_) && this->difficulty_ != BotDifficulty::easy &&
+	if (this->has_territory_goal_ && this->difficulty_ != BotDifficulty::easy &&
 		this->finish_left_ == 0 && !this->ascending_ && !this->climbing_ramp_ &&
 		std::fabs(this->goal_.x - view.center.x) <= view.size.x * 0.5f &&
 		std::fabs(this->goal_.y - view.center.y) <= view.size.y)
 	{
-		const bool was_descent = this->has_descent_goal_;
 		this->has_goal_ = false;
 		this->has_route_goal_ = false;
 		this->has_territory_goal_ = false;
-		this->has_descent_goal_ = false;
-		if (was_descent) { this->replan_in_ = 0; }
 	}
-	else if (this->has_descent_goal_ && this->difficulty_ == BotDifficulty::easy &&
-		this->finish_left_ == 0 && !this->ascending_ && !this->climbing_ramp_ &&
-		view.grounded && std::fabs(this->goal_.x - view.center.x) <= view.size.x * 0.5f &&
+	else if (this->has_descent_goal_ && this->finish_left_ == 0 &&
+		!this->ascending_ && !this->climbing_ramp_ && view.grounded &&
+		std::fabs(this->goal_.x - view.center.x) <= view.size.x * 0.5f &&
 		std::fabs(this->goal_.y - view.center.y) <= view.size.y)
 	{
 		this->has_goal_ = false;
 		this->has_descent_goal_ = false;
-		this->replan_in_ = 0;
 	}
 	if (this->recovery_left_ == 0 && this->replan_in_-- <= 0) { this->choose_territory(view); }
 	if (!view.grounded) { this->cached_support_open_ = false; }

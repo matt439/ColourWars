@@ -24,7 +24,8 @@ namespace
     const char* name(Mode mode) { return mode == Mode::moving_human ? "moving_human" : "opposed_bots"; }
     const char* name(WeaponType tool)
     {
-        constexpr const char* names[] = { "sprayer", "sniper", "roller", "mister", "bucket" };
+        constexpr const char* names[] = { "sprayer", "sniper", "roller", "mister", "bucket", "umbrella" };
+        static_assert(std::size(names) == tuned_weapon_count);
         return names[static_cast<int>(tool)];
     }
     const char* name(BotDifficulty difficulty)
@@ -269,7 +270,7 @@ int main(int argc, char** argv)
         {
             int damaged = 0, painted = 0, contested = 0, moving_damage = 0;
             int qualified_bots = 0;
-            for (int tool = 0; tool < 5; ++tool)
+            for (int tool = 0; tool < tuned_weapon_count; ++tool)
             {
                 for (const PlayerTeam team : { PlayerTeam::a, PlayerTeam::b })
                 {
@@ -298,15 +299,15 @@ int main(int argc, char** argv)
                 }
             }
             std::cout << "MEASURE " << name(mode) << ": opponent health loss=" << damaged <<
-                "/30; moving health loss=" << moving_damage << "/30; P2 retained paint=" << painted <<
-                "/30; P2 enemy repaint=" << contested << "/30\n";
-            require(qualified_bots == (mode == Mode::moving_human ? 30 : 60),
+                "/36; moving health loss=" << moving_damage << "/36; P2 retained paint=" << painted <<
+                "/36; P2 enemy repaint=" << contested << "/36\n";
+            require(qualified_bots == (mode == Mode::moving_human ? 36 : 72),
                 "Combat bot did not move, pay for fire and retain paint within the finite budget");
             if (mode == Mode::moving_human)
-            { require(moving_damage == 30, "Moving opponent did not lose health while already moving in every trial"); }
+            { require(moving_damage == 36, "Moving opponent did not lose health while already moving in every trial"); }
         }
-        require(trials == 60 && replays == 6 && csv.good(), "Combat trial finite matrix/report contract failed");
-        std::cout << "PASS 60 bounded moving/opposed combat trials and six 1200-step final-input replays; report=" <<
+        require(trials == 72 && replays == 6 && csv.good(), "Combat trial finite matrix/report contract failed");
+        std::cout << "PASS 72 bounded moving/opposed combat trials and six 1200-step final-input replays; report=" <<
             path_to_utf8(report) << "; ordinary fire/motion/damage/owned-paint gates; only lethal contacts have owner attribution; repaint counts remain measurements\n";
         return 0;
     });

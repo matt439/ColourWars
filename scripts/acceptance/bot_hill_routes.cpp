@@ -191,7 +191,7 @@ int main(int argc, char** argv)
             int route_passed = 0;
             for (const PlayerTeam team : { PlayerTeam::a, PlayerTeam::b })
             {
-                for (int tool = 0; tool < 5; ++tool)
+                for (int tool = 0; tool < tuned_weapon_count; ++tool)
                 {
                     for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
                     {
@@ -204,12 +204,12 @@ int main(int argc, char** argv)
             }
             passed += route_passed;
             std::cout << "MEASURE bot hill route completed route=" << route_name(route) <<
-                " route_passed=" << route_passed << "/30\n";
+                " route_passed=" << route_passed << "/36\n";
         }
         std::cout << "MEASURE bot hill routes completed=" << trials << " route_passed=" << passed << '\n';
-        require(trials == 90 && passed == trials,
+        require(trials == 108 && passed == trials,
             "A bot did not complete every named hill route within 1800 active steps");
-        std::cout << "PASS 90 bounded actual-driver King of the Hill ramp, summit/entrance and castle-interior chains, "
+        std::cout << "PASS 108 bounded actual-driver King of the Hill ramp, summit/entrance and castle-interior chains, "
             "ordered named grounded contacts and ordinary jumps; six 1800-step final-input replays; "
             "territory usefulness remains unqualified\n";
         return 0;

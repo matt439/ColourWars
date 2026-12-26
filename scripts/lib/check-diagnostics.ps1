@@ -3,6 +3,10 @@ function Test-OptionalBankDiagnostic([string] $Line) {
     return $Line -cmatch '^no audio: .+\. The manifest marks this bank optional, so it plays nothing\. See the repository''s README, ''Audio''\.$'
 }
 
+function Test-OptionalMusicDiagnostic([string] $Line) {
+    return $Line -cmatch '^no audio: .+\. The manifest marks this music optional, so it plays nothing\. See the repository''s README, ''Audio''\.$'
+}
+
 function Test-DebugAdapterDiagnostic([string] $Line) {
     # Labrador v0.4 sends this existing informational trace to stderr instead
     # of OutputDebugString. Keep warnings and every other engine notice fatal.
@@ -32,12 +36,14 @@ function Assert-CheckDiagnostics {
         [string] $Context = 'probe',
         [switch] $RequireAudio,
         [switch] $RequireNoAudio,
+        [switch] $RequireNoMusic,
         [switch] $AllowDebugAdapter,
         [string] $AllowedPattern,
         [switch] $AllowSoftwareTestAdapter,
         [switch] $RequireSoftwareTestAdapter
     )
     $fallback = $false
+    $musicFallback = $false
     $software = $false
     $allowSoftware = $AllowSoftwareTestAdapter -or $RequireSoftwareTestAdapter
     foreach ($line in $Lines) {
@@ -45,6 +51,10 @@ function Assert-CheckDiagnostics {
         if (Test-OptionalBankDiagnostic $line) {
             if ($RequireAudio) { throw "The audible $Context check unexpectedly used a silent bank." }
             $fallback = $true
+        }
+        elseif (Test-OptionalMusicDiagnostic $line) {
+            if ($RequireAudio) { throw "The audible $Context check unexpectedly used silent music." }
+            $musicFallback = $true
         }
         elseif ($AllowDebugAdapter -and (Test-DebugAdapterDiagnostic $line)) { continue }
         elseif ($allowSoftware -and (Test-SoftwareTestDeviceDiagnostic $line)) { $software = $true }
@@ -56,5 +66,6 @@ function Assert-CheckDiagnostics {
         }
     }
     if ($RequireNoAudio -and -not $fallback) { throw 'The expected optional-wave-bank fallback was not reported.' }
+    if ($RequireNoMusic -and -not $musicFallback) { throw 'The expected optional-music fallback was not reported.' }
     if ($RequireSoftwareTestAdapter -and -not $software) { throw 'The D3D11 software-test device was not reported.' }
 }

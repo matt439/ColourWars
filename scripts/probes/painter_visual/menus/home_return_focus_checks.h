@@ -263,6 +263,29 @@ void home_return_focus_matrix(Application& app, const Canvas& canvas, GameTuning
         const Frame before = compare("before-resize", 1); resize({ 1600, 1200 }); std::ignore = frame(); resize({ 1280, 720 });
         require(before.pixels == home_content_crop(frame()).pixels, "Home restored focus changed after a resize round-trip");
     }
+    // CR26-064: MainMenuQuickMatch launches straight into a 4P rotating best-of-3
+    // match on MenuInputAction::pause (pad Start).
+    {
+        pad = true;
+        open(5);
+        std::optional<MatchStart> launched;
+        stack.clear();
+        stack.push(std::make_unique<CanvasProbeRoot>(app, canvas));
+        stack.push<MatchStart>(std::make_unique<MainMenuQuickMatch>(&context),
+            [&](const MatchStart& start) { launched = start; });
+        tick(); tick();
+        tap(GamepadButton::start);
+        for (int step = 0; step < 120 && !launched.has_value(); ++step) { tick(0.05f); }
+        require(launched.has_value() && *launched == MatchStart::menu,
+            "QuickMatch pause (Start) did not launch a menu match");
+        require(settings.player_count() == 4 && settings.best_of() == 3 &&
+            settings.series_stage_rule() == SeriesStageRule::rotate &&
+            settings.player_index_for_slot(3) == 0 &&
+            settings.player_settings()[1].controller == PlayerController::bot &&
+            settings.player_settings()[2].controller == PlayerController::bot &&
+            settings.player_settings()[3].controller == PlayerController::bot,
+            "QuickMatch pause launch did not configure the expected 4P best-of-3 roster for pad 3");
+    }
     require(records.good(), "Home return-focus evidence write failed");
     std::cout << "PASS Home origin focus: independent complete rasters; default/Title/Mode Play, both Play a bot/Options/Credits returns, fresh reopen, keyboard/sparse-pad rearming, lifecycle/reduction/frozen RNG\n";
 }

@@ -499,6 +499,61 @@ void keyboard_jump_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
     constexpr size_t expected_copies = COLOURWARS_DEV_TOOLS ? 46 : 44;
     require(copies == expected_copies && reloads == 14 && opening_captures == 2 && records.good(),
         "Keyboard Jump native evidence did not complete its bounded copy/reload/opening cases");
+    // CR26-065: live Keyboard::on_key_label() / on_key_labels_invalidated() refresh.
+    {
+        struct ClearKeyLabels
+        {
+            Keyboard* kb;
+            ~ClearKeyLabels() { kb->on_key_labels_invalidated(); kb->poll(); }
+        } clear_labels{ app.keyboard() };
+        open_controls();
+        tap(Key::down);
+        child();
+        const Frame before_label = stack_frame(app);
+        app.keyboard()->on_key_label(Key::a, "q");
+        app.keyboard()->poll();
+        tick();
+        require(stack_frame(app).pixels != before_label.pixels,
+            "KeyboardKeysMenu did not refresh row labels on Keyboard::on_key_label()");
+        app.keyboard()->on_key_labels_invalidated();
+        app.keyboard()->poll();
+        tick();
+        require(stack_frame(app).pixels == before_label.pixels,
+            "KeyboardKeysMenu did not restore row labels on Keyboard::on_key_labels_invalidated()");
+
+        // Also check active CountdownCards refresh on a real GameLevel.
+        require(preferences_session.set_input_bindings_and_save(InputBindings{}), "Cannot reset bindings for CountdownCards label check");
+        stack.clear(); stack.notify_activation(true); neutral();
+        settings.set_stage("movement_course"); settings.set_duration(60.0f); settings.set_player_count(1);
+        settings.begin_input_claims(input_slots::keyboard_and_mouse); settings.set_screen_layout(ScreenLayout::one_player);
+        settings.set_player_team(0, PlayerTeam::a); settings.set_player_weapon(0, WeaponType::sprayer);
+        stack.push(std::make_unique<ResumeProbeRoot>());
+        auto card_owned = std::make_unique<GameLevel>(&data, settings);
+        GameLevel* card_game = card_owned.get();
+        stack.push<GameMenu::MatchReturn>(std::move(card_owned), [](const GameMenu::MatchReturn&) {});
+        require(card_game->level().state() == LevelState::start_countdown,
+            "CountdownCards live-label fixture did not start in countdown");
+        const auto draw_card_game = [&]
+        {
+            app.renderer()->begin_frame(); card_game->draw(*app.renderer()); return read(*app.renderer());
+        };
+        const Frame card_before = draw_card_game();
+        const std::wstring before_text(card_game->level().keyboard_controls_text());
+        require(before_text.find(L"A / D") != std::wstring::npos,
+            "CountdownCards default reminder did not show A / D");
+        app.keyboard()->on_key_label(Key::a, "q");
+        app.keyboard()->poll();
+        const Frame card_after = draw_card_game();
+        const std::wstring after_text(card_game->level().keyboard_controls_text());
+        require(after_text.find(L"Q / D") != std::wstring::npos && card_after.pixels != card_before.pixels,
+            "CountdownCards did not refresh reminder text/pixels on Keyboard::on_key_label()");
+        app.keyboard()->on_key_labels_invalidated();
+        app.keyboard()->poll();
+        const Frame card_restored = draw_card_game();
+        require(card_game->level().keyboard_controls_text() == before_text && card_restored.pixels == card_before.pixels,
+            "CountdownCards did not restore reminder text/pixels on Keyboard::on_key_labels_invalidated()");
+        stack.clear();
+    }
     std::cout << "PASS Keyboard Keys native: " << copies << " independently fitted help/status pairs, " <<
         reloads << " private Save reloads, " << opening_captures << " actual paused countdown reminders; " <<
         updates << " locally fed menu updates at 720p/1080p; actual Controls/child Apply/Reset/Back, "

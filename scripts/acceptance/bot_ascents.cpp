@@ -148,7 +148,7 @@ int main(int argc, char** argv)
         {
             for (const PlayerTeam team : { PlayerTeam::a, PlayerTeam::b })
             {
-                for (int tool = 0; tool < 5; ++tool)
+                for (int tool = 0; tool < tuned_weapon_count; ++tool)
                 {
                     for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
                     {
@@ -162,9 +162,9 @@ int main(int argc, char** argv)
             }
         }
         std::cout << "MEASURE CQ bot ascents completed=" << trials << " route_passed=" << passed <<
-            " deck_paint_trials=" << deck_paint_trials << "/60\n";
-        require(trials == 90 && passed == trials, "CQ bot did not complete every named ascent within 900 active steps");
-        std::cout << "PASS 90 bounded actual-driver CQ recovery/home and lower/upper deck ascents, ordered named "
+            " deck_paint_trials=" << deck_paint_trials << "/72\n";
+        require(trials == 108 && passed == trials, "CQ bot did not complete every named ascent within 900 active steps");
+        std::cout << "PASS 108 bounded actual-driver CQ recovery/home and lower/upper deck ascents, ordered named "
             "contacts and ordinary jumps; six 900-step final-input replays; deck paint is measured, "
             "territory usefulness remains unqualified\n";
         return 0;

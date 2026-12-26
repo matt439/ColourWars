@@ -50,6 +50,7 @@
 #include "game/states/settings/stick_settings_menu.h"
 #include "game/states/settings/keyboard_keys_menu.h"
 #include "game/states/settings/pad_buttons_menu.h"
+#include "game/states/settings/profiles_menu.h"
 #include "game/input/controls_text.h"
 #include "game/objects/player/stick_response.h"
 #include "game/save/save.h"
@@ -610,7 +611,7 @@ namespace
             graphics_settings_matrix(c.app, c.canvas, c.tuning, c.presentation, c.output);
         } },
         { L"crt-trial", LeafReader::normal, false, false, false, 4, false, [](const PainterRunContext& c) {
-            crt_trial_capture(c.app, c.builder, c.preferences, c.output);
+            crt_trial_capture(c.app, c.builder, c.preferences, c.crt_runtime, c.levels, c.tuning, c.presentation, c.output);
             std::cout << "PASS focused CRT story captures; pixel A/B comparison is a separate gate\n";
         } },
         { L"result-percentage", LeafReader::normal, false, false, false, 4, false, [](const PainterRunContext& c) {

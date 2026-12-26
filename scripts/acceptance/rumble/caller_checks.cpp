@@ -130,6 +130,19 @@ namespace
             "Enemy hit did not route shooter-side hit_confirm to the attacker");
         all_empty(fixture.level->take_rumble_events());
 
+        // Multiple non-fatal hits in one tick coalesce into a single hit_confirm.
+        const float pre_multi_hp = fixture.players[2]->health();
+        fixture.players[2]->on_contact(from_pad3, Vector2F::zero, 0.0f);
+        fixture.players[2]->on_contact(from_pad3, Vector2F::zero, 0.0f);
+        require(fixture.players[2]->health() > 0.0f && fixture.players[2]->health() < pre_multi_hp,
+            "Multi-pellet non-fatal fixture must deal damage without eliminating");
+        fixture.tick();
+        records = drain_without_gameplay_change(*fixture.level);
+        require(records[0].events.hit_confirm && !records[0].events.kill_confirm &&
+            records[2].events.hit,
+            "Multi-pellet non-fatal hits did not coalesce to hit_confirm only");
+        all_empty(fixture.level->take_rumble_events());
+
         // Fatal enemy hit routes kill_confirm + camera kick to attacker, and spawns
         // an attacker-coloured elimination paint burst when the victim enters dead state.
         for (int hit = 0; hit < 10000 && fixture.players[2]->health() > 0.0f; ++hit)
@@ -138,8 +151,9 @@ namespace
         }
         fixture.tick();
         records = drain_without_gameplay_change(*fixture.level);
-        require(records[0].events.kill_confirm && first.view_shake().remaining() > 0.0f,
-            "Fatal enemy hit did not route kill_confirm rumble and camera kick to the attacker");
+        require(records[0].events.kill_confirm && !records[0].events.hit_confirm &&
+            first.view_shake().remaining() > 0.0f,
+            "Fatal enemy hit did not route kill_confirm-only rumble and camera kick to the attacker");
         require(fixture.players[2]->state() == PlayerState::dead &&
             fixture.level->projectile_count() > 0,
             "Fatal elimination did not spawn attacker-coloured paint burst projectiles");

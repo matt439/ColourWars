@@ -150,6 +150,40 @@ class RuntimeBankChecks(unittest.TestCase):
             self.assertEqual(len(ogg), stream["bytes"], stream["id"])
             self.assertEqual(hashlib.sha256(ogg).hexdigest(), stream["sha256"], stream["id"])
 
+    def test_check_music_streams_cmake_validates_absent_and_corrupt_streams(self):
+        script = ROOT / "cmake/check_music_streams.cmake"
+        music_dir = ROOT / "game/content/music"
+        ok = subprocess.run(
+            ["cmake", f"-DMUSIC_DIR={music_dir}", "-DREQUIRE_MUSIC=ON", "-P", str(script)],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+        with tempfile.TemporaryDirectory() as temp:
+            empty = Path(temp) / "empty"
+            empty.mkdir()
+            opt = subprocess.run(
+                ["cmake", f"-DMUSIC_DIR={empty}", "-P", str(script)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(opt.returncode, 0, opt.stdout + opt.stderr)
+            self.assertIn("optional silent fallback", opt.stdout + opt.stderr)
+            req = subprocess.run(
+                ["cmake", f"-DMUSIC_DIR={empty}", "-DREQUIRE_MUSIC=ON", "-P", str(script)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertNotEqual(req.returncode, 0)
+            corrupt = Path(temp) / "corrupt"
+            corrupt.mkdir()
+            receipt = json.loads((ROOT / "scripts/audio/runtime-bank.json").read_text(encoding="utf-8"))
+            first_file = receipt["music_streams"][0]["file"]
+            (corrupt / first_file).write_bytes(b"corrupt")
+            bad = subprocess.run(
+                ["cmake", f"-DMUSIC_DIR={corrupt}", "-P", str(script)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("differs from its accepted build receipt", " ".join((bad.stdout + bad.stderr).split()))
+
 
 if __name__ == "__main__":
     unittest.main()

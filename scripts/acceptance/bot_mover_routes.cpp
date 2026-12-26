@@ -151,7 +151,7 @@ int main(int argc, char** argv)
             int route_landed = 0, route_painted = 0, route_left = 0;
             for (const PlayerTeam team : { PlayerTeam::a, PlayerTeam::b })
             {
-                for (int tool = 0; tool < 5; ++tool)
+                for (int tool = 0; tool < tuned_weapon_count; ++tool)
                 {
                     for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
                     {
@@ -164,15 +164,15 @@ int main(int argc, char** argv)
                 }
             }
             std::cout << "MEASURE bot mover routes route=" << route_name(route) << " landed=" << route_landed <<
-                "/30 painted_mover_top=" << route_painted << "/30 left_mover=" << route_left << "/30\n";
+                "/36 painted_mover_top=" << route_painted << "/36 left_mover=" << route_left << "/36\n";
             // A bot placed on its mover stands on it; one that lands always
             // leaves it again for other ground within the budget.
-            require(route == Route::reach || route_landed == 30, "A riding bot was not grounded on its mover");
+            require(route == Route::reach || route_landed == 36, "A riding bot was not grounded on its mover");
             require(route_left == route_landed, "A bot that landed on a moving support never left it");
             landed += route_landed; painted += route_painted; left += route_left;
         }
-        require(trials == 60, "Mover-route matrix changed size");
-        std::cout << "PASS 60 bounded actual-driver mover trials (reach and ride, both sides, five tools, three "
+        require(trials == 72, "Mover-route matrix changed size");
+        std::cout << "PASS 72 bounded actual-driver mover trials (reach and ride, both sides, six tools, three "
             "difficulties, 2400 steps, plus bounded post-landing exit grace); every landing left the mover again (" << left << '/' << landed <<
             "); reaching and painting the mover are measurements (painted=" << painted << "/60)\n";
         return 0;

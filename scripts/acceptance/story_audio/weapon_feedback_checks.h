@@ -534,7 +534,7 @@
 	{
 		using namespace labrador;
 		world.set_sfx_volume(40);
-		world.build(OpeningMode::off);
+		world.build(OpeningMode::off, 2, 10.0f);
 		world.until([&] { return world.level->state() == LevelState::active; });
 		const auto& hit_sound = world.tuning.player().hit_confirm_sound;
 		const auto& burst_sound = world.tuning.sub(SubType::grenade).burst_sound;
@@ -565,4 +565,22 @@
 		const_cast<Player&>(world.level->player(0)).on_enemy_hit(false);
 		require(world.wave_plays(hit_sound.name) == 1,
 			"C36: on_enemy_hit did not trigger hit_confirm audio");
+		// Let hit_confirm_cooldown_ expire before verifying same-tick coalescing.
+		for (int i = 0; i < 10; ++i)
+		{
+			world.level->update(acceptance::slot_seats(*world.level, world.idle), weapon_step);
+		}
+		// Same-tick multi-hit coalescing must emit exactly one combo hit-confirm cue.
+		world.begin = recorded_sounds(world.device).size();
+		Player& shooter = const_cast<Player&>(world.level->player(0));
+		Player& target = const_cast<Player&>(world.level->player(1));
+		const ProjectileTuning& spray_tuning = world.tuning.projectile(ProjectileType::spray);
+		ProjectileSpray pellet(target.rectangle(), Vector2F::zero, shooter.team(),
+			shooter.primary_weapon().player_num(), Colour::white, &world.render,
+			resolve_projectile_strip(spray_tuning, world.render), &spray_tuning);
+		target.on_contact(pellet, Vector2F::zero, 0.0f);
+		target.on_contact(pellet, Vector2F::zero, 0.0f);
+		world.level->update(acceptance::slot_seats(*world.level, world.idle), weapon_step);
+		require(world.wave_plays(hit_sound.name) == 1,
+			"CR26-199: same-tick multi-pellet hits must coalesce to one hit_confirm audio cue");
 	}

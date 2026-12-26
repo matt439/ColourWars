@@ -66,11 +66,6 @@ void GameLevel::start_replay()
 		this->tape_.step_before_end(this->data()->tuning()->match().replay);
 	this->level_->set_arena_view(this->timelapse_speed_ > 0);
 	this->replay_phase_ = ReplayPhase::preparing;
-	if (this->timelapse_speed_ == 0 && this->replay_first_ == 0 && !this->replay_player_->finished())
-	{
-		// Leave start_countdown immediately on short rounds so opening cards do not flash.
-		this->step_replay();
-	}
 	this->menu_input_->reset_actions();
 	const SuspensionGate gate = this->gate();
 	if (!gate.focused || gate.clock_paused) { this->level_->pause_audio(); }

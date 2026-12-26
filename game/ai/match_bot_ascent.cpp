@@ -139,7 +139,7 @@ void MatchBot::choose_ascent(const MatchBotObservation& view)
 			this->ascent_support_ = support; this->ascent_takeoff_ = takeoff;
 			this->ascent_target_anchor_ = support.bounds.left();
 			this->ascent_crossing_ = !support.one_way &&
-				std::fabs(landing.x - takeoff.x) > view.size.x + 2.5f;
+				std::fabs(landing.x - takeoff.x) > view.size.x;
 			this->ascending_ = true; this->ascent_airborne_ = false;
 			// Allow the supported approach at ordinary minimum moving speed,
 			// then retain the existing finite jump/recovery allowance.
@@ -282,7 +282,7 @@ void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& in
 		}
 	}
 	const bool crossing = !one_way &&
-		(this->ascent_crossing_ || std::fabs(landing.x - this->ascent_takeoff_.x) > view.size.x + 2.5f);
+		(this->ascent_crossing_ || std::fabs(landing.x - this->ascent_takeoff_.x) > view.size.x);
 	input.drop_through = false;
 	float destination = this->ascent_takeoff_.x;
 	if (!view.grounded) { this->ascent_airborne_ = true; }
@@ -313,15 +313,16 @@ void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& in
 		else { destination = target.right() + half.x + 2.0f; }
 	}
 	input.x_movement = steer(destination, view, this->locomotion_);
-	// Across a gap, braking to a standing takeoff wastes the short interval
-	// above a solid lip. Carry the ordinary run-up into the jump instead, but
-	// only from the approach side (never when under an overhang past takeoff).
-	if (crossing && !this->ascent_airborne_ &&
-		(landing.x - destination) * (destination - view.center.x) >= 0.0f)
+	// Across a gap or up a solid lip, braking to a standing takeoff wastes the
+	// short interval above the lip. Carry the ordinary run-up into the jump
+	// instead, but only from the approach side (never under an overhang).
+	const bool approach_side = (landing.x - destination) * (destination - view.center.x) >= 0.0f;
+	const bool run_up = crossing && approach_side;
+	if (run_up && !this->ascent_airborne_)
 	{ input.x_movement = landing.x > view.center.x ? 1.0f : -1.0f; }
 	input.left_analog_stick = Vector2F(input.x_movement, 0.0f);
-	const float launch_margin = crossing ? std::max(3.0f, std::fabs(view.velocity.x) * simulation::seconds_per_step + 2.0f) : 3.0f;
+	const float launch_margin = run_up ? std::max(3.0f, std::fabs(view.velocity.x) * simulation::seconds_per_step + 2.0f) : 3.0f;
 	if (!this->ascent_airborne_ && std::fabs(view.center.x - destination) <= launch_margin &&
-		(crossing || std::fabs(view.velocity.x) <= this->locomotion_.ground(view.footing).initial) && !this->jump_was_held_)
+		(run_up || std::fabs(view.velocity.x) <= this->locomotion_.ground(view.footing).initial) && !this->jump_was_held_)
 	{ this->jump_left_ = this->locomotion_.held_jump_steps(); }
 }

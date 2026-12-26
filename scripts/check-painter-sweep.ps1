@@ -50,8 +50,45 @@ $debugLeaves = @('TeamTuneColoursOnly', 'TuneColoursOnly', 'WeaponTuneColoursOnl
 foreach ($name in $debugLeaves) {
     if ($name -cnotin $leaves) { throw "$name is no longer a painter leaf." }
 }
-# Dual-mode leaves whose #if COLOURWARS_DEV_TOOLS branches run only in Debug.
-$dualModeLeaves = @('RumbleOnly', 'ExposedColourAlphaOnly', 'DurationTextOnly', 'PracticeReplayOnly')
+# Dual-mode leaves whose #if COLOURWARS_DEV_TOOLS branches or $debug verify assertions run only in Debug.
+$dualModeLeaves = @(
+    'ActingTuneColoursOnly',
+    'BlockedShotTuneColoursOnly',
+    'CombatTuneColoursOnly',
+    'CqBlockoutOnly',
+    'CrackTuneColourOnly',
+    'CrossfeedOnly',
+    'CursorMaterialTuneColoursOnly',
+    'CursorTuneColoursOnly',
+    'DesktopTuneColourOnly',
+    'DurationTextOnly',
+    'ExposedColourAlphaOnly',
+    'FeedbackTuneColoursOnly',
+    'GlassTuneColourOnly',
+    'HudClosingMaterialsOnly',
+    'HudClosingShadeOnly',
+    'HudHealthTuneColourOnly',
+    'HudLabelTuneColoursOnly',
+    'HudPaperTuneColoursOnly',
+    'HudTimerTuneColourOnly',
+    'HudTrackTuneColourOnly',
+    'IdentityOnly',
+    'IdleDripTuneColoursOnly',
+    'KeyboardJumpOnly',
+    'LimbTuneColoursOnly',
+    'PowerLightTuneColourOnly',
+    'PracticeReplayOnly',
+    'ProgramTuneColourOnly',
+    'RememberedSetupOnly',
+    'RespawnPenTuneColoursOnly',
+    'RevealTuneColoursOnly',
+    'RouteWarningOnly',
+    'RumbleOnly',
+    'ScribbleTuneColourOnly',
+    'SilhouetteBodyTuneColourOnly',
+    'SilhouetteTuneColoursOnly',
+    'StagePreviewBackgroundTuneColourOnly'
+)
 foreach ($name in $dualModeLeaves) {
     if ($name -cnotin $leaves) { throw "$name is no longer a painter leaf." }
 }

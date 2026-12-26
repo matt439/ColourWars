@@ -211,7 +211,7 @@ int main(int argc, char** argv)
             int route_passed = 0;
             for (const PlayerTeam team : { PlayerTeam::a, PlayerTeam::b })
             {
-                for (int tool = 0; tool < 5; ++tool)
+                for (int tool = 0; tool < tuned_weapon_count; ++tool)
                 {
                     for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
                     {
@@ -225,16 +225,16 @@ int main(int argc, char** argv)
             }
             passed += route_passed;
             std::cout << "MEASURE bot turbulence route completed route=" << route_name(route) <<
-                " route_passed=" << route_passed << "/30\n";
+                " route_passed=" << route_passed << "/36\n";
         }
         std::cout << "MEASURE bot turbulence routes completed=" << trials << " route_passed=" << passed <<
             " top_paint_trials=" << paint_trials << "/" << trials << '\n';
-        require(trials == 90 && passed == trials,
+        require(trials == 108 && passed == trials,
             "A bot did not complete every named Turbulence chain within 3600 active steps");
         // Each chain ends on upper_top_paint; the finishing window holds the
         // bot there long enough to refill normally and pass one cooldown.
         require(paint_trials == trials, "A bot left its final Turbulence scoring landing without owned top paint");
-        std::cout << "PASS 90 bounded actual-driver Turbulence upper crossings, continuous ascents and local divider "
+        std::cout << "PASS 108 bounded actual-driver Turbulence upper crossings, continuous ascents and local divider "
             "recovery chains, ordered named grounded contacts and ordinary jumps; six 3600-step final-input replays; "
             "every final landing retains owned top paint; territory usefulness remains unqualified\n";
         return 0;

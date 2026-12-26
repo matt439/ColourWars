@@ -108,14 +108,11 @@ Cases = @(
         StartRank = 4
         SlowInDebug = $true
     }
-    @{
-        # The real game objects use the engine's audio seam unchanged. Its
-        # recording backend, compiled ahead of the static engine archive, lets
-        # this case observe sound calls without opening hardware.
-        Name = 'story_audio'
+    @{ Name = 'story_audio'
         StartRank = 7
         Sources = @('external/labrador/engine/audio/null/audio_device.cpp')
     }
+    @{ Name = 'music_streams' }
     @{
         Name = 'level_format'
         Arguments = @('game', 'repo')

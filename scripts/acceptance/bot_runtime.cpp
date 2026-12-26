@@ -60,7 +60,7 @@ namespace
         for (int seat = 0; seat < count; ++seat)
         {
             settings.set_player_team(seat, seat % 2 == 0 ? PlayerTeam::a : PlayerTeam::b);
-            settings.set_player_weapon(seat, static_cast<WeaponType>(seat % 5));
+            settings.set_player_weapon(seat, static_cast<WeaponType>(seat % tuned_weapon_count));
         }
         return settings;
     }
