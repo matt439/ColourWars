@@ -32,6 +32,8 @@ With Reduce effects On:
 - Countdown pulse and detached countdown, cursor-click, closing-clock and
   reveal-coverage ticks are suppressed. Their settled signals and readable
   coverage cards remain visible at the existing match/story boundaries.
+- Post-match timelapse capture/replay and animated reveal acting are also gated
+  when Reduce effects is On (`CR26-005`, `CR26-033`).
 - Cosmetic wall runoff is hidden while its lifetime continues. The existing
   paint tint, impact, wet settling band and ownership keyline remain visible.
 

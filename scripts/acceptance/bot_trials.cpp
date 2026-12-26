@@ -179,7 +179,8 @@ namespace
 
     const char* name(WeaponType tool)
     {
-        constexpr const char* names[] = { "sprayer", "sniper", "roller", "mister", "bucket" };
+        constexpr const char* names[] = { "sprayer", "sniper", "roller", "mister", "bucket", "umbrella" };
+        static_assert(std::size(names) == tuned_weapon_count);
         return names[static_cast<int>(tool)];
     }
     const char* name(BotDifficulty difficulty)
@@ -219,7 +220,7 @@ int main(int argc, char** argv)
         for (const char* stage : { "crossfeed", "close_quarters", "king_of_the_hill", "turbulence" })
         {
             int painted = 0;
-            for (int tool = 0; tool < 5; ++tool)
+            for (int tool = 0; tool < tuned_weapon_count; ++tool)
             {
                 for (const PlayerTeam team : { PlayerTeam::a, PlayerTeam::b })
                 {
@@ -241,10 +242,10 @@ int main(int argc, char** argv)
                 }
             }
             csv.flush();
-            std::cout << "MEASURE natural spawn " << stage << ": " << painted << "/30 trials hold paint after " <<
-                trial_steps << " steps; all five tools, both teams, three difficulties\n";
+            std::cout << "MEASURE natural spawn " << stage << ": " << painted << "/36 trials hold paint after " <<
+                trial_steps << " steps; all six tools, both teams, three difficulties\n";
         }
-        for (int tool = 0; tool < 5; ++tool)
+        for (int tool = 0; tool < tuned_weapon_count; ++tool)
         {
             for (const PlayerTeam team : { PlayerTeam::a, PlayerTeam::b })
             {
@@ -260,7 +261,7 @@ int main(int argc, char** argv)
             }
         }
         csv.flush(); require(csv.good(), "Could not complete the bounded bot-trial report");
-        require(trials == 130, "Bot trial matrix did not cover its finite contract");
+        require(trials == 156, "Bot trial matrix did not cover its finite contract");
         std::cout << "PASS " << trials << " bounded actual-driver trials, CQ paid-paint gates and three 600-step final-input replays; report=" <<
             path_to_utf8(report) << "; measurements do not establish arena/difficulty quality\n";
         return 0;

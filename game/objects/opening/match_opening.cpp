@@ -700,6 +700,7 @@ void MatchOpening::update_acting(float dt, const OpeningClock& clock,
 	}
 
 	const OpeningPresentation& look = this->presentation_->opening();
+	const bool reduce = this->preferences_ != nullptr && this->preferences_->reduce_effects;
 	this->acts_.assign(players.size(), FigureAct::none);
 	for (size_t participant = 0; participant < players.size(); ++participant)
 	{
@@ -709,6 +710,12 @@ void MatchOpening::update_acting(float dt, const OpeningClock& clock,
 			player->team() != this->winner_)
 		{
 			mine = FigureAct::slump;
+		}
+		if (mine == FigureAct::cheat && reduce)
+		{
+			// Under Reduce effects, suppress the 18 Hz knee shake, darting eyes, and
+			// animated sweat drop: hold steady eyes looking across at the rival.
+			mine = FigureAct::look_across;
 		}
 		this->acts_[participant] = mine;
 
@@ -725,8 +732,8 @@ void MatchOpening::update_acting(float dt, const OpeningClock& clock,
 				look.shake * player->rectangle().width;
 			break;
 		case FigureAct::celebrate:
-			// Landed once the results are up.
-			pose.offset.y = clock.state == LevelState::finished ? 0.0f :
+			// Landed once the results are up, or kept still under Reduce effects.
+			pose.offset.y = (reduce || clock.state == LevelState::finished) ? 0.0f :
 				-std::abs(std::sin(time * pi * 2.2f)) * look.hop * height;
 			pose.tool = false;
 			break;
@@ -760,27 +767,33 @@ void MatchOpening::draw_acting(DrawList& list, const std::vector<Player*>& playe
 		const float time = this->act_time_ + static_cast<float>(index) * 0.37f;
 		const float across = player->team() == PlayerTeam::a ? 1.0f : -1.0f;
 		// The eyes sit where the match's person drew them (FigurePerson).
-		// Skip the stroke allocation when celebrating (eyes are not drawn).
+		// Borrow base strokes directly when unslipped to avoid per-frame vector copies.
+		const auto draw_player_eyes = [&](const Vector2F& glance)
+		{
+			if (player->person().slipped())
+			{
+				this->acting_->draw_eyes(list, figure, right, glance, player->drawn_strokes());
+			}
+			else
+			{
+				this->acting_->draw_eyes(list, figure, right, glance);
+			}
+		};
 		switch (act)
 		{
 		case FigureAct::look_at_hands:
-			this->acting_->draw_eyes(list, figure, right, Vector2F(right ? 0.6f : -0.6f, 1.0f),
-				player->drawn_strokes());
+			draw_player_eyes(Vector2F(right ? 0.6f : -0.6f, 1.0f));
 			break;
 		case FigureAct::look_across:
-			this->acting_->draw_eyes(list, figure, right, Vector2F(across, 0.0f),
-				player->drawn_strokes());
+			draw_player_eyes(Vector2F(across, 0.0f));
 			break;
 		case FigureAct::cheat:
 			// Darting: one side, then the other, never at the person.
-			this->acting_->draw_eyes(list, figure, right,
-				Vector2F(std::sin(time * 4.3f) > 0.0f ? 1.0f : -1.0f, -0.2f),
-				player->drawn_strokes());
+			draw_player_eyes(Vector2F(std::sin(time * 4.3f) > 0.0f ? 1.0f : -1.0f, -0.2f));
 			this->acting_->draw_sweat(list, figure, right, time);
 			break;
 		case FigureAct::slump:
-			this->acting_->draw_eyes(list, figure, right, Vector2F(0.0f, 1.0f),
-				player->drawn_strokes());
+			draw_player_eyes(Vector2F(0.0f, 1.0f));
 			break;
 		default:
 			break;

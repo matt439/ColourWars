@@ -113,6 +113,24 @@ std::vector<PaintSurfaceSample> PaintFill::target_tiles() const
     return all;
 }
 
+bool PaintFill::has_unowned_target_tile(PlayerTeam viewer) const
+{
+    std::vector<PaintSurfaceSample> samples;
+    for (const TargetBinding& target : targets_)
+    {
+        samples.clear();
+        target.surface->append_paint_surfaces(samples);
+        for (const PaintSurfaceSample& tile : samples)
+        {
+            if (tile.face == target.face && tile.team != viewer)
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 float PaintFill::trigger_area(PlayerTeam team) const
 {
     if (team == PlayerTeam::a) { return static_cast<float>(area_a_); }

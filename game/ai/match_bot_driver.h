@@ -37,9 +37,14 @@ private:
 	bool refill_enabled_ = true;
 	std::vector<std::unique_ptr<MatchBot>> bots_;
 	std::vector<PlayerTeam> gate_permissions_;
-	MatchBotObservation build_observation(const BotWorld& world, MatchBot& bot, size_t seat,
+	std::vector<PaintSurfaceSample> paint_surfaces_scratch_;
+	void populate_paint_observation(const BotWorld& world, MatchBot& bot,
 		const BotBody& player, const std::vector<PlayerTeam>& gates,
 		const std::vector<PaintSurfaceSample>& surfaces,
+		const std::vector<BotPlantedSub>& planted,
+		MatchBotObservation& view) const;
+	MatchBotObservation build_observation(const BotWorld& world, MatchBot& bot, size_t seat,
+		const BotBody& player, const std::vector<PlayerTeam>& gates,
 		const std::vector<labrador::RectangleF>& shared_obstacles,
 		const std::vector<MatchBotSupport>& shared_supports,
 		const std::vector<MatchBotRamp>& ramps,

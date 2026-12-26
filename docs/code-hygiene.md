@@ -284,6 +284,10 @@ feedback), not as an `AnimationObject` effect family.
 `TextDropShadow` keeps its shadow colour and its getter; only the setter nobody
 called is gone.
 
+*(Follow-up, 2026-12-26, `CR26-185`: additional unused compatibility methods
+and write-only `MovingObject::rotation_` in `game/carried/` were removed in
+Wave 2A.)*
+
 Both presets build under `/W4 /WX`. The default acceptance list (`-Parallel 4`)
 passed in Release (81 cases) and in Debug with `-SkipSlowDebug` (78); the four
 slow Debug cases were not run locally.

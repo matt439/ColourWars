@@ -81,19 +81,19 @@ void MatchBot::choose_ascent(const MatchBotObservation& view)
 		const float body_top = takeoff.y - half.y;
 		const float span_left = std::min(takeoff.x, landing.x) - half.x;
 		const float span_right = std::max(takeoff.x, landing.x) + half.x;
-		for (const RectangleF& obstacle : view.obstacles)
+		for (size_t index = 0; index < view.obstacles.size(); ++index)
 		{
+			const RectangleF& obstacle = view.obstacles[index];
 			if (obstacle == bounds || obstacle.bottom() > body_top ||
 				obstacle.right() <= span_left || obstacle.left() >= span_right) { continue; }
-			if (is_one_way_obstacle(view.supports, obstacle)) { continue; }
+			if (this->obstacle_one_way(index, view)) { continue; }
 			headroom = std::min(headroom, body_top - obstacle.bottom());
 		}
-		const float effective_reach = headroom < rise ?
-			this->locomotion_.jump_reach(jump_speed, climb, headroom) : reach;
+		const float effective_reach = this->locomotion_.jump_reach(jump_speed, climb, headroom);
 		// The approach is a checked walk on the known source floor. Only the
 		// airborne alignment consumes jump reach; a long supported walk must
 		// not make an otherwise adjacent jump unreachable.
-		if (approach > this->tuning_->bots().sight_distance ||
+		if (effective_reach < 0.0f || approach > this->tuning_->bots().sight_distance ||
 			alignment > std::min(effective_reach, this->tuning_->bots().sight_distance) ||
 			!this->clear_standing(view, landing) || !this->clear_route(view, center, takeoff)) { return false; }
 		// Test a body-clear crossing just above the lip. Requiring the full
@@ -137,6 +137,9 @@ void MatchBot::choose_ascent(const MatchBotObservation& view)
 		{
 			best = cost; best_approach = approach; best_continues = continues;
 			this->ascent_support_ = support; this->ascent_takeoff_ = takeoff;
+			this->ascent_target_anchor_ = support.bounds.left();
+			this->ascent_crossing_ = !support.one_way &&
+				std::fabs(landing.x - takeoff.x) > view.size.x;
 			this->ascending_ = true; this->ascent_airborne_ = false;
 			// Allow the supported approach at ordinary minimum moving speed,
 			// then retain the existing finite jump/recovery allowance.
@@ -185,13 +188,24 @@ void MatchBot::steer_finish(const MatchBotObservation& view, PlayerInputData& in
 void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& input)
 {
 	const Vector2F half = view.size * 0.5f;
+	const bool was_moving = this->ascent_support_.moving;
 	bool present = false;
 	bool one_way = false;
 	bool paintable = false;
+	bool shifted = false;
 	for (const MatchBotSupport& support : view.supports)
 	{
 		if (same_support(this->ascent_support_, support))
-		{ present = true; one_way = support.one_way; paintable = support.paintable; this->ascent_support_ = support; }
+		{
+			if (support.bounds.left() != this->ascent_target_anchor_)
+			{
+				this->ascent_takeoff_.x += support.bounds.left() - this->ascent_target_anchor_;
+				this->ascent_target_anchor_ = support.bounds.left();
+				shifted = true;
+			}
+			present = true; one_way = support.one_way; paintable = support.paintable;
+			this->ascent_support_ = support;
+		}
 	}
 	const RectangleF& target = this->ascent_support_.bounds;
 	if (!present || target.width < view.size.x)
@@ -244,7 +258,31 @@ void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& in
 		return;
 	}
 	const float feet = view.center.y + half.y;
-	const bool crossing = !one_way && std::fabs(landing.x - this->ascent_takeoff_.x) > view.size.x;
+	if (!this->ascent_airborne_ && (was_moving || shifted))
+	{
+		const float climb = feet - target.top();
+		const float here_speed = std::min(
+			this->locomotion_.ground(view.footing).initial,
+			this->locomotion_.ground(MatchBotFooting::none).initial);
+		const MatchBotLocomotion::JumpArc arc = this->locomotion_.jump(here_speed);
+		const float effective_reach = this->locomotion_.jump_reach(here_speed, climb,
+			std::numeric_limits<float>::infinity());
+		if (climb < 0.1f || climb > arc.rise || effective_reach < 0.0f ||
+			std::fabs(landing.x - this->ascent_takeoff_.x) > effective_reach ||
+			!this->clear_route(view, this->ascent_takeoff_, landing))
+		{
+			// Abort without marking visited when a moving support shifts out of reach.
+			this->ascending_ = this->continue_ascent_ = false;
+			this->jump_left_ = 0;
+			this->react_in_ = 1;
+			input.x_movement = 0.0f;
+			input.left_analog_stick = {};
+			input.drop_through = false;
+			return;
+		}
+	}
+	const bool crossing = !one_way &&
+		(this->ascent_crossing_ || std::fabs(landing.x - this->ascent_takeoff_.x) > view.size.x);
 	input.drop_through = false;
 	float destination = this->ascent_takeoff_.x;
 	if (!view.grounded) { this->ascent_airborne_ = true; }
@@ -275,13 +313,16 @@ void MatchBot::steer_ascent(const MatchBotObservation& view, PlayerInputData& in
 		else { destination = target.right() + half.x + 2.0f; }
 	}
 	input.x_movement = steer(destination, view, this->locomotion_);
-	// Across a gap, braking to a standing takeoff wastes the short interval
-	// above a solid lip. Carry the ordinary run-up into the jump instead.
-	if (crossing && !this->ascent_airborne_)
+	// Across a gap or up a solid lip, braking to a standing takeoff wastes the
+	// short interval above the lip. Carry the ordinary run-up into the jump
+	// instead, but only from the approach side (never under an overhang).
+	const bool approach_side = (landing.x - destination) * (destination - view.center.x) >= 0.0f;
+	const bool run_up = crossing && approach_side;
+	if (run_up && !this->ascent_airborne_)
 	{ input.x_movement = landing.x > view.center.x ? 1.0f : -1.0f; }
 	input.left_analog_stick = Vector2F(input.x_movement, 0.0f);
-	const float launch_margin = crossing ? std::max(3.0f, std::fabs(view.velocity.x) * simulation::seconds_per_step + 2.0f) : 3.0f;
+	const float launch_margin = run_up ? std::max(3.0f, std::fabs(view.velocity.x) * simulation::seconds_per_step + 2.0f) : 3.0f;
 	if (!this->ascent_airborne_ && std::fabs(view.center.x - destination) <= launch_margin &&
-		(crossing || std::fabs(view.velocity.x) <= this->locomotion_.ground(view.footing).initial) && !this->jump_was_held_)
+		(run_up || std::fabs(view.velocity.x) <= this->locomotion_.ground(view.footing).initial) && !this->jump_was_held_)
 	{ this->jump_left_ = this->locomotion_.held_jump_steps(); }
 }

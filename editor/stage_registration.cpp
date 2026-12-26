@@ -183,27 +183,6 @@ namespace colourwars_editor
             return { value.GetString(), value.GetStringLength() };
         }
 
-        std::string utf8_code_point(char32_t code_point)
-        {
-            std::string result;
-            if (code_point <= 0x7F)
-            {
-                result += static_cast<char>(code_point);
-            }
-            else if (code_point <= 0x7FF)
-            {
-                result += static_cast<char>(0xC0 | ((code_point >> 6) & 0x1F));
-                result += static_cast<char>(0x80 | (code_point & 0x3F));
-            }
-            else
-            {
-                result += static_cast<char>(0xE0 | ((code_point >> 12) & 0x0F));
-                result += static_cast<char>(0x80 | ((code_point >> 6) & 0x3F));
-                result += static_cast<char>(0x80 | (code_point & 0x3F));
-            }
-            return result;
-        }
-
         bool is_blank_after_transliteration(std::string_view value)
         {
             return !drawable_text_contract::is_single_line_nonblank(value);

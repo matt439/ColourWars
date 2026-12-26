@@ -98,11 +98,13 @@ private:
         const labrador::Colour& colour,
         const labrador::Vector2F& position,
         const std::wstring& label,
+        const labrador::Vector2F& label_size,
         float scale,
         bool tagged = false) const;
     void draw_sub_mark(labrador::DrawList& draw_list,
         const labrador::Vector2F& resolution,
         const labrador::Vector2F& meter_position,
+        const labrador::Vector2F& label_size,
         const SubHudCue& sub,
         float scale) const;
     void draw_timer(labrador::DrawList& draw_list,

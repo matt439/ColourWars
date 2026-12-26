@@ -184,6 +184,60 @@ namespace level_editor_acceptance
                 close(sides.left + sides.right, total),
                 "Far paintable outside out_of_bounds +/- 1e6 was clipped by side_scoring_areas");
         }
+        // CR26-006 / CR26-034: rectangle_tlbr symmetry, unknown non-ramp triangle
+        // metadata, and rectangle + rectangle_tlbr precedence.
+        {
+            const fs::path sym_path = fs::temp_directory_path() / "cw_tlbr_symmetry.json";
+            write_text(sym_path,
+                R"({
+  "format": 1,
+  "display_name": "TLBR Symmetry",
+  "icon_frame": "square_white_4",
+  "sound": { "sound_bank_name": "paint_exe" },
+  "spawn_locations": {
+    "team_a": [{"x":100,"y":800},{"x":100,"y":800},{"x":100,"y":800},{"x":100,"y":800}],
+    "team_b": [{"x":1848,"y":800},{"x":1848,"y":800},{"x":1848,"y":800},{"x":1848,"y":800}]
+  },
+  "level_bounds": {
+    "out_of_bounds": {"x":0,"y":0,"width":2000,"height":1000},
+    "camera_bounds": {"x":0,"y":0,"width":2000,"height":1000},
+    "zoom_out_start_bounds": {"x":0,"y":0,"width":2000,"height":1000},
+    "zoom_out_finish_bounds": {"x":0,"y":0,"width":2000,"height":1000}
+  },
+  "collision_objects": [
+    {
+      "name": "left_tlbr",
+      "type": "Structure",
+      "collision_type": "STRUCTURE",
+      "sheet_name": "sprite_sheet_1",
+      "frame_name": "square_white_4",
+      "colour": "808080",
+      "rectangle_tlbr": {"left":200,"top":500,"right":400,"bottom":550},
+      "triangle": {"editor_hint": true}
+    },
+    {
+      "name": "right_rect",
+      "type": "Structure",
+      "collision_type": "STRUCTURE",
+      "sheet_name": "sprite_sheet_1",
+      "frame_name": "square_white_4",
+      "colour": "808080",
+      "rectangle": {"x":1600,"y":500,"width":200,"height":50},
+      "rectangle_tlbr": {"ignored": true},
+      "triangle": {"editor_hint": true}
+    }
+  ],
+  "non_collision_objects": []
+})");
+            LevelDocument doc(tuning_path);
+            doc.load(sym_path);
+            std::error_code ec;
+            fs::remove(sym_path, ec);
+            const Reading r = read(doc, tuning);
+            require(r.report.unmatched.empty(),
+                "rectangle_tlbr / dual-rectangle / non-ramp triangle metadata broke symmetry: " +
+                labels(r.report.unmatched));
+        }
         std::cout << "PASS symmetry report\n";
     }
 }

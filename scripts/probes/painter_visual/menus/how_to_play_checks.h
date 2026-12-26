@@ -84,5 +84,25 @@ void how_to_play_matrix(Application& app, const Canvas& canvas, GameTuning& tuni
     open(true); tap(Key::enter,GamepadButton::a);
     require(keyboard_remapped.pixels != stack_frame(app).pixels, "Guide ignored distinct fourth-pad binding");
     capture("learn-per-pad-controls");
-    std::cout << "PASS optional Home guide: keyboard/synthetic pad, 720p/1080p, page cycle, both Back routes, retained focus and saved keyboard/fourth-pad Jump; no physical controller or full-match claim\n";
+    // CR26-065: live Keyboard::on_key_label() / on_key_labels_invalidated() refresh.
+    {
+        struct ClearKeyLabels
+        {
+            Keyboard* kb;
+            ~ClearKeyLabels() { kb->on_key_labels_invalidated(); kb->poll(); }
+        } clear_labels{ app.keyboard() };
+        const Frame before_label = stack_frame(app);
+        app.keyboard()->on_key_label(Key::a, "q");
+        app.keyboard()->poll();
+        tick();
+        const Frame after_label = stack_frame(app);
+        require(after_label.pixels != before_label.pixels,
+            "MainMenuHowToPlay controls page did not refresh on Keyboard::on_key_label()");
+        app.keyboard()->on_key_labels_invalidated();
+        app.keyboard()->poll();
+        tick();
+        require(stack_frame(app).pixels == before_label.pixels,
+            "MainMenuHowToPlay controls page did not restore on Keyboard::on_key_labels_invalidated()");
+    }
+    std::cout << "PASS optional Home guide: keyboard/synthetic pad, 720p/1080p, page cycle, both Back routes, retained focus, live key-label refresh, and saved keyboard/fourth-pad Jump; no physical controller or full-match claim\n";
 }

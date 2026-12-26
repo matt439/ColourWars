@@ -132,7 +132,6 @@ void Level::dispatch_combat_events()
 			this->backdrop_splats_->stamp(burst->origin, burst->colour,
 				eb.backdrop_splat_radius, ++this->backdrop_splat_seq_ ^ (seq * 2654435761u));
 		}
-		const Vector2F size = eb.drop.details.col_rect_size;
 		for (int spoke = 0; spoke < burst_count; ++spoke)
 		{
 			const int angle_step = static_cast<int>((seq * 7u +
@@ -145,7 +144,7 @@ void Level::dispatch_combat_events()
 			const float speed = base_speed * (1.0f + static_cast<float>(speed_step) * 0.05f);
 			const Vector2F velocity = Vector2F::unit_vec_from_angle(angle) * speed;
 			auto drop = std::make_unique<ProjectileBall>(
-				RectangleF(burst->origin, size), velocity,
+				burst->origin, velocity,
 				burst->team, burst->owner, burst->colour,
 				this->render_resources_, this->elimination_burst_strip_,
 				&eb.drop);
@@ -156,6 +155,10 @@ void Level::dispatch_combat_events()
 			if (!drop->for_deletion())
 			{
 				this->pending_projectiles_.push_back(this->scene_->add(std::move(drop)));
+			}
+			else
+			{
+				this->drop_launch_retirements_.count(*drop, false);
 			}
 		}
 	}
@@ -172,10 +175,22 @@ void Level::resolve_projectile_movement()
 	// place in the scene; one broken during it stops nothing more (the sweep
 	// asks takes_hits again).
 	this->canopy_holders_.clear();
+	std::array<std::optional<RectangleF>, max_players> clipped_canopies{};
+	std::size_t clipped_count = 0;
 	for (Player* player : this->players_)
 	{
-		if (player->canopy()) { this->canopy_holders_.push_back(player); }
+		if (const auto canopy = player->canopy())
+		{
+			if (clipped_count < clipped_canopies.size())
+			{
+				clipped_canopies[clipped_count++] = Projectile::clip_canopy_to_cover(
+					player->center(), canopy->bounds, this->structures_.projectile_targets());
+			}
+			this->canopy_holders_.push_back(player);
+		}
 	}
+	const std::span<const std::optional<RectangleF>> clipped_span(
+		clipped_canopies.data(), clipped_count);
 	this->breakables_.clear();
 	for (Projectile* projectile : this->projectiles_)
 	{
@@ -184,7 +199,7 @@ void Level::resolve_projectile_movement()
 	for (Projectile* projectile : this->projectiles_)
 	{
 		projectile->resolve_movement_contacts(this->structures_.projectile_targets(), flags,
-			this->breakables_, this->canopy_holders_);
+			this->breakables_, this->canopy_holders_, clipped_span);
 	}
 	// breakables_ stays populated through update_players, burst_projectiles and
 	// dispatch_combat_events so launch obstructions stop on planted subs, then

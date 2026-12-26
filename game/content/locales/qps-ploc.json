@@ -229,7 +229,26 @@
         "handicap_plus_two": "[Boost: +2]",
         "worn_profile": "[{device} ({name})]"
       },
+      "graphics": {
+        "heading": "[Graphics]",
+        "help": "[CRT monitor adds texture to the]\n[opening and result monitor.]\n[Off by default. Restart after saving.]\n[Reduce effects turns the texture off.]\n[Gameplay and score text stay clear.]",
+        "pending": "[Apply saves the next launch. Back discards changes.]",
+        "saved": "[Saved. Restart the game to apply CRT monitor changes.]",
+        "saved_override": "[Saved. Remove the developer override and restart to use this choice.]",
+        "save_failed": "[Could not save CRT monitor. Next launch is unchanged.]",
+        "launch_on": "[This launch: CRT On]",
+        "launch_off": "[This launch: CRT Off]",
+        "override_on": "[Developer override: CRT On]",
+        "override_off": "[Developer override: CRT Off]"
+      },
+      "learn": {
+        "start": "[1 / 3  YOUR FIRST MATCH]\n[Paint more of the arena than the other team.]\n[Splats interrupt opponents; painted territory decides the winner.]\n[Start with Play > Single Match > 1 Player (practice).]\n[Choose a tool, then Movement Course to learn at your own pace.]\n[For a local match, choose 2-4 players and join each seat.]\n[The host can fill spare seats with bots.]\n[Choose teams, tools and an arena; each human confirms their choice.]",
+        "controls": "[2 / 3  YOUR SAVED CONTROLS]\n[Hold Jump for height. Aim in a direction, then shoot to paint.]\n[Change bindings in Options > Controls / audio.]\n[Pad numbers follow their slots; menu A/B and Enter/Esc stay fixed.]",
+        "finish": "[3 / 3  FINISH, THEN PLAY AGAIN]\n[The final reveal shows each team's painted territory.]\n[The larger painted share wins; a tied share is a draw.]\n[Results show the round and, in a series, the team win tally.]\n[Choose Rematch to replay a single match.]\n[Next Round continues a series; Replay Draw repeats a tied round.]\n[Change tools or arena from the end menu, or return to the main menu.]\n[Pause to review controls/settings. Back discards unapplied changes.]",
+        "next": "[Next page]"
+      },
       "connection": {
+        "team_choice_required": "[Choose a team with Left/Right, then Ready.]",
         "join_reconnect_suffix": "[ - Reconnect]",
         "join_ready": "[Everyone joined. Player 1 can continue.]",
         "join_waiting": "[A / Enter joins. Reconnect reserved pads. Add controllers or bots.]",
@@ -389,7 +408,10 @@
         "series_stage": "[Series stage]",
         "variant": "[Variant]",
         "toggle_fire": "[Toggle fire]",
-        "open_save_folder": "[Open save folder]"
+        "open_save_folder": "[Open save folder]",
+        "graphics": "[Graphics]",
+        "crt_monitor": "[CRT monitor (restart)]",
+        "how_to_play": "[How to play]"
       }
     },
     "main_menu": {

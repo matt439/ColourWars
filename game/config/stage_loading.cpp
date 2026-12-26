@@ -3,6 +3,7 @@
 #include "engine/core/file_path.h"
 #include "game/config/content_validation.h"
 #include "game/config/drawable_text.h"
+#include "game/config/environment.h"
 #include "game/objects/level/level_object_builder.h"
 #include "game/config/sound_groups.h"
 #include "game/contracts/level_format.h"
@@ -11,6 +12,12 @@
 #include <algorithm>
 #include <cstdio>
 #include <system_error>
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 
 using namespace labrador;
 
@@ -29,20 +36,31 @@ namespace
 		return one_line("user stage refused: " + file + ": " + reason);
 	}
 
-	void check_user_stage(const UserStageChecks& checks, const LevelObjectBuilder& builder,
-		const StageCatalog& catalog, const StageDefinition& candidate)
+	bool is_reparse_point(const std::filesystem::path& path, std::error_code& error)
 	{
-		const StageList& stages = catalog.stages();
+		error.clear();
+#ifdef _WIN32
+		const DWORD attributes = GetFileAttributesW(path.c_str());
+		if (attributes == INVALID_FILE_ATTRIBUTES)
+		{
+			error = std::error_code(static_cast<int>(GetLastError()), std::system_category());
+			return false;
+		}
+		return (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+#else
+		const std::filesystem::file_status status = std::filesystem::symlink_status(path, error);
+		return !error && std::filesystem::is_symlink(status);
+#endif
+	}
+
+	void check_user_stage_content(const UserStageChecks& checks, const LevelObjectBuilder& builder,
+		const sound_groups::ConflictChecker& sound_checker, const StageDefinition& candidate)
+	{
 		validate_stage_objects(*checks.tuning, builder, *checks.render, *checks.audio,
 			*candidate.info);
 		validate_stage_text(*checks.presentation, checks.render,
 			*candidate.info, candidate.stage);
-		sound_groups::check_candidate(*checks.tuning, *checks.presentation,
-			catalog.level_infos(), stages, *candidate.info, candidate.stage);
-		// The arena counter must still fit with one more stage, and the
-		// Random hint's count with one more candidate when it asks for Random.
-		checks.presentation->validate_stage_counts(*checks.render, stages.size() + 1,
-			random_stage_indices(stages).size() + (candidate.stage.include_in_random ? 1 : 0));
+		sound_checker.check(*checks.tuning, *candidate.info, candidate.stage);
 	}
 }
 
@@ -71,20 +89,53 @@ UserStageScan load_user_stages(const std::filesystem::path& directory,
 	const StageList& stages = catalog.stages();
 	UserStageScan scan;
 	std::error_code error;
-	if (!std::filesystem::exists(directory, error))
+	const std::filesystem::file_status dir_status = std::filesystem::symlink_status(directory, error);
+	if (error)
 	{
-		// No folder is the usual case: nobody has saved a stage there yet. A
-		// folder that cannot be looked at (access denied) still says so.
-		if (error)
+		if (dir_status.type() == std::filesystem::file_type::not_found ||
+			!std::filesystem::exists(directory, error))
 		{
-			scan.refused.push_back(refusal(path_to_utf8(directory),
-				"cannot read the folder: " + error.message()));
+			if (error && !std::filesystem::status_known(dir_status))
+			{
+				scan.refused.push_back(refusal(path_to_utf8(directory),
+					"cannot read the folder: " + ansi_to_utf8(error.message())));
+			}
+			return scan;
 		}
+		scan.refused.push_back(refusal(path_to_utf8(directory),
+			"cannot read the folder: " + ansi_to_utf8(error.message())));
+		return scan;
+	}
+	if (!std::filesystem::exists(dir_status))
+	{
+		return scan;
+	}
+	std::error_code reparse_error;
+	const bool dir_reparse = std::filesystem::is_symlink(dir_status) ||
+		is_reparse_point(directory, reparse_error);
+	if (reparse_error)
+	{
+		scan.refused.push_back(refusal(path_to_utf8(directory),
+			"cannot read the folder: " + ansi_to_utf8(reparse_error.message())));
+		return scan;
+	}
+	if (dir_reparse)
+	{
+		scan.refused.push_back(refusal(path_to_utf8(directory),
+			"refuses a linked or reparse folder"));
 		return scan;
 	}
 	if (!std::filesystem::is_directory(directory, error))
 	{
-		scan.refused.push_back(refusal(path_to_utf8(directory), "is not a folder"));
+		if (error)
+		{
+			scan.refused.push_back(refusal(path_to_utf8(directory),
+				"cannot read the folder: " + ansi_to_utf8(error.message())));
+		}
+		else
+		{
+			scan.refused.push_back(refusal(path_to_utf8(directory), "is not a folder"));
+		}
 		return scan;
 	}
 
@@ -92,6 +143,33 @@ UserStageScan load_user_stages(const std::filesystem::path& directory,
 	std::filesystem::directory_iterator entries(directory, error);
 	for (; !error && entries != std::filesystem::directory_iterator(); entries.increment(error))
 	{
+		if (!user_stage_contract::has_json_extension(entries->path()))
+		{
+			continue;
+		}
+		std::error_code kind_error;
+		const std::filesystem::file_status entry_status = entries->symlink_status(kind_error);
+		if (kind_error)
+		{
+			scan.refused.push_back(refusal(path_to_utf8(entries->path().filename()),
+				"cannot inspect the file: " + ansi_to_utf8(kind_error.message())));
+			continue;
+		}
+		std::error_code entry_reparse_error;
+		const bool entry_reparse = std::filesystem::is_symlink(entry_status) ||
+			is_reparse_point(entries->path(), entry_reparse_error);
+		if (entry_reparse_error)
+		{
+			scan.refused.push_back(refusal(path_to_utf8(entries->path().filename()),
+				"cannot inspect the file: " + ansi_to_utf8(entry_reparse_error.message())));
+			continue;
+		}
+		if (entry_reparse)
+		{
+			scan.refused.push_back(refusal(path_to_utf8(entries->path().filename()),
+				"refuses a linked or reparse file"));
+			continue;
+		}
 		if (user_stage_contract::is_stage_file(*entries))
 		{
 			files.push_back(entries->path());
@@ -100,7 +178,7 @@ UserStageScan load_user_stages(const std::filesystem::path& directory,
 	if (error)
 	{
 		scan.refused.push_back(refusal(path_to_utf8(directory),
-			"cannot list the folder: " + error.message()));
+			"cannot list the folder: " + ansi_to_utf8(error.message())));
 		return scan;
 	}
 	// File-name order, so the Stage Select order does not depend on the
@@ -120,6 +198,13 @@ UserStageScan load_user_stages(const std::filesystem::path& directory,
 		&checks.presentation->ferry_direction(),
 		&checks.presentation->menu_text().arena_gags,
 		checks.presentation->match().arena_caption_font);
+	sound_groups::ConflictChecker sound_checker(*checks.tuning, *checks.presentation,
+		catalog.level_infos(), stages);
+	const size_t base_total = stages.size();
+	const size_t base_random = random_stage_indices(stages).size();
+	std::vector<StageDefinition> accepted;
+	std::vector<std::string> accepted_labels;
+	size_t accepted_random = 0;
 	for (const std::filesystem::path& file : files)
 	{
 		std::string label;
@@ -141,25 +226,80 @@ UserStageScan load_user_stages(const std::filesystem::path& directory,
 					" ('" + taken->name + "'); rename the file"));
 				continue;
 			}
+			const auto taken_batch = std::find_if(accepted.begin(), accepted.end(),
+				[&name](const StageDefinition& entry) { return user_stage_contract::same_name(entry.stage.name, name); });
+			if (taken_batch != accepted.end())
+			{
+				scan.refused.push_back(refusal(label, std::string("the name '") + name +
+					"' is already another user stage's ('" + taken_batch->stage.name + "'); rename the file"));
+				continue;
+			}
 
 			StageDefinition candidate = read_stage_definition(path_to_utf8(file), name);
 			// Opt-in only: a user stage joins Random when its file says
 			// "include_in_random": true, never by the shipped default.
 			candidate.stage.include_in_random = candidate.info->asks_for_random();
 			candidate.stage.user = true;
-			check_user_stage(checks, builder, catalog, candidate);
-
-			catalog.add(std::move(candidate));
-			scan.accepted.push_back(name);
+			check_user_stage_content(checks, builder, sound_checker, candidate);
+			sound_checker.add(*checks.tuning, *candidate.info, candidate.stage);
+			if (candidate.stage.include_in_random)
+			{
+				++accepted_random;
+			}
+			accepted.push_back(std::move(candidate));
+			accepted_labels.push_back(label);
 		}
 		catch (const std::exception& failure)
 		{
-			scan.refused.push_back(refusal(label.empty() ? "a file" : label, failure.what()));
+			scan.refused.push_back(refusal(label.empty() ? "a file" : label, diagnostic_to_utf8(failure.what())));
 		}
 		catch (...)
 		{
 			scan.refused.push_back(refusal(label.empty() ? "a file" : label,
 				"an unknown error while loading it"));
+		}
+	}
+	if (!accepted.empty())
+	{
+		bool all_fit = true;
+		try
+		{
+			checks.presentation->validate_stage_counts(*checks.render,
+				base_total + accepted.size(), base_random + accepted_random);
+		}
+		catch (const std::exception&)
+		{
+			all_fit = false;
+		}
+		if (all_fit)
+		{
+			for (StageDefinition& candidate : accepted)
+			{
+				scan.accepted.push_back(candidate.stage.name);
+				catalog.add(std::move(candidate));
+			}
+		}
+		else
+		{
+			size_t total = base_total;
+			size_t eligible = base_random;
+			for (size_t index = 0; index < accepted.size(); ++index)
+			{
+				StageDefinition& candidate = accepted[index];
+				const size_t next_random = eligible + (candidate.stage.include_in_random ? 1 : 0);
+				try
+				{
+					checks.presentation->validate_stage_counts(*checks.render, total + 1, next_random);
+					++total;
+					eligible = next_random;
+					scan.accepted.push_back(candidate.stage.name);
+					catalog.add(std::move(candidate));
+				}
+				catch (const std::exception& failure)
+				{
+					scan.refused.push_back(refusal(accepted_labels[index], diagnostic_to_utf8(failure.what())));
+				}
+			}
 		}
 	}
 	return scan;
@@ -241,7 +381,7 @@ UserStageScan UserStageFolder::rescan()
 		this->catalog_->remove_user_stages();
 		result.accepted.clear();
 		result.refused.push_back(refusal(path_to_utf8(this->directory_),
-			std::string("every user stage left out: ") + failure.what()));
+			std::string("every user stage left out: ") + diagnostic_to_utf8(failure.what())));
 	}
 	this->report(result);
 	this->latest_scan_ = result;

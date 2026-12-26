@@ -262,7 +262,13 @@ void ResultsMenuInitial::build_actions_and_paper(const MenuStyle& style,
 	if (this->save_arena_)
 	{
 		this->set_prompts(MenuPrompt::select);
-		this->focus_.set_style({ look.art.focus_ink, look.art.ink });
+		// Explicit disabled ink blended from validated theme ink/paper instead of default dim_gray.
+		const Colour disabled_ink(
+			labrador::lerp(look.art.paper.r, look.art.ink.r, 0.45f),
+			labrador::lerp(look.art.paper.g, look.art.ink.g, 0.45f),
+			labrador::lerp(look.art.paper.b, look.art.ink.b, 0.45f),
+			look.art.ink.a);
+		this->focus_.set_style({ look.art.focus_ink, look.art.ink, disabled_ink });
 		this->proceed_->set_position(menu_geometry::results_action(
 			look, this->proceed_->bounds().size(), false).position());
 		this->save_arena_action_ = std::make_unique<colourwars::UiTextDropShadow>("save_arena",
@@ -594,7 +600,6 @@ void ResultsMenuInitial::save_arena()
 	this->play_wave(saved ? this->confirm_sound_ : this->cancel_sound_);
 	if (saved)
 	{
-		this->focus_.set_focused(0, this->proceed_.get());
 		this->focus_.set_enabled(this->save_arena_action_.get(), false);
 	}
 }
@@ -613,6 +618,12 @@ void ResultsMenuInitial::update_actions(const std::vector<ProcessedMenuInput>& i
 	{
 		if (input.action == MenuInputAction::proceed && this->activate_focus() == Activation::ran)
 		{
+			if (!this->save_arena_action_->hidden() &&
+				!this->focus_.enabled(this->save_arena_action_.get()) &&
+				this->focus_.focused(0) == this->save_arena_action_.get())
+			{
+				this->focus_.set_focused(0, this->proceed_.get());
+			}
 			return;
 		}
 		if (this->focus_.move(0, input.direction, false))

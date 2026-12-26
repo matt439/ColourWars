@@ -4,7 +4,7 @@
 // "A game that used one should copy the class ... into its own source").
 // Shape unchanged but for the play calls, no longer const (HYG#49); it lives
 // in colourwars:: so it can never be ambiguous with an engine type. See
-// docs/review/engine-reports.md, HYG#25.
+// docs/records/engine-reports-closed.md, HYG#25.
 
 #include "engine/audio/sound_bank.h"
 #include "engine/audio/audio_resources.h"
@@ -25,8 +25,7 @@ namespace colourwars
 	public:
 		// A subclass that has not been given an AudioResources, which every
 		// object drawn by this engine has to be capable of being: draw objects
-		// are default-constructible. Nothing can fill the table in afterwards -
-		// set_sound_bank changes which bank, not which table it comes out of -
+		// are default-constructible. Nothing can fill the table in afterwards,
 		// so an object built this way is permanently unusable, and both ways of
 		// touching it throw std::logic_error saying so. That is T6 rather than
 		// a null dereference in somebody else's frame.
@@ -57,15 +56,7 @@ namespace colourwars
 		void pause_effect(labrador::SoundBank::EffectHandle effect);
 		void resume_effect(labrador::SoundBank::EffectHandle effect);
 		void set_effect_volume(labrador::SoundBank::EffectHandle effect, float volume);
-		void set_effect_pitch(labrador::SoundBank::EffectHandle effect, float pitch);
-		void set_effect_pan(labrador::SoundBank::EffectHandle effect, float pan);
 		labrador::SoundState effect_state(labrador::SoundBank::EffectHandle effect) const;
-		bool is_effect_looping(labrador::SoundBank::EffectHandle effect) const;
-
-		// Points this object at a different bank. Every handle resolved from the
-		// old one is meaningless against the new one, so a caller doing this
-		// re-resolves everything it holds.
-		void set_sound_bank(const std::string& sound_bank_name);
 	private:
 		// The bank name is resolved once, at construction, and so is everything
 		// played out of it: a handle is an index, where a name is a map descent

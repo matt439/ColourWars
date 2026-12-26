@@ -158,6 +158,7 @@ private:
 	// any solo match (player_count() <= 1) and on confirm/back/pause/Space/Enter
 	// after a brief 0.35s guard.
 	OpeningMode round_opening_ = OpeningMode::off;
+	bool series_sound_played_ = false;
 	std::unique_ptr<Level> post_match_finished_level_;
 	std::vector<PlayerInputData> replay_empty_seats_;
 	bool level_suspended_ = false;

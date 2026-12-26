@@ -348,7 +348,7 @@ namespace colourwars_editor
             blockout_tuning_ = load_blockout_tuning(std::filesystem::path(COLOURWARS_CONTENT_DIR) / "tuning.json",
                 std::filesystem::path(COLOURWARS_EDITOR_DIR) / "movement-baseline.json");
             scoring_faces_ = scoring_faces(document_, *blockout_tuning_);
-            symmetry_ = wide(symmetry_summary(document_, scoring_faces_));
+            symmetry_ = visible_text(symmetry_summary(document_, scoring_faces_));
             blockout_error_.clear();
         }
         catch (const std::exception& exception) { blockout_error_ = wide_diagnostic(exception.what()); }
@@ -417,12 +417,12 @@ namespace colourwars_editor
         EnableWindow(toolbar_[3], document_.can_undo()); EnableWindow(toolbar_[4], document_.can_redo());
         const std::vector<std::string> errors = document_.validate();
         const std::wstring ready = L"Ready  |  " + std::to_wstring(draw_items_.size()) + L" items  |  ";
-        if (!errors.empty()) set_status(L"Needs attention: " + wide(errors.front()));
+        if (!errors.empty()) set_status(L"Needs attention: " + visible_text(errors.front()));
         else if (!unresolved_.empty())
             set_status(ready + std::to_wstring(unresolved_.size()) + (unresolved_.size() == 1 ? L" name" : L" names")
                 + L" the game will refuse: " + visible_text(unresolved_.front()));
         else if (!content_catalog_.problems.empty())
-            set_status(ready + L"Resource names unchecked: " + wide(content_catalog_.problems.front()));
+            set_status(ready + L"Resource names unchecked: " + visible_text(content_catalog_.problems.front()));
         else set_status(ready + destination_guidance(document_.path(), content_catalog_, document_, false));
         InvalidateRect(canvas_, nullptr, FALSE);
     }

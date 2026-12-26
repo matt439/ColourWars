@@ -110,10 +110,11 @@ namespace menu_geometry
 	{
 		return finite_rectangle(bounds) && container.contains(bounds);
 	}
-	// Whether two rectangles share area; touching edges do not overlap.
+	// Whether two finite, non-empty rectangles share area; touching edges do not overlap.
 	inline bool overlaps(const labrador::RectangleF& first, const labrador::RectangleF& second)
 	{
-		return first.x < second.right() && first.right() > second.x &&
+		return finite_rectangle(first) && finite_rectangle(second) &&
+			first.x < second.right() && first.right() > second.x &&
 			first.y < second.bottom() && first.bottom() > second.y;
 	}
 

@@ -35,12 +35,15 @@ namespace user_stage_contract
 		return extension == L".json";
 	}
 
-	// All regular JSON files count toward the folder limit before their
-	// names or content are validated.
+	// All non-linked regular JSON files count toward the folder limit before
+	// their names or content are validated.
 	inline bool is_stage_file(const std::filesystem::directory_entry& entry)
 	{
 		std::error_code kind_error;
-		return has_json_extension(entry.path()) && entry.is_regular_file(kind_error);
+		const std::filesystem::file_status status = entry.symlink_status(kind_error);
+		return has_json_extension(entry.path()) && !kind_error &&
+			!std::filesystem::is_symlink(status) &&
+			std::filesystem::is_regular_file(status);
 	}
 
 	inline bool filename_less(const std::filesystem::path& first, const std::filesystem::path& second)

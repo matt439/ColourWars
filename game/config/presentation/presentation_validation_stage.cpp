@@ -98,6 +98,8 @@ void Presentation::Validation::validate_stage_select_briefing(StageGeometry& geo
 	const RectangleF record_preview(stage.preview_position, stage.preview_size);
 	const float preview_bottom = record_preview.bottom() + this->presentation.menu_.rule_height;
 	const Vector2F record_shadow = this->presentation.menu_.detail_shadow_offset;
+	drawable_text::check_font_can_draw(&render, stage.record_font, L"0123456789.%",
+		this->presentation.source_path_ + ": main_menu.stage_select.record_font");
 	const std::array<std::wstring, 3> record_lines{
 		this->presentation.menu_text_.records.best_line(false, L"100.0%", 99),
 		this->presentation.menu_text_.records.best_line(true, L"100.0%", 99),
@@ -173,6 +175,7 @@ void Presentation::Validation::validate_stage_select_navigation(StageGeometry& g
 	briefing_rows.emplace_back("browse_hint", check_stage_hint("browse_hint", this->presentation.menu_text_.stage.browse_hint));
 	briefing_rows.emplace_back("user_hint", check_stage_hint("user_hint", this->presentation.menu_text_.stage.user_hint));
 	geometry.random_navigation = navigation_bounds;
+	geometry.preview_edge = preview_edge;
 }
 
 // Phase 5: Stage Select's heading and the loser's-pick headings.
@@ -229,6 +232,15 @@ void Presentation::Validation::validate_stage_summaries(const StageGeometry& sta
 	const RectangleF stage_inside = menu_geometry::paper_interior(
 		menu_geometry::footer_paper(main.stage_box_size, this->presentation.menu_.footer_y),
 		menu_geometry::setup_art(main));
+	// menu_text (stage_navigation_checks.cpp) explicitly allows values.random
+	// up to the [0, design_resolution.x] x [0, preview_top] design-area edges;
+	// MainMenuStageSelect::check_paper_geometry checks page-paper containment.
+	if (!finite_rectangle(stage_inside) || !finite_rectangle(stage_geometry.preview_edge) ||
+		!stage_inside.contains(stage_geometry.preview_edge))
+	{
+		throw std::runtime_error(this->presentation.source_path_ +
+			": main_menu.stage_select preview edge must fit inside the Stage paper.");
+	}
 	if (!finite_rectangle(stage_inside) || !stage_inside.contains(stage_geometry.random_navigation))
 	{
 		throw std::runtime_error(this->presentation.source_path_ +
@@ -271,4 +283,53 @@ void Presentation::Validation::validate_stage_summaries(const StageGeometry& sta
 		this->presentation.menu_text_.stage_navigation(1, 1) + L"0123456789", this->presentation.menu_.detail_font);
 	std::ignore = fixed_menu_size("menu_text.stage.random_hint",
 		this->presentation.menu_text_.stage_random_hint(1) + L"0123456789", this->presentation.menu_.brand_font);
+}
+
+labrador::RectangleF Presentation::Validation::stage_briefing_rows_bounds(
+	const Presentation& presentation, const labrador::RenderResources& render,
+	const labrador::RectangleF& stage_briefing)
+{
+	const StageSelectPresentation& stage = presentation.main_menu_.stage_select;
+	const Vector2F stage_info = stage.briefing.position + stage.briefing_padding;
+	const Vector2F status_pos = stage_info + stage.briefing.spacing * 6.0f;
+	const Vector2F detail_shadow = presentation.menu_.detail_shadow_offset;
+	bool has_bounds = false;
+	RectangleF combined;
+	const auto include = [&](const RectangleF& bounds)
+	{
+		combined = has_bounds ? RectangleF::union_of(combined, bounds) : bounds;
+		has_bounds = true;
+	};
+	const auto measure_with_shadow = [&](const Vector2F& pos, const std::wstring& text,
+		const std::string& font)
+	{
+		const Vector2F size = render.measure_text(render.resolve_sprite_font(font), text);
+		include(RectangleF::union_of(RectangleF(pos, size), RectangleF(pos + detail_shadow, size)));
+	};
+	const auto measure_line = [&](float line, const std::wstring& text, const std::string& font)
+	{
+		measure_with_shadow(stage_info + stage.briefing.spacing * line, text, font);
+	};
+	const MenuStageText& copy = presentation.menu_text_.stage;
+	measure_with_shadow(status_pos, copy.browse_status, presentation.menu_.detail_font);
+	measure_with_shadow(status_pos, copy.locked_status, presentation.menu_.detail_font);
+	measure_line(0.0f, copy.briefing_label, presentation.menu_.brand_font);
+	measure_line(3.0f, copy.goal, presentation.menu_.brand_font);
+	measure_line(4.0f, copy.solo_objective, presentation.menu_.brand_font);
+	measure_line(4.0f, copy.versus_objective, presentation.menu_.brand_font);
+	measure_line(1.0f, copy.solo_mode, presentation.menu_.detail_font);
+	measure_line(1.0f, copy.single_match_mode, presentation.menu_.detail_font);
+	for (const int best_of : best_of_choices)
+	{
+		if (best_of == 1) { continue; }
+		measure_line(1.0f, presentation.menu_text_.stage_best_of_mode(best_of), presentation.menu_.detail_font);
+	}
+	for (int players = 1; players <= max_players; ++players)
+	{
+		measure_line(2.0f, presentation.menu_text_.stage_roster(players), presentation.menu_.brand_font);
+	}
+	include(check_stage_hint_fit(presentation, render, stage_briefing, "menu_text.stage.locked_hint", copy.locked_hint));
+	include(check_stage_hint_fit(presentation, render, stage_briefing, "menu_text.stage.browse_hint", copy.browse_hint));
+	include(check_stage_hint_fit(presentation, render, stage_briefing, "menu_text.stage.user_hint", copy.user_hint));
+	return combined;
 }

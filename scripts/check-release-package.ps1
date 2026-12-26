@@ -57,7 +57,7 @@ $checks = 0
 if ($LASTEXITCODE -ne 0) { throw 'Packaged assets, notices or provenance failed validation.' }
 $checks++
 
-$manifest = Get-Content -Raw (Join-Path $package 'manifest.json') | ConvertFrom-Json
+$manifest = Get-Content -LiteralPath (Join-Path $package 'manifest.json') -Raw -Encoding utf8 | ConvertFrom-Json
 $allowedMusic = @{}
 foreach ($group in $manifest.assets) {
     if ($group.kind -eq 'music') {
@@ -121,7 +121,7 @@ if ($RequireClean -or $ExpectedVersion -or $ExpectedCommit -or $ExpectedEnginePi
     }
 }
 
-$receipt = Get-Content -Raw (Join-Path $repository 'scripts/audio/runtime-bank.json') | ConvertFrom-Json
+$receipt = Get-Content -LiteralPath (Join-Path $repository 'scripts/audio/runtime-bank.json') -Raw -Encoding utf8 | ConvertFrom-Json
 if ((Get-FileHash -LiteralPath (Join-Path $package 'sounds/paint_exe.xwb')).Hash -ine $receipt.sha256) {
     throw 'Packaged bank differs from the accepted publication'
 }

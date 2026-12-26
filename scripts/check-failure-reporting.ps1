@@ -344,7 +344,7 @@ try {
     $cachePath = Join-Path $build 'CMakeCache.txt'
     if (-not (Test-Path -LiteralPath $cachePath -PathType Leaf)) { throw 'Configured build is missing; run without -SkipBuild.' }
     $cache = @{}
-    foreach ($line in Get-Content -LiteralPath $cachePath) {
+    foreach ($line in Get-Content -LiteralPath $cachePath -Encoding utf8) {
         if ($line -match '^([^/#][^:]*):[^=]*=(.*)$') { $cache[$Matches[1]] = $Matches[2] }
     }
     $configuration = if ($Preset -eq 'x64-debug') { 'Debug' } else { 'Release' }

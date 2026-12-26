@@ -10,7 +10,10 @@ namespace
 	// Format remaining time as mm:ss, rounding up and clamping at zero.
 	std::wstring format_clock(float seconds)
 	{
-		const int total = std::max(0, static_cast<int>(std::ceil(seconds)));
+		const double rounded = std::ceil(static_cast<double>(seconds));
+		const int total = !std::isfinite(rounded) || rounded <= 0.0 ? 0 :
+			(rounded >= static_cast<double>((std::numeric_limits<int>::max)())
+				? (std::numeric_limits<int>::max)() : static_cast<int>(rounded));
 		const int minutes = total / 60;
 		const int remainder = total % 60;
 
@@ -147,14 +150,14 @@ void InterfaceGameplay::draw_gameplay_interface_prepared(DrawList& draw_list,
 		resolution.y * look.ammo_top_margin);
 	const Vector2F health_pos(x_pos,
 		resolution.y * look.health_top_margin);
-	const float health_label_height = this->render_resources()->measure_text(
-		this->meter_label_font_, look.labels.health).y * scale;
-	const float paint_label_height = this->render_resources()->measure_text(
-		this->meter_label_font_, look.labels.paint).y * scale;
-	const float paint_top_height = paint_label_height + look.low_paint.padding.y * scale;
+	const Vector2F health_label_size = this->render_resources()->measure_text(
+		this->meter_label_font_, look.labels.health) * scale;
+	const Vector2F paint_label_size = this->render_resources()->measure_text(
+		this->meter_label_font_, look.labels.paint) * scale;
+	const float paint_top_height = paint_label_size.y + look.low_paint.padding.y * scale;
 	const float top_label_height = ammo_pos.y < health_pos.y ? paint_top_height :
-		ammo_pos.y > health_pos.y ? health_label_height :
-		std::max(health_label_height, paint_top_height);
+		ammo_pos.y > health_pos.y ? health_label_size.y :
+		std::max(health_label_size.y, paint_top_height);
 	const float panel_top = std::min(ammo_pos.y, health_pos.y) -
 		top_label_height - look.meter_label_gap * scale;
 	const float panel_bottom = std::max(ammo_pos.y, health_pos.y) +
@@ -165,22 +168,22 @@ void InterfaceGameplay::draw_gameplay_interface_prepared(DrawList& draw_list,
 			Vector2F(resolution.x * look.box_size.x,
 				panel_bottom - panel_top) + padding * 2.0f), scale);
 	this->draw_meter(draw_list, resolution, health, CrudeDrawing::premultiplied(look.health_colour),
-		health_pos, look.labels.health, scale);
+		health_pos, look.labels.health, health_label_size, scale);
 	const float blink = look.low_paint.blink_period;
 	const bool tagged = low_paint &&
 		(reduced_effects || std::fmod(low_paint_elapsed, blink) < blink * 0.5f);
 	this->draw_meter(draw_list, resolution, ammo, team_colour,
-		ammo_pos, look.labels.paint, scale, tagged);
+		ammo_pos, look.labels.paint, paint_label_size, scale, tagged);
 	if (sub.shown)
 	{
-		this->draw_sub_mark(draw_list, resolution, ammo_pos, sub, scale);
+		this->draw_sub_mark(draw_list, resolution, ammo_pos, paint_label_size, sub, scale);
 	}
 
 	draw_list.set_filter(TextureFilter::point);
 }
 
 void InterfaceGameplay::draw_sub_mark(DrawList& draw_list, const Vector2F& resolution,
-	const Vector2F& meter_position, const SubHudCue& sub, float scale) const
+	const Vector2F& meter_position, const Vector2F& label_size, const SubHudCue& sub, float scale) const
 {
 	const HudPresentation& look = *this->look_;
 	const SpriteSheet* sheet = this->render_resources()->sprite_sheet(this->sheet_);
@@ -196,8 +199,6 @@ void InterfaceGameplay::draw_sub_mark(DrawList& draw_list, const Vector2F& resol
 			Vector2F(pen, meter_size.y + pen * 2.0f)), CrudeDrawing::premultiplied(look.paper.ink));
 	}
 	// The square after the PAINT label, its bottom on the label's.
-	const Vector2F label_size = this->render_resources()->measure_text(
-		this->meter_label_font_, look.labels.paint) * scale;
 	const float side = std::max(pen * 3.0f, look.sub_mark.size * scale);
 	const float label_top = meter_position.y - label_size.y - look.meter_label_gap * scale;
 	const RectangleF square(
@@ -241,6 +242,7 @@ void InterfaceGameplay::draw_meter(DrawList& draw_list,
 	const Colour& colour,
 	const Vector2F& position,
 	const std::wstring& label,
+	const Vector2F& label_size,
 	float scale,
 	bool tagged) const
 {
@@ -265,8 +267,6 @@ void InterfaceGameplay::draw_meter(DrawList& draw_list,
 		sprite_sheet->draw(draw_list, this->fill_frame_,
 			RectangleF(position, Vector2F(fill_width, size.y)), colour);
 	}
-	const Vector2F label_size = this->render_resources()->measure_text(
-		this->meter_label_font_, label) * scale;
 	const Vector2F label_position = position -
 		Vector2F(0.0f, label_size.y + look.meter_label_gap * scale);
 	Colour label_colour = look.player_identity_colour;

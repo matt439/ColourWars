@@ -29,17 +29,13 @@
             },
             {
                 "x": 196.0,
-                "y": 4800.0
+                "y": 4870.0
             }
         ],
         "team_b":
         [
             {
-                "x": 5752.0,
-                "y": 4870.0
-            },
-            {
-                "x": 5814.0,
+                "x": 5938.0,
                 "y": 4870.0
             },
             {
@@ -47,7 +43,11 @@
                 "y": 4870.0
             },
             {
-                "x": 5938.0,
+                "x": 5814.0,
+                "y": 4870.0
+            },
+            {
+                "x": 5752.0,
                 "y": 4870.0
             }
         ]
@@ -80,7 +80,7 @@
             "x": -100.0,
             "y": 4300.0,
             "width": 6200.0,
-            "height": 2800.0
+            "height": 1800.0
         }
     },
     "collision_objects":
@@ -219,7 +219,7 @@
             "colour": "808080"
         },
         {
-            "name": "spawn_a_ceiling",
+            "name": "spawn_b_ceiling",
             "type": "Structure",
             "material": "ruler",
             "sheet_name": "sprite_sheet_1",
@@ -603,7 +603,7 @@
             "frame_name": "square_white_4",
             "rectangle":
             {
-                "x": 3460.0,
+                "x": 3250.0,
                 "y": 5800.0,
                 "width": 150.0,
                 "height": 25.0
@@ -619,7 +619,7 @@
             "frame_name": "square_white_4",
             "rectangle":
             {
-                "x": 5310.0,
+                "x": 5100.0,
                 "y": 5800.0,
                 "width": 150.0,
                 "height": 25.0
@@ -635,7 +635,7 @@
             "frame_name": "square_white_4",
             "rectangle":
             {
-                "x": 3710.0,
+                "x": 3500.0,
                 "y": 5675.0,
                 "width": 1500.0,
                 "height": 50.0
@@ -691,7 +691,7 @@
             "frame_name": "square_white_4",
             "rectangle":
             {
-                "x": 4060.0,
+                "x": 4050.0,
                 "y": 5335.0,
                 "width": 600.0,
                 "height": 50.0

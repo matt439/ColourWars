@@ -543,9 +543,27 @@ namespace presentation_read
 		for (size_t index = 0; index < weapon_names.size(); ++index)
 		{
 			const char* key = weapon_names[index];
-			menu.weapon_descriptions[index] =
-				drawable_text::widen_drawable(descriptions.string(key),
-					descriptions.where() + ": " + key);
+			const std::string raw = descriptions.string(key);
+			const std::string where = descriptions.where() + ": " + key;
+			if (raw.find('\r') != std::string::npos)
+			{
+				throw std::runtime_error(where + ": description must use LF line breaks only (no CR).");
+			}
+			const std::wstring widened = drawable_text::widen_drawable(raw, where);
+			size_t line_start = 0;
+			for (;;)
+			{
+				const size_t nl = widened.find(L'\n', line_start);
+				const std::wstring_view line = std::wstring_view(widened).substr(
+					line_start, nl == std::wstring::npos ? nl : nl - line_start);
+				if (line.find_first_not_of(L' ') == std::wstring_view::npos)
+				{
+					throw std::runtime_error(where + ": description lines must be nonblank.");
+				}
+				if (nl == std::wstring::npos) { break; }
+				line_start = nl + 1;
+			}
+			menu.weapon_descriptions[index] = widened;
 		}
 
 		if (json.has("stage_scan"))

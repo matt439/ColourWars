@@ -4,6 +4,7 @@
 #include "game/objects/opening/countdown_cards.h"
 #include "game/config/presentation/presentation.h"
 #include "game/debug/debug_overlay_draw.h"
+#include "game/debug/dev_tools.h"
 #include "game/input/input_slots.h"
 #include "game/objects/hud/teammate_markers.h"
 #include "game/objects/hud/player_identity_hud.h"
@@ -105,13 +106,14 @@ void Level::draw_player_overlay(int view_index, DrawList& list) const
 	}
 	// Bots share human views. Their stable roster number and explicit difficulty
 	// travel with their world figure, never masquerading as an unclaimed human.
-	// A bot's badge and label stay inside this pane, even when its body is
-	// at or past the edge, so its identity is never cut off.
+	// Skip off-screen bots (matching ROAD#18: no off-screen enemy tracking);
+	// clamp badges/labels only when an edge-straddling bot's body is visible.
 	const RectangleF visible = this->scene_->view(view_index).camera.visible_rectangle(
 		Viewport(player_vp.pixel_rect()));
 	for (int bot = 0; bot < this->player_count(); ++bot)
 	{
 		if (!this->is_bot(bot) || !this->player_identity_visible(bot)) { continue; }
+		if (!this->players_[static_cast<size_t>(bot)]->rectangle().intersects(visible)) { continue; }
 		list.set_filter(TextureFilter::point);
 		this->identity_->draw_bot(list, this->player_identity_bounds_for(bot, player->player_num()),
 			bot, visible, this->paper_);
@@ -139,8 +141,12 @@ void Level::draw_player_overlay(int view_index, DrawList& list) const
 
 	// Teammates out of this pane's view, under the HUD so a pane's own health,
 	// paint and clock stay on top where a chip reaches a corner.
-	for (const TeammateMarkerPlacement& marker : this->teammate_markers(view_index))
+	std::array<TeammateMarkerPlacement, max_players> markers{};
+	const std::size_t marker_count = this->teammate_markers_->fill_markers(
+		view_index, this->players_, this->view_participants_, this->state_ == LevelState::active, markers);
+	for (std::size_t i = 0; i < marker_count; ++i)
 	{
+		const TeammateMarkerPlacement& marker = markers[i];
 		this->teammate_markers_->draw(list, marker,
 			this->players_[static_cast<std::size_t>(marker.participant)]->team_colour(),
 			this->identity_->badge());
@@ -165,10 +171,13 @@ void Level::draw_player_overlay(int view_index, DrawList& list) const
 		!this->practice() && this->stage_entry_bounds().width <= 0.0f,
 		this->sub_hud_cue(*player));
 
-	if (player->showing_debug())
+	if constexpr (dev_tools::enabled)
 	{
-		this->debug_text_->draw_debug_info(list, player,
-			this->projectile_count_, this->simulation_dt_, this->debug_frame_ms_);
+		if (player->showing_debug())
+		{
+			this->debug_text_->draw_debug_info(list, player,
+				this->projectile_count_, this->simulation_dt_, this->debug_frame_ms_);
+		}
 	}
 }
 

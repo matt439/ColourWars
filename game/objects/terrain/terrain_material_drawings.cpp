@@ -122,16 +122,27 @@ namespace
 	}
 
 	// The rows a mortar line inks in the column at `x`, as [top, bottom).
+	// `strokes` is sorted by original band order; adjacent strokes may overlap
+	// only by join jitter (`mortar_join_cells * cell`), so binary search and
+	// scan the narrow local neighbourhood.
 	std::pair<float, float> mortar_at(const std::vector<MortarStroke>& strokes, float x, float y)
 	{
 		float top = std::numeric_limits<float>::max();
 		float bottom = std::numeric_limits<float>::lowest();
-		for (const MortarStroke& stroke : strokes)
+		const float max_join = static_cast<float>(mortar_join_cells) * cell;
+		const auto it = std::upper_bound(strokes.begin(), strokes.end(), x,
+			[](float value, const MortarStroke& stroke) { return value < stroke.left; });
+		for (auto cur = it; cur != strokes.begin();)
 		{
-			if (x >= stroke.left && x < stroke.right)
+			--cur;
+			if (x >= cur->left && x < cur->right)
 			{
-				top = std::min(top, stroke.y);
-				bottom = std::max(bottom, stroke.y + cell);
+				top = std::min(top, cur->y);
+				bottom = std::max(bottom, cur->y + cell);
+			}
+			else if (cur->right + max_join < x)
+			{
+				break;
 			}
 		}
 		if (top > bottom) { return { y, y + cell }; }

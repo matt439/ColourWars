@@ -47,12 +47,14 @@ namespace
         draw(run, face);
     }
 
-    RectangleF marker(const RectangleF& run, PaintSurfaceFace face, const RectangleF& body, float size)
+    RectangleF marker(const RectangleF& run, PaintSurfaceFace face, const RectangleF& body,
+        float size, bool shared_opposite = false)
     {
         const bool across = horizontal(face);
         const bool leading = face == PaintSurfaceFace::top || face == PaintSurfaceFace::left;
-        const float inside = across ? (leading ? body.bottom() - run.bottom() : run.top() - body.top()) :
+        const float raw_inside = across ? (leading ? body.bottom() - run.bottom() : run.top() - body.top()) :
             (leading ? body.right() - run.right() : run.left() - body.left());
+        const float inside = shared_opposite ? raw_inside * 0.5f : raw_inside;
         size = std::min({ size, across ? run.width : run.height, inside });
         if (size <= 0.0f) { return RectangleF::zero; }
         const float x = across ? run.center().x - size / 2.0f : (leading ? run.right() : run.left() - size);
@@ -127,9 +129,25 @@ void draw_paint_fill(DrawList& list, const PaintFill& fill,
     };
     const auto draw_marks = [&](const std::vector<PaintSurfaceSample>& tiles, const RectangleF& body)
     {
+        bool has_face[4] = {};
+        for (const PaintSurfaceSample& tile : tiles)
+        {
+            has_face[static_cast<std::size_t>(tile.face)] = true;
+        }
+        const auto opposite_present = [&](PaintSurfaceFace face)
+        {
+            switch (face)
+            {
+            case PaintSurfaceFace::top: return has_face[static_cast<std::size_t>(PaintSurfaceFace::bottom)];
+            case PaintSurfaceFace::bottom: return has_face[static_cast<std::size_t>(PaintSurfaceFace::top)];
+            case PaintSurfaceFace::left: return has_face[static_cast<std::size_t>(PaintSurfaceFace::right)];
+            case PaintSurfaceFace::right: return has_face[static_cast<std::size_t>(PaintSurfaceFace::left)];
+            }
+            return false;
+        };
         for_each_run(tiles, [&](const RectangleF& run, PaintSurfaceFace face)
         {
-            const RectangleF box = marker(run, face, body, look.mark_size);
+            const RectangleF box = marker(run, face, body, look.mark_size, opposite_present(face));
             if (box.width <= 0.0f) { return; }
             const float cell = box.width / 9.0f;
             const auto glyph = [&](int x, int y, int w, int h, const Colour& colour)

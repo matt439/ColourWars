@@ -114,11 +114,24 @@ ScreenLayout MatchSetup::screen_layout() const
 
 void MatchSetup::set_screen_layout(ScreenLayout screen_layout)
 {
-	this->screen_layout_ = screen_layout;
+	switch (screen_layout)
+	{
+	case ScreenLayout::one_player:
+	case ScreenLayout::two_player:
+	case ScreenLayout::three_player:
+	case ScreenLayout::four_player:
+		this->screen_layout_ = screen_layout;
+		return;
+	}
+	throw std::invalid_argument("Not a screen layout");
 }
 
 void MatchSetup::set_player_team(int player_index, PlayerTeam team)
 {
+	if (team != PlayerTeam::a && team != PlayerTeam::b && team != PlayerTeam::none)
+	{
+		throw std::invalid_argument("Not a player team");
+	}
 	this->player_settings_.at(static_cast<size_t>(player_index)).team = team;
 }
 PlayerTeam MatchSetup::player_team(int player_index) const
@@ -150,6 +163,10 @@ bool MatchSetup::shuffle_teams()
 
 void MatchSetup::set_player_weapon(int player_index, WeaponType weapon)
 {
+	if (weapon_name(weapon) == nullptr)
+	{
+		throw std::invalid_argument("Not a selectable primary weapon");
+	}
 	this->player_settings_.at(static_cast<size_t>(player_index)).weapon = weapon;
 }
 WeaponType MatchSetup::player_weapon(int player_index) const
@@ -301,6 +318,29 @@ bool MatchSetup::move_to_device(int slot, int device)
 		return false;
 	}
 	this->devices_[static_cast<size_t>(slot)] = device == slot ? -1 : device;
+	return true;
+}
+
+bool MatchSetup::set_pad_devices(const std::array<int, input_slots::pad_count>& devices)
+{
+	std::array<bool, input_slots::pad_count> used{};
+	std::array<int, input_slots::pad_count> next = input_slots::per_pad(-1);
+	for (int slot = 0; slot < input_slots::pad_count; ++slot)
+	{
+		const int player = this->player_index_for_slot(slot);
+		if (player == -1 || this->player_settings_[player].controller != PlayerController::human)
+		{
+			continue;
+		}
+		const int device = devices[static_cast<size_t>(slot)];
+		if (!input_slots::is_pad(device) || used[static_cast<size_t>(device)])
+		{
+			return false;
+		}
+		used[static_cast<size_t>(device)] = true;
+		next[static_cast<size_t>(slot)] = device == slot ? -1 : device;
+	}
+	this->devices_ = next;
 	return true;
 }
 

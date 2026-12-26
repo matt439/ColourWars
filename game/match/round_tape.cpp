@@ -18,11 +18,12 @@ void RoundTape::clear()
 void RoundTape::spoil()
 {
 	this->spoiled_ = true;
-	// Nothing reads a spoiled tape again; a long round's inputs need not wait
-	// for the next build to be released.
-	this->seats_ = {};
-	this->dts_ = {};
-	this->gaps_ = {};
+	// Nothing reads a spoiled tape again; release outer capacities as well so
+	// a long round's buffers do not wait for the next build.
+	std::vector<std::vector<PlayerInputData>>().swap(this->seats_);
+	std::vector<float>().swap(this->dts_);
+	std::vector<Gap>().swap(this->gaps_);
+	this->next_gap_ = 0;
 }
 
 void RoundTape::set_cheats(bool damage_immune, bool infinite_ammo)
@@ -76,6 +77,9 @@ int RoundTape::step_before_end(float seconds) const
 void RoundTape::record_step(const std::vector<PlayerInputData>& seats, float dt)
 {
 	if (!this->started_ || this->spoiled_) { return; }
+	// Bound recording length to prevent unbounded growth (4 hours at 60 Hz).
+	constexpr std::size_t max_recorded_steps = 4u * 60u * 60u * 60u;
+	if (this->seats_.size() >= max_recorded_steps) { this->spoil(); return; }
 	this->seats_.push_back(seats);
 	this->dts_.push_back(dt);
 }
@@ -83,20 +87,33 @@ void RoundTape::record_step(const std::vector<PlayerInputData>& seats, float dt)
 void RoundTape::record_suspend()
 {
 	if (!this->started_ || this->spoiled_) { return; }
+	constexpr std::size_t max_recorded_gaps = 65536u;
+	if (this->gaps_.size() >= max_recorded_gaps) { this->spoil(); return; }
 	this->gaps_.push_back({ this->steps(), false, {} });
 }
 
 void RoundTape::record_resume(const std::vector<PlayerInputData>& seats)
 {
 	if (!this->started_ || this->spoiled_) { return; }
+	constexpr std::size_t max_recorded_gaps = 65536u;
+	if (this->gaps_.size() >= max_recorded_gaps) { this->spoil(); return; }
 	this->gaps_.push_back({ this->steps(), true, seats });
 }
 
 void RoundTape::apply_gaps(Level& level, int step) const
 {
-	for (const Gap& gap : this->gaps_)
+	if (this->next_gap_ >= this->gaps_.size() || this->gaps_[this->next_gap_].step > step)
 	{
-		if (gap.step == step) { apply_gap(level, gap); }
+		this->next_gap_ = 0;
+	}
+	while (this->next_gap_ < this->gaps_.size() && this->gaps_[this->next_gap_].step < step)
+	{
+		++this->next_gap_;
+	}
+	while (this->next_gap_ < this->gaps_.size() && this->gaps_[this->next_gap_].step == step)
+	{
+		apply_gap(level, this->gaps_[this->next_gap_]);
+		++this->next_gap_;
 	}
 }
 
@@ -110,6 +127,14 @@ void RoundTape::apply_gap(Level& level, const Gap& gap)
 	{
 		// Its jump buffers only: the replay's voices are not paused.
 		level.interrupt_players();
+	}
+}
+
+RoundTapeRecorder::RoundTapeRecorder(RoundTape* tape) : tape_(tape)
+{
+	if (this->tape_ == nullptr)
+	{
+		throw std::invalid_argument("RoundTapeRecorder requires a non-null tape.");
 	}
 }
 
@@ -130,6 +155,18 @@ bool RoundTapeRecorder::replaces_bot_inputs() const
 	return this->next_ != nullptr && this->next_->replaces_bot_inputs();
 }
 
+RoundTapePlayer::RoundTapePlayer(const RoundTape* tape, int first) : tape_(tape), step_(first)
+{
+	if (this->tape_ == nullptr)
+	{
+		throw std::invalid_argument("RoundTapePlayer requires a non-null tape.");
+	}
+	if (this->step_ < 0)
+	{
+		throw std::invalid_argument("RoundTapePlayer requires a non-negative starting step.");
+	}
+}
+
 void RoundTapePlayer::filter_seats(std::vector<PlayerInputData>& seats, const Level& /*level*/)
 {
 	if (this->finished()) { return; }
@@ -140,5 +177,5 @@ void RoundTapePlayer::filter_seats(std::vector<PlayerInputData>& seats, const Le
 
 bool RoundTapePlayer::finished() const
 {
-	return this->step_ >= this->tape_->steps();
+	return this->step_ < 0 || this->step_ >= this->tape_->steps();
 }

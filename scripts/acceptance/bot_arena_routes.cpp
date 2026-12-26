@@ -36,7 +36,7 @@ namespace
             "mountain_level_6", "mountain_level_6", "mountain_level_7", "mountain_level_7", 2000.0f, 4000.0f, 2 },
         { "turbulence", "lower_deck", "boundary_floor", "boundary_floor",
             "left_bottom_left_jump", "right_bottom_right_jump", "left_lower_paint", "right_lower_paint",
-            825.0f, 5385.0f, 2 },
+            825.0f, 5175.0f, 2 },
         { "turbulence", "mid_deck", "left_lower_paint", "right_lower_paint",
             "left_mid_left_jump", "right_mid_right_jump", "left_mid_paint", "right_mid_paint", 1190.0f, 4810.0f, 2 }
     }};
@@ -223,7 +223,7 @@ int main(int argc, char** argv)
             int route_passed = 0;
             for (const PlayerTeam team : { PlayerTeam::a, PlayerTeam::b })
             {
-                for (int tool = 0; tool < 5; ++tool)
+                for (int tool = 0; tool < tuned_weapon_count; ++tool)
                 {
                     for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
                     {
@@ -237,11 +237,11 @@ int main(int argc, char** argv)
             }
             passed += route_passed;
             std::cout << "MEASURE bot arena route completed stage=" << route.stage << " route=" << route.name <<
-                " route_passed=" << route_passed << "/30\n";
+                " route_passed=" << route_passed << "/36\n";
         }
         std::cout << "MEASURE bot arena routes completed=" << trials << " route_passed=" << passed <<
             " finish_paint_trials=" << paint_trials << "/" << trials << '\n';
-        require(trials == 150 && passed == trials,
+        require(trials == 180 && passed == trials,
             "A bot did not complete every named static arena route within 900 active steps");
 
         // Press Tower's own totals, after the unchanged contract above. Its
@@ -257,7 +257,7 @@ int main(int argc, char** argv)
             std::array<int, 3> route_difficulty{};
             for (const PlayerTeam team : { PlayerTeam::a, PlayerTeam::b })
             {
-                for (int tool = 0; tool < 5; ++tool)
+                for (int tool = 0; tool < tuned_weapon_count; ++tool)
                 {
                     for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
                     {
@@ -275,18 +275,18 @@ int main(int argc, char** argv)
             }
             tower_passed += route_passed;
             std::cout << "MEASURE bot arena route completed stage=press_tower route=" << route.name <<
-                " route_passed=" << route_passed << "/30 easy=" << route_difficulty[0] << "/10 normal=" <<
-                route_difficulty[1] << "/10 hard=" << route_difficulty[2] << "/10\n";
+                " route_passed=" << route_passed << "/36 easy=" << route_difficulty[0] << "/12 normal=" <<
+                route_difficulty[1] << "/12 hard=" << route_difficulty[2] << "/12\n";
         }
         std::cout << "MEASURE bot arena press_tower routes completed=" << tower_trials << " route_passed=" <<
             tower_passed << " finish_paint_trials=" << tower_paint << "/" << tower_trials << " easy=" <<
-            by_difficulty[0] << "/40 normal=" << by_difficulty[1] << "/40 hard=" << by_difficulty[2] <<
-            "/40 team_a=" << by_team[0] << "/60 team_b=" << by_team[1] << "/60\n";
-        require(tower_trials == 120, "Press Tower route matrix changed size");
-        std::cout << "PASS 150 bounded actual-driver Crossfeed, King of the Hill and Turbulence routes, ordered named "
+            by_difficulty[0] << "/48 normal=" << by_difficulty[1] << "/48 hard=" << by_difficulty[2] <<
+            "/48 team_a=" << by_team[0] << "/72 team_b=" << by_team[1] << "/72\n";
+        require(tower_trials == 144, "Press Tower route matrix changed size");
+        std::cout << "PASS 180 bounded actual-driver Crossfeed, King of the Hill and Turbulence routes, ordered named "
             "contacts and ordinary jumps; ten 900-step final-input replays; finish paint is measured, "
             "territory usefulness remains unqualified\n";
-        std::cout << "PASS 120 bounded actual-driver Press Tower R2/R3/R4/summit measurements and eight final-input "
+        std::cout << "PASS 144 bounded actual-driver Press Tower R2/R3/R4/summit measurements and eight final-input "
             "replays; unfinished routes are measured limits, not failures\n";
         return 0;
     });

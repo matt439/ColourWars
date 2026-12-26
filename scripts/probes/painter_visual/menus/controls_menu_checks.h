@@ -473,6 +473,26 @@ void controls_menu_matrix(Application& app, Registry<LevelLoadedInfo>& levels,
     std::cout << "PASS Controls/audio: complete fitted help, labels/values/status in linear ink; all eleven cards/arrows, "
         "six native sizes/aspects; clamps, delayed Apply, reload/failure and Back discard; pending Options "
         "values/focus and actual GameLevel Pause return remain intact; frozen/reduced/random/resize\n";
+    // CR26-065: live Keyboard::on_key_label() / on_key_labels_invalidated() refresh.
+    {
+        struct ClearKeyLabels
+        {
+            Keyboard* kb;
+            ~ClearKeyLabels() { kb->on_key_labels_invalidated(); kb->poll(); }
+        } clear_labels{ app.keyboard() };
+        open(std::make_unique<ControlsSettingsMenu>(&context));
+        const Frame before_label = stack_frame(app);
+        app.keyboard()->on_key_label(Key::a, "q");
+        app.keyboard()->poll();
+        tick();
+        require(stack_frame(app).pixels != before_label.pixels,
+            "ControlsSettingsMenu did not refresh help text on Keyboard::on_key_label()");
+        app.keyboard()->on_key_labels_invalidated();
+        app.keyboard()->poll();
+        tick();
+        require(stack_frame(app).pixels == before_label.pixels,
+            "ControlsSettingsMenu did not restore help text on Keyboard::on_key_labels_invalidated()");
+    }
     controls_menu_item_checks(app, canvas, tuning, presentation, output, save_path);
     controls_menu_help_checks(app, canvas, tuning, presentation, output, save_path);
     save_status_checks(app, canvas, tuning, presentation, output, true);

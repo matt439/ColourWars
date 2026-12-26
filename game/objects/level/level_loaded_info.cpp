@@ -160,6 +160,31 @@ namespace
 		}
 	};
 
+	void reject_duplicate_keys(const rapidjson::Value& value, const std::string& where)
+	{
+		if (value.IsObject())
+		{
+			std::unordered_set<std::string_view> seen;
+			for (const auto& member : value.GetObject())
+			{
+				const std::string_view name(member.name.GetString(), member.name.GetStringLength());
+				if (!seen.insert(name).second)
+				{
+					throw std::runtime_error(where + ": duplicate JSON key '" + std::string(name) + "'");
+				}
+				reject_duplicate_keys(member.value, where + "." + std::string(name));
+			}
+		}
+		else if (value.IsArray())
+		{
+			std::size_t index = 0;
+			for (const auto& item : value.GetArray())
+			{
+				reject_duplicate_keys(item, where + "[" + std::to_string(index++) + "]");
+			}
+		}
+	}
+
 	rapidjson::Document parse_stage_snapshot(std::string_view snapshot, const char* source_path)
 	{
 		rapidjson::Document parsed;
@@ -170,6 +195,7 @@ namespace
 				"' is not valid JSON: " + rapidjson::GetParseError_En(parsed.GetParseError()) +
 				" (offset " + std::to_string(parsed.GetErrorOffset()) + ")");
 		}
+		reject_duplicate_keys(parsed, std::string("LevelLoadedInfo - '") + source_path + "'");
 		// No raw-NUL check here: the constructor's parse_json runs first on the
 		// same snapshot and refuses a raw NUL anywhere in it (engine v0.3.0).
 		return parsed;

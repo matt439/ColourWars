@@ -100,7 +100,9 @@ action minimises the game in fullscreen so Explorer is visible.
 The required `menu_text.items.vsync`, shipped as `Vsync`, is the forty-sixth
 menu item. Options shows it as an On/Off row 2, after Fullscreen and before
 Team palette. Controls/audio, Restore defaults, Apply and Back move to rows 4
-to 7. Eight rows at the menu item font (`lato_black_48`, 77-pixel lines) do
+to 7 (after Graphics later joined as row 5, the nine rows in
+`game/config/presentation/menu_geometry.h` place Controls at 4, Graphics at 5,
+Restore defaults at 6, Apply at 7 and Back at 8). Eight rows at the menu item font (`lato_black_48`, 77-pixel lines) do
 not fit between the first-row anchor and the status at y = `885`, so Options'
 rows and their values draw in the new required `main_menu.fonts.options`,
 shipped as `lato_black_36`, with `main_menu.options_spacing.y` at `82` (later
@@ -116,7 +118,8 @@ is appended as the thirty-seventh menu item. Options places it at row 4 after
 Controls/audio (row 3); Apply and Back are rows 5 and 6. The existing first-row
 anchor and status y = `885` remain, with `main_menu.options_spacing.y` changed
 to `100` for the seven rows. `GAP#L9` later added Vsync as row 2, which moved
-Restore defaults to row 5, and gave the rows their own font
+Restore defaults to row 5 (and Graphics later moved it to row 6, Apply to 7
+and Back to 8), and gave the rows their own font
 ([Options Vsync](#options-vsync)).
 
 Options captures geometry from `main_menu.setup_focus_padding` (`28, 7`) and

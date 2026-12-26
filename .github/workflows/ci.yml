@@ -419,6 +419,18 @@ jobs:
           finally {
             Move-Item -LiteralPath $backup -Destination $bank
           }
+          $music = Join-Path $dir 'music'
+          $musicBackup = Join-Path $env:RUNNER_TEMP 'music-startup-backup'
+          Move-Item -LiteralPath $music -Destination $musicBackup
+          try {
+            $arguments.Remove('RequireNoAudio')
+            $arguments.RequireNoMusic = $true
+            $arguments.OutputDirectory = 'out/validation/startup/missing-music'
+            & ./scripts/check-startup.ps1 @arguments
+          }
+          finally {
+            Move-Item -LiteralPath $musicBackup -Destination $music
+          }
 
       # ROAD#16: one valid and one broken stage in the isolated profile's
       # stage folder; the broken one is one stderr line and startup goes on.

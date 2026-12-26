@@ -85,6 +85,8 @@ scripts/check-painter.ps1 -Preset x64-debug -SkipBuild -ResumeOnly
 scripts/check-painter.ps1 -Preset x64-debug -SkipBuild -EndMenuOnly
 ```
 
-Use `x64-release` for the Release checks. Remaining menus, player cards, stage
-preview and results stay open under `POL#16`; this increment does not accept
+Use `x64-release` for the Release checks. (At this baseline remaining menus,
+player cards, stage preview and results were open under `POL#16`; `TODO.md` now
+narrows `POL#16` to Crossfeed's drafting canvas and the November 14 arena
+backdrops.) This increment does not accept
 the reference arena or close the physical-pad and clean-PC checks.

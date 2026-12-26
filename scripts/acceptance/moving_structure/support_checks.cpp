@@ -10,8 +10,9 @@ namespace moving_structure_acceptance
     namespace
     {
         using namespace labrador;
-        constexpr std::array<WeaponType, 5> tools{ WeaponType::sprayer, WeaponType::sniper,
-            WeaponType::roller, WeaponType::mister, WeaponType::bucket };
+        constexpr std::array<WeaponType, tuned_weapon_count> tools{ WeaponType::sprayer, WeaponType::sniper,
+            WeaponType::roller, WeaponType::mister, WeaponType::bucket, WeaponType::umbrella };
+        static_assert(std::size(tools) == tuned_weapon_count);
         HorizontalMotionSpec ferry(float phase = 0.25f)
         { return { { 1000.0f, 800.0f, 320.0f, 10.0f }, 672.0f, 6.4f, phase }; }
         GameTuning quick_tuning(World& world, bool underfoot = false)

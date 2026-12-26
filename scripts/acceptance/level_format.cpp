@@ -934,8 +934,8 @@ int main(int argc, char** argv)
         require(argc == 3, "Usage: level_format.exe <staged content directory> <repository directory>");
         const std::filesystem::path content(argv[1]);
         const std::filesystem::path repo(argv[2]);
-        const auto scratch = std::filesystem::absolute(argv[0]).parent_path() / "level-format-fixtures";
-        std::filesystem::create_directories(scratch);
+        const acceptance::ScratchDirectory scratch_dir(L"level-format");
+        const auto& scratch = scratch_dir.root();
         const auto schema_json = acceptance::read_document(repo / "game/contracts/level.schema.json");
         const rapidjson::SchemaDocument schema(schema_json);
         RenderResources render;

@@ -146,8 +146,10 @@ FontHandle Presentation::Validation::validate_artwork_resources()
 		drawable_text::check_font_can_draw(&render, this->presentation.main_menu_.weapon_description_font,
 			choice.name, this->presentation.source_path_ + ": " + key + ".name");
 		const Vector2F name_size = render.measure_text(name_font, choice.name);
-		if (!std::isfinite(name_size.x) ||
-			name_size.x + std::abs(this->presentation.menu_.detail_shadow_offset.x) > name_width)
+		const float description_shadow_x = this->presentation.main_menu_.weapon_description_shadow_offset.x;
+		if (!std::isfinite(name_size.x) || !std::isfinite(description_shadow_x) ||
+			name_size.x + std::max(0.0f, this->presentation.menu_.detail_shadow_offset.x) >
+				name_width + std::min(0.0f, description_shadow_x))
 		{
 			throw std::runtime_error(this->presentation.source_path_ + ": " + key +
 				".name must fit the name column before main_menu.weapon_description.x_offset.");
@@ -230,8 +232,16 @@ void Presentation::Validation::validate_hud_identity() const
 	const float width = hud.player_identity_reference_width;
 	const float box_right = width * hud.player_identity_offset.x + hud.player_identity_padding.x + text_width +
 		(badge.enabled ? badge.ui_size.x + badge.ui_gap : 0.0f) + hud.paper.shadow_offset;
-	const float clock_width = render.measure_text(render.resolve_sprite_font(hud.timer_font), L"00:00").x *
-		width / hud.timer_reference_width;
+	drawable_text::check_font_can_draw(&render, hud.timer_font, L"0123456789:",
+		this->presentation.source_path_ + ": hud.timer.font");
+	const FontHandle timer_font = render.resolve_sprite_font(hud.timer_font);
+	float widest_clock = 0.0f;
+	for (wchar_t digit = L'0'; digit <= L'9'; ++digit)
+	{
+		const std::wstring sample{ digit, digit, L':', digit, digit };
+		widest_clock = std::max(widest_clock, render.measure_text(timer_font, sample).x);
+	}
+	const float clock_width = widest_clock * width / hud.timer_reference_width;
 	const float clock_pen = std::max(1.0f, hud.closing_clock.keyline_width);
 	const float clock_left = (width - clock_width) / 2.0f - width * hud.timer_offset.x -
 		std::max(hud.player_identity_padding.x, clock_pen * 3.0f) -

@@ -291,7 +291,7 @@ DebugStatus DebugDirectorImpl::tune_validate_and_apply(int file, const std::stri
 	return DebugStatus::success();
 }
 
-DebugStatus DebugDirectorImpl::tune_value(const std::string& path, const std::string& word,
+DebugStatus DebugDirectorImpl::tune_value(const std::string& path, const std::optional<std::string>& word_arg,
 	bool restart)
 {
 	const std::size_t dot = path.find('.');
@@ -317,12 +317,17 @@ DebugStatus DebugDirectorImpl::tune_value(const std::string& path, const std::st
 	}
 	const std::string token(document->current().token(*leaf));
 	const TuneScope scope = tune_scope_of(path);
-	if (word.empty())
+	if (!word_arg)
 	{
 		const auto edit = document->edits().find(rest);
 		return DebugStatus::success(path + " = " + token +
 			(edit != document->edits().end() ? "  (file: " + edit->second.baseline_token + ")" :
 				std::string()) + "  [" + tune_scope_name(scope) + "]");
+	}
+	const std::string& word = *word_arg;
+	if (word.empty())
+	{
+		return DebugStatus::failure("tune: value cannot be empty");
 	}
 	if (const auto refused = this->refuse_while_replaying("tune"))
 	{
@@ -408,7 +413,7 @@ DebugStatus DebugDirectorImpl::tune_value(const std::string& path, const std::st
 	return DebugStatus::success(message);
 }
 
-DebugStatus DebugDirectorImpl::tune_reset(const std::string& what)
+DebugStatus DebugDirectorImpl::tune_reset(const std::optional<std::string>& what_arg)
 {
 	if (const auto refused = this->refuse_while_replaying("tune.reset"))
 	{
@@ -421,6 +426,11 @@ DebugStatus DebugDirectorImpl::tune_reset(const std::string& what)
 	}
 	std::vector<int> files;
 	std::string path;
+	if (what_arg && what_arg->empty())
+	{
+		return DebugStatus::failure("tune.reset: path cannot be empty");
+	}
+	const std::string& what = what_arg ? *what_arg : std::string();
 	if (what.empty() || what == "all")
 	{
 		files = { tuning_file, presentation_file };
@@ -678,7 +688,8 @@ void DebugDirectorImpl::register_tune_commands()
 			{
 				return DebugStatus::failure("tune: the third word may only be restart");
 			}
-			return this->tune_value(args.text(0), args.has(1) ? args.text(1) : std::string(),
+			return this->tune_value(args.text(0),
+				args.has(1) ? std::optional<std::string>(args.text(1)) : std::nullopt,
 				restart);
 		});
 	registry.add(std::move(tune), DebugMenuTraits::of("tuning", DebugMenuTraits::Form::hidden));
@@ -725,7 +736,7 @@ void DebugDirectorImpl::register_tune_commands()
 			} } },
 		[this](Args args, DebugLog&)
 		{
-			return this->tune_reset(args.has(0) ? args.text(0) : std::string());
+			return this->tune_reset(args.has(0) ? std::optional<std::string>(args.text(0)) : std::nullopt);
 		}, DebugMenuTraits::of("tuning", DebugMenuTraits::Form::run));
 
 	registry.add_command("tune.save", "write the live edits into the SOURCE content files (only those tokens), "

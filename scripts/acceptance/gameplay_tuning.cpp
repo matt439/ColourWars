@@ -27,8 +27,8 @@ namespace
 
     struct Fixtures : acceptance::JsonVariants
     {
-        Fixtures(const std::filesystem::path& content, const std::filesystem::path& folder) :
-            acceptance::JsonVariants(content / "tuning.json", L"variant", folder) {}
+        explicit Fixtures(const std::filesystem::path& content) :
+            acceptance::JsonVariants(content / "tuning.json", L"gameplay-tuning") {}
 
         template<class Edit>
         GameTuning load(Edit edit)
@@ -137,10 +137,10 @@ namespace
             if (velocity.x > tuning.max_velocity.x) { velocity.x = tuning.max_velocity.x; }
             else if (velocity.x < -tuning.max_velocity.x) { velocity.x = -tuning.max_velocity.x; }
             const Vector2F displacement = velocity * dt;
-            rectangle.offset(displacement.x, displacement.y);
             age += dt;
             if (first_update) { first_update = false; }
-            else if (age > tuning.details.delete_timer) { retired = true; }
+            else if (age > tuning.details.delete_timer) { retired = true; return; }
+            rectangle.offset(displacement.x, displacement.y);
         }
     };
 
@@ -648,7 +648,7 @@ int main(int argc, char** argv)
     {
         require(argc == 2, "Usage: gameplay_tuning.exe <staged content directory>");
         const std::filesystem::path content(argv[1]);
-        Fixtures fixtures(content, std::filesystem::absolute(argv[0]).parent_path() / "gameplay-tuning-fixtures");
+        Fixtures fixtures(content);
         World world(content);
         const GameTuning defaults((content / "tuning.json").string().c_str());
         require(defaults.weapon(WeaponType::roller).aim_tilt == pi / 4.0f &&

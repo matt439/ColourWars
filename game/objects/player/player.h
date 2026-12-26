@@ -188,6 +188,14 @@ public:
         std::optional<ProjectileTargetFlags> known = std::nullopt,
         std::span<Player* const> canopy_holders = {},
         std::span<Projectile* const> planted_breakables = {});
+    // Two-phase launch API used by Level::update_players so same-tick
+    // point-blank trades between participants cannot suppress higher seats.
+    std::vector<std::unique_ptr<Projectile>> spawn_weapon_projectiles(float dt);
+    void resolve_spawned_projectiles(std::vector<std::unique_ptr<Projectile>>& projectiles,
+        std::span<labrador::CollisionObject* const> objects,
+        std::optional<ProjectileTargetFlags> known = std::nullopt,
+        std::span<Player* const> canopy_holders = {},
+        std::span<Projectile* const> planted_breakables = {});
     // Borrowed from the owning Level; launch hits are flushed before retired
     // shots leave this function, rather than disappearing before Scene sees them.
     void set_paint_audio(PaintAudio* audio);
@@ -353,6 +361,9 @@ public:
     void force_respawn();
     // Health to zero, ignoring god: the next update dies as a fatal hit does.
     void kill();
+    // Settles an alive player whose health is already zero into PlayerState::dead
+    // (used at match end so final-tick eliminations draw dead/whole at spawn).
+    void settle_death();
 
     // In the opening the figures are grey until they see their colour
     // (docs/backstory.md): uniform and tool in `grey` until coloured.
@@ -599,7 +610,8 @@ private:
 	void settle_slope_supports(std::span<const labrador::Contact> contacts);
 	void record_landing_feedback();
 	void resolve_contact_cues_and_motion(std::span<const labrador::Contact> contacts,
-		std::span<const HorizontalSupportRef> supports, bool established_support);
+		std::span<const HorizontalSupportRef> supports, bool established_support,
+		const std::optional<PaintedSupport>& pre_jump_paint = std::nullopt);
 
 	void update_movement(float dt);
 	void do_jump(float dt);

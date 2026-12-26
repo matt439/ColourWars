@@ -10,8 +10,8 @@ int main(int argc, char** argv)
 		require(argc == 2, "Usage: user_stages.exe <staged game directory>");
 		check_name_contract();
 		const std::filesystem::path content(argv[1]);
-		const std::filesystem::path scratch = fresh(
-			std::filesystem::absolute(argv[0]).parent_path() / "user-stages-fixtures");
+		const acceptance::ScratchDirectory scratch_dir(L"user-stages");
+		const std::filesystem::path& scratch = scratch_dir.root();
 		check_runtime_source(content, scratch);
 		check_directory(scratch);
 		World world(content);

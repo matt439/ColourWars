@@ -76,8 +76,12 @@ void MatchBot::replan_traversal()
 	this->react_in_ = this->replan_in_ = this->blocked_steps_ = this->jump_left_ = 0;
 	this->recovery_left_ = this->progress_steps_ = 0;
 	this->has_goal_ = this->has_paint_goal_ = this->has_route_goal_ = this->has_territory_goal_ = false;
+	this->has_descent_goal_ = false;
 	this->topping_up_ = false;
 	this->ascending_ = this->ascent_airborne_ = this->continue_ascent_ = false;
+	this->ascent_crossing_ = false;
+	this->ascent_target_anchor_ = 0.0f;
+	this->obstacle_one_way_.clear();
 	this->climbing_ramp_ = false;
 	this->seeking_after_descent_ = this->descent_airborne_ = false;
 	this->descent_turns_ = 0;
@@ -205,6 +209,7 @@ void MatchBot::choose_territory(const MatchBotObservation& view)
 	this->has_paint_goal_ = false;
 	this->has_route_goal_ = false;
 	this->has_territory_goal_ = false;
+	this->has_descent_goal_ = false;
 	// Prevent fast replanning from ping-ponging between random samples on
 	// opposite sides when the current lane sweep is still open and ahead.
 	if (keep_momentum)
@@ -273,6 +278,15 @@ void MatchBot::choose_territory(const MatchBotObservation& view)
 	this->replan_in_ = this->tuning_->bot(this->difficulty_).replan_steps;
 }
 
+bool MatchBot::obstacle_one_way(size_t index, const MatchBotObservation& view) const
+{
+	if (this->obstacle_one_way_.size() == view.obstacles.size())
+	{
+		return this->obstacle_one_way_[index] != 0;
+	}
+	return is_one_way_obstacle(view.supports, view.obstacles[index]);
+}
+
 bool MatchBot::obstacle_ahead(const MatchBotObservation& view) const
 {
 	return this->obstacle_in_direction(view, this->heading_);
@@ -283,9 +297,10 @@ bool MatchBot::obstacle_in_direction(const MatchBotObservation& view, float dire
 	const float front = view.center.x + direction * view.size.x;
 	const float head = view.center.y - view.size.y * 0.4f;
 	const float feet = view.center.y + view.size.y * 0.4f;
-	for (const RectangleF& obstacle : view.obstacles)
+	for (size_t index = 0; index < view.obstacles.size(); ++index)
 	{
-		if (is_one_way_obstacle(view.supports, obstacle)) { continue; }
+		if (this->obstacle_one_way(index, view)) { continue; }
+		const RectangleF& obstacle = view.obstacles[index];
 		if (front >= obstacle.left() && front <= obstacle.right() &&
 			obstacle.top() < feet && obstacle.bottom() > head) { return true; }
 	}
@@ -338,21 +353,37 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	{ this->choose_descent(view); }
 	Vector2F goal = this->has_goal_ ? this->goal_ :
 		view.center + Vector2F(this->heading_ * view.size.x * 4.0f, 0.0f);
+	const BotTuning& policy = this->tuning_->bots();
+	// Evaluate retreat/disengage threat across all visible enemies, not just
+	// the health-weighted offensive target from select_enemy().
+	const MatchBotObservation::Enemy* threat_enemy = nullptr;
+	float threat_nearest = std::numeric_limits<float>::max();
+	bool any_enemy_can_hit = false;
+	for (const MatchBotObservation::Enemy& candidate : view.enemies)
+	{
+		const float dist_sq = Vector2F::distance_squared(candidate.center, view.center);
+		const float reach_plus = candidate.engage_distance + 150.0f;
+		if (dist_sq <= reach_plus * reach_plus) { any_enemy_can_hit = true; }
+		const float retreat_range = candidate.engage_distance + policy.refill_retreat_margin;
+		if (dist_sq <= retreat_range * retreat_range && dist_sq < threat_nearest)
+		{
+			threat_nearest = dist_sq;
+			threat_enemy = &candidate;
+		}
+	}
 	const bool engaging = enemy != nullptr && nearest <= view.engage_distance * view.engage_distance;
 	const bool wounded = this->difficulty_ != BotDifficulty::easy &&
 		view.health < (this->difficulty_ == BotDifficulty::hard ? 0.34f : 0.30f);
 	const bool enemy_wounded = enemy != nullptr && enemy->health < 0.45f;
 	const bool enemy_critical = enemy != nullptr && enemy->health < 0.28f;
-	const bool losing_trade = enemy != nullptr && enemy->health > view.health + 0.20f;
-	const bool enemy_can_hit = enemy != nullptr &&
-		nearest <= (enemy->engage_distance + 150.0f) * (enemy->engage_distance + 150.0f);
-	const bool wounded_disengaging = wounded && losing_trade && !this->refilling_ && enemy_can_hit && !enemy_critical;
+	const bool losing_trade = threat_enemy != nullptr ?
+		(threat_enemy->health > view.health + 0.20f) :
+		(enemy != nullptr && enemy->health > view.health + 0.20f);
+	const bool wounded_disengaging = wounded && losing_trade && !this->refilling_ && any_enemy_can_hit && !enemy_critical;
 	const bool seek_fill = view.fill_beacon.has_value() && this->difficulty_ != BotDifficulty::easy &&
-		!this->refilling_ && !wounded_disengaging &&
-		this->blocked_steps_ < this->tuning_->bots().stuck_jump_steps * 2 &&
-		(this->difficulty_ == BotDifficulty::hard ?
-			(!engaging || nearest > (view.engage_distance * 0.45f) * (view.engage_distance * 0.45f)) :
-			!engaging);
+		!this->refilling_ && !wounded_disengaging && !engaging &&
+		(view.weapon != WeaponType::roller || !view.fill_triggers.empty()) &&
+		this->blocked_steps_ < policy.stuck_jump_steps * 2;
 	// The nearest visible enemy sprinkler this tool reaches, shot at while no
 	// enemy is engaged. It changes only the aim: the bot neither walks to one
 	// out of reach nor holds for it (REV#21).
@@ -368,16 +399,34 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	// on unrelated paint goals before they could ever enter combat.
 	if (seek_fill)
 	{
-		Vector2F standing;
-		if (this->standing_goal(view, *view.fill_beacon, standing))
+		if (!view.fill_triggers.empty())
 		{
-			goal = standing;
+			goal = view.center;
 		}
 		else
 		{
-			// Standoff horizontally from the solid trigger pillar rather than hugging its centre.
-			const float side = view.center.x <= view.fill_beacon->x ? -1.0f : 1.0f;
-			goal = Vector2F(view.fill_beacon->x + side * view.size.x * 2.5f, view.fill_beacon->y);
+			// Approach a side standoff outside the solid trigger block so the
+			// bot gains line of sight to the vertical trigger faces rather than
+			// parking occluded atop or underneath the trigger centre.
+			const float standoff = std::max(view.size.x * 3.0f, view.engage_distance * 0.55f);
+			const float preferred_side = view.center.x <= view.fill_beacon->x ? -1.0f : 1.0f;
+			Vector2F standing;
+			bool found_standoff = false;
+			for (const float side : { preferred_side, -preferred_side })
+			{
+				const Vector2F target(view.fill_beacon->x + side * standoff, view.fill_beacon->y);
+				if (this->standing_goal(view, target, standing) &&
+					std::fabs(standing.x - view.fill_beacon->x) >= view.size.x * 2.0f)
+				{
+					goal = standing;
+					found_standoff = true;
+					break;
+				}
+			}
+			if (!found_standoff)
+			{
+				goal = Vector2F(view.fill_beacon->x + preferred_side * standoff, view.fill_beacon->y);
+			}
 		}
 	}
 	else if (enemy != nullptr && !this->refilling_)
@@ -386,13 +435,12 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	}
 	// Back away only from an enemy that could reach us soon. Retreating from
 	// one far outside its own range walked a refill back into home ground.
-	const BotTuning& policy = this->tuning_->bots();
-	const float threat = enemy == nullptr ? 0.0f : enemy->engage_distance + policy.refill_retreat_margin;
-	const bool retreating = (this->refilling_ && enemy != nullptr && nearest <= threat * threat) ||
-		wounded_disengaging;
+	const MatchBotObservation::Enemy* retreat_from = threat_enemy != nullptr ? threat_enemy : enemy;
+	const bool retreating = (this->refilling_ && threat_enemy != nullptr) ||
+		(wounded_disengaging && retreat_from != nullptr);
 	if (retreating)
 	{
-		goal = view.center + Vector2F(enemy->center.x > view.center.x ? -view.size.x * 5.0f :
+		goal = view.center + Vector2F(retreat_from->center.x > view.center.x ? -view.size.x * 5.0f :
 			view.size.x * 5.0f, 0.0f);
 	}
 	// Enemy paint underfoot stops the refill, so walking on to the next paint
@@ -417,7 +465,22 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 			goal = view.center + Vector2F(left ? -reach : reach, 0.0f);
 		}
 		else if (this->has_off_enemy_ && std::fabs(this->off_enemy_center_.x - view.center.x) > view.size.x)
-		{ goal = this->off_enemy_center_; }
+		{
+			Vector2F refuge_goal;
+			if (this->clear_route(view, this->off_enemy_center_))
+			{
+				goal = this->off_enemy_center_;
+			}
+			else if (this->standing_goal(view, this->off_enemy_center_, refuge_goal) &&
+				std::fabs(refuge_goal.x - view.center.x) > view.size.x * 0.5f)
+			{
+				goal = refuge_goal;
+			}
+			else
+			{
+				this->has_off_enemy_ = false;
+			}
+		}
 	}
 	if (this->recovery_left_ == 0 && this->blocked_steps_ >= policy.stuck_turn_steps)
 	{
@@ -435,6 +498,8 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 		this->has_paint_goal_ = false;
 		this->has_route_goal_ = false;
 		this->has_territory_goal_ = false;
+		this->has_descent_goal_ = false;
+		this->has_off_enemy_ = false;
 		this->replan_in_ = 0;
 	}
 	// Commit to leaving the failed goal before asking the sampler for another.
@@ -493,7 +558,7 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	float movement = std::fabs(dx) > view.size.x * 0.4f ? (dx > 0.0f ? 1.0f : -1.0f) : 0.0f;
 	// Active weapon-specific combat spacing & strafe-weave: never freeze into
 	// a stationary turret inside combat range.
-	if (engaging && !this->refilling_ && !recovering && !finishing && !wounded_disengaging && !seek_fill)
+	if (engaging && !this->refilling_ && !recovering && !finishing && !wounded_disengaging)
 	{
 		movement = this->combat_movement(view, *enemy, wounded, enemy_wounded);
 	}
@@ -553,7 +618,21 @@ void MatchBot::decide(const MatchBotObservation& view, const MatchBotObservation
 	}
 	else if (this->has_paint_goal_)
 	{
-		aim = this->paint_goal_ - view.center;
+		// Clear a stale non-deliberate paint goal once the bot reaches or
+		// passes it, without discarding a driver-checked support_paint aim.
+		const float dx_paint = this->paint_goal_.x - view.center.x;
+		const bool behind = dx_paint * this->heading_ < -view.size.x * 0.25f;
+		const bool close = std::fabs(dx_paint) <= view.size.x * 0.5f &&
+			std::fabs(this->paint_goal_.y - view.center.y) <= view.size.y * 0.5f;
+		if (!this->deliberate(view.weapon) && !view.support_paint && (behind || close))
+		{
+			this->has_paint_goal_ = false;
+			targeted = false;
+		}
+		else
+		{
+			aim = this->paint_goal_ - view.center;
+		}
 	}
 	else { targeted = false; }
 	if (aim.length_squared() > 0.0f)
@@ -676,8 +755,11 @@ void MatchBot::update_ride_state(const MatchBotObservation& view, const BotTunin
 		{ this->ride_unpainted_ = view.support_unpainted; this->ride_stalled_ = 0; }
 		else if (!this->refilling_ && (!view.refill_enabled || !view.shot_empty))
 		{
-			const int shots = static_cast<int>(std::ceil(2.0 * static_cast<double>(
-				this->tuning_->weapon(view.weapon).details.shoot_interval) * simulation::simulation_hz));
+			const double raw_shots = std::ceil(2.0 * static_cast<double>(
+				this->tuning_->weapon(view.weapon).details.shoot_interval) * simulation::simulation_hz);
+			const int shots = !std::isfinite(raw_shots) || raw_shots <= 0.0 ? 0 :
+				(raw_shots >= static_cast<double>((std::numeric_limits<int>::max)())
+					? (std::numeric_limits<int>::max)() : static_cast<int>(raw_shots));
 			if (++this->ride_stalled_ >= std::max(policy.progress_window_steps, shots))
 			{
 				this->ride_hold_left_ = 0;
@@ -757,6 +839,13 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 		this->react_in_ = this->tuning_->bot(this->difficulty_).reaction_steps;
 		this->progress_origin_ = view.center;
 	}
+	// Cache one-way obstacle flags once per tick to avoid O(O * S) scans in
+	// ascent/route/standing helpers.
+	this->obstacle_one_way_.resize(view.obstacles.size());
+	for (size_t index = 0; index < view.obstacles.size(); ++index)
+	{
+		this->obstacle_one_way_[index] = is_one_way_obstacle(view.supports, view.obstacles[index]) ? 1u : 0u;
+	}
 	const BotTuning& policy = this->tuning_->bots();
 	// Expire visited platform memory after ~14s of non-climbing play so
 	// surviving bots reclaim stolen turf without expiring the base of a
@@ -797,6 +886,14 @@ PlayerInputData MatchBot::think(const MatchBotObservation& view)
 		this->has_goal_ = false;
 		this->has_route_goal_ = false;
 		this->has_territory_goal_ = false;
+	}
+	else if (this->has_descent_goal_ && this->finish_left_ == 0 &&
+		!this->ascending_ && !this->climbing_ramp_ && view.grounded &&
+		std::fabs(this->goal_.x - view.center.x) <= view.size.x * 0.5f &&
+		std::fabs(this->goal_.y - view.center.y) <= view.size.y)
+	{
+		this->has_goal_ = false;
+		this->has_descent_goal_ = false;
 	}
 	if (this->recovery_left_ == 0 && this->replan_in_-- <= 0) { this->choose_territory(view); }
 	if (!view.grounded) { this->cached_support_open_ = false; }

@@ -245,7 +245,7 @@ int main(int argc, char** argv)
                 Costs roster_costs;
                 for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
                 {
-                    for (int rotation = 0; rotation < 5; ++rotation)
+                    for (int rotation = 0; rotation < 6; ++rotation)
                     {
                         roster_costs.append(run(world, { stage, count, rotation, difficulty }, moved, bots));
                         ++trials;
@@ -259,12 +259,12 @@ int main(int argc, char** argv)
         }
         report("all", all);
         std::cout << "MEASURE bot scan cost trials=" << trials << " bots_moved=" << moved << '/' << bots << '\n';
-        const int expected_trials = static_cast<int>(std::size(stages)) * 3 * 3 * 5;
-        const int expected_bots = static_cast<int>(std::size(stages)) * 6 * 3 * 5;
+        const int expected_trials = static_cast<int>(std::size(stages)) * 3 * 3 * 6;
+        const int expected_bots = static_cast<int>(std::size(stages)) * 6 * 3 * 6;
         require(trials == expected_trials && bots == expected_bots && moved == bots,
             "A scan-cost bot did not move");
         std::cout << "PASS " << trials << " bounded 1-3 bot scan-cost trials over " << std::size(stages)
-            << " shipped arenas, five tool rotations (covering six tools) and three "
+            << " shipped arenas, six tool rotations (covering all six tools including bots=1 sprayer) and three "
             "difficulties, 1800 active steps each; every bot moved; timings are measurements against a "
             << std::setprecision(1) << frame_budget_us / 1000.0 << " ms frame\n";
         return 0;

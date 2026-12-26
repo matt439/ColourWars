@@ -538,6 +538,13 @@ void DebugDirectorImpl::continue_recording(const DebugMatchView& match)
 
 void DebugDirectorImpl::stop_playing(const std::string& reason)
 {
+	// Release a replay-held pause (leaving user pauses untouched) even when
+	// player_ is already null after returning to menus or calling `play stop`.
+	if (this->replay_hold_ && this->clock_.paused())
+	{
+		this->clock_.set_paused(false);
+	}
+	this->replay_hold_ = false;
 	if (this->player_ == nullptr)
 	{
 		return;

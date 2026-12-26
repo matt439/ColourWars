@@ -1,3 +1,15 @@
+namespace remembered_setup_access
+{
+    template<class Tag, typename Tag::Type Member> struct Access
+    {
+        friend typename Tag::Type gm_member(Tag) { return Member; }
+    };
+    struct OnMatchEndedTag { using Type = void (GameMenu::*)(const GameMenu::MatchReturn&); friend Type gm_member(OnMatchEndedTag); };
+    struct MatchSetupTag { using Type = std::unique_ptr<MatchSetup> GameMenu::*; friend Type gm_member(MatchSetupTag); };
+    template struct Access<OnMatchEndedTag, &GameMenu::on_match_ended>;
+    template struct Access<MatchSetupTag, &GameMenu::match_setup_>;
+}
+
 // One real GameMenu flow, then a separate process reads the same private save.
 // Only input snapshots are scripted; no production state/test getter is added.
 std::string remembered_setup_bytes(const std::filesystem::path& path)
@@ -358,4 +370,191 @@ void remembered_setup_matrix(Application& app, Registry<LevelLoadedInfo>& levels
     { std::ofstream done(completed); done << committed << '\n'; require(done.good(), "Cannot retain writer completion evidence"); }
     require(evidence.good(), "Remembered setup writer evidence write failed");
     std::cout << "PASS remembered setup actual normal GameMenu start/save, editable/cancelled choices, sparse explicit joining, Pause Restart and two drawn series rounds; Debug script/bot/replay exclusions where compiled; separate reader required for process relaunch\n";
+
+    // CR26-062: ProfilesMenu interactive UI state machine + MainMenuJoin
+    // pre_profile_boost_ save/restore (isolated save so writer evidence stays intact).
+    {
+        const auto profiles_root = output / "profiles-ui-profile";
+        const acceptance::IsolatedSave profiles_iso(profiles_root);
+        Save psave;
+        SettingsSession psession(psave);
+        psession.load_save_file();
+        PlaySettings pquiet = psession.play_settings();
+        pquiet.music_volume = pquiet.sfx_volume = 0;
+        pquiet.reduce_effects = true;
+        require(psession.set_play_settings_and_save(pquiet), "Cannot seed profiles UI preferences");
+        GameData pdata;
+        pdata.set_application(&app);
+        pdata.set_save(&psave);
+        pdata.set_settings_session(&psession);
+        pdata.set_stage_catalog(&stage_catalog);
+        pdata.set_tuning(&tuning);
+        pdata.set_presentation(&presentation);
+        MenuInput pinput(app.gamepads(), app.keyboard(), &tuning);
+        MatchSetup psetup;
+        MenuContext pcontext(&pdata, &pinput, &psetup);
+        const auto ptap = [&](int slot, GamepadButton button)
+        {
+            hold(slot, button, true); tick(); hold(slot, button, false); tick(); tick(0.05f);
+        };
+        const auto open_profiles = [&](int opening_slot = -1)
+        {
+            stack.clear();
+            painter_scripted_pads::states = {};
+            for (int slot = 0; slot < 4; ++slot) { painter_scripted_pads::states[static_cast<size_t>(slot)].connected = true; }
+            poll_gamepads(app); poll_gamepads(app); pinput.reset_actions();
+            stack.push(std::make_unique<ResumeProbeRoot>());
+            stack.push(std::make_unique<ProfilesMenu>(&pcontext, opening_slot));
+            tick();
+        };
+
+        // Empty list opens focused on New; pressing A creates PLAYER 1 and enters NameEdit.
+        open_profiles();
+        ptap(0, GamepadButton::a);
+        require(psave.profiles().list.size() == 1 && psave.profiles().list[0].name == "PLAYER 1",
+            "ProfilesMenu New did not create PLAYER 1");
+        // Confirming default name leaves NameEdit cleanly; then edit first char and save.
+        ptap(0, GamepadButton::a);
+        ptap(0, GamepadButton::a); // Re-enter NameEdit on Name row
+        ptap(0, GamepadButton::dpad_up); // Advance cursor 0 character
+        ptap(0, GamepadButton::b); // Cancel edit -> original name kept
+        require(psave.profiles().list[0].name == "PLAYER 1",
+            "ProfilesMenu Back in NameEdit did not cancel rename");
+        ptap(0, GamepadButton::a);
+        ptap(0, GamepadButton::dpad_up);
+        ptap(0, GamepadButton::a);
+        const std::string renamed = psave.profiles().list[0].name;
+        require(renamed != "PLAYER 1", "ProfilesMenu NameEdit confirm did not persist renamed profile");
+
+        // Move to Boost row, increase by 1; move to Wearer row, assign Pad 1.
+        ptap(0, GamepadButton::dpad_down);
+        ptap(0, GamepadButton::dpad_right);
+        require(psave.profiles().list[0].boost == 1, "ProfilesMenu Boost row did not update profile boost");
+        ptap(0, GamepadButton::dpad_down);
+        ptap(0, GamepadButton::dpad_right);
+        require(psession.profile_wearer(0) == 0 && psession.worn_profile(0) == 0,
+            "ProfilesMenu Wearer row did not equip profile onto Pad 1");
+
+        // Create second profile, attempt duplicate rename -> refused, name retained.
+        ptap(0, GamepadButton::dpad_down); // New
+        ptap(0, GamepadButton::a);
+        require(psave.profiles().list.size() == 2, "ProfilesMenu did not create second profile");
+        const std::string second_default = psave.profiles().list[1].name;
+        // Cancel initial edit, set boost 2, then open with opening_slot=0 to confirm focus on worn profile.
+        ptap(0, GamepadButton::b);
+        ptap(0, GamepadButton::dpad_down); // Boost
+        ptap(0, GamepadButton::dpad_right);
+        ptap(0, GamepadButton::dpad_right);
+        require(psave.profiles().list[1].boost == 2, "ProfilesMenu did not set second profile boost to 2");
+        // Try renaming second profile to match first profile (duplicate name rejection).
+        bool saved_dup = false;
+        const int dup_index = psession.add_profile_and_save("A", -1, saved_dup);
+        require(saved_dup && dup_index == 2, "Could not seed third profile for duplicate-name UI test");
+        open_profiles(0); // Pad 1 wears profile 0 -> should open focused on profile 0
+        ptap(0, GamepadButton::dpad_down); // Name row of profile 0
+        ptap(0, GamepadButton::a);
+        const Frame before_dup = stack_frame(app);
+        ptap(0, GamepadButton::a); // confirm same name keeps it
+        static_cast<void>(before_dup);
+        require(psave.profiles().list[0].name == renamed, "ProfilesMenu kept own name failed");
+
+        // Two-step Delete: first press arms only; second press deletes.
+        ptap(0, GamepadButton::dpad_down); // Boost
+        ptap(0, GamepadButton::dpad_down); // Wearer
+        ptap(0, GamepadButton::dpad_down); // New
+        ptap(0, GamepadButton::dpad_down); // Delete
+        const size_t before_delete = psave.profiles().list.size();
+        ptap(0, GamepadButton::a);
+        require(psave.profiles().list.size() == before_delete,
+            "ProfilesMenu first Delete press deleted before confirmation");
+        ptap(0, GamepadButton::a);
+        require(psave.profiles().list.size() == before_delete - 1,
+            "ProfilesMenu second Delete press did not delete the armed profile");
+        require(psession.worn_profile(0) == -1,
+            "Deleting worn profile did not clear Pad 1 wearer");
+
+        // Reload from disk to verify persistence.
+        Save preloaded;
+        preloaded.load_save_file();
+        require(preloaded.profiles().list.size() == before_delete - 1 &&
+            preloaded.profiles().list[0].name == second_default &&
+            preloaded.profiles().list[0].boost == 2,
+            "ProfilesMenu changes did not persist on disk reload");
+
+        // MainMenuJoin pre_profile_boost_ save/restore when cycling a worn profile on/off.
+        psession.wear_profile(0, -1);
+        psetup = MatchSetup();
+        psetup.set_player_count(2);
+        psetup.set_player_handicap(0, 1);
+        stack.clear();
+        painter_scripted_pads::states = {};
+        painter_scripted_pads::states[0].connected = true;
+        painter_scripted_pads::states[1].connected = true;
+        poll_gamepads(app); poll_gamepads(app); pinput.reset_actions();
+        stack.push(std::make_unique<ResumeProbeRoot>());
+        stack.push(std::make_unique<MainMenuJoin>(&pcontext));
+        tick();
+        ptap(0, GamepadButton::a); // Claim seat 0 with pad 0
+        require(psetup.player_index_for_slot(0) == 0 && psetup.player_settings()[0].handicap == 1,
+            "Join fixture did not claim seat 0 with initial handicap 1");
+        ptap(0, GamepadButton::x); // Shuffle -> wear profile 0 (boost == 2)
+        require(psession.worn_profile(0) == 0 && psetup.player_settings()[0].handicap == 2,
+            "Join profile wear did not apply worn profile boost 2");
+        ptap(0, GamepadButton::x); // Cycle to profile 1 ("A", boost == 0)
+        require(psession.worn_profile(0) == 1 && psetup.player_settings()[0].handicap == 0,
+            "Join profile cycle did not apply second profile boost");
+        ptap(0, GamepadButton::x); // Cycle off to none -> restore pre_profile_boost_ (1)
+        require(psession.worn_profile(0) == -1 && psetup.player_settings()[0].handicap == 1,
+            "Join cycling off worn profile did not restore pre_profile_boost_ handicap 1");
+        stack.clear();
+        std::cout << "PASS ProfilesMenu UI state machine and MainMenuJoin pre_profile_boost_ save/restore\n";
+    }
+
+    // CR26-064: GameMenu::on_match_ended propagates reclaimed pad devices on
+    // change_teams, change_weapons, and change_level.
+    {
+        using namespace remembered_setup_access;
+        const auto reclaimed_root = output / "reclaimed-devices-profile";
+        const acceptance::IsolatedSave reclaimed_iso(reclaimed_root);
+        Save rsave;
+        SettingsSession rsession(rsave);
+        rsession.load_save_file();
+        PlaySettings rquiet = rsession.play_settings();
+        rquiet.music_volume = rquiet.sfx_volume = 0;
+        rquiet.reduce_effects = true;
+        require(rsession.set_play_settings_and_save(rquiet), "Cannot seed reclaimed-devices preferences");
+        GameData rdata;
+        rdata.set_application(&app);
+        rdata.set_save(&rsave);
+        rdata.set_settings_session(&rsession);
+        rdata.set_stage_catalog(&stage_catalog);
+        rdata.set_tuning(&tuning);
+        rdata.set_presentation(&presentation);
+        for (const EndMenuAction action : { EndMenuAction::change_teams,
+            EndMenuAction::change_weapons, EndMenuAction::change_level })
+        {
+            stack.clear();
+            auto owned_menu = std::make_unique<GameMenu>(&rdata);
+            GameMenu* gm = owned_menu.get();
+            stack.push(std::move(owned_menu));
+            MatchSetup* setup_ptr = (gm->*gm_member(MatchSetupTag{})).get();
+            require(setup_ptr != nullptr, "GameMenu did not allocate MatchSetup");
+            setup_ptr->set_player_count(2);
+            setup_ptr->set_player_team(0, PlayerTeam::a);
+            setup_ptr->set_player_team(1, PlayerTeam::b);
+            setup_ptr->begin_input_claims(0);
+            require(setup_ptr->claim_input_slot(1), "Could not claim pad 1 for reclaim check");
+            GameMenu::MatchReturn ret;
+            ret.action = action;
+            ret.pad_devices = input_slots::per_pad(-1);
+            ret.pad_devices[0] = 2; // Pad 2 reclaimed slot 0's seat.
+            ret.pad_devices[1] = 1;
+            (gm->*gm_member(OnMatchEndedTag{}))(ret);
+            require(setup_ptr->device_slot(0) == 2 && setup_ptr->device_slot(1) == 1 &&
+                setup_ptr->player_index_for_device(2) == 0 && setup_ptr->player_index_for_device(0) == -1,
+                "GameMenu::on_match_ended did not propagate reclaimed pad device mapping");
+            stack.clear();
+        }
+        std::cout << "PASS GameMenu::on_match_ended reclaimed-device propagation across change_teams/change_weapons/change_level\n";
+    }
 }

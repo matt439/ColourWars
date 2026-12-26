@@ -91,6 +91,11 @@ public:
 	// Move a human pad seat onto a pad no seat reads. Returns false and
 	// changes nothing otherwise; moving back to its own slot is allowed.
 	bool move_to_device(int slot, int device);
+	// Atomically apply a full pad-device mapping (e.g. reclaimed devices
+	// returning from a match). Succeeds without partial writes even on swaps
+	// or chained reclaims; returns false if active human pad seats collide or
+	// reference an invalid device.
+	bool set_pad_devices(const std::array<int, input_slots::pad_count>& devices);
 
 private:
 	void reset_devices();

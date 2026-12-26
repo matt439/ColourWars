@@ -40,6 +40,9 @@ public:
 	bool running() const { return !this->frames_.empty(); }
 	// Inside tick(), running a statement: `wait` and a nested `exec` are legal.
 	bool executing() const { return this->executing_; }
+	// True while executing a statement sourced from a script file (not launch
+	// arguments or the interactive console).
+	bool in_file_script() const;
 
 	// Pushes a frame: nested from inside a running statement, or onto an
 	// empty stack, or (`force`, for launch and autoexec) always. Refused with

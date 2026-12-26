@@ -68,8 +68,17 @@ def check_changes(event_name, event, cwd=None):
     commits = comparison(event_name, event, cwd)
     if commits is None:
         # Manual runs still lint the latest commit and always run full CI.
-        subprocess.run(["git", "show", "--format=", "--check", "HEAD", "--"],
-                       cwd=cwd, check=True)
+        # git show defaults to --cc on merges, which is empty for clean merges.
+        has_parent = subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", "HEAD^1"],
+            cwd=cwd, capture_output=True, check=False).returncode == 0
+        if has_parent:
+            subprocess.run(["git", "diff", "--no-ext-diff", "--no-renames",
+                            "--ignore-submodules=none", "--check", "HEAD^1", "HEAD", "--"],
+                           cwd=cwd, check=True)
+        else:
+            subprocess.run(["git", "show", "--format=", "--check", "HEAD", "--"],
+                           cwd=cwd, check=True)
         return False
 
     base, head = commits

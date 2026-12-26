@@ -109,7 +109,7 @@ try {
     $cachePath = Join-Path $build 'CMakeCache.txt'
     Assert-Check (Test-Path -LiteralPath $cachePath -PathType Leaf) "No configured build at $build. Run without -SkipBuild first."
     $cache = @{}
-    foreach ($line in Get-Content -LiteralPath $cachePath) {
+    foreach ($line in Get-Content -LiteralPath $cachePath -Encoding utf8) {
         if ($line -match '^([^/#][^:]*):[^=]*=(.*)$') { $cache[$Matches[1]] = $Matches[2] }
     }
     Assert-Check ($cache.ContainsKey('CMAKE_HOME_DIRECTORY') -and $cache.ContainsKey('CMAKE_BUILD_TYPE')) 'The build cache lacks source/configuration provenance.'
@@ -306,7 +306,7 @@ include(cmake/release_assets.cmake)
     finally { Exit-QuietGame $previousQuietGame }
     $receipts = @(Get-ChildItem -LiteralPath $startupOutput -Filter result.json -Recurse -File)
     Assert-Check ($receipts.Count -eq 1) 'Expected exactly one fresh startup result receipt.'
-    $startup = Get-Content -LiteralPath $receipts[0].FullName -Raw | ConvertFrom-Json
+    $startup = Get-Content -LiteralPath $receipts[0].FullName -Raw -Encoding utf8 | ConvertFrom-Json
     Assert-Check ($startup.outcome -eq 'passed') 'Fresh registered game startup did not pass its required content checks.'
     $result.startup = [ordered]@{ receipt = $receipts[0].FullName; sha256 = Get-Hash $receipts[0].FullName; outcome = $startup.outcome }
     Assert-Inventory $after (Get-Inventory $scratch)

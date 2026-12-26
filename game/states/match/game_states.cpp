@@ -115,14 +115,7 @@ void GameMenu::on_match_ended(const MatchReturn& result)
 {
 	const auto apply_reclaimed_devices = [&]
 	{
-		for (int slot = 0; slot < input_slots::pad_count; ++slot)
-		{
-			const int device = result.pad_devices[static_cast<size_t>(slot)];
-			if (this->match_setup_->player_index_for_slot(slot) != -1 && device >= 0)
-			{
-				(void)this->match_setup_->move_to_device(slot, device);
-			}
-		}
+		(void)this->match_setup_->set_pad_devices(result.pad_devices);
 	};
 	switch (result.action)
 	{
@@ -312,13 +305,14 @@ void GameLevel::build_and_enter_level()
 	this->menu_context_->reset_connection_audio();
 	this->resume_audio_ = std::make_unique<ResumeAudio>(this->data()->audio_resources(),
 		*this->data()->presentation());
+	this->series_sound_played_ = false;
+	this->level_suspended_ = false;
 	if (!this->context()->active()) { this->on_deactivated(); }
 	// The build hooks may have changed the director's gate.
 	this->sync_rumble(this->gate());
 
 	// Discard loading time so fixed-step updates do not advance the new match
 	// to catch up with the time spent building it.
-	this->level_suspended_ = false;
 	this->data()->application()->reset_elapsed_time();
 }
 
@@ -401,6 +395,11 @@ void GameLevel::on_deactivated()
 		return;
 	}
 	this->resume_audio_->stop();
+	if (this->level_suspended_ || this->suspension_.covered())
+	{
+		this->level_->pause_audio();
+		return;
+	}
 	this->suspend_level();
 	this->data()->debug().match_suspended(*this);
 }
@@ -518,7 +517,11 @@ void GameLevel::update(float dt)
 			this->level_->prepare_resume(resumed.seats);
 			this->data()->debug().match_resumed(*this, resumed.seats);
 			this->level_->emphasise_players();
-			if (this->suspension_.audio_may_play(gate)) { this->level_->resume(); }
+			if (this->suspension_.audio_may_play(gate))
+			{
+				this->level_suspended_ = false;
+				this->level_->resume();
+			}
 		}
 		else if (dt > 0.0f)
 		{
@@ -546,6 +549,7 @@ void GameLevel::update(float dt)
 			!this->post_match_timelapse_done_ &&
 			!this->level_->practice() &&
 			this->settings_.player_count() > 1 &&
+			!this->data()->settings_session()->play_settings().reduce_effects &&
 			this->tape_.playable() &&
 			this->timelapse_speed_ == 0 &&
 			debug.allow_post_match_timelapse())
@@ -595,7 +599,25 @@ void GameLevel::step_match(const std::vector<SlotInput>& inputs, float dt,
 			}
 		}
 	}
+	const auto alive_before = [&]
+	{
+		std::array<bool, max_players> alive{};
+		for (int i = 0; i < this->level_->player_count() && i < max_players; ++i)
+		{
+			alive[static_cast<std::size_t>(i)] = this->level_->player(i).state() != PlayerState::dead;
+		}
+		return alive;
+	}();
 	this->level_->update(commands.seats, dt, &this->tape_recorder_);
+	for (int i = 0; i < this->level_->player_count() && i < max_players; ++i)
+	{
+		const Player& participant = this->level_->player(i);
+		if (alive_before[static_cast<std::size_t>(i)] && participant.state() == PlayerState::dead &&
+			!this->level_->is_bot(i))
+		{
+			this->player_input_->release_toggle(participant.player_num());
+		}
+	}
 	if (!gate.focused) { this->level_->pause_audio(); }
 	this->drain_rumble(dt, gate);
 }
@@ -739,7 +761,11 @@ void GameLevel::on_pause_menu_closed(const PauseMenuAction& action)
 	{
 		const SuspensionGate gate = this->gate();
 		this->begin_resume_countdown(gate);
-		if (this->suspension_.audio_may_play(gate)) { this->level_->resume(); }
+		if (this->suspension_.audio_may_play(gate))
+		{
+			this->level_suspended_ = false;
+			this->level_->resume();
+		}
 		break;
 	}
 	case PauseMenuAction::restart:
@@ -837,9 +863,12 @@ bool GameLevel::save_finished_arena()
 
 void GameLevel::open_end_menu()
 {
+	const bool play_series_sound = this->session_.is_series() && this->session_.complete() &&
+		!this->series_sound_played_;
+	if (play_series_sound) { this->series_sound_played_ = true; }
 	this->context()->push<EndMenuAction>(
 		std::make_unique<EndMenuInitial>(this->menu_context_.get(), this->session_,
-			offers_watch_replay(this->tape_, *this->level_)),
+			offers_watch_replay(this->tape_, *this->level_), play_series_sound),
 		[this](const EndMenuAction& action)
 		{
 			this->on_end_menu_closed(action);

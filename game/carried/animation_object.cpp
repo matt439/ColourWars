@@ -2,7 +2,7 @@
 // Carried from Labrador v0.2.0; v0.3.0 removes this type (730dd99,
 // "A game that used one should copy the class ... into its own source").
 // Shape unchanged; it lives in colourwars:: so it can never be ambiguous with
-// an engine type. See docs/review/engine-reports.md, HYG#25.
+// an engine type. See docs/records/engine-reports-closed.md, HYG#25.
 #include "game/carried/animation_object.h"
 #include "engine/math/rectanglef.h"
 #include "engine/math/rectanglei.h"
@@ -29,6 +29,16 @@ namespace colourwars
 					"resolve_sheet_strip makes a resolved one.");
 			}
 			return strip;
+		}
+
+		const RenderResources* render_table_of(const RenderResources* render_resources)
+		{
+			if (render_resources == nullptr)
+			{
+				throw std::logic_error("AnimationObject has no RenderResources "
+					"to reach a sprite sheet through.");
+			}
+			return render_resources;
 		}
 	}
 
@@ -66,12 +76,14 @@ namespace colourwars
 
 	const AnimationStrip& AnimationObject::animation_strip() const
 	{
+		(void)render_table_of(this->render_resources());
 		return this->sprite_sheet()->animation_strip(this->strip_);
 	}
 
 	void AnimationObject::draw(DrawList& draw_list,
 		const RectangleF& destination_rectangle) const
 	{
+		(void)render_table_of(this->render_resources());
 		SpriteSheetObject::sprite_sheet()->draw(draw_list,
 			this->source_rectangle(),
 			destination_rectangle,
@@ -81,25 +93,13 @@ namespace colourwars
 			this->flip(),
 			this->layer_depth());
 	}
-	void AnimationObject::draw(DrawList& draw_list,
-		const Vector2F& position, float scale) const
-	{
-		SpriteSheetObject::sprite_sheet()->draw(draw_list,
-			this->source_rectangle(),
-			position,
-			this->colour(),
-			this->draw_rotation(),
-			this->origin(),
-			scale,
-			this->flip(),
-			this->layer_depth());
-	}
 
 	void AnimationObject::draw_with(DrawList& draw_list,
 		const RectangleF& destination_rectangle,
 		const Colour& colour,
 		SpriteFlip flip) const
 	{
+		(void)render_table_of(this->render_resources());
 		SpriteSheetObject::sprite_sheet()->draw(draw_list,
 			this->source_rectangle(),
 			destination_rectangle,
@@ -151,10 +151,6 @@ namespace colourwars
 	{
 		this->paused_ = false;
 	}
-	void AnimationObject::pause()
-	{
-		this->paused_ = true;
-	}
 	void AnimationObject::set_frame_index(int frame_index)
 	{
 		if (frame_index < 0 ||
@@ -175,7 +171,7 @@ namespace colourwars
 	{
 		// Checked against the table before anything is assigned, so a throw
 		// leaves the object playing what it played.
-		std::ignore = this->render_resources()->sprite_sheet(
+		std::ignore = render_table_of(this->render_resources())->sprite_sheet(
 			resolved(strip).sheet())->animation_strip(strip.strip());
 
 		this->set_sprite_sheet(strip.sheet());
@@ -184,13 +180,6 @@ namespace colourwars
 		this->reset();
 	}
 
-	void AnimationObject::set_animation_strip_and_reset(const std::string& sprite_sheet,
-		const std::string& animation_strip)
-	{
-		this->set_animation_strip_and_reset(
-			this->render_resources()->resolve_sheet_strip(sprite_sheet,
-				animation_strip));
-	}
 	void AnimationObject::set_frame_time(float frame_time)
 	{
 		this->frame_time_ = frame_time;

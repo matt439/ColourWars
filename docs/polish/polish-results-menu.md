@@ -92,8 +92,10 @@ scripts/check-painter.ps1 -Preset x64-debug -SkipBuild -PauseMenuOnly
 scripts/check-painter.ps1 -Preset x64-debug -SkipBuild -EndMenuOnly
 ```
 
-Use `x64-release` for the Release checks. Remaining menus, selection cards and
-stage preview stay open under `POL#16`. Reference-arena composition, movement
+Use `x64-release` for the Release checks. (At this baseline remaining menus,
+selection cards and stage preview were open under `POL#16`; `TODO.md` now
+narrows `POL#16` to Crossfeed's drafting canvas and the November 14 arena
+backdrops.) Reference-arena composition, movement
 feel, physical controllers and listening acceptance retain their TODO owners.
 
 ## Single-match score-basis clarification (2026-11-15)

@@ -2,16 +2,15 @@
 // Carried from Labrador v0.2.0; v0.3.0 removes this type (730dd99,
 // "A game that used one should copy the class ... into its own source").
 // Shape unchanged; it lives in colourwars:: so it can never be ambiguous with
-// an engine type. See docs/review/engine-reports.md, HYG#25.
+// an engine type. See docs/records/engine-reports-closed.md, HYG#25.
 #include "game/carried/moving_object.h"
 
 using namespace labrador;
 
 namespace colourwars
 {
-	MovingObject::MovingObject(const Vector2F& velocity, float rotation) :
-		velocity_(velocity),
-		rotation_(rotation)
+	MovingObject::MovingObject(const Vector2F& velocity) :
+		velocity_(velocity)
 	{
 
 	}
@@ -47,13 +46,5 @@ namespace colourwars
 	void MovingObject::alter_velocity_y(float y)
 	{
 		this->velocity_.y += y;
-	}
-	float MovingObject::rotation() const
-	{
-		return this->rotation_;
-	}
-	void MovingObject::set_rotation(float rotation)
-	{
-		this->rotation_ = rotation;
 	}
 }

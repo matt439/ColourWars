@@ -122,7 +122,7 @@ namespace
 		return *difficulty;
 	}
 
-	void validate_roster(const MatchSetup& settings, const std::filesystem::path& path)
+	void validate_roster(const MatchSetup& settings, int layout, const std::filesystem::path& path)
 	{
 		const std::vector<SeatSetup>& seats = settings.player_settings();
 		if (!valid_player_count(static_cast<int>(seats.size())))
@@ -150,7 +150,6 @@ namespace
 			else { fail(path, "controller must be human or bot"); }
 		}
 		const int humans = settings.human_count();
-		const int layout = static_cast<int>(settings.screen_layout());
 		// Seat 1 is a human, checked above, so there is a layout for them.
 		const int expected = static_cast<int>(layout_for_humans(humans));
 		if (layout != expected)
@@ -370,7 +369,7 @@ namespace
 	void write_round(std::ostream& out, const ReplayFile& file, const std::filesystem::path& path)
 	{
 		const MatchSetup& roster = file.tape.settings();
-		validate_roster(roster, path);
+		validate_roster(roster, static_cast<int>(roster.screen_layout()), path);
         validate_canopies(file.final_print, roster, file.updates, path);
         if (file.final_print.horizontal_motion)
         { validate_motion(*file.final_print.horizontal_motion, roster.player_settings().size(),
@@ -647,17 +646,31 @@ namespace
 			}
 		}
 		rebuilt.set_stage(setup.string("stage"));
-		rebuilt.set_best_of(setup.integer("best_of"));
+		const int best_of = setup.integer("best_of");
+		if (!valid_best_of(best_of))
+		{
+			fail(path, "settings best_of must be 1, 3 or 5");
+		}
+		rebuilt.set_best_of(best_of);
 		MatchVariant variant = MatchVariant::standard;
 		if (!read_match_variant(setup.identifier("variant"), variant))
 		{
 			fail(path, "settings variant must be standard or endless_paint");
 		}
 		rebuilt.set_variant(variant);
-		if (setup.has("duration")) { rebuilt.set_duration(setup.number("duration")); }
+		if (setup.has("duration"))
+		{
+			const float duration = setup.number("duration");
+			if (!std::isfinite(duration) || !(duration > 0.0f))
+			{
+				fail(path, "settings duration must be finite and positive");
+			}
+			rebuilt.set_duration(duration);
+		}
 		// Bots remain participants but have no split-screen pane.
-		rebuilt.set_screen_layout(static_cast<labrador::ScreenLayout>(setup.integer("layout")));
-		validate_roster(rebuilt, path);
+		const int layout = setup.integer("layout");
+		validate_roster(rebuilt, layout, path);
+		rebuilt.set_screen_layout(static_cast<labrador::ScreenLayout>(layout));
 
 		file.updates = root.integer("updates");
 
@@ -691,7 +704,16 @@ namespace
 					" steps, seat 1 " + std::to_string(by_seat.front().size()));
 			}
 		}
+		if (by_seat.front().size() > static_cast<std::size_t>((std::numeric_limits<int>::max)()))
+		{
+			fail(path, "replay has too many steps");
+		}
 		const int steps = static_cast<int>(by_seat.front().size());
+		if (file.updates < steps)
+		{
+			fail(path, "updates (" + std::to_string(file.updates) +
+				") is smaller than recorded steps (" + std::to_string(steps) + ")");
+		}
 
 		// The tape, rebuilt as it was recorded: each gap before the step it
 		// preceded, in order.
@@ -753,11 +775,18 @@ namespace
 		}
 
 		const labrador::JsonValue checkpoints = root.array("checkpoints");
+		int prev_checkpoint = 0;
 		for (std::size_t i = 0; i < checkpoints.size(); ++i)
 		{
 			const labrador::JsonValue entry = checkpoints.at(i);
 			ReplayFile::Checkpoint checkpoint;
 			checkpoint.update = entry.integer("update");
+			if (checkpoint.update < prev_checkpoint || checkpoint.update > file.updates)
+			{
+				fail(path, "checkpoint " + std::to_string(i + 1) + " is at update " +
+					std::to_string(checkpoint.update) + ", negative, out of order or past final updates");
+			}
+			prev_checkpoint = checkpoint.update;
 			if (!parse_hex(entry.string("hash"), checkpoint.hash))
 			{
 				fail(path, "a checkpoint hash is not hex");
@@ -768,6 +797,11 @@ namespace
 		const labrador::JsonValue last = root.object("final");
 		MatchFingerprint& print = file.final_print;
 		print.updates = last.integer("updates");
+		if (print.updates != file.updates)
+		{
+			fail(path, "final.updates (" + std::to_string(print.updates) +
+				") does not match updates (" + std::to_string(file.updates) + ")");
+		}
 		if (!parse_hex(last.string("hash"), print.hash))
 		{
 			fail(path, "the final hash is not hex");
@@ -881,6 +915,14 @@ namespace replay_codec
 				return false;
 			}
 			values[i] = float_from_bits(bits);
+			if (!std::isfinite(values[i]))
+			{
+				return false;
+			}
+		}
+		if (values[3] < -labrador::pi || values[3] > labrador::pi)
+		{
+			return false;
 		}
 		input = PlayerInputData();
 		input.jump_pressed = (flags & 1u) != 0;
@@ -924,6 +966,7 @@ namespace replay_codec
 
 	std::vector<PlayerInputData> expand(const std::vector<std::string>& entries)
 	{
+		constexpr std::size_t max_total_steps = 10000000;
 		std::vector<PlayerInputData> inputs;
 		for (const std::string& entry : entries)
 		{
@@ -934,11 +977,15 @@ namespace replay_codec
 			{
 				const char* end = text.data() + star;
 				const auto result = std::from_chars(text.data(), end, count);
-				if (result.ec != std::errc() || result.ptr != end || count == 0 || count > 10000000)
+				if (result.ec != std::errc() || result.ptr != end || count == 0 || count > max_total_steps)
 				{
 					throw std::runtime_error("bad run count in input '" + entry + "'");
 				}
 				text.remove_prefix(star + 1);
+			}
+			if (count > max_total_steps - inputs.size())
+			{
+				throw std::runtime_error("input expands past maximum step count");
 			}
 			PlayerInputData input;
 			if (!decode(text, input))
@@ -1111,6 +1158,11 @@ ReplayFile ReplayFile::read(const std::filesystem::path& path)
 	ReplayFile file;
 	file.build = root.string("build");
 	file.dt_bits = hex_field(root, "dt", path);
+	const float dt = std::bit_cast<float>(file.dt_bits);
+	if (!std::isfinite(dt) || !(dt > 0.0f))
+	{
+		fail(path, "dt must be finite and positive");
+	}
 	if (!parse_hex(root.string("tuning_hash"), file.tuning_hash) ||
 		!parse_hex(root.string("presentation_hash"), file.presentation_hash))
 	{

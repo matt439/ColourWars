@@ -6,6 +6,10 @@
 
 void DebugClock::set_timescale(float scale)
 {
+	if (!std::isfinite(scale))
+	{
+		return;
+	}
 	this->timescale_ = std::clamp(scale, min_timescale, max_timescale);
 }
 
@@ -31,7 +35,12 @@ bool DebugClock::paused() const
 void DebugClock::request_steps(int count)
 {
 	this->paused_ = true;
-	this->pending_steps_ = std::clamp(this->pending_steps_ + count, 0, max_steps);
+	if (count <= 0)
+	{
+		return;
+	}
+	const int room = max_steps - this->pending_steps_;
+	this->pending_steps_ += std::min(count, std::max(0, room));
 }
 
 int DebugClock::pending_steps() const

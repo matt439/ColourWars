@@ -7,7 +7,22 @@ class ProjectileRolling final : public Projectile
 {
 public:
 	ProjectileRolling() = delete;
+	// Prefer the centre overload for standard shots. This overload offsets
+	// rectangle.top_left() by -col_rect_size * 0.5f, assuming top_left() is
+	// the spawn centre.
 	ProjectileRolling(const labrador::RectangleF& rectangle,
+		const labrador::Vector2F& velocity,
+		PlayerTeam team,
+		int player_num,
+		const labrador::Colour& team_colour,
+		labrador::RenderResources* render_resources,
+		labrador::RenderResources::SheetStrip strip,
+		const ProjectileTuning* tuning,
+		float rotation = 0.0f,
+		const labrador::Vector2F& origin = labrador::Vector2F::zero,
+		labrador::SpriteFlip flip = labrador::SpriteFlip::none,
+		float layer_depth = 0.0f);
+	ProjectileRolling(const labrador::Vector2F& centre,
 		const labrador::Vector2F& velocity,
 		PlayerTeam team,
 		int player_num,

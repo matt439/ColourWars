@@ -17,6 +17,7 @@
 #include "game/states/screen_music.h"
 #include "game/config/sound_groups.h"
 #include "game/objects/projectiles/projectile_jet.h"
+#include "game/objects/projectiles/projectile_spray.h"
 #include "engine/assets/sound_bank_loader.h"
 #include "engine/assets/sprite_sheet_loader.h"
 #include "engine/audio/null/recording.h"

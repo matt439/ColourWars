@@ -73,7 +73,8 @@ Of those, on 2026-11-05 the author accepted the arenas and movement at their cur
 values and waived the attended human-readability, physical-pad and listening
 checks (`POL#24`, the pad sessions, `ROAD#3`), which were not performed
 ([polish plan](../polish-plan.md)). The clock highlight closes that half
-of `GAP#5.4`; its fixed-step FPS display remains open.
+of `GAP#5.4`; its fixed-step FPS display was subsequently implemented
+([frame pacing](polish-frame-pacing.md)).
 
 The 53-file Release ZIP byte-matches all 26 reviewed runtime assets, including
 the revised presentation and unchanged accepted sound bank, and contains no

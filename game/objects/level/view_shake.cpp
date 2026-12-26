@@ -17,25 +17,28 @@ void ViewShake::update(float dt, bool enabled)
     if (this->remaining_ == 0.0f) { this->amplitude_ = 0.0f; }
 }
 
-void ViewShake::impulse(float amplitude)
+bool ViewShake::impulse(float amplitude)
 {
     // Replace a weaker active accent, never stack unbounded impulses. A lesser
     // event cannot extend a stronger one. Storage stays constant under 4P fire.
     if (this->presentation_ == nullptr || amplitude <= 0.0f ||
-        (this->remaining_ > 0.0f && amplitude < this->amplitude_)) { return; }
+        (this->remaining_ > 0.0f && amplitude < this->amplitude_)) { return false; }
     this->amplitude_ = amplitude;
     // Live tuning applies to the next impulse. An in-flight accent keeps its
     // envelope so reducing the duration cannot amplify the current offset.
     this->duration_ = this->presentation_->duration;
     this->cycles_ = this->presentation_->cycles;
     this->remaining_ = this->duration_;
+    return true;
 }
 
 void ViewShake::hurt()
 {
     if (this->presentation_ == nullptr || this->hurt_delay_ > 0.0f) { return; }
-    this->impulse(this->presentation_->hurt_amplitude);
-    this->hurt_delay_ = this->presentation_->repeat_delay;
+    if (this->impulse(this->presentation_->hurt_amplitude))
+    {
+        this->hurt_delay_ = this->presentation_->repeat_delay;
+    }
 }
 
 void ViewShake::eliminate()

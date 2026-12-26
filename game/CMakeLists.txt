@@ -434,7 +434,7 @@ file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/generated/game/version.rc.h"
 target_include_directories(colourwars_game PUBLIC "${PROJECT_BINARY_DIR}/generated")
 
 # Stage the same reviewed assets as Release, pruning stale files only inside
-# the build's five owned content directories. Root DLLs and other outputs stay.
+# the build's six owned content directories. Root DLLs and other outputs stay.
 # Run every build so asset-only edits/removals need no executable relink.
 add_custom_target(colourwars_content ALL
     COMMAND "${CMAKE_COMMAND}"

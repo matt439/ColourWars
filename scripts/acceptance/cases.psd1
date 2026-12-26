@@ -16,7 +16,8 @@
 #                the slowest cases in CI timings (acceptance-summary.json).
 #   SlowInDebug  Left out by -SkipSlowDebug for a quicker local Debug run:
 #                minutes each under Debug's checked iterators. CI runs them.
-#   Utf8Output   Its output is decoded as UTF-8; such a case runs serially.
+#   Utf8Output   Its output is decoded as UTF-8 (all probes decode UTF-8 per
+#                command via OwnedCommand and can run in parallel).
 #   Quick        An opt-in case short enough for every pull request; CI runs
 #                these in Release with -QuickOptIn.
 #   OwnLeg       Debug CI gives it a leg of its own (-OwnLegOnly; -SkipOwnLeg is
@@ -96,6 +97,7 @@ Cases = @(
         SlowInDebug = $true
     }
     @{
+        # Optional CLI sub-modes (--tools, --escape, --exchange) are manual-only design checks.
         Name = 'turbulence_blockout'
         StartRank = 13
     }
@@ -106,14 +108,11 @@ Cases = @(
         StartRank = 4
         SlowInDebug = $true
     }
-    @{
-        # The real game objects use the engine's audio seam unchanged. Its
-        # recording backend, compiled ahead of the static engine archive, lets
-        # this case observe sound calls without opening hardware.
-        Name = 'story_audio'
+    @{ Name = 'story_audio'
         StartRank = 7
         Sources = @('external/labrador/engine/audio/null/audio_device.cpp')
     }
+    @{ Name = 'music_streams' }
     @{
         Name = 'level_format'
         Arguments = @('game', 'repo')
@@ -192,8 +191,8 @@ Cases = @(
     @{ Name = 'cursor_marker' }
     @{
         # Reuses only the reviewed measurement and serializer, not their
-        # fixture or main. Its console output is UTF-8, decoded on its own
-        # after any parallel batch because native decoding is process-wide.
+        # fixture or main. Its console output is UTF-8, decoded per command
+        # via OwnedCommand.
         Name = 'balance_runner'
         Group = 'debug-only'
         Sources = @('scripts/acceptance/balance_regions/metrics.cpp', 'scripts/acceptance/balance_regions/csv.cpp')
@@ -261,12 +260,14 @@ Cases = @(
         Group = 'opt-in'
     }
     @{
+        # Optional CLI sub-modes (--routes, --replay, --pressure, --local-roles) are manual-only design checks.
         Name = 'turbulence_movers'
         Quick = $true
         Group = 'opt-in'
         LinkEditorDocument = $true
     }
     @{
+        # Optional CLI sub-modes (--tools, --comparison) are manual-only design checks.
         Name = 'turbulence_slopes'
         Quick = $true
         Group = 'opt-in'

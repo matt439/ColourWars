@@ -525,6 +525,11 @@ namespace
 	{
 		const PaintUnderfootTuning& underfoot = player.paint_underfoot;
 		const JsonValue player_json = root.object("player");
+		if (!std::isfinite(player.x_deacceleration + player.x_acceleration))
+		{
+			throw std::runtime_error(player_json.where() +
+				": 'x_deacceleration' plus 'x_acceleration' produces non-finite horizontal braking.");
+		}
 		if (player_json.has("paint_underfoot"))
 		{
 			const JsonValue effect = player_json.object("paint_underfoot");
@@ -595,6 +600,11 @@ namespace
 		// The vertical rates carry a direction in their sign (y is down), so
 		// only finiteness is required of them.
 		player.gravity = read_finite(json, "gravity");
+		if (!std::isfinite(player.gravity * player.ramp_gravity_multiplier))
+		{
+			throw std::runtime_error(json.where() +
+				": 'gravity' times 'ramp_gravity_multiplier' must be finite.");
+		}
 		player.jump_launch_velocity = read_finite(json, "jump_launch_velocity");
 		player.jump_acceleration = read_finite(json, "jump_acceleration");
 		// Zero leaves a jump with its launch velocity and no held boost.
@@ -837,7 +847,8 @@ namespace
 	}
 
 	ProjectileTuning read_projectile(const JsonValue& projectiles,
-		const char* key, ProjectileType type, float wind_stop_factor)
+		const char* key, ProjectileType type, float wind_stop_factor,
+		bool accepts_backdrop_splat = false)
 	{
 		// The mist alone fans its shots, and spray and mist are the two
 		// DiffusingProjectiles, the only kinds that act on a diffusion block.
@@ -851,7 +862,7 @@ namespace
 		{
 			known.push_back("diffusion");
 		}
-		if (type == ProjectileType::ball)
+		if (accepts_backdrop_splat)
 		{
 			known.push_back("backdrop_splat_radius");
 		}
@@ -1052,7 +1063,8 @@ GameTuning::GameTuning(const JsonDocument& document)
 		ProjectileType type, const char* key)
 	{
 		const size_t index = static_cast<size_t>(type);
-		this->projectiles_[index] = read_projectile(projectiles, key, type, wind_stop_factor);
+		this->projectiles_[index] = read_projectile(projectiles, key, type, wind_stop_factor,
+			type == ProjectileType::ball);
 		this->projectiles_[index].max_velocity = max_velocity;
 	};
 

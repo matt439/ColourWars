@@ -4,6 +4,33 @@
 #if COLOURWARS_DEV_TOOLS
 #include "game/debug/script/debug_script_runner.h"
 #include "game/debug/commands/debug_log.h"
+#include <algorithm>
+
+namespace
+{
+	bool ascii_equal_ci(std::string_view a, std::string_view b) noexcept
+	{
+		if (a.size() != b.size())
+		{
+			return false;
+		}
+		for (std::size_t i = 0; i < a.size(); ++i)
+		{
+			unsigned char ca = static_cast<unsigned char>(a[i]);
+			unsigned char cb = static_cast<unsigned char>(b[i]);
+			if (ca >= 'A' && ca <= 'Z') { ca = static_cast<unsigned char>(ca - 'A' + 'a'); }
+			if (cb >= 'A' && cb <= 'Z') { cb = static_cast<unsigned char>(cb - 'A' + 'a'); }
+			if (ca != cb) { return false; }
+		}
+		return true;
+	}
+}
+
+bool DebugScriptRunner::in_file_script() const
+{
+	return this->executing_ && std::any_of(this->frames_.begin(), this->frames_.end(),
+		[](const Frame& open) { return !open.keep_going; });
+}
 
 DebugStatus DebugScriptRunner::push(Frame frame, bool force)
 {
@@ -23,7 +50,7 @@ DebugStatus DebugScriptRunner::push(Frame frame, bool force)
 	}
 	for (const Frame& open : this->frames_)
 	{
-		if (open.name == frame.name)
+		if (ascii_equal_ci(open.name, frame.name))
 		{
 			return DebugStatus::failure("exec: " + frame.name + " is already running "
 				"(a script cannot exec itself)");

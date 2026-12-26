@@ -144,8 +144,16 @@ void KeyboardKeysMenu::refresh_capture_status()
 	const auto& copy = this->text().keyboard_jump;
 	if (this->capture_.phase() == KeyboardKeyCapture::Phase::holding)
 	{
-		this->set_status(copy.release_key(controls_text::desktop_label(copy.labels,
-			this->capture_.candidate_control(), this->data()->keyboard())));
+		if (this->capture_.is_holding_clear_key())
+		{
+			this->set_status(copy.release_clear());
+		}
+		else
+		{
+			this->set_status(copy.release_key(controls_text::desktop_label(copy.labels,
+				this->capture_.candidate_control(), this->data()->keyboard()),
+				this->data()->keyboard()));
+		}
 	}
 	else if (this->capture_.phase() == KeyboardKeyCapture::Phase::cancelling)
 	{

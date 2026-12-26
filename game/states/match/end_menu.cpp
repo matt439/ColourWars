@@ -32,8 +32,10 @@ bool EndMenuPage::debug_dismiss(bool leaving_match)
 	return true;
 }
 
-EndMenuInitial::EndMenuInitial(MenuContext* context, const Session& session, bool replay) :
-	EndMenuPage(context), session_(session), replay_(replay)
+EndMenuInitial::EndMenuInitial(MenuContext* context, const Session& session, bool replay,
+	bool play_series_sound) :
+	EndMenuPage(context), session_(session), replay_(replay),
+	play_series_sound_(play_series_sound)
 {
 
 }
@@ -223,7 +225,7 @@ void EndMenuInitial::init()
 	}
 	this->focus_.add(this->exit_.get(),
 		[choose] { choose(EndMenuAction::exit, false); });
-	if (this->session_.is_series() && this->session_.complete())
+	if (this->session_.is_series() && this->session_.complete() && this->play_series_sound_)
 	{
 		this->play_wave(this->resolve_wave(look.series_sound.name), look.series_sound.volume);
 	}

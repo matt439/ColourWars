@@ -116,7 +116,7 @@ void Level::draw_replay_banner(Renderer& renderer) const
 
 void Level::draw_countdown_text(DrawList& draw_list) const
 {
-	const bool getting_ready = this->state_ == LevelState::start_countdown;
+	const bool getting_ready = this->state_ == LevelState::start_countdown && this->start_timer_ > 0.0f;
 	const float beat_age = this->start_timer_ > 0.0f ?
 		std::min(this->tuning_->match().countdown - this->start_timer_,
 			std::ceil(this->start_timer_) - this->start_timer_) : -this->start_timer_;

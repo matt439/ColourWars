@@ -65,8 +65,10 @@ https://github.com/microsoft/DirectXTex
 
 `game/audio/paint_exe/` retains the replacement recordings, editable
 scores/recipes and exported WAVs for POL#22. The game and Release ZIP use the
-derived `game/content/sounds/paint_exe.xwb`, containing 115 WAV masters (99
-unchanged accepted masters and 16 pending attended listening).
+derived `game/content/sounds/paint_exe.xwb` (108 waves) and
+`game/content/music/*.ogg` (7 streamed looping music tracks), all derived from
+115 WAV masters (99 unchanged accepted masters and 16 pending attended
+listening).
 Source files remain in the repository and are excluded from the ZIP. Exact per-file creators,
 source URLs, licence evidence, modifications and hashes are recorded in
 `game/audio/paint_exe/sources.json` and `game/audio/paint_exe/PROVENANCE.md`.

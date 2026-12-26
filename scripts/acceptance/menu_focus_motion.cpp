@@ -284,8 +284,8 @@ namespace
 
     struct Variants : acceptance::JsonVariants
     {
-        Variants(const std::filesystem::path& content, const std::filesystem::path& output) :
-            acceptance::JsonVariants(content / "presentation.json", L"motion", output) {}
+        explicit Variants(const std::filesystem::path& content) :
+            acceptance::JsonVariants(content / "presentation.json", L"menu-focus-motion") {}
 
         template<class Edit>
         void rejects(const char* key, Edit edit)
@@ -364,7 +364,7 @@ int main(int argc, char** argv)
             look.arrow_travel == 1.5f && look.press_fraction == 0.65f &&
             look.selection_inset_fraction == 0.04f, "Authored menu motion defaults changed");
         check_motion(look); check_selection_motion(look); check_direct_configuration(look);
-        Variants variants(content, std::filesystem::absolute(argv[0]).parent_path() / "menu-focus-motion-fixtures");
+        Variants variants(content);
         check_parser(variants);
         std::cout << "PASS menu focus motion: real focus/activation composition, unchanged navigation bounds, "
             "bounded interrupted/repeated events, independent roster selections and ready responses, "

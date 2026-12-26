@@ -37,6 +37,12 @@ void ProjectileWall::on_structure_contact(const Structure& other,
 		ProjectilePlanted::on_structure_contact(other, normal, penetration);
 		return;
 	}
+	// Never push a wall downward below its supporting floor on a ceiling
+	// graze during launch; let gravity drop it cleanly onto support.
+	if (this->resolving_launch() && normal.y < -std::abs(normal.x))
+	{
+		return;
+	}
 	const float length_sq = normal.length_squared();
 	if (length_sq > 1e-6f)
 	{

@@ -3,7 +3,7 @@
 // Carried from Labrador v0.2.0, which removes these members in v0.3.0
 // (fdfc24e, "keep a copy of the removed function in the game"). Each body is
 // the engine's, unchanged; as free functions in colourwars:: they can never be
-// ambiguous with an engine name. See docs/review/engine-reports.md, report 28.
+// ambiguous with an engine name. See docs/records/engine-reports-closed.md, report 28.
 
 #include "engine/math/rectanglef.h"
 #include "engine/math/scalar.h"

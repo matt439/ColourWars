@@ -529,11 +529,15 @@ presentation mix controls fades and ducking. Both gains must be finite and in
 `0..1`, in the runtime, the editor and the schema alike, so a gain above one is
 refused at load rather than clamped by playback.
 
-Names resolve as **effect instance** identifiers in the bank's JSON definition,
-not raw wave indices or audio paths. For example, the template uses
-`music.close_quarters` and `music.end_sting.close_quarters`; the other accepted
-arena tracks are `music.crossfeed`, `music.king_of_the_hill` and
-`music.turbulence` (with ending stings `king_of_the_hill` and `turbulence`).
+`music_name` resolves first against **manifest `"kind": "music"` Ogg Vorbis
+streams** (`game/content/music/*.ogg`), falling back to a bank effect instance
+only if no stream matches. `end_sting_name` resolves as an **effect instance**
+identifier in the bank's JSON definition (`game/content/sounds/paint_exe.json`),
+not a raw wave index or audio path. For example, the template uses
+`music.close_quarters` (stream) and `music.end_sting.close_quarters` (bank
+effect); the other accepted arena tracks are `music.crossfeed`,
+`music.king_of_the_hill` and `music.turbulence` (with ending stings
+`king_of_the_hill` and `turbulence`).
 Movement Course omits
 both pairs. The optional missing-bank substitution remains supported: an absent
 bank becomes silent and cannot establish whether named cues exist in the real

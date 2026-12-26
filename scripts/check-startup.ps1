@@ -6,6 +6,7 @@ param(
     [ValidateRange(1, 120)]
     [int]$StartupSeconds = 15,
     [switch]$RequireNoAudio,
+    [switch]$RequireNoMusic,
     [switch]$RequireAudio,
     [switch]$SystemOnlyPath,
     [switch]$RequireSoftwareTestAdapter,
@@ -40,8 +41,11 @@ $executableDirectory = Split-Path -Parent $executablePath
 if ($RequireNoAudio -and $RequireAudio) {
     throw 'Choose either the audible bank check or the missing-bank check.'
 }
+if ($RequireNoMusic -and $RequireAudio) {
+    throw 'Choose either the audible check or the missing-music check.'
+}
 if ($RequireRenderDeviceRefusal -and ($RequireSoftwareTestAdapter -or $RequireAudio -or
-    $RequireNoAudio -or $UserStageFixture -or $Locale)) {
+    $RequireNoAudio -or $RequireNoMusic -or $UserStageFixture -or $Locale)) {
     throw 'The renderer startup refusal check cannot also exercise content startup or a software-test device.'
 }
 if ($RequireAudio -and -not (Test-Path -LiteralPath (
@@ -51,6 +55,13 @@ if ($RequireAudio -and -not (Test-Path -LiteralPath (
 if ($RequireNoAudio -and (Test-Path -LiteralPath (
     Join-Path $executableDirectory 'sounds/paint_exe.xwb'))) {
     throw 'The startup check requires an absent optional wave bank.'
+}
+if ($RequireNoMusic) {
+    $musicDirectory = Join-Path $executableDirectory 'music'
+    if ((Test-Path -LiteralPath $musicDirectory) -and
+        @(Get-ChildItem -LiteralPath $musicDirectory -Filter '*.ogg' -File).Count -gt 0) {
+        throw 'The startup check requires absent optional music streams.'
+    }
 }
 
 $outputRoot = Resolve-CheckFileSystemPath $OutputDirectory
@@ -207,7 +218,7 @@ function Assert-DpiAware {
 
 function Read-StartupError {
     if (Test-Path -LiteralPath $stderrPath) {
-        return [string](Get-Content -LiteralPath $stderrPath -Raw)
+        return [string](Get-Content -LiteralPath $stderrPath -Raw -Encoding utf8)
     }
     return ''
 }
@@ -235,7 +246,7 @@ $result = [ordered]@{
     shutdown_cpu_at_timeout_ms = $null
     shutdown_threads_at_timeout = $null
     locale = $(if ($Locale) { $Locale } else { 'base' })
-    audio_expectation = $(if ($RequireAudio) { 'published-bank' } elseif ($RequireNoAudio) { 'missing-bank' } else { 'optional' })
+    audio_expectation = $(if ($RequireAudio) { 'published-bank' } elseif ($RequireNoAudio -and $RequireNoMusic) { 'missing-bank-and-music' } elseif ($RequireNoAudio) { 'missing-bank' } elseif ($RequireNoMusic) { 'missing-music' } else { 'optional' })
     graphics_expectation = $(if ($RequireRenderDeviceRefusal) { 'refusal' } elseif ($RequireSoftwareTestAdapter) { 'software-test' } else { 'default' })
     outcome = 'failed'
     diagnostic = ''
@@ -351,7 +362,7 @@ try {
     [string]$stderr = Read-StartupError
     # A software-test fixture must identify its device. Ordinary Release
     # startup still refuses adapter traces. Raw stderr remains evidence.
-    Assert-CheckDiagnostics -Lines ($stderr -split '\r?\n') -Context startup -RequireAudio:$RequireAudio -RequireNoAudio:$RequireNoAudio `
+    Assert-CheckDiagnostics -Lines ($stderr -split '\r?\n') -Context startup -RequireAudio:$RequireAudio -RequireNoAudio:$RequireNoAudio -RequireNoMusic:$RequireNoMusic `
         -AllowDebugAdapter:$version.IsDebug -RequireSoftwareTestAdapter:$RequireSoftwareTestAdapter -AllowedPattern $userStageRefusal
     if ($userStageRefusal -and @($stderr -split '\r?\n' | Where-Object { $_ -match $userStageRefusal }).Count -ne 1) {
         throw 'The broken user stage was not refused with exactly one line.'
@@ -412,7 +423,7 @@ try {
     }
     # Destruction can report errors too, after the last running-process read.
     [string]$stderr = Read-StartupError
-    Assert-CheckDiagnostics -Lines ($stderr -split '\r?\n') -Context shutdown -RequireAudio:$RequireAudio `
+    Assert-CheckDiagnostics -Lines ($stderr -split '\r?\n') -Context shutdown -RequireAudio:$RequireAudio -RequireNoMusic:$RequireNoMusic `
         -AllowDebugAdapter:$version.IsDebug -RequireSoftwareTestAdapter:$RequireSoftwareTestAdapter -AllowedPattern $userStageRefusal
     $result.outcome = 'passed'
     $result.diagnostic = 'Game window, per-monitor v2 DPI awareness, content startup, isolated save with its stages folder and graceful shutdown passed.'

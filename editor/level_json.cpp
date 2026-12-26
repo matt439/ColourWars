@@ -122,10 +122,11 @@ namespace colourwars_editor
                 return plain_rectangle(value[key::rectangle]);
             }
             const Json& rectangle = member(value, key::rectangle_tlbr);
-            const double left = number(rectangle, "left");
-            const double top = number(rectangle, "top");
-            const Rect result{ left, top, number(rectangle, "right") - left,
-                number(rectangle, "bottom") - top };
+            const float left = static_cast<float>(number(rectangle, "left"));
+            const float top = static_cast<float>(number(rectangle, "top"));
+            const float right = static_cast<float>(number(rectangle, "right"));
+            const float bottom = static_cast<float>(number(rectangle, "bottom"));
+            const Rect result{ left, top, right - left, bottom - top };
             check_rectangle(result);
             return result;
         }
@@ -252,9 +253,9 @@ namespace colourwars_editor
             if (collision) { fail("Only decorative Visual entries may drift."); }
             const Json& drift = object[key::drift];
             if (!drift.IsObject()) { fail("drift must be an object."); }
-            const double distance = number(drift, "distance");
-            const double period = number(drift, "period");
-            const double phase = number(drift, "phase");
+            const float distance = static_cast<float>(number(drift, "distance"));
+            const float period = static_cast<float>(number(drift, "period"));
+            const float phase = static_cast<float>(number(drift, "phase"));
             if (!level_format::drift::valid_distance(distance))
             {
                 fail("drift.distance must be greater than zero and at most 256 world units.");
@@ -466,9 +467,12 @@ namespace colourwars_editor
                 try
                 {
                     level_format::validate_ramp_triangle(
-                        number(triangle, "x1"), number(triangle, "y1"),
-                        number(triangle, "x2"), number(triangle, "y2"),
-                        number(triangle, "x3"), number(triangle, "y3"), right);
+                        static_cast<float>(number(triangle, "x1")),
+                        static_cast<float>(number(triangle, "y1")),
+                        static_cast<float>(number(triangle, "x2")),
+                        static_cast<float>(number(triangle, "y2")),
+                        static_cast<float>(number(triangle, "x3")),
+                        static_cast<float>(number(triangle, "y3")), right);
                 }
                 catch (const std::invalid_argument& error)
                 {

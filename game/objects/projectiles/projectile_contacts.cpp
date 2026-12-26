@@ -155,24 +155,90 @@ namespace
         const RectangleF& finish, const RectangleF& obstacle);
 
     // Clip an umbrella canopy horizontally from its holder's centre toward its
-    // far edge against solid non-jump-through structures so it cannot poke
-    // through cover and block shots on the far side of a wall.
+    // far edge against solid cover (including rotated fixed slabs and
+    // waist-high cover overlapping the canopy's Y span) so it cannot poke
+    // through cover, and vertically against floors beneath the holder's centre
+    // so a pre-resolve landing step cannot poke below a thin floor.
     std::optional<RectangleF> clip_canopy_to_cover(const Vector2F& holder_centre,
         const RectangleF& canopy, std::span<CollisionObject* const> objects)
     {
         float left = canopy.left();
         float right = canopy.right();
+        float bottom = canopy.bottom();
         const bool facing_right = canopy.center().x >= holder_centre.x;
         for (CollisionObject* object : objects)
         {
             const Structure* structure = Collider::of(*object).structure();
-            if (structure == nullptr || structure->jump_through() ||
-                object->layer() != collision_layers::structure) { continue; }
+            if (structure == nullptr || object->layer() != collision_layers::structure) { continue; }
+            if (structure->jump_through())
+            {
+                const RectangleF floor = structure->shape()->bounding_box();
+                if (floor.left() < right && floor.right() > left &&
+                    floor.top() >= holder_centre.y && floor.top() < bottom)
+                {
+                    bottom = std::min(bottom, floor.top());
+                }
+                continue;
+            }
+            if (const FixedSlabGeometry* slab = structure->slab_geometry())
+            {
+                const auto& pts = slab->shape().points();
+                bool hit_ray = false;
+                float slab_left = std::numeric_limits<float>::infinity();
+                float slab_right = -std::numeric_limits<float>::infinity();
+                for (std::size_t i = 0; i < pts.size(); ++i)
+                {
+                    const Vector2F a = pts[i];
+                    const Vector2F b = pts[(i + 1) % pts.size()];
+                    if ((a.y <= holder_centre.y && b.y >= holder_centre.y) ||
+                        (b.y <= holder_centre.y && a.y >= holder_centre.y))
+                    {
+                        if (a.y == b.y)
+                        {
+                            slab_left = std::min({ slab_left, a.x, b.x });
+                            slab_right = std::max({ slab_right, a.x, b.x });
+                            hit_ray = true;
+                        }
+                        else
+                        {
+                            const float t = (holder_centre.y - a.y) / (b.y - a.y);
+                            const float x = a.x + (b.x - a.x) * t;
+                            slab_left = std::min(slab_left, x);
+                            slab_right = std::max(slab_right, x);
+                            hit_ray = true;
+                        }
+                    }
+                }
+                if (!hit_ray) { continue; }
+                if (facing_right)
+                {
+                    if (slab_left >= holder_centre.x && slab_left < right)
+                    {
+                        right = std::min(right, slab_left);
+                    }
+                }
+                else
+                {
+                    if (slab_right <= holder_centre.x && slab_right > left)
+                    {
+                        left = std::max(left, slab_right);
+                    }
+                }
+                continue;
+            }
             const RectangleF wall = structure->shape()->bounding_box();
-            // Only vertical cover overlapping the holder's vertical centre can
-            // stop a canopy horizontally; a floor below or ceiling above must
-            // never clip or delete the shield.
-            if (wall.bottom() <= holder_centre.y || wall.top() >= holder_centre.y) { continue; }
+            // A floor directly beneath or ceiling above the holder's X span
+            // clips vertically on landing rather than deleting the canopy sideways.
+            const bool spans_holder_x = wall.left() < holder_centre.x && wall.right() > holder_centre.x;
+            if (spans_holder_x)
+            {
+                if (wall.top() >= holder_centre.y && wall.top() < bottom)
+                {
+                    bottom = std::min(bottom, wall.top());
+                }
+                continue;
+            }
+            if (wall.bottom() <= canopy.top() || wall.top() >= bottom) { continue; }
             if (facing_right)
             {
                 if (wall.left() < holder_centre.x || wall.left() >= right) { continue; }
@@ -184,8 +250,8 @@ namespace
                 left = std::max(left, wall.right());
             }
         }
-        if (right <= left) { return std::nullopt; }
-        return RectangleF(left, canopy.top(), right - left, canopy.height);
+        if (right <= left || bottom <= canopy.top()) { return std::nullopt; }
+        return RectangleF(left, canopy.top(), right - left, bottom - canopy.top());
     }
 
     // Planted subs win an exact tie with a canopy, then participant order
@@ -207,11 +273,14 @@ namespace
                 first = ProjectileBreakableHit{ *interval, target, nullptr };
             }
         }
-        for (Player* holder : breakables.canopy_holders)
+        for (std::size_t index = 0; index < breakables.canopy_holders.size(); ++index)
         {
+            Player* holder = breakables.canopy_holders[index];
             const auto canopy = holder->canopy();
             if (!canopy || canopy->team == shot.team()) { continue; }
-            const auto clipped = clip_canopy_to_cover(holder->center(), canopy->bounds, objects);
+            const auto clipped = index < breakables.clipped_canopies.size()
+                ? breakables.clipped_canopies[index]
+                : Projectile::clip_canopy_to_cover(holder->center(), canopy->bounds, objects);
             if (!clipped) { continue; }
             if (launch && launch_leaves_overlap(start, finish, *clipped)) { continue; }
             const auto interval = shot_interval(start, finish, *clipped, radius);
@@ -509,20 +578,27 @@ void Projectile::resolve_launch_obstruction(const Vector2F& origin,
     const RectangleF finish = this->shape()->bounding_box();
     RectangleF start = finish;
     start.set_position_at_center(origin);
-    const bool swept = is_swept(this->projectile_type());
+    const bool swept = is_swept(this->projectile_type()) && this->hits_breakables();
     this->resolve_sweep(start, finish, objects, true,
         known ? std::optional<bool>(known->fixed_slabs) : std::nullopt,
         { swept ? planted_breakables : std::span<Projectile* const>{},
           swept ? canopy_holders : std::span<Player* const>{} });
 }
 
+std::optional<RectangleF> Projectile::clip_canopy_to_cover(const Vector2F& holder_centre,
+    const RectangleF& canopy, std::span<CollisionObject* const> objects)
+{
+    return ::clip_canopy_to_cover(holder_centre, canopy, objects);
+}
+
 void Projectile::resolve_movement_contacts(
     std::span<CollisionObject* const> objects,
     std::optional<ProjectileTargetFlags> known,
-    std::span<Projectile* const> breakables, std::span<Player* const> canopy_holders)
+    std::span<Projectile* const> breakables, std::span<Player* const> canopy_holders,
+    std::span<const std::optional<RectangleF>> clipped_canopies)
 {
     if (this->for_deletion_ || !this->first_update_done_) { return; }
-    this->resolve_travel(objects, known, { breakables, canopy_holders });
+    this->resolve_travel(objects, known, { breakables, canopy_holders, clipped_canopies });
     // Level supplies one complete target span, once, for this actual update.
     this->moving_contact_ready_ = false;
 }
@@ -534,19 +610,21 @@ void Projectile::resolve_travel(std::span<CollisionObject* const> objects,
     // Asked only when the caller has no answer, and only for a swept kind.
     const bool translating = known ? known->movers :
         ProjectileTargetFlags::any_mover(objects);
+    const ProjectileBreakables effective_breakables = this->hits_breakables()
+        ? breakables : ProjectileBreakables{};
     if (translating)
     {
         this->resolve_double_sweep(this->previous_rectangle_,
             this->shape()->bounding_box(), objects, false,
             this->moving_contact_ready_ ? MoverSweep::sweep_segments : MoverSweep::skip,
-            breakables);
+            effective_breakables);
     }
     else
     {
         // The complete original static path retains its float arithmetic.
         this->resolve_sweep(this->previous_rectangle_,
             this->shape()->bounding_box(), objects, false,
-            known ? std::optional<bool>(known->fixed_slabs) : std::nullopt, breakables);
+            known ? std::optional<bool>(known->fixed_slabs) : std::nullopt, effective_breakables);
     }
 }
 

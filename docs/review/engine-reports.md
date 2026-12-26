@@ -6,13 +6,14 @@
 > repository, in a file you can open, written because the engine offered
 > nothing better.
 >
-> **Two are live (27 and 39).** Report 27 was filed 2026-11-05 as
+> **Four are live (27, 39, 40 and 41).** Report 27 was filed 2026-11-05 as
 > [labrador#122](https://github.com/matt439/Labrador/issues/122), with 26 as its
 > rider. Labrador issues `#122`–`#125` (covering 26, 27, 30, 33 and 34) were
 > closed `answered` on 2026-12-13; 27's throwing-transport rumble fixture still
 > lacks an exception-injection equivalent and remains tracked under `ENG#27`.
 > **26 is closed** on the engine's declined Registry rider. **39** is an unfiled
-> draft from the 2026-11-13 pin bump. On 2026-11-13 the author moved **35** to the
+> draft from the 2026-11-13 pin bump. **40** and **41** are unfiled drafts from
+> the `v0.5.0` pin bump (2026-12-16). On 2026-11-13 the author moved **35** to the
 > [parked list](../records/engine-reports-closed.md#what-is-deliberately-not-here), to ride with the next audio
 > report, and withdrew **37**; the bump that day spent **36**, and `PIN#2`
 > parked **38** beside 35.
@@ -290,6 +291,8 @@ filed ([Closed](../records/engine-reports-closed.md#6-no-audio-bus-master-gain-l
 |---|---|---|---|
 | 27 | Scripted pad input without replacing engine members | [`rumble_adapter.cpp`](../../scripts/acceptance/rumble_adapter.cpp) retains a throwing transport fixture; the other five reader fixtures use the supported source | `v0.4.0`'s `ScriptedGamepadSource` spent 2026-11-17 for snapshots and the Application path; exception injection has no supported equivalent. [#122](https://github.com/matt439/Labrador/issues/122) closed `answered` on 2026-12-13; the fixture remains tracked under `ENG#27` |
 | 39 | A float written as `FLT_MAX` does not read back | the [`boundary_factor`](../../scripts/acceptance/gameplay_tuning.cpp) check, moved one float below `FLT_MAX` | the parser is unchanged at `v0.5.0`; drafted, not filed; the author chooses the issue route or an engine fix (`ENG#39`) |
+| 40 | `write_json_file` writes non-atomically | [`atomic_file.cpp`](../../game/save/atomic_file.cpp) (`replace_file_atomically`) | observed at `v0.5.0`; drafted, not filed (`ENG#40`) |
+| 41 | Windows `user_save_directory` ignores `%LOCALAPPDATA%` and eagerly creates directories | [`directory_consts.cpp`](../../game/directory_consts.cpp) (`_wdupenv_s`) | observed at `v0.5.0`; drafted, not filed (`ENG#41`) |
 
 The live client items are listed above. The author waived the startup captures
 requested in [report 19](../records/engine-reports-closed.md#19-no-public-later-show-convenience-for-a-hidden-application--needs-more-evidence-cacf112)
@@ -489,11 +492,11 @@ RapidJSON's writer, can make the same round trip.
 
 RapidJSON's writer prints `FLT_MAX`, widened to a double, as
 `3.4028234663852886e38`, which is that double exactly. `parse_into`
-(`engine/assets/json.cpp:61-62`) parses with
+(`engine/assets/json.cpp:66-67`) parses with
 `kParseDefaultFlags | kParseIterativeFlag`, without
 `kParseFullPrecisionFlag`, and the default algorithm reads that text back as
 `3.402823466385289e38`, one double step above. `JsonValue::number`
-(`json.cpp:247-251`) then refuses it as "out of range for a float". A
+(`json.cpp:245-258`) then refuses it as "out of range for a float". A
 standalone parse of the same text with full precision reads it back exactly.
 
 ### The ask
@@ -506,6 +509,36 @@ to `float`. The spelling is the engine's.
 
 The `nextafter` in `gameplay_tuning.cpp`, whose check goes back to `FLT_MAX`
 itself, and the comment that names this report.
+
+---
+
+## 40. `write_json_file` writes non-atomically - **draft, not filed**
+
+**Observed at `v0.5.0`.** `labrador::write_json_file(const char* path, std::string_view json)` (`engine/assets/json.h`) writes straight to the target path, so a crash, disk-full error, or locked handle mid-write can leave a truncated or corrupted save file.
+
+**Exhibit in this repository.** [game/save/atomic_file.cpp](../../game/save/atomic_file.cpp) (`replace_file_atomically` / `create_file_atomically`) creates an exclusive sibling `.tmp` file, calls `FlushFileBuffers`, closes it, and replaces the target with `MoveFileExW(..., MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`. `game/save/save.cpp` now serializes through `labrador::JsonWriter(false)`, but keeps `replace_file_atomically` until the engine offers an atomic write path.
+
+## 41. Windows `user_save_directory` ignores `%LOCALAPPDATA%` and eagerly creates directories - **draft, not filed**
+
+**Observed at `v0.5.0`.** Labrador's Windows save-directory helper does not honor per-process `%LOCALAPPDATA%` redirection (which isolated probes and tests rely on) and eagerly creates directories on lookup.
+
+**Exhibit in this repository.** [game/directory_consts.cpp](../../game/directory_consts.cpp) reads `_wdupenv_s(..., L"LOCALAPPDATA")` directly, keeps lookups side-effect-free (no `create_directories`), and falls back to `executable_directory()/save` only when `%LOCALAPPDATA%` is unset.
+
+---
+
+## Verification of the 2026-12-16 bump
+
+On MattPC (`d3d11` / `sdl3` / `sdl3` / `win32`):
+
+| Check | Result |
+|---|---|
+| Configure and build | Debug (414 targets) and Release (413 targets) game and editor passed with `/W4 /WX`, `check_layer_includes`, `check_contract_includes`, and `check_wave_bank` |
+| Shared probe helpers | `check-probe-helpers.ps1` passed 88 checks |
+| Default CPU acceptance | Release passed 90/90 cases; Debug passed 87/87 fast cases plus `debug_console` |
+| Release package | CPack ZIP built; `check-release-package.ps1` passed 25 checks on 69 files (`SDL3.dll`, `SDL3-LICENSE.txt`, `stb-LICENSE.txt`) |
+| Startup | Release, Debug, and extracted Release ZIP (`-SystemOnlyPath`) passed `-RequireAudio` with per-monitor v2 DPI awareness and graceful shutdown |
+| Real-GPU visual checks | `check-movement-feedback.ps1` and `check-paint-fx.ps1` passed in both Debug and Release on NVIDIA GeForce RTX 5080 |
+| CI Python & docs | `python -m unittest discover -s scripts/ci` passed 79/79 tests; `check_doc_links.py` resolved all local Markdown links |
 
 ---
 
@@ -581,29 +614,3 @@ package's typed startup refusal on a runner without a usable hardware adapter.
 ## 23. ~~Resizing a hidden window activates it~~ — `42bc478`
 
 Moved to [Closed Labrador engine reports](../records/engine-reports-closed.md#23-resizing-a-hidden-window-activates-it--42bc478).
-
-## 40. `write_json_file` writes non-atomically - **draft, not filed**
-
-**Observed at `v0.5.0`.** `labrador::write_json_file(const char* path, std::string_view json)` (`engine/assets/json.h`) writes straight to the target path, so a crash, disk-full error, or locked handle mid-write can leave a truncated or corrupted save file.
-
-**Exhibit in this repository.** [game/save/atomic_file.cpp](../../game/save/atomic_file.cpp) (`replace_file_atomically` / `create_file_atomically`) creates an exclusive sibling `.tmp` file, calls `FlushFileBuffers`, closes it, and replaces the target with `MoveFileExW(..., MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`. `game/save/save.cpp` now serializes through `labrador::JsonWriter(false)`, but keeps `replace_file_atomically` until the engine offers an atomic write path.
-
-## 41. Windows `user_save_directory` ignores `%LOCALAPPDATA%` and eagerly creates directories - **draft, not filed**
-
-**Observed at `v0.5.0`.** Labrador's Windows save-directory helper does not honor per-process `%LOCALAPPDATA%` redirection (which isolated probes and tests rely on) and eagerly creates directories on lookup.
-
-**Exhibit in this repository.** [game/directory_consts.cpp](../../game/directory_consts.cpp) reads `_wdupenv_s(..., L"LOCALAPPDATA")` directly, keeps lookups side-effect-free (no `create_directories`), and falls back to `executable_directory()/save` only when `%LOCALAPPDATA%` is unset.
-
-## Verification of the 2026-12-16 bump
-
-On MattPC (`d3d11` / `sdl3` / `sdl3` / `win32`):
-
-| Check | Result |
-|---|---|
-| Configure and build | Debug (414 targets) and Release (413 targets) game and editor passed with `/W4 /WX`, `check_layer_includes`, `check_contract_includes`, and `check_wave_bank` |
-| Shared probe helpers | `check-probe-helpers.ps1` passed 88 checks |
-| Default CPU acceptance | Release passed 90/90 cases; Debug passed 87/87 fast cases plus `debug_console` |
-| Release package | CPack ZIP built; `check-release-package.ps1` passed 25 checks on 69 files (`SDL3.dll`, `SDL3-LICENSE.txt`, `stb-LICENSE.txt`) |
-| Startup | Release, Debug, and extracted Release ZIP (`-SystemOnlyPath`) passed `-RequireAudio` with per-monitor v2 DPI awareness and graceful shutdown |
-| Real-GPU visual checks | `check-movement-feedback.ps1` and `check-paint-fx.ps1` passed in both Debug and Release on NVIDIA GeForce RTX 5080 |
-| CI Python & docs | `python -m unittest discover -s scripts/ci` passed 79/79 tests; `check_doc_links.py` resolved all local Markdown links |

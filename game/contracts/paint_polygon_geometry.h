@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <span>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -20,6 +22,13 @@ inline std::vector<std::pair<float, float>> clip_paint_polygons(
     auto result = intervals;
     for (const auto& polygon : polygons)
     {
+        for (const auto& p : polygon)
+        {
+            if (!std::isfinite(p.x) || !std::isfinite(p.y))
+            {
+                throw std::invalid_argument("clip_paint_polygons requires finite polygon coordinates");
+            }
+        }
         std::vector<std::pair<float, float>> next;
         for (const auto& [begin, end] : result)
         {
@@ -44,6 +53,7 @@ inline std::vector<std::pair<float, float>> clip_paint_polygons(
             if (!intersects) { next.emplace_back(begin, end); continue; }
             const float covered_begin = std::clamp(static_cast<float>(low), begin, end);
             const float covered_end = std::clamp(static_cast<float>(high), begin, end);
+            if (!(covered_begin < covered_end)) { next.emplace_back(begin, end); continue; }
             if (begin < covered_begin) { next.emplace_back(begin, covered_begin); }
             if (covered_end < end) { next.emplace_back(covered_end, end); }
         }

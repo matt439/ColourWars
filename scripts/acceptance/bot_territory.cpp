@@ -257,7 +257,7 @@ namespace
         int painted = 0;
         for (const PlayerTeam team : { PlayerTeam::a, PlayerTeam::b })
         {
-            for (int tool = 0; tool < 5; ++tool)
+            for (int tool = 0; tool < tuned_weapon_count; ++tool)
             {
                 for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
                 {
@@ -303,7 +303,7 @@ namespace
                 }
             }
         }
-        require(painted == 30, "Local territory trials did not cover their finite contract");
+        require(painted == 36, "Local territory trials did not cover their finite contract");
         // Sniper support_paint must not clobber a sub_pressed throw aim.
         MatchBot sniper_bot(&world.assets.tuning, BotDifficulty::normal, 41);
         MatchBotObservation view;
@@ -344,7 +344,7 @@ int main(int argc, char** argv)
         check_aim_only(world.assets.tuning); check_landing(world.assets.tuning);
         check_deliberate_gate(world.assets.tuning); check_driver(world);
         std::cout << "PASS current-support paint geometry, straight-shot landing, deliberate support gate, "
-            "aim-only/RNG/expiry/enemy priority and 30 finite "
+            "aim-only/RNG/expiry/enemy priority and 36 finite "
             "actual-driver paid top-paint trials; opposed territory usefulness remains unqualified\n";
         return 0;
     });

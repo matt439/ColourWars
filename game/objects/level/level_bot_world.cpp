@@ -122,9 +122,7 @@ std::optional<BotFillObservation> LevelBotWorld::visible_fill(PlayerTeam viewer,
     {
         return std::nullopt;
     }
-    const auto& targets = this->fill_->target_tiles();
-    if (std::none_of(targets.begin(), targets.end(),
-        [viewer](const PaintSurfaceSample& tile) { return tile.team != viewer; }))
+    if (!this->fill_->has_unowned_target_tile(viewer))
     {
         return std::nullopt;
     }
@@ -156,6 +154,7 @@ std::optional<BotFillObservation> LevelBotWorld::visible_fill(PlayerTeam viewer,
     observed.last_team = this->fill_->last_team();
     observed.ready = this->fill_->cooldown_remaining() <= 0.0f;
     observed.needs_trigger_tap = this->fill_->needs_trigger_tap();
+    observed.has_unowned_targets = true;
     observed.own_trigger_share = this->fill_->trigger_area(viewer) / this->fill_->trigger_total();
     return observed;
 }
@@ -178,9 +177,7 @@ std::optional<Vector2F> LevelBotWorld::active_fill_beacon(PlayerTeam viewer) con
     {
         return std::nullopt;
     }
-    const auto& targets = this->fill_->target_tiles();
-    if (std::none_of(targets.begin(), targets.end(),
-        [viewer](const PaintSurfaceSample& tile) { return tile.team != viewer; }))
+    if (!this->fill_->has_unowned_target_tile(viewer))
     {
         return std::nullopt;
     }
@@ -190,6 +187,13 @@ std::optional<Vector2F> LevelBotWorld::active_fill_beacon(PlayerTeam viewer) con
 std::vector<PaintSurfaceSample> LevelBotWorld::paint_surfaces() const
 {
     std::vector<PaintSurfaceSample> samples;
+    this->fill_paint_surfaces(samples);
+    return samples;
+}
+
+void LevelBotWorld::fill_paint_surfaces(std::vector<PaintSurfaceSample>& samples) const
+{
+    samples.clear();
     std::size_t source_index = 0;
     for (const CollisionObject* object : this->scene_.collision_objects())
     {
@@ -204,7 +208,6 @@ std::vector<PaintSurfaceSample> LevelBotWorld::paint_surfaces() const
         }
         paintable->append_paint_surfaces(samples, source_index++);
     }
-    return samples;
 }
 
 std::vector<RectangleF> LevelBotWorld::obstacles(PlayerTeam permitted) const

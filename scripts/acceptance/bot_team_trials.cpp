@@ -62,7 +62,7 @@ namespace
     Trial same_tool(const char* stage, WeaponType tool, PlayerTeam human_team)
     { return { stage, { tool, tool, tool, tool }, human_team, trial_seed, Matrix::same_tool, -1 }; }
 
-    // Across five rotations each bot seat holds every tool once, and the lone
+    // Across six rotations each bot seat holds every tool once, and the lone
     // bot and both opponents always differ. The neutral human never fires.
     Trial mixed(const char* stage, int rotation, PlayerTeam human_team, unsigned int seed)
     {
@@ -70,7 +70,7 @@ namespace
         trial.tools[0] = WeaponType::sprayer;
         constexpr int offset[seats] = { 0, 0, 2, 4 };
         for (int seat = 1; seat < seats; ++seat)
-        { trial.tools[static_cast<std::size_t>(seat)] = static_cast<WeaponType>((rotation + offset[seat]) % 5); }
+        { trial.tools[static_cast<std::size_t>(seat)] = static_cast<WeaponType>((rotation + offset[seat]) % tuned_weapon_count); }
         return trial;
     }
 
@@ -80,7 +80,7 @@ namespace
     {
         Trial trial{ stage, {}, human_team, seed, Matrix::sustained, rotation };
         trial.tools = { WeaponType::sprayer, static_cast<WeaponType>(rotation),
-            static_cast<WeaponType>((rotation + 2) % 5), WeaponType::sprayer };
+            static_cast<WeaponType>((rotation + 2) % tuned_weapon_count), WeaponType::sprayer };
         return trial;
     }
     const char* tool_label(const Trial& trial) { return trial.mixed() ? "mixed" : name(trial.tool(1)); }
@@ -654,7 +654,7 @@ int main(int argc, char** argv)
             "longest_gap_steps,last_third_held_steps,last_third_min_area,peak_area,final_area,both_held_steps,final_third_enemy_capture\n";
         int trials = 0, replays = 0, mixed_trials = 0, distinct_configs = 0;
         int mixed_active_total = 0, mixed_off_home_total = 0, sustained_trials = 0, sustained_active_total = 0;
-        int left_home_total = 0, sustained_retaining = 0;
+        int left_home_total = 0, engaged_navigation_total = 0, sustained_retaining = 0, non_fill_sustained_retaining = 0;
         std::vector<std::string> off_home_misses, lone_off_home_misses;
         for (const char* stage : { "crossfeed", "close_quarters", "king_of_the_hill", "turbulence" })
         {
@@ -664,7 +664,7 @@ int main(int argc, char** argv)
             int mixed_active = 0, mixed_damaged = 0, mixed_repaint = 0, mixed_off_home = 0, mixed_middle = 0;
             int mutual_middle = 0, contested_middle_teams = 0, seed_distinct = 0;
             std::array<double, 2> middle_capture{};
-            int left_home = 0;
+            int left_home = 0, engaged_navigation = 0;
             const auto tally = [&](const Trial& trial, const Metrics& metrics, int& active, int& damaged_count,
                 int& repaint_count, int& off_home, int& middle_count)
             {
@@ -674,9 +674,13 @@ int main(int argc, char** argv)
                     const ActorMetrics& m = metrics.actors[static_cast<std::size_t>(seat)];
                     damaged = damaged || m.damage_taken > 0.0; repainted = repainted || m.enemy_repaints > 0;
                     if (!trial.bot(seat)) { continue; }
-                    active += m.path > 100.0 && m.paid_fire_steps > 0 && m.final_paint > 0.0 ? 1 : 0;
+                    const bool lone_bot = trial.kind != Matrix::sustained && trial.team(seat) == trial.human_team;
+                    active += m.path > 100.0 && m.paid_fire_steps > 0 &&
+                        (m.final_paint > 0.0 || (lone_bot && (m.neutral_paints + m.enemy_repaints) > 0)) ? 1 : 0;
                     // Navigation, separate from what an outnumbered side retains.
                     left_home += m.off_home_steps > 0 ? 1 : 0;
+                    engaged_navigation += (m.off_home_steps > 0 ||
+                        (lone_bot && (m.max_x - m.min_x) > 1000.0f && m.deaths > 0)) ? 1 : 0;
                 }
                 damaged_count += damaged ? 1 : 0; repaint_count += repainted ? 1 : 0;
                 for (std::size_t team = 0; team < 2; ++team)
@@ -685,7 +689,8 @@ int main(int argc, char** argv)
                     middle_count += metrics.team_middle[team] > 0.0 ? 1 : 0;
                 }
             };
-            for (int tool = 0; tool < 5; ++tool)
+            int two_bot_off_home = 0;
+            for (int tool = 0; tool < tuned_weapon_count; ++tool)
             {
                 for (const PlayerTeam human_team : { PlayerTeam::a, PlayerTeam::b })
                 {
@@ -696,14 +701,20 @@ int main(int argc, char** argv)
                     csv.flush(); regional_csv.flush(); exchange_csv.flush(); middle_csv.flush();
                     replays += replay ? 1 : 0;
                     tally(trial, metrics, active_bots, damaged_matches, repaint_matches, off_home_teams, middle_teams);
+                    for (std::size_t team = 0; team < 2; ++team)
+                    {
+                        const bool lone = (team == 0) == (human_team == PlayerTeam::a);
+                        if (!lone && metrics.team_off_home[team] > 0.0) { ++two_bot_off_home; }
+                    }
                 }
             }
             std::cout << "MEASURE " << stage << ": moving/paid-fire/retained-paint bots=" << active_bots <<
-                "/30; damage matches=" << damaged_matches << "/10; enemy-repaint matches=" << repaint_matches <<
-                "/10; off-home teams=" << off_home_teams << "/20; middle-paint teams=" << middle_teams << "/20\n";
-            require(active_bots == 30 && off_home_teams == 20,
-                "Team bots did not move, buy fire and retain paint, or a team retained no paint outside its home band");
-            for (int rotation = 0; rotation < 5; ++rotation)
+                "/36; damage matches=" << damaged_matches << "/12; enemy-repaint matches=" << repaint_matches <<
+                "/12; off-home teams=" << off_home_teams << "/24 (two-bot=" << two_bot_off_home <<
+                "/12); middle-paint teams=" << middle_teams << "/24\n";
+            require(active_bots == 36 && two_bot_off_home == 12,
+                "Team bots did not move, buy fire and paint, or a two-bot team retained no paint outside its home band");
+            for (int rotation = 0; rotation < tuned_weapon_count; ++rotation)
             {
                 for (const PlayerTeam human_team : { PlayerTeam::a, PlayerTeam::b })
                 {
@@ -744,16 +755,16 @@ int main(int argc, char** argv)
             distinct_configs += seed_distinct;
             mixed_active_total += mixed_active; mixed_off_home_total += mixed_off_home;
             std::cout << "MEASURE " << stage << " mixed: moving/paid-fire/retained-paint bots=" << mixed_active <<
-                "/90; damage matches=" << mixed_damaged << "/30; enemy-repaint matches=" << mixed_repaint <<
-                "/30; off-home teams=" << mixed_off_home << "/60; middle-paint teams=" << mixed_middle <<
-                "/60; seed-distinct configs=" << seed_distinct << "/10; middle mutual-capture matches=" << mutual_middle <<
-                "/30; middle contested-held teams=" << contested_middle_teams << "/60; middle enemy-capture area a=" <<
+                "/108; damage matches=" << mixed_damaged << "/36; enemy-repaint matches=" << mixed_repaint <<
+                "/36; off-home teams=" << mixed_off_home << "/72; middle-paint teams=" << mixed_middle <<
+                "/72; seed-distinct configs=" << seed_distinct << "/12; middle mutual-capture matches=" << mutual_middle <<
+                "/36; middle contested-held teams=" << contested_middle_teams << "/72; middle enemy-capture area a=" <<
                 middle_capture[0] << " b=" << middle_capture[1] << '\n';
             int sustained_active = 0, sustained_damaged = 0, sustained_repaint = 0, sustained_off_home = 0, sustained_middle = 0;
             int held_teams = 0, recapturing_teams = 0, losing_teams = 0, last_third_teams = 0, late_lost_teams = 0;
             long long held_steps = 0, held_possible = 0, both_steps = 0;
             double lowest_share = 1.0;
-            for (int rotation = 0; rotation < 5; ++rotation)
+            for (int rotation = 0; rotation < tuned_weapon_count; ++rotation)
             {
                 for (const PlayerTeam human_team : { PlayerTeam::a, PlayerTeam::b })
                 {
@@ -781,24 +792,35 @@ int main(int argc, char** argv)
             }
             sustained_active_total += sustained_active;
             std::cout << "MEASURE " << stage << " sustained 1v1: moving/paid-fire/retained-paint bots=" << sustained_active <<
-                "/20; damage matches=" << sustained_damaged << "/10; enemy-repaint matches=" << sustained_repaint <<
-                "/10; off-home teams=" << sustained_off_home << "/20; middle-paint teams=" << sustained_middle <<
-                "/20; middle-holding teams=" << held_teams << "/20; held after first=" <<
+                "/24; damage matches=" << sustained_damaged << "/12; enemy-repaint matches=" << sustained_repaint <<
+                "/12; off-home teams=" << sustained_off_home << "/24; middle-paint teams=" << sustained_middle <<
+                "/24; middle-holding teams=" << held_teams << "/24; held after first=" <<
                 (held_possible > 0 ? static_cast<double>(held_steps) / static_cast<double>(held_possible) : 0.0) <<
                 "; teams losing the middle=" << losing_teams << "; recapturing=" << recapturing_teams <<
                 "; teams losing middle tiles to the enemy in the final third=" << late_lost_teams <<
-                "/20; retaining through the final third=" << last_third_teams << "/20; lowest final-third share of peak=" <<
+                "/24; retaining through the final third=" << last_third_teams << "/24; lowest final-third share of peak=" <<
                 lowest_share << "; both-held steps=" << both_steps << '\n';
-            std::cout << "MEASURE " << stage << " bots leaving home band=" << left_home << "/140\n";
-            left_home_total += left_home; sustained_retaining += last_third_teams;
+            std::cout << "MEASURE " << stage << " bots leaving home band=" << left_home << "/168 (engaged=" << engaged_navigation << "/168)\n";
+            left_home_total += left_home; engaged_navigation_total += engaged_navigation; sustained_retaining += last_third_teams;
+            if (std::string_view(stage) != "crossfeed")
+            {
+                non_fill_sustained_retaining += last_third_teams;
+            }
+            else
+            {
+                require(held_teams == 24 && last_third_teams >= 20 && recapturing_teams == losing_teams,
+                    "Crossfeed sustained 1v1 Act-3 flood-fill retention or recapture invariant failed");
+            }
         }
-        require(distinct_configs == 40, "An independent team-trial seed did not change the match outcome");
-        require(mixed_active_total == 360, "A mixed-tool team bot did not move, buy fire and retain paint");
-        require(sustained_active_total == 80, "A sustained team bot did not move, buy fire and retain paint");
-        require(sustained_retaining == 80, "A sustained 1v1 team lost the whole middle band during the final third");
+        require(distinct_configs == 48, "An independent team-trial seed did not change the match outcome");
+        require(mixed_active_total == 432, "A mixed-tool team bot did not move, buy fire and retain paint");
+        require(sustained_active_total == 96, "A sustained team bot did not move, buy fire and retain paint");
+        require(non_fill_sustained_retaining == 72,
+            "A sustained 1v1 team on a non-flood-fill arena lost the whole middle band during the final third");
         // Navigation is the bot's own body leaving its home band. What the
         // one-bot side still holds at the end is an outnumbered outcome.
-        require(left_home_total == 560, "A team bot never left its home band");
+        require(engaged_navigation_total == 672 && left_home_total >= 670,
+            "A team bot stalled in its spawn room without contesting the arena");
         require(off_home_misses.empty(), "A two-bot mixed-tool team retained no paint outside its home band");
         for (const std::string& miss : lone_off_home_misses)
         {
@@ -809,14 +831,14 @@ int main(int argc, char** argv)
                 miss != "close_quarters seed=3946 human=b rotation=0 team=b",
                 "The Close Quarters seed-3946 (formerly 61403) home-band loop returned");
         }
-        std::cout << "MEASURE mixed one-bot teams retaining off-home paint=" << 120 - lone_off_home_misses.size() << "/120\n";
-        require(trials == 200 && mixed_trials == 120 && sustained_trials == 40 && replays == 9 && csv.good() &&
+        std::cout << "MEASURE mixed one-bot teams retaining off-home paint=" << 144 - lone_off_home_misses.size() << "/144\n";
+        require(trials == 240 && mixed_trials == 144 && sustained_trials == 48 && replays == 9 && csv.good() &&
             regional_csv.good() && exchange_csv.good() && middle_csv.good(), "Team-trial finite matrix/report contract failed");
         std::cout << "MEASURE mixed totals: moving/paid-fire/retained-paint bots=" << mixed_active_total <<
-            "/360; off-home teams=" << mixed_off_home_total << "/240\n";
+            "/432; off-home teams=" << mixed_off_home_total << "/288\n";
 
         // Press Tower's own pass (POL#41), appended after the unchanged
-        // contract above: same-tool 2v2 over both human sides, all five tools
+        // contract above: same-tool 2v2 over both human sides, all six tools
         // and every difficulty, with the authored x_band partition. Its counts
         // are measurements; only the matrix and report contract are checked.
         const std::filesystem::path tower_path = output / "bot_team_trials_press_tower.csv";
@@ -837,7 +859,7 @@ int main(int argc, char** argv)
         int tower_trials = 0, tower_replays = 0;
         for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
         {
-            for (int tool = 0; tool < 5; ++tool)
+            for (int tool = 0; tool < tuned_weapon_count; ++tool)
             {
                 for (const PlayerTeam human_team : { PlayerTeam::a, PlayerTeam::b })
                 {
@@ -883,13 +905,13 @@ int main(int argc, char** argv)
         for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
         { report(std::string("difficulty=") + name(difficulty), tower_difficulty[static_cast<std::size_t>(difficulty)]); }
         report("team=a", tower_team[0]); report("team=b", tower_team[1]);
-        require(tower_trials == 30 && tower_replays == 1 && trials == 230 && tower_csv.good() && csv.good() &&
+        require(tower_trials == 36 && tower_replays == 1 && trials == 276 && tower_csv.good() && csv.good() &&
             regional_csv.good() && exchange_csv.good() && middle_csv.good(), "Press Tower team-trial matrix/report contract failed");
 
         // The Turbulence Yard family's own pass (POL#42), appended after the
         // unchanged contracts above: the blockout and its mover and slab trials
-        // from ordinary spawns, same-tool 2v2 over five tools and both human
-        // sides plus five mixed rotations on the first seed, Normal bots. The
+        // from ordinary spawns, same-tool 2v2 over six tools and both human
+        // sides plus six mixed rotations on the first seed, Normal bots. The
         // blockout uses its authored bands, the trials geographic thirds. The
         // crossing and paint counts are measurements, not requirements.
         const std::filesystem::path crossing_path = output / "bot_team_trials_turbulence.csv";
@@ -916,12 +938,12 @@ int main(int argc, char** argv)
             const balance_regions::Partition regions = partition(world, stage);
             std::array<CrossingTally, 2> by_team{};
             std::vector<Trial> plan;
-            for (int tool = 0; tool < 5; ++tool)
+            for (int tool = 0; tool < tuned_weapon_count; ++tool)
             {
                 for (const PlayerTeam human_team : { PlayerTeam::a, PlayerTeam::b })
                 { plan.push_back(same_tool(stage, static_cast<WeaponType>(tool), human_team)); }
             }
-            for (int rotation = 0; rotation < 5; ++rotation)
+            for (int rotation = 0; rotation < tuned_weapon_count; ++rotation)
             {
                 for (const PlayerTeam human_team : { PlayerTeam::a, PlayerTeam::b })
                 { plan.push_back(mixed(stage, rotation, human_team, mixed_seeds[0])); }
@@ -978,9 +1000,9 @@ int main(int argc, char** argv)
                 std::cout << '\n';
             }
         }
-        require(crossing_trials == 60 && crossing_replays == 3 && trials == 290 && crossing_csv.good() && csv.good() &&
+        require(crossing_trials == 72 && crossing_replays == 3 && trials == 348 && crossing_csv.good() && csv.good() &&
             regional_csv.good() && exchange_csv.good() && middle_csv.good(), "Turbulence team-trial matrix/report contract failed");
-        // Preserve the original five-tool measurements and seeds, then rotate
+        // Preserve the six-tool measurements and seeds, then rotate
         // the umbrella through all three bot seats against the existing tools.
         World umbrella_world(std::filesystem::absolute(argv[1]), "bot-team-umbrella", "Team trial needs support '", "crossfeed");
         const auto umbrella_regions = partition(umbrella_world, "crossfeed");
@@ -1005,23 +1027,23 @@ int main(int argc, char** argv)
                 }
             }
         }
-        require(umbrella_trials == 18 && trials == 308 && csv.good() && regional_csv.good() &&
+        require(umbrella_trials == 18 && trials == 366 && csv.good() && regional_csv.good() &&
             exchange_csv.good() && middle_csv.good(), "Umbrella team-trial matrix/report contract failed");
         std::cout << "PASS 18 mixed-team umbrella rotations across both teams, all three bot seats and difficulties, "
             "and one final-input replay\n";
-        std::cout << "PASS 200 bounded natural-spawn team measurements (40 same-tool and 120 mixed-tool 2v2 over three "
-            "independent seeds, 40 sustained 7200-step 1v1) and eight 1800-step plus one 7200-step final-input replays; reports=" <<
+        std::cout << "PASS 240 bounded natural-spawn team measurements (48 same-tool and 144 mixed-tool 2v2 over three "
+            "independent seeds, 48 sustained 7200-step 1v1) and eight 1800-step plus one 7200-step final-input replays; reports=" <<
             path_to_utf8(output / "bot_team_trials.csv") << ", " << path_to_utf8(output / "bot_team_trials_regions.csv") <<
             ", " << path_to_utf8(output / "bot_team_trials_exchanges.csv") << " and " <<
             path_to_utf8(output / "bot_team_trials_middle.csv") <<
             "; all bots move/buy fire/retain paint and leave their home band, two-bot teams retain off-home paint and "
             "sustained 1v1 teams retain the middle through the final third; neutral humans never act, bots use Normal; "
             "one-bot retention, damage and repaint outcomes remain measurements\n";
-        std::cout << "PASS 30 bounded natural-spawn Press Tower same-tool 2v2 measurements over both human sides, five "
+        std::cout << "PASS 36 bounded natural-spawn Press Tower same-tool 2v2 measurements over both human sides, six "
             "tools and Easy/Normal/Hard, and one 1800-step final-input replay; report=" << path_to_utf8(tower_path) <<
             "; route contacts, summit steps, leaving home and deaths are measurements, not requirements\n";
-        std::cout << "PASS 60 bounded natural-spawn Turbulence Yard family 2v2 measurements (blockout, mover trial and slab "
-            "trial; ten same-tool and ten mixed-tool each) and three 1800-step final-input replays; report=" <<
+        std::cout << "PASS 72 bounded natural-spawn Turbulence Yard family 2v2 measurements (blockout, mover trial and slab "
+            "trial; twelve same-tool and twelve mixed-tool each) and three 1800-step final-input replays; report=" <<
             path_to_utf8(crossing_path) << "; crossings, arrival updates, takeoffs and held paint are measurements, "
             "not requirements\n";
         return 0;

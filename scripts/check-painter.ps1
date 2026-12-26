@@ -457,7 +457,7 @@ try {
     $expectedSaveTail = 'Your settings will not be remembered.'
     $expectedTailCount = [int]($expectedSaveFailures.Values | Measure-Object -Sum).Sum
     $saveTailCount = 0
-    foreach ($line in Get-Content -LiteralPath (Join-Path $run 'run.err')) {
+    foreach ($line in Get-Content -LiteralPath (Join-Path $run 'run.err') -Encoding utf8) {
         if ($expectedSaveFailures.ContainsKey($line) -and $expectedSaveFailures[$line] -gt 0) {
             --$expectedSaveFailures[$line]
             continue

@@ -408,8 +408,8 @@ the live F9 feedback toggle.
 
 | Scope | Numeric/boolean paths | Applies |
 |---|---|---|
-| live | `tuning.input.*`, `tuning.player.*` (not `size`), `tuning.match.sounds.*.volume`, `tuning.weapons.*`, `tuning.projectiles.*` (except sizes and mist `spread_step`), `tuning.match.opening.*`, `tuning.match.reveal.*`, `presentation.movement_feedback/respawn_redraw/opening/debug_overlay/hud/camera.*` | at once |
-| new shots | `tuning.projectiles.*.size`, `*.collision_size`, `tuning.projectiles.mist.spread_step` | the next projectile |
+| live | `tuning.input.*`, `tuning.player.*` (not `size`), `tuning.match.sounds.*.volume`, `tuning.match.opening.*`, `tuning.match.reveal.*`, `tuning.weapons.*`, `tuning.projectiles.*` (except sizes and mist `spread_step`), `tuning.bots.*`, `tuning.handicaps.*`, `tuning.subs.*` and `tuning.elimination_burst.*` (except sizes, `burst_count` and `burst_speed`), `presentation.movement_feedback/weapon_feedback/combat_feedback/blocked_shot/idle_drip/player_identity/tool_motion/gate_permission/ferry_direction/paint_fill/respawn_redraw/opening/debug_overlay/hud/camera.*`, `presentation.figure.*` (except `slips.slip_chance`, `.two_slip_chance` and `.band.*`) | at once |
+| new shots | `tuning.projectiles.*.size`, `*.collision_size`, `tuning.projectiles.mist.spread_step`, `tuning.subs.*.body/burst.size` and `.collision_size`, `tuning.subs.*.burst_count`, `tuning.subs.*.burst_speed`, `tuning.elimination_burst.drop.size` and `.collision_size`, `tuning.elimination_burst.burst_count`, `tuning.elimination_burst.burst_speed` | the next projectile / sub / burst |
 | rebuild | `tuning.player.size`, `tuning.match.*`, `tuning.paint.*`, `presentation.match.*`, `presentation.figure.slips.slip_chance`, `.two_slip_chance` and `.band.*` (the band is baked art: a tuned band that no longer fits the face frames draws the authored face), anything else not listed | the next build: `restart`, or add `restart` to the tune |
 | next screen | the rest of `presentation` (menus, pages, prompts) | when that page is next opened |
 
@@ -1681,10 +1681,13 @@ as the game. In Release:
   [record](review/2026-11-10-project-review.md#developer-text-panel-ships-in-release-rev13)).
   `fixed_action_bindings()` binds `GameAction::debug` to F1 and pad Back only
   under `COLOURWARS_DEV_TOOLS`, so in Release the action has no source and
-  `PlayerInputData::toggle_debug` is always false. The draw path,
-  `Player::showing_debug_` and the input field stay (always off), so no class
-  layout depends on the gate, and F1 stays outside the rebinding domain in both
-  builds. The Controls help, `presentation.json`, `qps-ploc.json` and the
+  `PlayerInputData::toggle_debug` is always false. The `level_draw.cpp` call
+  site and `player.cpp` toggle branch are gated with
+  `if constexpr (dev_tools::enabled)` so Release `/OPT:REF` strips the
+  unreachable `DebugText` strings from `ColourWars.exe`, while
+  `Level::debug_text_`, `Player::showing_debug_`, the input field and the
+  `DebugText` method definitions stay (for ABI parity and Release
+  `painter_visual` checks). The Controls help, `presentation.json`, `qps-ploc.json` and the
   README carry no "Debug" row any more; this page is the panel's only
   documentation. The `action_bindings` and `input_bindings` probes check the
   binding in each build (F1 and Back toggle in Debug, nothing in Release), and

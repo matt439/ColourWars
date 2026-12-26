@@ -2,11 +2,13 @@
 param(
     [ValidateSet('x64-debug', 'x64-release', 'x64-asan')]
     [string] $Preset = 'x64-debug',
+    [string] $OutputDirectory,
     [switch] $SkipBuild
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'lib/check-path.ps1')
 . (Join-Path $PSScriptRoot 'lib/check-windows.ps1')
 
 # Load standard helpers from this host before nested native-probe setup.
@@ -349,7 +351,11 @@ function Get-EditorCommandIds([string] $Header) {
 }
 $editorCommands = Get-EditorCommandIds (Join-Path $repo 'editor/editor.h')
 $build = Join-Path $repo "out/build/$Preset"
-$evidence = Join-Path $repo "out/acceptance/$Preset/level-editor"
+$evidence = if ($OutputDirectory) {
+    Resolve-CheckFileSystemPath $OutputDirectory
+} else {
+    Join-Path $repo "out/acceptance/$Preset/level-editor"
+}
 $run = Join-Path $evidence ([Guid]::NewGuid().ToString('N'))
 [System.IO.Directory]::CreateDirectory($run) | Out-Null
 # Save to My Stages writes under LOCALAPPDATA: point it, for the acceptance
@@ -383,7 +389,7 @@ try {
         throw "No configured build at $build. Run without -SkipBuild first."
     }
     $cache = @{}
-    foreach ($line in Get-Content -LiteralPath $cachePath) {
+    foreach ($line in Get-Content -LiteralPath $cachePath -Encoding utf8) {
         if ($line -match '^([^/#][^:]*):[^=]*=(.*)$') {
             $cache[$Matches[1]] = $Matches[2]
         }

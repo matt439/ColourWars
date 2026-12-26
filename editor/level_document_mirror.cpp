@@ -166,18 +166,37 @@ namespace colourwars_editor
         void canonicalize_for_symmetry(Json& object, Allocator& allocator)
         {
             if (!object.IsObject()) { return; }
-            if (object.HasMember(key::rectangle_tlbr) && object[key::rectangle_tlbr].IsObject())
+            const std::string_view type =
+                (object.HasMember(key::type) && object[key::type].IsString())
+                    ? std::string_view(object[key::type].GetString(), object[key::type].GetStringLength())
+                    : std::string_view();
+            if (type != object_type::structure_ramp &&
+                type != object_type::fixed_slab_paintable &&
+                object.HasMember(key::rectangle_tlbr))
             {
-                const Rect rect = plain_rectangle(object[key::rectangle_tlbr]);
-                object.RemoveMember(key::rectangle_tlbr);
-                Json replacement(rapidjson::kObjectType);
-                replacement.AddMember("x", rect.x, allocator);
-                replacement.AddMember("y", rect.y, allocator);
-                replacement.AddMember("width", rect.width, allocator);
-                replacement.AddMember("height", rect.height, allocator);
-                object.AddMember(rapidjson::StringRef(key::rectangle), replacement, allocator);
+                if (object.HasMember(key::rectangle))
+                {
+                    object.RemoveMember(key::rectangle_tlbr);
+                }
+                else if (object[key::rectangle_tlbr].IsObject())
+                {
+                    const Json& tlbr = object[key::rectangle_tlbr];
+                    const double left = number(tlbr, "left");
+                    const double top = number(tlbr, "top");
+                    const Rect rect{ left, top, number(tlbr, "right") - left,
+                        number(tlbr, "bottom") - top };
+                    check_rectangle(rect);
+                    object.RemoveMember(key::rectangle_tlbr);
+                    Json replacement(rapidjson::kObjectType);
+                    replacement.AddMember("x", rect.x, allocator);
+                    replacement.AddMember("y", rect.y, allocator);
+                    replacement.AddMember("width", rect.width, allocator);
+                    replacement.AddMember("height", rect.height, allocator);
+                    object.AddMember(rapidjson::StringRef(key::rectangle), replacement, allocator);
+                }
             }
-            if (object.HasMember(key::triangle) && object[key::triangle].IsObject())
+            if (type == object_type::structure_ramp &&
+                object.HasMember(key::triangle) && object[key::triangle].IsObject())
             {
                 Json& tri = object[key::triangle];
                 std::array<std::pair<double, double>, 3> pts = { {

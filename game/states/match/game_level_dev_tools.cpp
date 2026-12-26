@@ -188,20 +188,23 @@ std::vector<LevelStation> GameLevel::debug_stations() const
 // A player moved between steps is a round the tape cannot build again.
 bool GameLevel::debug_place(int seat, const labrador::Vector2F& top_left)
 {
-	this->tape_.spoil();
-	return this->level_->place_player(seat, top_left);
+	const bool placed = this->level_->place_player(seat, top_left);
+	if (placed) { this->tape_.spoil(); }
+	return placed;
 }
 
 bool GameLevel::debug_respawn(int seat)
 {
-	this->tape_.spoil();
-	return this->level_->respawn_player(seat);
+	const bool respawned = this->level_->respawn_player(seat);
+	if (respawned) { this->tape_.spoil(); }
+	return respawned;
 }
 
 bool GameLevel::debug_kill(int seat)
 {
-	this->tape_.spoil();
-	return this->level_->kill_player(seat);
+	const bool killed = this->level_->kill_player(seat);
+	if (killed) { this->tape_.spoil(); }
+	return killed;
 }
 
 MatchPaint GameLevel::debug_paint() const

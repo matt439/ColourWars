@@ -392,9 +392,9 @@ The [install rules](../cmake/release_package.cmake) and the
 [source and installed paths](../cmake/packaged_documents.cmake) for the player
 guide, licences, notices and audio provenance. The check compares the
 repository-owned files byte-for-byte, including the pinned Labrador and
-vendored RapidJSON notices. It requires the two vcpkg notices
-(`SDL3-LICENSE.txt` and `stb-LICENSE.txt`) at their installed paths and can run
-independently of a configured build.
+vendored RapidJSON notices. It requires the three vcpkg notices
+(`SDL3-LICENSE.txt`, `stb-LICENSE.txt` and `lodepng-LICENSE.txt`) at their
+installed paths and can run independently of a configured build.
 
 The [package fixture](../scripts/ci/test_packaged_assets.py) verifies a complete
 asset and documentation set and expects diagnostics naming the installed files

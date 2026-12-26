@@ -295,6 +295,10 @@ void resume_matrix(Application& app, Registry<LevelLoadedInfo>& levels, GameTuni
         arena_music_flow_matrix(app, data, tuning, presentation, output);
         results_music_flow_matrix(app, data, presentation, output);
     }
+#if COLOURWARS_DEV_TOOLS
     debug_frame_text_matrix(app, data, presentation, output);
+#else
+    std::cout << "LIMIT DebugText frame-rate overlay is stripped in Release (CR26-089); checked in Debug\n";
+#endif
     require(evidence.good(), "Resume evidence write failed");
 }

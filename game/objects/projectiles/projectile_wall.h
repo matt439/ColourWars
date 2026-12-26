@@ -26,6 +26,7 @@ public:
 
 protected:
 	bool launch_hits_players() const override { return false; }
+	bool hits_breakables() const override { return false; }
 	bool ignores_structure(const Structure& structure,
 		const labrador::RectangleF& start,
 		const labrador::RectangleF& finish, bool launch) const override;

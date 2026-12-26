@@ -29,7 +29,7 @@ public:
 	// `replay`: the round can be watched again, so Watch Replay is offered
 	// under the continuation and the setup actions move down a row.
 	explicit EndMenuInitial(MenuContext* context, const Session& session = Session(),
-		bool replay = false);
+		bool replay = false, bool play_series_sound = true);
 	void init() override;
 	void update_page(float dt) override;
 	// Toward an armed time-lapse: chooses Watch Replay when it is offered.
@@ -37,6 +37,7 @@ public:
 private:
 	Session session_;
 	bool replay_ = false;
+	bool play_series_sound_ = true;
 	std::unique_ptr<labrador::UiTexture> box_ = nullptr;
 	std::unique_ptr<labrador::UiText> heading_ = nullptr;
 	std::unique_ptr<labrador::UiText> change_teams_ = nullptr;

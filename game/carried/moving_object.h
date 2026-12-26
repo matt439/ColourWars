@@ -3,13 +3,13 @@
 // Carried from Labrador v0.2.0; v0.3.0 removes this type (730dd99,
 // "A game that used one should copy the class ... into its own source").
 // Shape unchanged; it lives in colourwars:: so it can never be ambiguous with
-// an engine type. See docs/review/engine-reports.md, HYG#25.
+// an engine type. See docs/records/engine-reports-closed.md, HYG#25.
 
 #include "engine/math/vector2f.h"
 
 namespace colourwars
 {
-	// A velocity and a rotation, for a derived class to read and write.
+	// A velocity, for a derived class to read and write.
 	//
 	// Plain accessors, none of them virtual: a virtual accessor on the object
 	// the simulation touches most is a cost with no client (T8). A
@@ -21,8 +21,7 @@ namespace colourwars
 		virtual ~MovingObject() = default;
 		MovingObject() = default;
 
-		explicit MovingObject(const labrador::Vector2F& velocity,
-			float rotation = 0.0f);
+		explicit MovingObject(const labrador::Vector2F& velocity);
 
 	protected:
 		const labrador::Vector2F& velocity() const;
@@ -36,11 +35,7 @@ namespace colourwars
 		void alter_velocity_x(float x);
 		void alter_velocity_y(float y);
 
-		float rotation() const;
-		void set_rotation(float rotation);
-
 	private:
 		labrador::Vector2F velocity_ = labrador::Vector2F::zero;
-		float rotation_ = 0.0f;
 	};
 }

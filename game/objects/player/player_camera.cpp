@@ -107,6 +107,15 @@ Vector2F PlayerCamera::mouse_direction(const Vector2F& player_center,
 Camera PlayerCamera::displaced(const Camera& base, const Viewport& viewport,
 	const Vector2F& offset, const RectangleF& bounds)
 {
+	if (!std::isfinite(base.translation.x) || !std::isfinite(base.translation.y) ||
+		!std::isfinite(base.scale) || !(base.scale > 0.0f) ||
+		!std::isfinite(offset.x) || !std::isfinite(offset.y) ||
+		!std::isfinite(bounds.x) || !std::isfinite(bounds.y) ||
+		!std::isfinite(bounds.width) || !std::isfinite(bounds.height) ||
+		!(bounds.width > 0.0f) || !(bounds.height > 0.0f))
+	{
+		throw std::invalid_argument("PlayerCamera::displaced requires finite camera, offset and positive bounds");
+	}
 	Camera result = base;
 	const Vector2F size = base.visible_rectangle(Viewport(viewport.pixel_rect())).size();
 	result.translation.x = size.x >= bounds.width ?

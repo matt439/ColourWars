@@ -360,7 +360,21 @@ void DebugDirectorImpl::register_commands()
 		{ { "path|off", false, {} } },
 		[this](Args args, DebugLog& log)
 		{
-			const std::string path = args.text(0) == "off" ? std::string() : args.text(0);
+			std::string path = args.text(0) == "off" ? std::string() : args.text(0);
+			if (!path.empty() && this->scripts_.in_file_script())
+			{
+				if (path.find_first_of("/\\:") != std::string::npos ||
+					path == "." || path == "..")
+				{
+					return DebugStatus::failure("logfile: scripts may only open a plain filename inside the debug directory");
+				}
+				const std::optional<std::filesystem::path> dir = this->user_directory();
+				if (!dir)
+				{
+					return DebugStatus::failure("logfile: debug directory unavailable for script transcript");
+				}
+				path = labrador::path_to_utf8(*dir / labrador::path_from_utf8(path));
+			}
 			if (!log.set_transcript(path))
 			{
 				return DebugStatus::failure("logfile: cannot open '" + path + "'");

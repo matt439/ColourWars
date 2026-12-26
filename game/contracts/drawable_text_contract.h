@@ -74,26 +74,33 @@ namespace drawable_text_contract
                 value.remove_prefix(1);
                 continue;
             }
-            // Decode UTF-8 for the contract's space transliterations (U+00A0, U+2007, U+202F).
+            // Decode valid UTF-8 for the contract's space transliterations (U+00A0, U+2007, U+202F).
+            // Validate continuation bytes and reject overlong 0xC0/0xC1 lead bytes so
+            // malformed bytes never swallow a following CR/LF or decode to ASCII control/space.
+            const auto is_cont = [](char c)
+            {
+                return (static_cast<unsigned char>(c) & 0xC0) == 0x80;
+            };
             char32_t cp = 0;
             std::size_t len = 1;
-            if ((byte & 0xE0) == 0xC0 && value.size() >= 2)
+            if ((byte & 0xE0) == 0xC0 && byte >= 0xC2 && value.size() >= 2 && is_cont(value[1]))
             {
                 cp = ((byte & 0x1F) << 6) | (static_cast<unsigned char>(value[1]) & 0x3F);
                 len = 2;
             }
-            else if ((byte & 0xF0) == 0xE0 && value.size() >= 3)
+            else if ((byte & 0xF0) == 0xE0 && value.size() >= 3 && is_cont(value[1]) && is_cont(value[2]))
             {
-                cp = ((byte & 0x0F) << 12) | ((static_cast<unsigned char>(value[1]) & 0x3F) << 6) |
+                const char32_t decoded = ((byte & 0x0F) << 12) | ((static_cast<unsigned char>(value[1]) & 0x3F) << 6) |
                     (static_cast<unsigned char>(value[2]) & 0x3F);
-                len = 3;
+                if (decoded >= 0x800) { cp = decoded; len = 3; }
             }
-            else if ((byte & 0xF8) == 0xF0 && value.size() >= 4)
+            else if ((byte & 0xF8) == 0xF0 && byte <= 0xF4 && value.size() >= 4 &&
+                is_cont(value[1]) && is_cont(value[2]) && is_cont(value[3]))
             {
-                cp = ((byte & 0x07) << 18) | ((static_cast<unsigned char>(value[1]) & 0x3F) << 12) |
+                const char32_t decoded = ((byte & 0x07) << 18) | ((static_cast<unsigned char>(value[1]) & 0x3F) << 12) |
                     ((static_cast<unsigned char>(value[2]) & 0x3F) << 6) |
                     (static_cast<unsigned char>(value[3]) & 0x3F);
-                len = 4;
+                if (decoded >= 0x10000 && decoded <= 0x10FFFF) { cp = decoded; len = 4; }
             }
             const std::string_view ascii = transliteration(cp);
             if (ascii.empty() || ascii.find_first_not_of(' ') != std::string_view::npos)

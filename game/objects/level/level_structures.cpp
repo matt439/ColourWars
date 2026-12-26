@@ -72,10 +72,9 @@ namespace
 
     struct HorizontalPlayerSpeed { double x, y; };
 
-    HorizontalPlayerSpeed horizontal_player_speed(const Player& actual,
+    HorizontalPlayerSpeed horizontal_player_speed_for(const Vector2F& velocity,
         const PlayerTuning& values)
     {
-        const Vector2F velocity = actual.velocity();
         // Check operands before max(): a NaN in a later argument could otherwise
         // be ignored by std::max rather than poison the derived budget.
         for (float value : { values.max_velocity.x, values.max_velocity.y,
@@ -157,6 +156,12 @@ namespace
         vertical = horizontal_up(vertical + horizontal_up(
             std::abs(static_cast<double>(values.jump_acceleration)) * step));
         return { reachable_x, vertical };
+    }
+
+    HorizontalPlayerSpeed horizontal_player_speed(const Player& actual,
+        const PlayerTuning& values)
+    {
+        return horizontal_player_speed_for(actual.velocity(), values);
     }
 }
 
@@ -301,19 +306,10 @@ void LevelStructures::validate_static_admission(const RectangleF& out_of_bounds,
         }
     }
     // Initial zero-velocity fixed-step budget check (matching validate_budget).
-    for (float value : { player_tuning.max_velocity.x, player_tuning.max_velocity.y,
-        player_tuning.x_initial_velocity, player_tuning.x_acceleration, player_tuning.x_deacceleration,
-        player_tuning.gravity, player_tuning.ramp_gravity_multiplier, player_tuning.jump_launch_velocity,
-        player_tuning.drop_down_velocity, player_tuning.jump_acceleration,
-        player_tuning.paint_underfoot.own_speed_multiplier, player_tuning.paint_underfoot.enemy_speed_multiplier })
-    { horizontal_finite(static_cast<double>(value)); }
-    const double factor = player_tuning.paint_underfoot.enabled ?
-        std::max(1.0, static_cast<double>(player_tuning.paint_underfoot.own_speed_multiplier)) : 1.0;
+    const HorizontalPlayerSpeed speed = horizontal_player_speed_for(Vector2F::zero, player_tuning);
     const double step = static_cast<double>(simulation::seconds_per_step);
-    const double cap_x = horizontal_up(std::abs(static_cast<double>(player_tuning.max_velocity.x)) * factor);
-    const double cap_y = horizontal_up(std::abs(static_cast<double>(player_tuning.max_velocity.y)));
-    const double personal_x = horizontal_up(cap_x * step);
-    const double personal_y = horizontal_up(cap_y * step);
+    const double personal_x = horizontal_up(speed.x * step);
+    const double personal_y = horizontal_up(speed.y * step);
     double maximum_path = 0.0;
     double maximum_lift = 0.0;
     for (const TranslatingStructurePaintable* mover : movers)
@@ -521,7 +517,7 @@ void LevelStructures::hold_closing_lifts(Frame& frame, float dt, const Scene& sc
 {
     if (!(dt > 0.0f)) { return; }
     std::optional<HorizontalBox> world;
-    std::vector<std::pair<const CollisionObject*, HorizontalBox>> blocking;
+    this->lift_blocking_.clear();
     for (std::size_t index = 0; index < this->horizontal_structures_.size(); ++index)
     {
         const TranslatingStructurePaintable& lift = *this->horizontal_structures_[index];
@@ -537,15 +533,14 @@ void LevelStructures::hold_closing_lifts(Frame& frame, float dt, const Scene& sc
             {
                 const Structure* surface = Collider::of(*object).structure();
                 if (surface == nullptr || object->shape() == nullptr) { continue; }
-                blocking.emplace_back(object, surface->mover() != nullptr ?
+                this->lift_blocking_.emplace_back(object, surface->mover() != nullptr ?
                     horizontal_path(*surface->mover()) : horizontal_box(object->shape()->bounding_box()));
             }
         }
-        std::vector<HorizontalBox> others;
-        others.reserve(blocking.size());
-        for (const auto& [object, box] : blocking)
+        this->lift_others_.clear();
+        for (const auto& [object, box] : this->lift_blocking_)
         {
-            if (object != &lift) { others.push_back(box); }
+            if (object != &lift) { this->lift_others_.push_back(box); }
         }
         const HorizontalBox before = horizontal_box(step.before);
         const HorizontalBox after = horizontal_box(step.after);
@@ -554,7 +549,7 @@ void LevelStructures::hold_closing_lifts(Frame& frame, float dt, const Scene& sc
             if (!player->can_act()) { continue; }
             const bool rider = lift.motion_id() != 0 && player->carrier_id() == lift.motion_id();
             if (horizontal_motion_contract::closes_on(before, after,
-                horizontal_box(player->rectangle()), rider, *world, others))
+                horizontal_box(player->rectangle()), rider, *world, this->lift_others_))
             {
                 frame.motions[index] = lift.hold_motion(dt);
                 break;

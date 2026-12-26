@@ -99,7 +99,9 @@ float MatchBot::combat_movement(const MatchBotObservation& view,
 	const MatchBotObservation::Enemy& enemy, bool wounded, bool enemy_wounded)
 {
 	const float enemy_dx = enemy.center.x - view.center.x;
+	const float enemy_dy = enemy.center.y - view.center.y;
 	const float abs_dx = std::fabs(enemy_dx);
+	const float dist = std::hypot(enemy_dx, enemy_dy);
 	const float to_enemy = enemy_dx >= 0.0f ? 1.0f : -1.0f;
 	float min_range = view.engage_distance * 0.22f;
 	float max_range = view.engage_distance * (this->difficulty_ == BotDifficulty::hard ? 0.45f : 0.65f);
@@ -140,11 +142,13 @@ float MatchBot::combat_movement(const MatchBotObservation& view,
 	{
 		return to_enemy;
 	}
-	if (abs_dx < min_range)
+	if (dist < min_range)
 	{
 		const float away = -to_enemy;
+		// Hold position rather than stepping toward the enemy and oscillating
+		// every reaction cycle when backed against a wall or ledge.
 		return (this->obstacle_in_direction(view, away) || this->ledge_in_direction(view, away)) ?
-			to_enemy : away;
+			0.0f : away;
 	}
 	if (view.weapon == WeaponType::roller && abs_dx >= view.size.x * 0.8f)
 	{

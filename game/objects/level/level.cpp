@@ -59,6 +59,13 @@ Level::Level(LevelWorld world, const LevelServices& services, LevelStage stage, 
     this->crt_runtime_ = services.crt_runtime;
 	this->presentation_ = presentation;
 	this->render_resources_ = render_resources;
+	if (this->players_.empty() || this->players_.size() > max_players)
+	{ throw std::invalid_argument("Level requires between 1 and max_players participants"); }
+	for (const Player* participant : this->players_)
+	{
+		if (participant == nullptr)
+		{ throw std::invalid_argument("Level participant pointers must not be null"); }
+	}
 	this->roster_.resize(this->players_.size());
 	if (roster != nullptr)
 	{
@@ -287,8 +294,11 @@ bool Level::update_state_countdown(float dt)
 	}
 	if (this->start_timer_ > 0.0f)
 	{
-		this->cards_->set_label(std::to_wstring(
-			static_cast<int>(std::ceil(this->start_timer_))));
+		const double rounded = std::ceil(static_cast<double>(this->start_timer_));
+		const int label = !std::isfinite(rounded) || rounded <= 0.0 ? 0 :
+			(rounded >= static_cast<double>((std::numeric_limits<int>::max)())
+				? (std::numeric_limits<int>::max)() : static_cast<int>(rounded));
+		this->cards_->set_label(std::to_wstring(label));
 	}
 	else
 	{
@@ -344,6 +354,15 @@ void Level::update_state_active(const std::vector<PlayerInputData>& commands,
 	}
 	if (this->timer_ <= 0.0f)
 	{
+		// Settle any player eliminated on the final live tick so reveal draws
+		// them dead/whole at spawn rather than stuck alive where they fell.
+		for (Player* player : this->players_)
+		{
+			if (!player->can_act() && player->state() == PlayerState::alive)
+			{
+				player->settle_death();
+			}
+		}
 		this->state_ = LevelState::zoom_out;
 		this->post_match_elapsed_ = 0.0f;
 		this->blocked_shot_feedback_->clear();
@@ -503,7 +522,7 @@ void Level::update_level_logic(const std::vector<PlayerInputData>& commands,
 	if (this->paint_fill_)
 	{
 		const PaintFill::Events events = this->paint_fill_->settle(
-			dt, this->practice() ? -1.0f : this->timer_);
+			dt, this->practice() ? -1.0f : std::max(0.0f, this->timer_ - dt));
 		if (events.burst) { this->paint_audio_->fill_burst(); }
 		else if (events.unlocked) { this->paint_audio_->fill_unlock(); }
 	}
@@ -591,20 +610,31 @@ void Level::update_idle_drips(float dt)
 void Level::update_players(float dt)
 {
 	this->refresh_player_cameras();
-	for (Player* player : this->players_)
+	// Spawn every acting participant's projectiles before resolving launch
+	// obstructions so same-tick point-blank trades between seats are mutual.
+	std::array<std::vector<std::unique_ptr<Projectile>>, max_players> spawned;
+	for (std::size_t index = 0; index < this->players_.size(); ++index)
 	{
-		for (std::unique_ptr<Projectile>& projectile :
-			player->update_weapon_and_get_projectiles(
-				dt, this->structures_.projectile_targets(),
-				this->structures_.target_flags(), this->canopy_holders_, this->breakables_))
+		spawned[index] = this->players_[index]->spawn_weapon_projectiles(dt);
+	}
+	for (std::size_t index = 0; index < this->players_.size(); ++index)
+	{
+		Player* player = this->players_[index];
+		if (!spawned[index].empty())
 		{
-			// Scene owns the shot; the typed pointer add() returns is what the
-			// tick's projectile walks use. Pending until end_tick() admits it.
-			this->pending_projectiles_.push_back(this->scene_->add(std::move(projectile)));
-		}
-		for (const LaunchBurstEvent& event : player->take_launch_burst_events())
-		{
-			this->handle_launch_burst(event);
+			player->resolve_spawned_projectiles(spawned[index],
+				this->structures_.projectile_targets(),
+				this->structures_.target_flags(), this->canopy_holders_, this->breakables_);
+			for (std::unique_ptr<Projectile>& projectile : spawned[index])
+			{
+				// Scene owns the shot; the typed pointer add() returns is what the
+				// tick's projectile walks use. Pending until end_tick() admits it.
+				this->pending_projectiles_.push_back(this->scene_->add(std::move(projectile)));
+			}
+			for (const LaunchBurstEvent& event : player->take_launch_burst_events())
+			{
+				this->handle_launch_burst(event);
+			}
 		}
 	}
 }

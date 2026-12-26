@@ -108,7 +108,14 @@ namespace
 	// The first // line of a script, for exec.list.
 	std::string summary(const std::filesystem::path& path)
 	{
-		std::ifstream stream(path, std::ios::binary);
+		bool too_big = false;
+		bool ok = false;
+		const std::string text = debug_files::read_file(path, debug_script::max_bytes, too_big, ok);
+		if (!ok || too_big)
+		{
+			return {};
+		}
+		std::istringstream stream(text);
 		std::string line;
 		for (int i = 0; i < 8 && std::getline(stream, line); ++i)
 		{
@@ -119,8 +126,8 @@ namespace
 			const std::size_t start = line.find_first_not_of(" \t\xEF\xBB\xBF");
 			if (start != std::string::npos && line.compare(start, 2, "//") == 0)
 			{
-				const std::size_t text = line.find_first_not_of(" /", start);
-				return text == std::string::npos ? std::string() : line.substr(text);
+				const std::size_t text_pos = line.find_first_not_of(" /", start);
+				return text_pos == std::string::npos ? std::string() : line.substr(text_pos);
 			}
 		}
 		return {};
@@ -605,8 +612,13 @@ void DebugDirectorImpl::register_script_commands()
 					{
 						const std::string stem = labrador::path_to_utf8(it->path().stem());
 						std::string file;
-						if (debug_script::file_name(stem, file) &&
-							std::find(names.begin(), names.end(), stem) == names.end())
+						const bool duplicate = std::any_of(names.begin(), names.end(),
+							[&](const std::string& existing)
+							{
+								return CompareStringOrdinal(labrador::widen(existing).c_str(), -1,
+									labrador::widen(stem).c_str(), -1, TRUE) == CSTR_EQUAL;
+							});
+						if (debug_script::file_name(stem, file) && !duplicate)
 						{
 							names.push_back(stem);
 						}

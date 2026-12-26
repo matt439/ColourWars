@@ -52,6 +52,7 @@ public:
     float trigger_area(PlayerTeam team) const;
     std::vector<PaintSurfaceSample> trigger_tiles() const;
     std::vector<PaintSurfaceSample> target_tiles() const;
+    bool has_unowned_target_tile(PlayerTeam viewer) const;
     labrador::RectangleF trigger_bounds() const;
     const std::vector<PaintSurfaceSample>& trigger_geometry() const { return trigger_geometry_; }
     const std::vector<PaintSurfaceSample>& target_geometry() const { return target_geometry_; }

@@ -82,15 +82,79 @@ namespace
 			}
 		}
 	}
+
+	void throw_sound_conflict(const SoundReference& sound, const std::string& existing_key)
+	{
+		throw std::runtime_error(sound.key + " and " + existing_key + " both name " +
+			(sound.effect ? "effect '" : "wave '") + sound.name +
+			"', but play it under different volume settings; give one its own sound.");
+	}
+}
+
+sound_groups::ConflictChecker::ConflictChecker(const GameTuning& tuning,
+	const Presentation& presentation, const Registry<LevelLoadedInfo>& level_infos,
+	const StageList& stages)
+{
+	for (const SoundReference& sound : content_sounds(tuning, presentation, level_infos, stages))
+	{
+		const auto [at, added] = this->seen_.try_emplace(
+			std::make_tuple(sound.bank, sound.name, sound.effect),
+			Entry{ sound.key, sound.group });
+		if (!added && at->second.group != sound.group)
+		{
+			throw_sound_conflict(sound, at->second.key);
+		}
+	}
+}
+
+void sound_groups::ConflictChecker::check(const GameTuning& tuning,
+	const LevelLoadedInfo& candidate, const Stage& stage) const
+{
+	std::vector<SoundReference> sounds;
+	append_stage_sounds(sounds, tuning, candidate, stage);
+	std::map<SoundKey, Entry> batch;
+	for (const SoundReference& sound : sounds)
+	{
+		const SoundKey key = std::make_tuple(sound.bank, sound.name, sound.effect);
+		if (const auto existing = this->seen_.find(key); existing != this->seen_.end())
+		{
+			if (existing->second.group != sound.group)
+			{
+				throw_sound_conflict(sound, existing->second.key);
+			}
+			continue;
+		}
+		const auto [at, added] = batch.try_emplace(key, Entry{ sound.key, sound.group });
+		if (!added && at->second.group != sound.group)
+		{
+			throw_sound_conflict(sound, at->second.key);
+		}
+	}
+}
+
+void sound_groups::ConflictChecker::add(const GameTuning& tuning,
+	const LevelLoadedInfo& candidate, const Stage& stage)
+{
+	std::vector<SoundReference> sounds;
+	append_stage_sounds(sounds, tuning, candidate, stage);
+	for (const SoundReference& sound : sounds)
+	{
+		const auto [at, added] = this->seen_.try_emplace(
+			std::make_tuple(sound.bank, sound.name, sound.effect),
+			Entry{ sound.key, sound.group });
+		if (!added && at->second.group != sound.group)
+		{
+			throw_sound_conflict(sound, at->second.key);
+		}
+	}
 }
 
 void sound_groups::check_candidate(const GameTuning& tuning, const Presentation& presentation,
 	const Registry<LevelLoadedInfo>& level_infos, const StageList& stages,
 	const LevelLoadedInfo& candidate, const Stage& stage)
 {
-	std::vector<SoundReference> sounds = content_sounds(tuning, presentation, level_infos, stages);
-	append_stage_sounds(sounds, tuning, candidate, stage);
-	check_one_group_each(sounds);
+	const ConflictChecker checker(tuning, presentation, level_infos, stages);
+	checker.check(tuning, candidate, stage);
 }
 
 void sound_groups::assign(AudioResources& audio, const GameTuning& tuning,

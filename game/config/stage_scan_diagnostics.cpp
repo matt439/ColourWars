@@ -60,10 +60,10 @@ stage_scan_diagnostics::Layout stage_scan_diagnostics::layout(const StageScanPre
 {
 	using namespace labrador;
 	const auto positive = [](float value) { return std::isfinite(value) && value > 0.0f; };
-	if (!positive(look.heading_scale) || !positive(look.text_scale) || !positive(look.gap) ||
+	if (!positive(content_height) || !positive(look.heading_scale) || !positive(look.text_scale) || !positive(look.gap) ||
 		!positive(look.padding.x) || !positive(look.padding.y) || !positive(look.box_size.x) ||
-		!positive(look.box_size.y) || look.box_size.x > menu_geometry::scan_paper_max_width ||
-		look.box_size.y > content_height - menu_geometry::paper_footer_margin)
+		!positive(look.box_size.y) || !(look.box_size.x <= menu_geometry::scan_paper_max_width) ||
+		!(look.box_size.y <= content_height - menu_geometry::paper_footer_margin))
 	{ throw std::invalid_argument("stage_scan needs positive scales/geometry and a paper inside the menu chrome."); }
 	Layout result;
 	result.paper = menu_geometry::footer_paper(look.box_size, content_height);
@@ -77,9 +77,9 @@ stage_scan_diagnostics::Layout stage_scan_diagnostics::layout(const StageScanPre
 	result.progress = RectangleF(Vector2F(top.x, bottom.y - line_height), Vector2F(width, line_height));
 	result.body = RectangleF(Vector2F(top.x, result.unicode_hint.bottom() + look.gap),
 		Vector2F(width, result.progress.y - look.gap - result.unicode_hint.bottom() - look.gap));
-	if (!positive(width) || result.body.height < line_height ||
-		font.measure(copy.heading).x * look.heading_scale > width ||
-		font.measure(copy.unicode_hint).x * look.text_scale > width)
+	if (!positive(width) || !positive(line_height) || !(result.body.height >= line_height) ||
+		!(font.measure(copy.heading).x * look.heading_scale <= width) ||
+		!(font.measure(copy.unicode_hint).x * look.text_scale <= width))
 	{ throw std::invalid_argument("stage_scan paper must fit its heading, Unicode hint and at least one diagnostic line."); }
 	return result;
 }

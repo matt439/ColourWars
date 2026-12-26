@@ -218,10 +218,11 @@ Vector2F Weapon::draw_pos() const
 Vector2F Weapon::nozzle_pos() const
 {
 	Vector2F result = this->details().nozzle_offset;
+	const bool left = aim_faces_left(this->rotation_);
+	if (left) { result.y = -result.y; }
 	result.x += this->details().size.x;
 	result = Vector2F::rotate_vector(result, this->rotation_);
-	result += this->wep_rotation_origin_offset(
-		aim_faces_left(this->rotation_));
+	result += this->wep_rotation_origin_offset(left);
 	result += this->player_center();
 	return result;
 }
@@ -304,25 +305,28 @@ bool Weapon::check_if_shooting_and_ammo_update(
     }
 
     // Regenerate up to the configured starting ammo.
-    if (this->ammo_timer() >= this->tuning_->ammo_regen_delay())
+    if (dt > 0.0f && std::isfinite(dt))
     {
-        const float max_ammo = this->tuning_->starting_ammo();
-        if (ammo_regen_multiplier == 1.0f)
+        if (this->ammo_timer() >= this->tuning_->ammo_regen_delay())
         {
-            // Preserve the original expression/order for neutral and direct callers.
-            this->alter_ammo(this->tuning_->ammo_regen_rate() * dt);
+            const float max_ammo = this->tuning_->starting_ammo();
+            if (ammo_regen_multiplier == 1.0f)
+            {
+                // Preserve the original expression/order for neutral and direct callers.
+                this->alter_ammo(this->tuning_->ammo_regen_rate() * dt);
+            }
+            else if (ammo_regen_multiplier > 0.0f)
+            {
+                this->alter_ammo((this->tuning_->ammo_regen_rate() * ammo_regen_multiplier) * dt);
+            }
+            if (this->ammo() > max_ammo)
+            {
+                this->set_ammo(max_ammo);
+            }
         }
-        else if (ammo_regen_multiplier > 0.0f)
-        {
-            this->alter_ammo((this->tuning_->ammo_regen_rate() * ammo_regen_multiplier) * dt);
-        }
-        if (this->ammo() > max_ammo)
-        {
-            this->set_ammo(max_ammo);
-        }
+        this->alter_ammo_timer(dt);
+        this->alter_shoot_timer(dt);
     }
-    this->alter_ammo_timer(dt);
-    this->alter_shoot_timer(dt);
 
     // Keep the final paid shot visible/audible for its tick, then stop the
     // held-fire presentation while waiting for enough ammo for another shot.

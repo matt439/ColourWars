@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "scripts/acceptance/debug_console/fixtures.h"
 #include "scripts/acceptance/debug_console/cpu_level.h"
+#include "scripts/acceptance/support/scratch.h"
 
 #if COLOURWARS_DEV_TOOLS
 #include "game/debug/replay/bot.h"
@@ -135,8 +136,8 @@ namespace debug_console_acceptance
 		require(replay_name("my run!") == "my_run_" && replay_name("").rfind("replay-", 0) == 0,
 			"Replay names are safe file stems");
 
-		const std::filesystem::path directory = std::filesystem::temp_directory_path() /
-			(L"colourwars_replay_codec_" + std::to_wstring(_getpid()));
+		const acceptance::ScratchDirectory scratch(L"replay-codec");
+		const std::filesystem::path& directory = scratch.root();
 		const std::filesystem::path path = directory / L"round.json";
 		ReplayFile file;
 		MatchSetup setup;
@@ -331,8 +332,6 @@ namespace debug_console_acceptance
 		try { ReplayFile::read(path); } catch (const std::exception& error) { message = error.what(); }
 		require(message.find("has an unknown team 'c'") != std::string::npos,
 			"A replay with an unknown team word is refused: " + message);
-		std::error_code ignored;
-		std::filesystem::remove_all(directory, ignored);
 	}
 }
 #endif

@@ -563,9 +563,10 @@ calls too, and where the call site mattered, a painter check drives a real
    and practice refusing a playable tape.
 5. **S2 (P3):** the Tool row's step is `practice_tool_after`
    ([pause_menu.h](../game/states/match/pause_menu.h)), and `practice_workshop`
-   checks that it wraps both ways over the five tools and never offers Random.
-   The change-tool rebuild is now `Level::tool_change_place` and
-   `Level::enter_after_tool_change`, which the case runs for each tool: the
+   checks that it wraps both ways over the six primary tools (`tuned_weapon_count`,
+   including Umbrella) and never offers Random.
+   The change-loadout rebuild is now `Level::loadout_change_place` and
+   `Level::enter_after_loadout_change`, which the case runs for each tool: the
    rebuilt course is active, unpainted, holds the chosen tool and shows the
    lesson where the player stood, and a living player is back in place while
    a dead one starts at the spawn. The handler's order in

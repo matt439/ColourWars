@@ -2,7 +2,7 @@
 // Carried from Labrador v0.2.0; v0.3.0 removes this type (730dd99,
 // "A game that used one should copy the class ... into its own source").
 // Shape unchanged; it lives in colourwars:: so it can never be ambiguous with
-// an engine type. See docs/review/engine-reports.md, HYG#25.
+// an engine type. See docs/records/engine-reports-closed.md, HYG#25.
 #include "game/carried/sound_bank_object.h"
 
 #include <stdexcept>
@@ -87,29 +87,9 @@ namespace colourwars
 	{
 		this->sound_bank()->set_effect_volume(effect, volume);
 	}
-	void SoundBankObject::set_effect_pitch(SoundBank::EffectHandle effect,
-		float pitch)
-	{
-		this->sound_bank()->set_effect_pitch(effect, pitch);
-	}
-	void SoundBankObject::set_effect_pan(SoundBank::EffectHandle effect,
-		float pan)
-	{
-		this->sound_bank()->set_effect_pan(effect, pan);
-	}
 	SoundState SoundBankObject::effect_state(
 		SoundBank::EffectHandle effect) const
 	{
 		return this->sound_bank()->effect_state(effect);
-	}
-	bool SoundBankObject::is_effect_looping(SoundBank::EffectHandle effect) const
-	{
-		return this->sound_bank()->is_effect_looping(effect);
-	}
-
-	void SoundBankObject::set_sound_bank(const std::string& sound_bank_name)
-	{
-		this->sound_bank_ = table_of(this->audio_resources_)
-			->resolve_sound_bank(sound_bank_name);
 	}
 }

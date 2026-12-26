@@ -91,10 +91,17 @@ $vs = $null
 '@)
 foreach ($nativeExit in 0, 7) {
     $receipt = Join-Path $locator "result-$nativeExit.json"
-    $output = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper `
-        -BuildScript (Join-Path $PSScriptRoot 'build.ps1') -Stub $stub `
-        -Receipt $receipt -RequestedExit $nativeExit 2>&1 | Out-String
-    $code = $LASTEXITCODE
+    $previous = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $output = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper `
+            -BuildScript (Join-Path $PSScriptRoot 'build.ps1') -Stub $stub `
+            -Receipt $receipt -RequestedExit $nativeExit 2>&1 | Out-String
+        $code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previous
+    }
     [IO.File]::WriteAllText((Join-Path $locator "child-output-$nativeExit.txt"), $output)
     Assert-True ($code -eq 0) "locator exit $nativeExit failed its fixture"
     $result = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json

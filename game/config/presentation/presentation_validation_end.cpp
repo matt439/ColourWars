@@ -24,14 +24,19 @@ void Presentation::Validation::validate_end_actions() const
 			": menu_text.items.change_teams requires positive finite end_menu.layout.spacing.y.");
 	}
 	// Watch Replay is row 1 when the round has one, and the setup actions
-	// follow it; without one they move up a row.
+	// follow it; without one they move up a row. Between series rounds
+	// (ongoing), Change Teams is hidden so Change Weapons and Change Level
+	// shift up one more row (rows 1 and 2 when there is no replay).
 	check_menu_item(MenuItem::watch_replay, this->presentation.menu_.item_font, end.layout.position +
 		Vector2F(0.0f, end.layout.spacing.y), menu_geometry::screen_paper(end.box_size), end.layout.spacing.y, std::nullopt,
 		end.art);
 	const MenuItem end_items[]{ MenuItem::change_teams, MenuItem::change_weapons, MenuItem::change_level };
 	for (size_t index = 0; index < std::size(end_items); ++index)
 	{
-		for (const size_t row : { index + 1, index + 2 })
+		const std::initializer_list<size_t> rows = index == 0 ?
+			std::initializer_list<size_t>{ index + 1, index + 2 } :
+			std::initializer_list<size_t>{ index, index + 1, index + 2 };
+		for (const size_t row : rows)
 		{
 			check_menu_item(end_items[index], this->presentation.menu_.item_font, end.layout.position +
 				Vector2F(0.0f, end.layout.spacing.y * static_cast<float>(row)),

@@ -8,8 +8,9 @@
 using namespace labrador;
 
 // Level's developer tools (level.h, "Developer tools"): overlays, station
-// labels and the per-player cheats. Present in every build; only Debug
-// builds call them.
+// labels and the per-player cheats (Debug-only callers), plus set_arena_view
+// and place_player which also serve Release replay/arena-capture and
+// practice-loadout paths. Present in every build.
 
 void Level::set_overlays(const LevelOverlays& overlays)
 {

@@ -9,7 +9,8 @@ thread starts here: read **NOW**, then the owner of the row it picks up.
 **The only ordering in this file.** Keep this block to the current aim and the next few actions;
 results go in their owners, and `git log` is the changelog.
 
-All rows marked `OPEN` in the 2026-11-20 queue are complete.
+All rows marked `OPEN` in the 2026-11-20 queue are complete. The unbuilt workshop
+practice-target spec (`ROAD#41`) is listed as `DEFERRED` below.
 
 **Author calls** (every `DECISION` row):
 
@@ -22,6 +23,8 @@ All rows marked `OPEN` in the 2026-11-20 queue are complete.
 - `REV#50`: judge PR `#105`'s attacker-paint elimination burst in play.
 - `ENG#PARKED`: Labrador `#122`–`#125` closed `answered` on 2026-12-13; decide whether to file the drafted mouse-button naming request as a new issue or drop it.
 - `ENG#39`: file the `FLT_MAX` round-trip draft as an issue, or fix it in the engine.
+- `ENG#40`: file the atomic `write_json_file` draft as an issue, or drop it.
+- `ENG#41`: file the Windows `user_save_directory` `%LOCALAPPDATA%` / lazy-create draft as an issue, or drop it.
 - `ROAD#44`: decide whether to keep circle collision shapes for the ball and grenade after a play comparison.
 
 ## Art direction, characters and the UI
@@ -32,7 +35,7 @@ questions in the polish sub-docs are superseded, not open.
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `POL#16` | DECISION | MED | S | Review Crossfeed's December 13 drafting canvas (`#F2F2EC` + style-board gags) and the November 14 backdrops for Close Quarters, Press Tower and Slab Yard on a real GPU and in play. Decide whether Close Quarters' centre cover stays a paint tin. [Backdrops](docs/polish/polish-terrain.md#per-arena-backdrops-pol16-2026-11-14). |
+| `POL#16` | DECISION | MED | S | Review Crossfeed's December 13 drafting canvas (`#F2F2EC` + style-board gags) and the November 14 backdrops for Close Quarters, Press Tower and Slab Yard on a real GPU and in play. Decide whether Close Quarters' centre cover stays a paint tin. Also defers repacking `sprite_sheet_1.dds` (82.1% unused legacy DXT4 blocks, `CR26-130`) until lossless source art is repacked. [Backdrops](docs/polish/polish-terrain.md#per-arena-backdrops-pol16-2026-11-14). |
 | `POL#35` | DECISION | LOW | S | `CrossfeedGagsLayer` shipped 6 localised captions/signage; review wording alongside `POL#16`. [Terrain](docs/polish/polish-terrain.md#stage-approval-and-remaining-environment-work-2026-10-20). |
 
 ## Comparable-game gaps
@@ -50,6 +53,7 @@ or above (2026-10-27). The owner records the gaps left out by choice and the exc
 | `ROAD#29` | DEFERRED | LOW | M | Growing sponges were parked on 2026-11-13. When a Random arena wants a sponge, resume G1-G7 from the [contract draft](docs/feature-roadmap.md#growing-sponge-contract-draft-road29)'s recommendations. |
 | `ROAD#23` | DEFERRED | MED | L | Non-XInput pads (PlayStation, Switch Pro). Labrador `v0.5.0` replaced XInput with SDL3 (`SDL_Gamepad`), adding DualSense, Switch Pro, 8BitDo and other SDL3-mapped controllers; physical-pad qualification and non-Xbox button prompts resume when such a pad is in hand or a store release is chosen (`REV#68`). [Input](docs/feature-roadmap.md#input). |
 | `ROAD#24` | DEFERRED | LOW | M | Pad aim assist against the one mouse seat. Deferred until attended play shows pad seats consistently losing to the mouse seat (story B8); relates to `POL#3`, `POL#18` and `ROAD#5`. [Input](docs/feature-roadmap.md#input). |
+| `ROAD#41` | DEFERRED | LOW | M | Workshop practice targets remain an unbuilt design draft (2026-11-20); deferred until wanted for solo practice. [Design](docs/feature-roadmap.md#practice-targets-in-the-workshop-road41). |
 | `ROAD#42` | UNSCOPED | LOW | M | Weapon Select could show each tool's shot shape, drawn from its tuning, beside the text (story A6). No problem has been observed; it may wait on `POL#16`. [Item](docs/feature-roadmap.md#shot-shapes-on-weapon-select-road42). |
 | `ROAD#44` | DECISION | LOW | M | Compare rectangle and circle hit feel with Debug `shots.round`. Decide whether to make circles the default and rebaseline, or remove the switch. [Measurements](docs/feature-roadmap.md#circle-shapes-for-round-projectiles-road44). |
 
@@ -73,6 +77,8 @@ engine master before filing. The ledger records which workarounds each pin bump 
 | `ENG#PARKED` | DECISION | LOW | S | Labrador `#122`–`#125` were closed `answered` on 2026-12-13, so the mouse-button naming draft awaits the author's call on filing a new issue or dropping it. The ledger lists the other parked requests and what would justify filing them. [Parked requests](docs/records/engine-reports-closed.md#what-is-deliberately-not-here). |
 | `ENG#27` | DEFERRED | LOW | S | The throwing rumble transport still needs a link fixture. Replace it when Labrador supports exception injection. [Ledger](docs/review/engine-reports.md#live). |
 | `ENG#39` | DECISION | LOW | S | `FLT_MAX` written to JSON reads back one double step above it, so `gameplay_tuning` tests one float below. Drafted 2026-11-13, not filed. Author: issue route or engine fix. [Report](docs/review/engine-reports.md#39-a-float-written-as-flt_max-does-not-read-back---draft-not-filed) |
+| `ENG#40` | DECISION | LOW | S | `write_json_file` writes non-atomically, so `game/save/atomic_file.cpp` keeps `replace_file_atomically`. Drafted at `v0.5.0`, not filed. [Report](docs/review/engine-reports.md#40-write_json_file-writes-non-atomically---draft-not-filed) |
+| `ENG#41` | DECISION | LOW | S | Windows `user_save_directory` ignores `%LOCALAPPDATA%` and eagerly creates directories, so `game/directory_consts.cpp` reads `_wdupenv_s` directly. Drafted at `v0.5.0`, not filed. [Report](docs/review/engine-reports.md#41-windows-user_save_directory-ignores-localappdata-and-eagerly-creates-directories---draft-not-filed) |
 
 ## Developer console
 

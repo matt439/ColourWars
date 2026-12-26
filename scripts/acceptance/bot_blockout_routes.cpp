@@ -206,7 +206,7 @@ int main(int argc, char** argv)
                 std::vector<Chain> route;
                 int team_trials = 0, takeoffs = 0, deaths = 0;
                 double paint = 0.0;
-                for (int tool = 0; tool < 5; ++tool)
+                for (int tool = 0; tool < tuned_weapon_count; ++tool)
                 {
                     for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
                     {
@@ -240,9 +240,9 @@ int main(int argc, char** argv)
                 }
             }
         }
-        require(trials == 90 && replays == 3, "Blockout-route matrix changed size");
-        std::cout << "PASS 90 bounded actual-driver Turbulence Yard blockout trials (home spawn, upper approach and "
-            "lower-crossing starts; both teams, five tools, three difficulties; 3600 steps) and three final-input "
+        require(trials == 108 && replays == 3, "Blockout-route matrix changed size");
+        std::cout << "PASS 108 bounded actual-driver Turbulence Yard blockout trials (home spawn, upper approach and "
+            "lower-crossing starts; both teams, six tools, three difficulties; 3600 steps) and three final-input "
             "replays; chain completion, stop points, arrival updates, takeoffs and paint are measurements, not "
             "requirements\n";
         return 0;

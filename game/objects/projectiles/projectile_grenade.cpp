@@ -28,9 +28,9 @@ ProjectileGrenade::ProjectileGrenade(const RectangleF& rectangle,
 	burst_count_(burst_count),
 	burst_speed_(burst_speed)
 {
-	if (burst == nullptr || burst_count < 1)
+	if (body == nullptr || burst == nullptr || burst_count < 1)
 	{
-		throw std::invalid_argument("ProjectileGrenade needs a burst record and at least one drop");
+		throw std::invalid_argument("ProjectileGrenade needs body and burst records and at least one drop");
 	}
 	const Vector2F size = this->details().col_rect_size;
 	this->rectangle_.offset(-size.x / 2.0f, -size.y / 2.0f);
@@ -99,7 +99,6 @@ std::vector<std::unique_ptr<Projectile>> ProjectileGrenade::take_burst()
 	this->burst_ = true;
 
 	const Vector2F centre = this->rectangle_.center();
-	const RectangleF start(centre, this->burst_tuning_->details.col_rect_size);
 	std::vector<std::unique_ptr<Projectile>> drops;
 	drops.reserve(static_cast<size_t>(this->burst_count_));
 	for (int index = 0; index < this->burst_count_; ++index)
@@ -107,7 +106,7 @@ std::vector<std::unique_ptr<Projectile>> ProjectileGrenade::take_burst()
 		// Screen y grows downward, so -pi/2 is straight up.
 		const float angle = -pi / 2.0f +
 			2.0f * pi * static_cast<float>(index) / static_cast<float>(this->burst_count_);
-		drops.push_back(std::make_unique<ProjectileBall>(start,
+		drops.push_back(std::make_unique<ProjectileBall>(centre,
 			Vector2F::unit_vec_from_angle(angle) * this->burst_speed_,
 			this->team(), this->player_num(), this->team_colour(),
 			this->render_resources_, this->burst_strip_, this->burst_tuning_,

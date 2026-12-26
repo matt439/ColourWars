@@ -1509,8 +1509,8 @@ painting was `POL#30` (answered no on 2026-11-03), and more arenas are the curre
   **Proposal recorded (2026-11-12), answered (2026-11-13):** the
   [umbrella tool proposal](#umbrella-tool-proposal-road13) recommended a
   Splatoon brella, and the author took it and answered Q1-Q7. Its first slice,
-  `REV#3`'s fix, was done on 2026-11-13. Building slices 2-4 is a separate call
-  after `PIN#2`.
+  `REV#3`'s fix, was done on 2026-11-13, and slices 2–4 were built on
+  2026-11-20; only the author's attended balance and mix call remains.
 - **Map pickups (`ROAD#14`).** TowerFall chests, Paint Rumble power-ups and
   Smash items. Needs a match toggle and bot awareness. It waited for
   `POL#27`, which the author settled on 2026-11-05, so it is no longer blocked.
@@ -1706,7 +1706,8 @@ when a pad profile already uses RB) and, on the keyboard seat, whichever mouse
 button Shoot does not use. `PlayerInputData::sub_pressed` carries it, the
 resume countdown clears it, and Debug replays move to format 10 for its flag.
 `SubType` ([sub_type.h](../game/objects/sub_type.h)) names the subs, and
-`tuning.json` `subs.grenade` holds the cost (half the tank), the Endless
+`tuning.json` `subs.grenade` holds the cost (originally half the tank; later
+tuned to `0.3` with a `2.0 s` cooldown across all three subs), the Endless
 cooldown, the throw and burst speeds, the burst's drop count and the body and
 burst projectile records. `Weapon::spend_paint` takes a sub's cost from the
 tool's tank only when the whole cost is there, and leaves it alone under
@@ -4112,8 +4113,8 @@ been built says so and when.
 
 **Partly decided.**
 - **Umbrella questions answered (`ROAD#13`).** Q1-Q7 are recorded in the
-  [umbrella proposal](#umbrella-tool-proposal-road13). Building slices 2-4 is a
-  separate call after `PIN#2`; slice 1 (`REV#3`) was done on 2026-11-13.
+  [umbrella proposal](#umbrella-tool-proposal-road13). Slices 2–4 were built on
+  2026-11-20; only the author's attended balance and mix call remains.
 
 **Deferred, each with its trigger.**
 - **Bot takeover of a missing seat (`REV#28`).** Trigger: a series actually
@@ -4336,7 +4337,9 @@ it may wait for `POL#16`'s UI pass.
 Select. Paint either side of the centre baffle to fill its top for your team.
 The fill marks on the two sides and the top show the connection, and the
 mark changes shape during the three-second cooldown. Select the trial by
-name. Sluice Works is the paint-gate arena in Random.
+name. Crossfeed and Sluice Works also carry 0:30 central `paint_fill` swatches
+in Random (`centre_mixer` and `inspection_bridge`, 12 s cooldown). Sluice Works
+is the paint-gate arena in Random.
 [Level and authoring rules](level-format.md#paint-fill)
 
 **Original design, 2026-11-20.** The paint objects so far are the ferry, the gate and the
@@ -4597,11 +4600,12 @@ stderr line with its key and the error, and leaves the others intact. There is
 no migration pass: each section reads every older layout in place, as
 [save_section.h](../game/save/save_section.h) sets out. The display and play preferences stay flat root keys exactly as
 before, so every existing save loads unchanged and needs no migration.
-`"save_version": 9` is written first (version 1 introduced records, version 2
+`"save_version": 11` is written first (version 1 introduced records, version 2
 remembered setup, version 3 independent input bindings, version 4
 `"profiles"`, version 5 `"last_match.stage_rule"`, version 6 the flat
 `"vsync"` display key, version 7 `"last_match.variant"`, version 8 each
-player's `"sub"` and version 9 the Sub binding; [save.h](../game/save/save.h)
+player's `"sub"`, version 9 the Sub binding, version 10 `"toggle_fire"` and
+version 11 `"crt_monitor"`; [save.h](../game/save/save.h)
 keeps the list). A missing key is version 0, the same flat layout.
 A higher version still loads every key this build knows and prints one
 stderr line; the next write drops what it does not know. That is accepted for a

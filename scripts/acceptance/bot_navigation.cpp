@@ -108,7 +108,7 @@ int main(int argc, char** argv)
         int trials = 0;
         for (const PlayerTeam team : { PlayerTeam::a, PlayerTeam::b })
         {
-            for (int tool = 0; tool < 5; ++tool)
+            for (int tool = 0; tool < tuned_weapon_count; ++tool)
             {
                 for (const BotDifficulty difficulty : { BotDifficulty::easy, BotDifficulty::normal, BotDifficulty::hard })
                 {
@@ -118,8 +118,8 @@ int main(int argc, char** argv)
                 }
             }
         }
-        require(trials == 30, "Navigation matrix missed a mirrored tool/difficulty configuration");
-        std::cout << "PASS 30 bounded actual-driver CQ home drops, named lower/scoring landings and owned floor paint; "
+        require(trials == 36, "Navigation matrix missed a mirrored tool/difficulty configuration");
+        std::cout << "PASS 36 bounded actual-driver CQ home drops, named lower/scoring landings and owned floor paint; "
             "two 600-step final-input replays; platform ascent and general navigation remain separate qualification\n";
         return 0;
     });

@@ -24,20 +24,21 @@ float TeammateMarkers::hud_scale(const Vector2F& pane) const
 	return std::min(pane.x / look.player_identity_reference_width, pane.y / look.reference_height);
 }
 
-std::vector<TeammateMarkerPlacement> TeammateMarkers::markers(int view, const std::vector<Player*>& players,
-	const std::vector<int>& view_participants, bool live) const
+std::size_t TeammateMarkers::fill_markers(int view, const std::vector<Player*>& players,
+	const std::vector<int>& view_participants, bool live,
+	std::array<TeammateMarkerPlacement, max_players>& out) const
 {
-	std::vector<TeammateMarkerPlacement> markers;
+	std::size_t count = 0;
 	const TeammateMarkerPresentation& look = this->hud_->teammate_marker;
 	const int view_count = static_cast<int>(view_participants.size());
-	if (view < 0 || view >= view_count || !look.enabled || !live) { return markers; }
+	if (view < 0 || view >= view_count || !look.enabled || !live) { return 0; }
 	const int player_count = static_cast<int>(players.size());
 	const int viewer = view_participants.at(static_cast<std::size_t>(view));
 	const Player& own = *players.at(static_cast<std::size_t>(viewer));
 	const Vector2F pane = Viewport(this->viewport_manager_->player_viewport(view).pixel_rect()).size();
 	const float scale = this->hud_scale(pane);
 	const bool steady = this->preferences_->reduce_effects_for(own.player_num());
-	for (int participant = 0; participant < player_count; ++participant)
+	for (int participant = 0; participant < player_count && count < out.size(); ++participant)
 	{
 		const Player& mate = *players.at(static_cast<std::size_t>(participant));
 		if (participant == viewer || mate.team() != own.team() || !mate.can_act()) { continue; }
@@ -49,9 +50,17 @@ std::vector<TeammateMarkerPlacement> TeammateMarkers::markers(int view, const st
 			static_cast<std::size_t>(view * player_count + participant)];
 		placed->opacity = steady || look.fade_in <= 0.0f ? 1.0f :
 			std::clamp(age / look.fade_in, 0.0f, 1.0f);
-		markers.push_back(*placed);
+		out[count++] = *placed;
 	}
-	return markers;
+	return count;
+}
+
+std::vector<TeammateMarkerPlacement> TeammateMarkers::markers(int view, const std::vector<Player*>& players,
+	const std::vector<int>& view_participants, bool live) const
+{
+	std::array<TeammateMarkerPlacement, max_players> buffer{};
+	const std::size_t count = this->fill_markers(view, players, view_participants, live, buffer);
+	return std::vector<TeammateMarkerPlacement>(buffer.begin(), buffer.begin() + static_cast<std::ptrdiff_t>(count));
 }
 
 void TeammateMarkers::update(float dt, const std::vector<Player*>& players,

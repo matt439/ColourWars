@@ -141,6 +141,12 @@ void KeyboardKeyCapture::update(const KeyboardState& now, const KeyboardState& b
 	{
 		const DesktopControl held_control = this->clear_key_ != Key::none ?
 			DesktopControl{ this->clear_key_, MouseButton::none } : this->candidate_;
+		if (held_control.button != MouseButton::none &&
+			(!mouse_now.focused || mouse_now.button_epoch != mouse_before.button_epoch))
+		{
+			this->focus_lost();
+			return;
+		}
 		if (down_count == 1 && sole == held_control && click_count == 0) { return; }
 		if (down_count == 0 && click_count == 0 &&
 			control_released(held_control, now, before, mouse_now, mouse_before))

@@ -417,6 +417,11 @@ int main(int argc, char** argv)
                 "Key::w should reflect layout label Z");
             require(controls_text::key_label(labels, labrador::Key::d, &keyboard) == L"D",
                 "Non-ASCII layout label must fall back to legend D");
+            keyboard.on_key_labels_invalidated();
+            keyboard.poll();
+            require(controls_text::key_label(labels, labrador::Key::a, &keyboard) == L"A" &&
+                controls_text::key_label(labels, labrador::Key::w, &keyboard) == L"W",
+                "Invalidating layout labels must restore default legends");
         }
 
         std::cout << "controls help: " << expected.size() << " default controls named on both tables' rows\n";

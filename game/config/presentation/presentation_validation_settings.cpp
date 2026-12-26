@@ -394,8 +394,6 @@ RectangleF Presentation::Validation::validate_profiles_text(const RectangleF& he
 	profile_value("none", widest_name, settings_rows::profiles_profile);
 	profile_value("none", L"[W]" + widest_name.substr(1), settings_rows::profiles_name);
 	profile_value("none", L"[_]", settings_rows::profiles_name);
-	// Boost and pad labels are checked where they first appear; OptionRow
-	// fits every value to its column, so here only this page's own words.
 	profile_value("nobody", profiles.nobody, settings_rows::profiles_worn_by);
 	profiles_text("new_profile", profiles.new_profile, controls.item_font, profile_row(settings_rows::profiles_new), true);
 	profiles_text("delete_profile", profiles.delete_profile, controls.item_font, profile_row(settings_rows::profiles_delete), true);
@@ -594,6 +592,7 @@ void Presentation::Validation::validate_stick_readouts(const ControlsGeometry& c
 	const Vector2F response_caption_position = preview.movement_response.position() -
 		Vector2F(0.0f, probe_height + controls.art.focus_padding.y);
 	const MenuText& stick_text = this->presentation.menu_text_;
+	std::vector<RectangleF> readout_bounds;
 	for (const bool connected : { true, false })
 	{
 		const char* role = connected ? "connected" : "disconnected";
@@ -601,9 +600,14 @@ void Presentation::Validation::validate_stick_readouts(const ControlsGeometry& c
 		{
 			const Vector2F size = label_size(std::string("menu_text.stick_readouts.") + role + " with menu_text.labels.pad",
 				stick_text.stick_connection(slot, connected), controls.help_font);
-			check_stick_region(role, size, controls.controls_position, help_area.y, raw_caption_position.y);
+			readout_bounds.push_back(
+				check_stick_region(role, size, controls.controls_position, help_area.y, raw_caption_position.y));
 		}
 	}
+	// options_checks.cpp:374-386 pins the raw_movement and movement_response
+	// track-top bands as valid contact zones for sticks_pending; exclude those
+	// two caption lines from status overlap checks while guarding connection
+	// and aim readouts.
 	check_stick_region("raw_movement", stick_numeric_size("raw_movement", stick_text.stick_readouts.raw_movement),
 		raw_caption_position, help_area.y, preview.raw_movement.y);
 	check_stick_region("movement_response", stick_numeric_size("movement_response", stick_text.stick_readouts.movement_response),
@@ -611,12 +615,35 @@ void Presentation::Validation::validate_stick_readouts(const ControlsGeometry& c
 	for (const auto& readout : { std::pair("aim_inactive", &stick_text.stick_readouts.aim_inactive),
 		std::pair("aim_active", &stick_text.stick_readouts.aim_active) })
 	{
-		check_stick_region(readout.first, stick_numeric_size(readout.first, *readout.second),
-			preview.aim_readout_position, preview.aim.y, preview.association_position.y);
+		readout_bounds.push_back(
+			check_stick_region(readout.first, stick_numeric_size(readout.first, *readout.second),
+				preview.aim_readout_position, preview.aim.y, preview.association_position.y));
 		if (preview.aim_readout_position.x < preview.aim.right())
 		{
 			throw std::runtime_error(this->presentation.source_path_ + ": menu_text.stick_readouts." + readout.first +
 				" must remain beside the aim preview.");
+		}
+	}
+	const MenuStatusText& status_text = this->presentation.menu_text_.status;
+	const float available_status = menu_geometry::paper_text_right(
+		menu_geometry::footer_paper(controls.box_size, this->presentation.menu_.footer_y), controls.art) -
+		controls.status_position.x;
+	for (const StatusMessage& message : {
+		StatusMessage{ "sticks_pending", status_text.sticks_pending },
+		StatusMessage{ "sticks_saved", status_text.sticks_saved },
+		StatusMessage{ "active_save_failed", status_text.active_save_failed } })
+	{
+		const std::string key = std::string("menu_text.status.") + message.key;
+		const Vector2F raw = fixed_menu_size(key, message.text, controls.help_font);
+		const float scale = std::min(1.0f, available_status / raw.x);
+		const RectangleF bounds(controls.status_position, raw * scale);
+		for (const RectangleF& readout : readout_bounds)
+		{
+			if (overlaps(bounds, readout))
+			{
+				throw std::runtime_error(this->presentation.source_path_ + ": " + key +
+					" must not overlap the stick readouts.");
+			}
 		}
 	}
 }
@@ -690,5 +717,16 @@ void Presentation::Validation::validate_sticks_shared_template() const
 	catch (const std::invalid_argument& error)
 	{
 		throw std::runtime_error(where + ": " + error.what());
+	}
+	// Profiles renders Boost labels in controls.item_font; validate them here in
+	// Phase 8 after labels.pad (Phase 7) and values.percentage so existing
+	// shared-font diagnostic precedence is preserved.
+	const ControlsSettingsPresentation& controls = this->presentation.controls_settings_;
+	const Vector2F boost_position = controls.layout.position +
+		Vector2F(controls.layout.spacing.x, controls.layout.spacing.y * static_cast<float>(settings_rows::profiles_boost));
+	for (int level = 0; level < handicaps::count; ++level)
+	{
+		check_settings_row("menu_text.profiles.boost",
+			this->presentation.menu_text_.handicap_label(level), controls.item_font, boost_position, true);
 	}
 }

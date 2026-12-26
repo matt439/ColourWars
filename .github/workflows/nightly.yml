@@ -58,6 +58,8 @@ jobs:
           - { leg: painter-2, preset: x64-release, sweep: true, shard: 2 }
           - { leg: painter-3, preset: x64-release, sweep: true, shard: 3 }
           - { leg: painter-debug-only, preset: x64-debug, sweep_debug_only: true }
+          - { leg: painter-debug-dual-0, preset: x64-debug, sweep_debug_dual: true, shard: 0 }
+          - { leg: painter-debug-dual-1, preset: x64-debug, sweep_debug_dual: true, shard: 1 }
           - { leg: asan, preset: x64-asan, asan: true }
           - { leg: analyze, preset: x64-analyze, analyze: true }
 
@@ -72,12 +74,14 @@ jobs:
 
       # This save warms the cache the pull request workflow restores.
       - uses: ./.github/actions/windows-setup
+        with:
+          triplet: ${{ matrix.asan && 'x64-windows-asan' || 'x64-windows' }}
 
       # The analysis report configures and builds for itself.
       - name: Configure
         if: ${{ !matrix.analyze }}
         run: |
-          cmake --preset ${{ matrix.preset }} -DLABRADOR_D3D_SOFTWARE_TEST=${{ (matrix.painter_plain || matrix.sweep || matrix.sweep_debug_only) && 'ON' || 'OFF' }}
+          cmake --preset ${{ matrix.preset }} -DLABRADOR_D3D_SOFTWARE_TEST=${{ (matrix.painter_plain || matrix.sweep || matrix.sweep_debug_only || matrix.sweep_debug_dual) && 'ON' || 'OFF' }}
 
       - name: Build
         if: ${{ !matrix.analyze }}
@@ -94,6 +98,11 @@ jobs:
         run: |
           pwsh -NoProfile -File scripts/check-painter.ps1 -HostedSoftwareFunctional -Preset ${{ matrix.preset }} -SkipBuild -OutputDirectory out/validation/painter-plain
 
+      - name: Painter CRT saved-on check (hosted software functional)
+        if: matrix.painter_plain
+        run: |
+          pwsh -NoProfile -File scripts/check-painter.ps1 -HostedSoftwareFunctional -Preset ${{ matrix.preset }} -SkipBuild -CrtTrialOnly -CrtSavedOn -OutputDirectory out/validation/painter-crt-saved-on
+
       - name: Painter leaves (hosted software functional)
         if: matrix.sweep
         run: |
@@ -105,9 +114,9 @@ jobs:
           pwsh -NoProfile -File scripts/check-painter-sweep.ps1 -HostedSoftwareFunctional -Preset ${{ matrix.preset }} -DebugOnlyLeaves -KnownFailures scripts/check-painter/hosted-known-failures.txt -OutputDirectory out/validation/painter-sweep
 
       - name: Painter Debug dual-mode leaves (hosted software functional)
-        if: matrix.sweep_debug_only
+        if: matrix.sweep_debug_dual
         run: |
-          pwsh -NoProfile -File scripts/check-painter-sweep.ps1 -HostedSoftwareFunctional -Preset ${{ matrix.preset }} -DebugDualModeLeaves -KnownFailures scripts/check-painter/hosted-known-failures.txt -OutputDirectory out/validation/painter-sweep-dual-mode
+          pwsh -NoProfile -File scripts/check-painter-sweep.ps1 -HostedSoftwareFunctional -Preset ${{ matrix.preset }} -DebugDualModeLeaves -Shards 2 -Shard ${{ matrix.shard }} -KnownFailures scripts/check-painter/hosted-known-failures.txt -OutputDirectory out/validation/painter-sweep-dual-mode
 
       - name: Default cases under AddressSanitizer
         if: matrix.asan
@@ -165,6 +174,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          set -o pipefail
           title='Nightly sweep failed'
           issue=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
           if [ -n "$issue" ]; then

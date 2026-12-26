@@ -110,4 +110,18 @@ namespace colourwars_editor
         result.resize(wcslen(result.c_str()));
         return result;
     }
+
+    inline std::wstring visible_label(const std::string& text)
+    {
+        const std::wstring converted = wide(text);
+        if (converted.find(L'\0') == std::wstring::npos) { return converted; }
+        std::wstring escaped;
+        escaped.reserve(converted.size() + 8);
+        for (const wchar_t ch : converted)
+        {
+            if (ch == L'\0') { escaped += L"\\u0000"; }
+            else { escaped += ch; }
+        }
+        return escaped;
+    }
 }
