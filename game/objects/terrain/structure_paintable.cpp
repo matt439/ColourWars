@@ -167,6 +167,8 @@ void StructurePaintable::paint_from_projectile(Projectile& projectile,
 			const PlayerTeam before = paint_tile.team();
 			tile_captured |= before != team;
 			paint_tile.paint(team, projectile.player_num(), projectile.projectile_type());
+			this->cached_cull_bounds_ = RectangleF::union_of(
+				this->cached_cull_bounds_, paint_tile.visual_bounds());
 			this->credit_.add(projectile.player_num(), before, team, paint_tile.area());
 			if (this->paint_contact_observer_)
 			{
@@ -179,6 +181,12 @@ void StructurePaintable::paint_from_projectile(Projectile& projectile,
 		if (first_painted >= 0)
 		{
 			this->active_splashes_ = true;
+			const RectangleF first_bounds = this->paint_tiles_[static_cast<size_t>(strip.begin)].bounds();
+			const RectangleF last_bounds = this->paint_tiles_[
+				static_cast<size_t>(strip.begin + strip.count - 1)].bounds();
+			RectangleF extent = RectangleF::union_of(first_bounds, last_bounds);
+			extent.inflate(48.0f + 2.0f);
+			this->cached_cull_bounds_ = RectangleF::union_of(this->cached_cull_bounds_, extent);
 		}
 		if (!strip.along_x && first_painted >= 0)
 		{
@@ -212,7 +220,6 @@ void StructurePaintable::paint_from_projectile(Projectile& projectile,
 			}
 		}
 	}
-	if (tile_painted) { this->recompute_cull_bounds(); }
 	projectile.note_paint_contact(tile_painted, tile_captured);
 }
 

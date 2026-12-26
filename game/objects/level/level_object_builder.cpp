@@ -727,6 +727,32 @@ std::unique_ptr<FixedSlabPaintable>
 		this->paint_, team_colours, faces, context.flat);
 }
 
+namespace
+{
+	void check_fixed_slab_overlaps(const JsonValue& json,
+		const std::vector<std::unique_ptr<CollisionObject>>& collision_objects)
+	{
+		// This bounded shape supports clipping against existing flat terrain.
+		// Intersecting slabs need a separate shared-boundary/credit contract.
+		const auto is_slab = [](const CollisionObject& object)
+		{
+			const Structure* structure = Collider::of(object).structure();
+			return structure != nullptr && structure->slab_geometry() != nullptr;
+		};
+		for (size_t index = 0; index < collision_objects.size(); ++index)
+		{
+			const CollisionObject& slab = *collision_objects[index];
+			if (!is_slab(slab)) { continue; }
+			for (size_t previous = 0; previous < index; ++previous)
+			{
+				const CollisionObject& other = *collision_objects[previous];
+				if (is_slab(other) && narrow_phase(*slab.shape(), *other.shape()))
+				{ throw std::runtime_error(json.at(index).where() + ": intersecting fixed slabs are unsupported"); }
+			}
+		}
+	}
+}
+
 std::vector<std::unique_ptr<CollisionObject>>
 	LevelObjectBuilder::build_collision_objects(const JsonValue& json,
 		const TeamColour& team_colours, std::uint64_t hand) const
@@ -740,24 +766,7 @@ std::vector<std::unique_ptr<CollisionObject>>
 		collision_objects.push_back(
 			build_collision_object(json.at(index), team_colours, context));
 	}
-	// This bounded shape supports clipping against existing flat terrain.
-	// Intersecting slabs need a separate shared-boundary/credit contract.
-	const auto is_slab = [](const CollisionObject& object)
-	{
-		const Structure* structure = Collider::of(object).structure();
-		return structure != nullptr && structure->slab_geometry() != nullptr;
-	};
-	for (size_t index = 0; index < collision_objects.size(); ++index)
-	{
-		const CollisionObject& slab = *collision_objects[index];
-		if (!is_slab(slab)) { continue; }
-		for (size_t previous = 0; previous < index; ++previous)
-		{
-			const CollisionObject& other = *collision_objects[previous];
-			if (is_slab(other) && narrow_phase(*slab.shape(), *other.shape()))
-			{ throw std::runtime_error(json.at(index).where() + ": intersecting fixed slabs are unsupported"); }
-		}
-	}
+	check_fixed_slab_overlaps(json, collision_objects);
 	return collision_objects;
 }
 
@@ -917,15 +926,22 @@ void LevelObjectBuilder::validate_objects(const JsonValue& collision_objects,
 	const StageContext context = stage_context(collision_objects);
 	// The authored length of every paintable face so far: paint is built as
 	// tiles along them, so the format caps the total before a record builds.
+	// Retain built owners so moving/slab admission and overlap checks avoid
+	// a redundant second build_collision_objects pass.
+	bool moving = false;
+	std::vector<std::unique_ptr<CollisionObject>> retained;
+	retained.reserve(collision_objects.size());
 	double paint_length = 0.0;
 	for (size_t index = 0; index < collision_objects.size(); ++index)
 	{
 		const JsonValue object = collision_objects.at(index);
 		try
 		{
+			moving |= object.has(key::motion) ||
+				object.string(key::type) == object_type::fixed_slab_paintable;
 			paint_length += authored_paint_length(object);
 			level_format::limit::check_paint_length(paint_length);
-			build_collision_object(object, colours, context);
+			retained.push_back(build_collision_object(object, colours, context));
 		}
 		catch (const std::exception& error)
 		{
@@ -945,18 +961,10 @@ void LevelObjectBuilder::validate_objects(const JsonValue& collision_objects,
 		}
 	}
 	build_shadows(collision_objects);
-	// Only the new paths retain temporary owners for composed admission.
-	// Legacy static validation keeps its construction/destruction order.
-	bool moving = false;
-	for (size_t index = 0; index < collision_objects.size(); ++index)
-	{
-		moving |= collision_objects.at(index).has(key::motion) ||
-			collision_objects.at(index).string(key::type) == object_type::fixed_slab_paintable;
-	}
 	if (moving)
 	{
-		const auto objects = build_collision_objects(collision_objects, colours);
-		build_moving_shadows(collision_objects, objects);
+		check_fixed_slab_overlaps(collision_objects, retained);
+		build_moving_shadows(collision_objects, retained);
 	}
 }
 

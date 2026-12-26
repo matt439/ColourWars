@@ -34,6 +34,7 @@ struct ProjectileBreakables
 {
 	std::span<Projectile* const> planted;
 	std::span<Player* const> canopy_holders;
+	std::span<const std::optional<labrador::RectangleF>> clipped_canopies = {};
 };
 
 // The tuning's sheet and animation strip as one resolved pair. Load-time.
@@ -159,11 +160,15 @@ public:
 	// of them its path enters before cover or a player, spends itself there
 	// and hands it one hit. Cover wins a tied entry and a breakable beats a
 	// player on one; an empty list leaves the sweep exactly as it was.
+	static std::optional<labrador::RectangleF> clip_canopy_to_cover(
+		const labrador::Vector2F& holder_centre, const labrador::RectangleF& canopy,
+		std::span<labrador::CollisionObject* const> objects);
 	void resolve_movement_contacts(
 		std::span<labrador::CollisionObject* const> objects,
 		std::optional<ProjectileTargetFlags> known = std::nullopt,
 		std::span<Projectile* const> breakables = {},
-		std::span<Player* const> canopy_holders = {});
+		std::span<Player* const> canopy_holders = {},
+		std::span<const std::optional<labrador::RectangleF>> clipped_canopies = {});
 	// Completed moving Roller contacts suppress only duplicate endpoint paint.
 	// IDs are Level-local values, never borrowed collision-object pointers.
 	bool moving_paint_completed(HorizontalMotionId id) const;

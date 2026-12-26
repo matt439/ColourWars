@@ -207,11 +207,14 @@ namespace
                 first = ProjectileBreakableHit{ *interval, target, nullptr };
             }
         }
-        for (Player* holder : breakables.canopy_holders)
+        for (std::size_t index = 0; index < breakables.canopy_holders.size(); ++index)
         {
+            Player* holder = breakables.canopy_holders[index];
             const auto canopy = holder->canopy();
             if (!canopy || canopy->team == shot.team()) { continue; }
-            const auto clipped = clip_canopy_to_cover(holder->center(), canopy->bounds, objects);
+            const auto clipped = index < breakables.clipped_canopies.size()
+                ? breakables.clipped_canopies[index]
+                : Projectile::clip_canopy_to_cover(holder->center(), canopy->bounds, objects);
             if (!clipped) { continue; }
             if (launch && launch_leaves_overlap(start, finish, *clipped)) { continue; }
             const auto interval = shot_interval(start, finish, *clipped, radius);
@@ -516,13 +519,20 @@ void Projectile::resolve_launch_obstruction(const Vector2F& origin,
           swept ? canopy_holders : std::span<Player* const>{} });
 }
 
+std::optional<RectangleF> Projectile::clip_canopy_to_cover(const Vector2F& holder_centre,
+    const RectangleF& canopy, std::span<CollisionObject* const> objects)
+{
+    return ::clip_canopy_to_cover(holder_centre, canopy, objects);
+}
+
 void Projectile::resolve_movement_contacts(
     std::span<CollisionObject* const> objects,
     std::optional<ProjectileTargetFlags> known,
-    std::span<Projectile* const> breakables, std::span<Player* const> canopy_holders)
+    std::span<Projectile* const> breakables, std::span<Player* const> canopy_holders,
+    std::span<const std::optional<RectangleF>> clipped_canopies)
 {
     if (this->for_deletion_ || !this->first_update_done_) { return; }
-    this->resolve_travel(objects, known, { breakables, canopy_holders });
+    this->resolve_travel(objects, known, { breakables, canopy_holders, clipped_canopies });
     // Level supplies one complete target span, once, for this actual update.
     this->moving_contact_ready_ = false;
 }

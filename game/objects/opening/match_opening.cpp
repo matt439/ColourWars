@@ -765,38 +765,43 @@ void MatchOpening::draw_acting(DrawList& list, const std::vector<Player*>& playe
 		const float time = this->act_time_ + static_cast<float>(index) * 0.37f;
 		const float across = player->team() == PlayerTeam::a ? 1.0f : -1.0f;
 		// The eyes sit where the match's person drew them (FigurePerson).
-		// Skip the stroke allocation when celebrating (eyes are not drawn).
+		// Borrow base strokes directly when unslipped to avoid per-frame vector copies.
+		const auto draw_player_eyes = [&](const Vector2F& glance)
+		{
+			if (player->person().slipped())
+			{
+				this->acting_->draw_eyes(list, figure, right, glance, player->drawn_strokes());
+			}
+			else
+			{
+				this->acting_->draw_eyes(list, figure, right, glance);
+			}
+		};
 		switch (act)
 		{
 		case FigureAct::look_at_hands:
-			this->acting_->draw_eyes(list, figure, right, Vector2F(right ? 0.6f : -0.6f, 1.0f),
-				player->drawn_strokes());
+			draw_player_eyes(Vector2F(right ? 0.6f : -0.6f, 1.0f));
 			break;
 		case FigureAct::look_across:
-			this->acting_->draw_eyes(list, figure, right, Vector2F(across, 0.0f),
-				player->drawn_strokes());
+			draw_player_eyes(Vector2F(across, 0.0f));
 			break;
 		case FigureAct::cheat:
 		{
 			const bool reduce = this->preferences_ != nullptr && this->preferences_->reduce_effects;
 			if (reduce)
 			{
-				this->acting_->draw_eyes(list, figure, right,
-					Vector2F(across, -0.2f), player->drawn_strokes());
+				draw_player_eyes(Vector2F(across, -0.2f));
 			}
 			else
 			{
 				// Darting: one side, then the other, never at the person.
-				this->acting_->draw_eyes(list, figure, right,
-					Vector2F(std::sin(time * 4.3f) > 0.0f ? 1.0f : -1.0f, -0.2f),
-					player->drawn_strokes());
+				draw_player_eyes(Vector2F(std::sin(time * 4.3f) > 0.0f ? 1.0f : -1.0f, -0.2f));
 				this->acting_->draw_sweat(list, figure, right, time);
 			}
 			break;
 		}
 		case FigureAct::slump:
-			this->acting_->draw_eyes(list, figure, right, Vector2F(0.0f, 1.0f),
-				player->drawn_strokes());
+			draw_player_eyes(Vector2F(0.0f, 1.0f));
 			break;
 		default:
 			break;

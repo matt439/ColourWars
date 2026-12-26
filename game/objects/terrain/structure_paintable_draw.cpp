@@ -251,9 +251,12 @@ void StructurePaintable::draw_paint(DrawList& draw_list) const
 		paint_tile.draw_surface(draw_list);
 	}
 	this->draw_paint_overhang(draw_list);
-	for (const auto& paint_tile : this->paint_tiles_)
+	if (this->active_splashes_)
 	{
-		paint_tile.draw_splash(draw_list);
+		for (const auto& paint_tile : this->paint_tiles_)
+		{
+			paint_tile.draw_splash(draw_list);
+		}
 	}
 	if (this->preferences_ == nullptr || !this->preferences_->reduce_effects)
 	{

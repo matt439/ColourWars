@@ -122,7 +122,11 @@ void BackdropSplats::stamp(const Vector2F& world_pos, const Colour& team_colour,
 		drips[i] = { world_pos.x + slot + jitter, world_pos.y + r * 0.32f, w, len };
 	}
 
-	Splat splat;
+	const bool wrapped = this->count_ == max_splats;
+	Splat& splat = this->splats_[this->head_];
+	splat.quads.clear();
+	if (splat.quads.capacity() < 192) { splat.quads.reserve(192); }
+	splat.bounds = RectangleF::zero;
 	bool has_bounds = false;
 	const auto emit = [&](const RectangleF& rect, const Colour& col)
 	{
@@ -170,9 +174,7 @@ void BackdropSplats::stamp(const Vector2F& world_pos, const Colour& team_colour,
 	CrudeDrawing::blob(emit, world_pos + Vector2F(-r * 0.26f, -r * 0.22f),
 		Vector2F(glint_r * 1.2f, glint_r * 0.75f), std::max(2.0f, step * 0.6f), shine_colour);
 
-	const bool wrapped = this->count_ == max_splats;
-	this->splats_[this->head_] = std::move(splat);
-	const RectangleF added_bounds = this->splats_[this->head_].bounds;
+	const RectangleF added_bounds = splat.bounds;
 	this->head_ = (this->head_ + 1) % max_splats;
 	if (this->count_ < max_splats) { ++this->count_; }
 

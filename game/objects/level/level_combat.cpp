@@ -176,10 +176,22 @@ void Level::resolve_projectile_movement()
 	// place in the scene; one broken during it stops nothing more (the sweep
 	// asks takes_hits again).
 	this->canopy_holders_.clear();
+	std::array<std::optional<RectangleF>, max_players> clipped_canopies{};
+	std::size_t clipped_count = 0;
 	for (Player* player : this->players_)
 	{
-		if (player->canopy()) { this->canopy_holders_.push_back(player); }
+		if (const auto canopy = player->canopy())
+		{
+			if (clipped_count < clipped_canopies.size())
+			{
+				clipped_canopies[clipped_count++] = Projectile::clip_canopy_to_cover(
+					player->center(), canopy->bounds, this->structures_.projectile_targets());
+			}
+			this->canopy_holders_.push_back(player);
+		}
 	}
+	const std::span<const std::optional<RectangleF>> clipped_span(
+		clipped_canopies.data(), clipped_count);
 	this->breakables_.clear();
 	for (Projectile* projectile : this->projectiles_)
 	{
@@ -188,7 +200,7 @@ void Level::resolve_projectile_movement()
 	for (Projectile* projectile : this->projectiles_)
 	{
 		projectile->resolve_movement_contacts(this->structures_.projectile_targets(), flags,
-			this->breakables_, this->canopy_holders_);
+			this->breakables_, this->canopy_holders_, clipped_span);
 	}
 	// breakables_ stays populated through update_players, burst_projectiles and
 	// dispatch_combat_events so launch obstructions stop on planted subs, then

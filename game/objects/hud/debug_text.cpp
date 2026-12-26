@@ -56,68 +56,8 @@ void DebugText::draw_debug_info(DrawList& draw_list,
         input_jump_held();
     PlayerState state = player->state();
 
-    std::vector<std::wstring> lines;
-
-    lines.push_back(L"rect: " + std::to_wstring(rect.x) + L", " +
-        std::to_wstring(rect.y) + L", " + std::to_wstring(rect.width) + L", " +
-        std::to_wstring(rect.height));
-    lines.push_back(L"center: " + std::to_wstring(center.x) + L", " +
-        std::to_wstring(center.y));
-    lines.push_back(L"vel: " + std::to_wstring(vel.x) + L", " +
-        std::to_wstring(vel.y));
-    lines.push_back(L"camera: " + std::to_wstring(camera.translation.x) + L", " +
-        std::to_wstring(camera.translation.y) + L", " + std::to_wstring(camera.scale));
-    lines.push_back(L"resolution: " + std::to_wstring(resolution.x) + L", " +
-        std::to_wstring(resolution.y));
-    lines.push_back(L"viewport: " + std::to_wstring(viewport.x) + L", " +
-        std::to_wstring(viewport.y) + L", " +
-        std::to_wstring(viewport.width) + L", " +
-        std::to_wstring(viewport.height));
-    lines.push_back(L"x-input: " + std::to_wstring(x_movement));
-    lines.push_back(L"shoot-direction: " + std::to_wstring(shoot_direction.x) +
-        L", " + std::to_wstring(shoot_direction.y));
-    lines.push_back(L"shoot-angle: " + std::to_wstring(shoot_angle));
-    lines.push_back(L"left-stick: " + std::to_wstring(left_stick.x) + L", " +
-        std::to_wstring(left_stick.y));
-    lines.push_back(L"right-stick: " + std::to_wstring(right_stick.x) + L", " +
-        std::to_wstring(right_stick.y));
-
-    std::wstring primary_shooting_string = L"primary-shooting: ";
-    if (primary_shooting)
-    {
-        primary_shooting_string += L"true";
-    }
-    else
-    {
-        primary_shooting_string += L"false";
-    }
-    lines.push_back(primary_shooting_string);
-
-    lines.push_back(L"sim dt: " + std::to_wstring(simulation_dt));
-    lines.push_back(this->frame_rate_text(frame_ms));
-    lines.push_back(L"proj_count: " + std::to_wstring(num_projectiles));
-    lines.push_back(L"jump_pressed: " + std::to_wstring(jump_pressed));
-    lines.push_back(L"jump_held: " + std::to_wstring(jump_held));
-
-    std::wstring move_state_string = L"move_state: ";
-	move_state_string += widen(player->player_move_state_string());
-
-    lines.push_back(move_state_string);
-
-    std::wstring state_string = L"state: ";
-    switch (state)
-    {
-    case PlayerState::alive:
-        state_string += L"alive";
-        break;
-    case PlayerState::dead:
-        state_string += L"dead";
-        break;
-    }
-    lines.push_back(state_string);
-
-    Vector2F text_pos = look.position;
-    const float stack_height = static_cast<float>(lines.size()) * look.line_spacing;
+    constexpr float line_count = 19.0f;
+    const float stack_height = line_count * look.line_spacing;
     const float available_height = static_cast<float>(viewport.height) - look.position.y;
     const float fit = (stack_height > 0.0f && available_height > 0.0f &&
         stack_height > available_height) ? (available_height / stack_height) : 1.0f;
@@ -125,23 +65,54 @@ void DebugText::draw_debug_info(DrawList& draw_list,
     const float shadow_scale = look.shadow_scale * fit;
     const Vector2F shadow_offset = look.shadow_offset * fit;
     const float line_spacing = look.line_spacing * fit;
+    const Colour shadow_colour = CrudeDrawing::premultiplied(look.shadow_colour);
+    const Colour text_colour = CrudeDrawing::premultiplied(look.colour);
+    Vector2F text_pos = look.position;
 
     // Draw in pane-local coordinates; the camera is displayed as data, not applied as a transform.
     draw_list.set_filter(TextureFilter::linear);
-
-    for (size_t i = 0; i < lines.size(); i++)
+    auto emit_line = [&](const std::wstring& text)
     {
-        const Vector2F shadow_pos = text_pos + shadow_offset;
-
-        draw_list.draw_text(this->font_, lines[i], shadow_pos,
-            CrudeDrawing::premultiplied(look.shadow_colour), shadow_scale, 0.0f, Vector2F::zero,
-            0.0f);
-
-        draw_list.draw_text(this->font_, lines[i], text_pos, CrudeDrawing::premultiplied(look.colour),
-            font_scale, 0.0f, Vector2F::zero, 0.0f);
-
+        draw_list.draw_text(this->font_, text, text_pos + shadow_offset,
+            shadow_colour, shadow_scale, 0.0f, Vector2F::zero, 0.0f);
+        draw_list.draw_text(this->font_, text, text_pos,
+            text_colour, font_scale, 0.0f, Vector2F::zero, 0.0f);
         text_pos.y += line_spacing;
-    }
+    };
+
+    std::wstring line;
+    line.reserve(80);
+    line = L"rect: "; line += std::to_wstring(rect.x); line += L", "; line += std::to_wstring(rect.y);
+    line += L", "; line += std::to_wstring(rect.width); line += L", "; line += std::to_wstring(rect.height);
+    emit_line(line);
+    line = L"center: "; line += std::to_wstring(center.x); line += L", "; line += std::to_wstring(center.y);
+    emit_line(line);
+    line = L"vel: "; line += std::to_wstring(vel.x); line += L", "; line += std::to_wstring(vel.y);
+    emit_line(line);
+    line = L"camera: "; line += std::to_wstring(camera.translation.x); line += L", ";
+    line += std::to_wstring(camera.translation.y); line += L", "; line += std::to_wstring(camera.scale);
+    emit_line(line);
+    line = L"resolution: "; line += std::to_wstring(resolution.x); line += L", "; line += std::to_wstring(resolution.y);
+    emit_line(line);
+    line = L"viewport: "; line += std::to_wstring(viewport.x); line += L", "; line += std::to_wstring(viewport.y);
+    line += L", "; line += std::to_wstring(viewport.width); line += L", "; line += std::to_wstring(viewport.height);
+    emit_line(line);
+    line = L"x-input: "; line += std::to_wstring(x_movement); emit_line(line);
+    line = L"shoot-direction: "; line += std::to_wstring(shoot_direction.x);
+    line += L", "; line += std::to_wstring(shoot_direction.y); emit_line(line);
+    line = L"shoot-angle: "; line += std::to_wstring(shoot_angle); emit_line(line);
+    line = L"left-stick: "; line += std::to_wstring(left_stick.x);
+    line += L", "; line += std::to_wstring(left_stick.y); emit_line(line);
+    line = L"right-stick: "; line += std::to_wstring(right_stick.x);
+    line += L", "; line += std::to_wstring(right_stick.y); emit_line(line);
+    emit_line(primary_shooting ? L"primary-shooting: true" : L"primary-shooting: false");
+    line = L"sim dt: "; line += std::to_wstring(simulation_dt); emit_line(line);
+    emit_line(this->frame_rate_text(frame_ms));
+    line = L"proj_count: "; line += std::to_wstring(num_projectiles); emit_line(line);
+    line = L"jump_pressed: "; line += std::to_wstring(jump_pressed); emit_line(line);
+    line = L"jump_held: "; line += std::to_wstring(jump_held); emit_line(line);
+    line = L"move_state: "; line += widen(player->player_move_state_string()); emit_line(line);
+    emit_line(state == PlayerState::alive ? L"state: alive" : L"state: dead");
 
     draw_list.set_filter(TextureFilter::point);
 }

@@ -517,7 +517,7 @@ void LevelStructures::hold_closing_lifts(Frame& frame, float dt, const Scene& sc
 {
     if (!(dt > 0.0f)) { return; }
     std::optional<HorizontalBox> world;
-    std::vector<std::pair<const CollisionObject*, HorizontalBox>> blocking;
+    this->lift_blocking_.clear();
     for (std::size_t index = 0; index < this->horizontal_structures_.size(); ++index)
     {
         const TranslatingStructurePaintable& lift = *this->horizontal_structures_[index];
@@ -533,15 +533,14 @@ void LevelStructures::hold_closing_lifts(Frame& frame, float dt, const Scene& sc
             {
                 const Structure* surface = Collider::of(*object).structure();
                 if (surface == nullptr || object->shape() == nullptr) { continue; }
-                blocking.emplace_back(object, surface->mover() != nullptr ?
+                this->lift_blocking_.emplace_back(object, surface->mover() != nullptr ?
                     horizontal_path(*surface->mover()) : horizontal_box(object->shape()->bounding_box()));
             }
         }
-        std::vector<HorizontalBox> others;
-        others.reserve(blocking.size());
-        for (const auto& [object, box] : blocking)
+        this->lift_others_.clear();
+        for (const auto& [object, box] : this->lift_blocking_)
         {
-            if (object != &lift) { others.push_back(box); }
+            if (object != &lift) { this->lift_others_.push_back(box); }
         }
         const HorizontalBox before = horizontal_box(step.before);
         const HorizontalBox after = horizontal_box(step.after);
@@ -550,7 +549,7 @@ void LevelStructures::hold_closing_lifts(Frame& frame, float dt, const Scene& sc
             if (!player->can_act()) { continue; }
             const bool rider = lift.motion_id() != 0 && player->carrier_id() == lift.motion_id();
             if (horizontal_motion_contract::closes_on(before, after,
-                horizontal_box(player->rectangle()), rider, *world, others))
+                horizontal_box(player->rectangle()), rider, *world, this->lift_others_))
             {
                 frame.motions[index] = lift.hold_motion(dt);
                 break;

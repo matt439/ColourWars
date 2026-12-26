@@ -122,9 +122,7 @@ std::optional<BotFillObservation> LevelBotWorld::visible_fill(PlayerTeam viewer,
     {
         return std::nullopt;
     }
-    const auto& targets = this->fill_->target_tiles();
-    if (std::none_of(targets.begin(), targets.end(),
-        [viewer](const PaintSurfaceSample& tile) { return tile.team != viewer; }))
+    if (!this->fill_->has_unowned_target_tile(viewer))
     {
         return std::nullopt;
     }
@@ -178,9 +176,7 @@ std::optional<Vector2F> LevelBotWorld::active_fill_beacon(PlayerTeam viewer) con
     {
         return std::nullopt;
     }
-    const auto& targets = this->fill_->target_tiles();
-    if (std::none_of(targets.begin(), targets.end(),
-        [viewer](const PaintSurfaceSample& tile) { return tile.team != viewer; }))
+    if (!this->fill_->has_unowned_target_tile(viewer))
     {
         return std::nullopt;
     }

@@ -141,8 +141,12 @@ void Level::draw_player_overlay(int view_index, DrawList& list) const
 
 	// Teammates out of this pane's view, under the HUD so a pane's own health,
 	// paint and clock stay on top where a chip reaches a corner.
-	for (const TeammateMarkerPlacement& marker : this->teammate_markers(view_index))
+	std::array<TeammateMarkerPlacement, max_players> markers{};
+	const std::size_t marker_count = this->teammate_markers_->fill_markers(
+		view_index, this->players_, this->view_participants_, this->state_ == LevelState::active, markers);
+	for (std::size_t i = 0; i < marker_count; ++i)
 	{
+		const TeammateMarkerPlacement& marker = markers[i];
 		this->teammate_markers_->draw(list, marker,
 			this->players_[static_cast<std::size_t>(marker.participant)]->team_colour(),
 			this->identity_->badge());

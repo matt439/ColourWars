@@ -1,7 +1,9 @@
 #pragma once
 
 #include "game/objects/hud/teammate_marker.h"
+#include "game/match/match_rules.h"
 
+#include <array>
 #include <cstddef>
 #include <vector>
 
@@ -40,6 +42,10 @@ public:
 	// play, outside which there are none.
 	std::vector<TeammateMarkerPlacement> markers(int view, const std::vector<Player*>& players,
 		const std::vector<int>& view_participants, bool live) const;
+	// Non-allocating variant for render workers; returns the number written.
+	std::size_t fill_markers(int view, const std::vector<Player*>& players,
+		const std::vector<int>& view_participants, bool live,
+		std::array<TeammateMarkerPlacement, max_players>& out) const;
 	void draw(labrador::DrawList& draw_list, const TeammateMarkerPlacement& placement,
 		const labrador::Colour& team_colour, const PlayerBadge& badge) const;
 

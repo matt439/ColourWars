@@ -1,9 +1,11 @@
 #pragma once
 
+#include "game/contracts/horizontal_motion_contract.h"
 #include "game/objects/terrain/horizontal_motion.h"
 #include "game/objects/projectiles/projectile_target_flags.h"
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace labrador
@@ -93,4 +95,7 @@ private:
     std::vector<labrador::CollisionObject*> projectile_targets_;
     ProjectileTargetFlags target_flags_;
     std::vector<Structure*> structure_targets_;
+    // Reusable scratch storage for hold_closing_lifts (avoids per-tick allocs).
+    mutable std::vector<std::pair<const labrador::CollisionObject*, horizontal_motion_contract::Box>> lift_blocking_;
+    mutable std::vector<horizontal_motion_contract::Box> lift_others_;
 };
