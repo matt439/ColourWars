@@ -14,9 +14,9 @@ no client is a library of guesses, and ColourWars is what keeps saying "this
 API is awkward" loudly enough to be worth fixing.
 
 ```
-game/                 ~78k lines     the game: states, objects, content, and
-                                     ~17k of Debug-only tools in game/debug/
-editor/               ~7k lines      the desktop level editor
+game/                 ~94k lines     the game: states, objects, content, and
+                                     ~18k of Debug-only tools in game/debug/
+editor/               ~7.5k lines    the desktop level editor
 scripts/                             acceptance checks, startup, capture and
                                      art-build scripts, developer-console scripts
                                      (indexed in scripts/README.md)

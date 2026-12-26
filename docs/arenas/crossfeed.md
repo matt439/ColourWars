@@ -37,6 +37,11 @@ world units, Y increases downward, and player positions are top-left. Gameplay
 geometry and full-body spawn positions reflect across X=1800. Decorative art
 does not imply collision.
 
+Crossfeed plays its dedicated streamed track `music.crossfeed` and includes a
+central `paint_fill` swatch on `centre_mixer` (left and right faces) that
+unlocks with **0:30** remaining (`cooldown: 12.0` s) to fill `centre_plinth`
+top plus four `extra_targets`.
+
 | Piece | Left / centre bounds (X, Y, W, H) | Intended role |
 |---|---|---|
 | Home floor | 0, 1120, 620, 10 | Paintable top; one-way support; drop to lower departure. |

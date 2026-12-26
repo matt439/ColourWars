@@ -86,8 +86,9 @@ Release `04925a0c672c4a79b8f3874146b0a19c`.
 
 ## Remaining feedback
 
-`POL#10` retains menu focus motion; [optional view shake](polish-view-shake.md) is
-implemented.
+[Optional view shake](polish-view-shake.md) is implemented (menu focus motion
+was noted as open in the 2026-10-15 baseline; see `TODO.md` for current open
+work).
 [Muzzle/paint-supply accents](polish-weapon-feedback.md),
 [step/skid and painted-support particles](polish-movement-contact.md) and
 [idle drips and quiet character detail](../records/polish-plan-record.md#tool-personality-and-quiet-detail)

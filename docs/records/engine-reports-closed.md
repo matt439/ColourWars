@@ -1170,7 +1170,7 @@ would be a real exhibit: client code restating an undocumented rule that broke.
 
 ---
 
-## 30. A device-unavailable startup failure can be classified only by its message text - **draft with string-match exhibit**
+## 30. ~~A device-unavailable startup failure can be classified only by its message text~~ — `#123` answered and consumed
 
 **Answered and consumed.** See [the pin record](../review/engine-reports.md#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection). The filing and prior pin notes below are preserved as records.
 
@@ -1359,7 +1359,7 @@ which `Font::wrap` does not do, so it stays.
 
 ---
 
-## 33. `on_contact` hands the other party over `const` - **draft with const_cast exhibit**
+## 33. ~~`on_contact` hands the other party over `const`~~ — `#124` answered and consumed
 
 **Answered and consumed.** See [the pin record](../review/engine-reports.md#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection). The filing below describes the removed cast.
 
@@ -1368,7 +1368,8 @@ which `Font::wrap` does not do, so it stays.
 **Rechecked at `v0.4.0`, 2026-11-17.** The local upstream PI-25 decision
 selects mutable `other` with deterministic dispatch and deferred lifetime
 rules, but the public callback still takes `const CollisionObject&` in this
-tag. The client cast remains, and issue #124 has no tracker response. The
+tag. The client cast remains, and issue #124 has no tracker response. *(Closed
+2026-12-13: `#124` answered and the `const_cast` is removed; see the banner above.)* The
 original draft below records the earlier absence of that plan.
 
 **Author's decision 2026-11-03: file now as an Engine request.** The exhibit is
@@ -1436,7 +1437,7 @@ comment on or open anything upstream.
 
 ---
 
-## 34. `RenderDeviceKind::hardware` describes a software rasteriser - **draft with hosted-runner exhibit**
+## 34. ~~`RenderDeviceKind::hardware` describes a software rasteriser~~ — `#125` answered and consumed
 
 **Answered and consumed.** See [the pin record](../review/engine-reports.md#consume-typed-renderer-refusals-mutable-contacts-and-release-adapter-selection). The filing below describes the earlier adapter selection.
 
@@ -1490,6 +1491,8 @@ remaining upstream SM-98 decision selects ordinary Release refusal of known
 software with explicit test opt-in, but that selection implementation is
 not in this tag. The earlier 2026-11-15 paragraph records that integration's
 scope, rather than the present nightly policy. Issue #125 remains open.
+*(Closed 2026-12-13: `#125` answered and ordinary Release now refuses known
+software adapters; see the banner above.)*
 
 **The ask.** Report the Basic Render Driver as software (or add a kind that says
 what it is), and say in `SEAM.md` what the kind promises. Whether Release should
@@ -1539,7 +1542,7 @@ Re-checked 2026-08-15 against `6b5c0bd`; citations re-pointed 2026-09-17 at
 changed none of the facts. Re-read 2026-10-23 at `19cf650`: the bump answered
 none of them, and added the runtime-install and listener/voice entries below
 as residue of reports 15 and 6. `window_size_changed` is still ignored
-(`application.cpp:468,495`), there is still no desktop-size query, and `json.h`
+(`application.cpp:682,708`), there is still no desktop-size query, and `json.h`
 still only reads (superseded at `v0.5.0`, which added `labrador::JsonWriter`;
 `game/save/save.cpp` switched to it and dropped RapidJSON's writer headers).
 
@@ -1561,7 +1564,7 @@ still only reads (superseded at `v0.5.0`, which added `labrador::JsonWriter`;
   [display baseline](../polish/polish-foundation.md#display-baseline).
 
 - **`Renderer::window_size_changed` returns a signal `Application` ignores**
-  (`application.cpp:468,495`, both `std::ignore =`), and **nothing reports the
+  (`application.cpp:682,708`, both `std::ignore =`), and **nothing reports the
   desktop size**. Both still true.
 
   **But the reason this was parked has expired.** It was filed under "one part
@@ -1674,7 +1677,7 @@ still only reads (superseded at `v0.5.0`, which added `labrador::JsonWriter`;
   parked 2026-11-13). Drafted 2026-11-05 from the
   [hygiene review](../review/2026-11-05-code-hygiene-review.md#engine-report-owed) and
   checked that day against master `5cbc6b3`:
-  `engine/audio/audio_resources.h:75-79` offers only `add_sound_group`, which
+  `engine/audio/audio_resources.h:109,113` offers only `add_sound_group`, which
   throws `std::invalid_argument` if the name exists, and
   `resolve_sound_group`, which throws `std::out_of_range` if it does not. The
   exhibit is the anonymous `group` helper in
@@ -1751,13 +1754,13 @@ still only reads (superseded at `v0.5.0`, which added `labrador::JsonWriter`;
     shipped the requested reduced-motion query under `OCA-92` in `v0.4.0`.
     The game adopted it under [PIN#4](#first-run-reduced-motion-preference-pin4).
 
-- **The write side of `json.h`.** Still absent, still correct (the engine's
-  OCA-53 plans a guide, not an API, and declines a save facility under T1):
-  `ARCHITECTURE.md` names the read-only asymmetry and settles it, and T12
-  declines automatic serialisation. What survives is narrower — the ~50-line
-  atomic-write protocol in `game/save/save.cpp` is entirely game-agnostic and no
-  second client should re-derive it — and is a small ask best made alongside
-  something else.
+- **The write side of `json.h`.** Superseded in `v0.5.0`, which added
+  `labrador::JsonWriter` and `labrador::write_json_file`; `game/save/save.cpp`
+  now serializes through `JsonWriter(false)`. What remains is narrower:
+  `write_json_file` writes non-atomically, so `game/save/atomic_file.cpp` keeps
+  `replace_file_atomically` / `create_file_atomically`, tracked as unfiled draft
+  [Report 40](../review/engine-reports.md#40-write_json_file-writes-non-atomically---draft-not-filed)
+  (`ENG#40`).
 
 - **`Scene::contacts()` having no reader** (`scene.h:204`) and
   **`labrador::Label` having no client** (`engine/render/label.h:35` — it

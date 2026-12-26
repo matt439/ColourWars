@@ -289,7 +289,8 @@ settles the question above. Its 26 non-team roles:
 | ground_top | `B4B1AA` | eraser_shade | `8F716A` | prop_accent | `945E52` |
 | ground_shade | `6A6865` | metal_light | `B8BCBE` | | |
 
-The team pairs stay blue/orange, pink/green and blue/yellow. The production
+Six team pairs are defined in `presentation.json` (with `pink_green` and
+`blue_yellow` marked `in_random: false`). The production
 painter is drawn to this build ([painter](polish/polish-painter.md#the-authors-build-2026-10-18));
 the Muted Day palette is applied by the [terrain kit](polish/polish-terrain.md) (`POL#9`).
 
@@ -508,7 +509,9 @@ The replacement bank definition, verified bank build, staging, runtime reference
 and release asset list are integrated. Only the accepted set can supply the live
 bank or package; private legacy files are excluded regardless of timestamps.
 README, NOTICE and repository instructions describe this workflow. All 103
-accepted masters are in the bank; inclusion does not mean every new cue has a
+accepted masters were initially packed into the bank; the live set now ships
+108 XWB waves in `paint_exe.xwb` plus 7 streamed Ogg Vorbis music tracks in
+`game/content/music/*.ogg` (115 WAV masters total). Inclusion does not mean every new cue has a
 gameplay trigger yet. The author accepted the current hooks on 2026-11-05; any
 further hook in
 [audio inventory §9](audio-inventory.md#9-runtime-migration-and-remaining-integration)

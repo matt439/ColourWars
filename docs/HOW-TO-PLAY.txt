@@ -122,8 +122,9 @@ or streamed music track is missing, startup reports it once and continues
 silently.
 
 On Results, choose Save arena PNG to keep a picture of that round's finished
-arena in the "screens" subfolder of your save folder, or Watch Replay to view
-the recorded round. Continue goes straight to the rematch choices.
+arena in the "screens" subfolder of your save folder, or Continue to go to the
+End / rematch menu. On the End menu, choose Watch Replay to view the recorded
+round.
 
 
 Settings, your own stages and removing the game

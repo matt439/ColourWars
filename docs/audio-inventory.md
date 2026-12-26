@@ -528,7 +528,7 @@ decorative detail. Decorative cues default to off or nearly off.
 | Target | Proposal | Grounds |
 |---|---|---|
 | Container | One `.xwb` built by XWBTool with entry names (`-f`) | `resolve_wave` needs the names; `build_wave_bank.cmake:91` |
-| Encoding | **MS-ADPCM** for the music. PCM or MS-ADPCM for short effects. **Not xWMA** | The game's `sdl3` backend (adopted at `v0.5.0`) uses the engine's own `xwb_file` reader, which decodes PCM and MS-ADPCM and refuses xWMA and XMA by name (`external/labrador/engine/audio/xwb_file.cpp`). That keeps the same decoder across desktop and browser builds. XWBTool packs the waves it is given, so encoding happens earlier in the pipeline; confirm the encoder in `POL#22` |
+| Encoding | **MS-ADPCM** for the music in the historical single-bank plan (now **Ogg Vorbis** streams under `game/content/music/*.ogg`). PCM or MS-ADPCM for short effects. **Not xWMA** | The game's `sdl3` backend (adopted at `v0.5.0`) uses the engine's own `xwb_file` reader, which decodes PCM and MS-ADPCM and refuses xWMA and XMA by name (`external/labrador/engine/audio/xwb_file.cpp`). That keeps the same decoder across desktop and browser builds. XWBTool packs the waves it is given, so encoding happens earlier in the pipeline; confirm the encoder in `POL#22` |
 | Sample rate | One rate for every wave. Proposal: 44.1 kHz | 23 of the 24 legacy waves use it; `Whoosh2` was the outlier |
 | Channels | Mono for effects unless the stereo image matters; stereo for music and room tone | Effects are not panned today (no game call passes pan) |
 | Size | Music loops of 60-120 s. Whole bank under about 40 MB | The legacy bank is 154 MB, 147 MB of it songs, which is past GitHub's per-file limit (NOTICE:51-52). MS-ADPCM is about a quarter of 16-bit PCM |
@@ -640,7 +640,9 @@ live-bank migration is recorded in section 9.
 | Bank | An isolated, named XWB with 103 entries, 22,772,676 bytes; no legacy input or timestamp reuse. Output is under `out/audio-production/`, never the live bank. |
 
 The production checks exercised the technical proposals in §5.2: one bank,
-44.1 kHz, PCM16 effects and MS-ADPCM stereo music. Four music loops meet the
+44.1 kHz, PCM16 effects and MS-ADPCM stereo music (the 7 looping music tracks
+were subsequently split out as Ogg Vorbis streams under `game/content/music/*.ogg`;
+see §9). Four music loops meet the
 60–120 s target. Every looping master has an authored full-file `smpl` region;
 the accepted PCM music masters use 500-frame boundaries. The original encoded
 bank used FFmpeg 8.1.2 with **512-byte stereo ADPCM blocks (500 frames)**. Its
@@ -720,10 +722,17 @@ masters await attended listening. Two full builds reproduced the 110-wave
 23,007,316-byte bank while preserving every previous wave index, format, loop
 and encoded sample payload. PR #105 then added `music.crossfeed`,
 `music.hurry_up`, `paint.fill_burst`, `player.step_enemy` and
-`sub.grenade.burst` (indices 110–114) and wired `player.hit_confirm` (index 95),
-bringing the tracked bank to 115 waves and 31,876,876 bytes. Its SHA-256,
-encoded music
-hashes, padding and decoded measurements are retained in
+`sub.grenade.burst` and wired `player.hit_confirm` (initially yielding a
+115-wave, 31,876,876-byte combined bank). The 7 looping music tracks
+(`music.close_quarters`, `music.crossfeed`, `music.hurry_up`,
+`music.king_of_the_hill`, `music.menu`, `music.results`, `music.turbulence`)
+have since moved out of `paint_exe.xwb` into Ogg Vorbis streams under
+`game/content/music/*.ogg` declared in `game/content/manifest.json`
+(`"kind": "music"`). The tracked `paint_exe.xwb` now holds **108 waves**
+(indices 0–107, **7,966,140 bytes**): `player.hit_confirm` is index **90**,
+`umbrella.*` are **101–104**, and `paint.fill_burst`, `player.step_enemy` and
+`sub.grenade.burst` are **105–107**. Its SHA-256,
+music-stream hashes, padding and decoded measurements are retained in
 [runtime-bank.json](../scripts/audio/runtime-bank.json). The build validates it before staging it; the
 normal Release ZIP includes this bank, provenance and CC0 terms. The bank can
 be omitted for the existing optional silent fallback, which is checked

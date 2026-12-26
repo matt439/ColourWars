@@ -13,7 +13,10 @@ leads on its two faces combined, its players can walk through. Shots keep
 hitting the gate, including shots from the team that owns it. A tie closes it
 to both teams. Paint on the gate, the channel floor and the upper route counts
 toward ordinary territory. The two approaches share their dimensions and use
-the existing Yard music, terrain materials and pump-room props.
+the existing Yard music, terrain materials and pump-room props. The
+`inspection_bridge` also hosts a central `paint_fill` swatch (left and right
+faces) that unlocks with **0:30** remaining (`cooldown: 12.0` s) to fill the
+tops of `inspection_bridge`, `inspection_landing_a` and `inspection_landing_b`.
 
 ## Play review
 

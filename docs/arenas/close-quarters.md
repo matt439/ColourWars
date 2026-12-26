@@ -128,7 +128,9 @@ numbers under `POL#27`.
 There are no supply pickups in current gameplay. Ammunition recovers after 0.5
 seconds without a paid shot, at 0.4 tank per second: about three seconds from
 empty to full on unpainted floor. Since paint underfoot shipped on 2026-11-05
-(`POL#30`), own paint recovers 1.25 times as fast and enemy paint not at all.
+(`POL#30`), own paint boosts move speed by `own_speed_multiplier` (`1.25`)
+and recovers ammo by `own_ammo_regen_multiplier` (`2.0`) while enemy paint
+pauses recovery.
 The home rooms, baffle sides and lower bypass offer
 places to stop firing and recover. Whether those pauses are too safe, too long
 or easy to deny belongs in the pacing observations.

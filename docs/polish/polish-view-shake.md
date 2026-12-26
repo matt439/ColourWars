@@ -1,7 +1,8 @@
 # Optional local view shake
 
-Implemented 2026-10-15 as the gameplay-camera portion of `POL#10`. Menu focus
-and selection motion remain open. The reference-arena and human feel reviews
+Implemented 2026-10-15 as the gameplay-camera portion of `POL#10`. (Menu focus
+and selection motion were noted as remaining at that baseline; see `TODO.md` for
+current open work.) The reference-arena and human feel reviews
 retain their existing gates; this increment does not freeze movement tuning.
 
 ## Events and restraint
@@ -12,23 +13,26 @@ airborne-to-supported transition can add a small landing accent. Spawn settling,
 platform seams, immune hits, dead contacts and small impacts stay quiet. Shooting
 does not shake the view continuously.
 
-The authored values are `camera.shake` in `presentation.json`:
+The authored values are `camera.shake` in `presentation.json` (updated from the
+2026-10-15 baseline of 3 / 5 / 2 units and loader cap 8 to the live values
+below):
 
 | Event | Maximum world displacement | Trigger |
 |---|---:|---|
-| Hurt | 3 units | Accepted nonfatal damage, at most once per 0.24 seconds |
-| Elimination | 5 units | Entry to the dead state |
+| Hurt | 10 units | Accepted nonfatal damage, at most once per 0.24 seconds |
+| Elimination | 18 units | Entry to the dead state |
 | Landing | 2 units | Proportional above 800 units/s, full at 1600 units/s |
 
 An accent lasts 0.18 seconds, makes 1.5 deterministic oscillations and decays
 quadratically. Its vertical excursion is half its horizontal excursion. Events
 replace weaker accents instead of adding amplitudes; a weaker event cannot
-extend a stronger one. The maximum displacement is about 3.34 display pixels at
-720p and 6.67 at QHD, with the same world scale in one and four views. Bounds
+extend a stronger one. (At the 2026-10-15 baseline of 5 units, the maximum
+displacement was about 3.34 display pixels at 720p and 6.67 at QHD; live
+elimination shake is 18 units.) Bounds
 clamping can reduce the movement at an arena edge. Axes wider than the arena
 keep their centred framing.
 
-The loader requires positive finite values, amplitudes at most 8 world units,
+The loader requires positive finite values, amplitudes at most 32 world units,
 duration at most 0.5 seconds, at most 3 cycles, a repeat delay from the duration
 through 2 seconds, and ordered landing thresholds. Live edits affect the next
 accent; the current accent retains its timing and shape.

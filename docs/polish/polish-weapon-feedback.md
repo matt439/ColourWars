@@ -48,7 +48,8 @@ utility fill frame; no new atlas or build dependency is required.
 **Implemented 2026-10-27, requested by the author the same day; accepted as
 built on 2026-11-05.** There was no separate depletion penalty in the
 code: the penalty is that an empty tool cannot fire until it regenerates a whole
-shot, and regeneration only starts `weapons.ammo_regen_delay` (0.5 s) after the
+shot, and regeneration only starts `weapons.ammo_regen_delay` (0.5 s at that
+baseline; currently `0.15 s` with `ammo_regen_rate` `0.9`) after the
 last paid shot. The warning now arrives while at least one paid shot remains.
 
 **The line.** A tool is low below the larger of `weapons.low_paint.supply_fraction`
