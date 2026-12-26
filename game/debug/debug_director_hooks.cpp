@@ -123,6 +123,12 @@ void DebugDirectorImpl::detach_match(const DebugMatchTarget& match)
 		this->drop_timelapse("the match ended");
 		this->match_ = nullptr;
 	}
+	if (this->record_armed_)
+	{
+		this->log_.warning("dropped queued record " + this->record_armed_->name +
+			": the match ended");
+		this->record_armed_.reset();
+	}
 	// A replay armed for this match's rebuild has no build left to start.
 	this->disarm_play("the match ended");
 	// A rebuild queued for this match means nothing once it has ended, nor
@@ -542,6 +548,12 @@ bool DebugDirectorImpl::before_match_update(DebugMatchTarget& match, float dt, b
 	{
 		this->leave_requested_ = false;
 		this->request_ = MatchRequest();
+		if (this->record_armed_)
+		{
+			this->log_.warning("dropped queued record " + this->record_armed_->name +
+				": the match was left");
+			this->record_armed_.reset();
+		}
 		this->disarm_play("the match was left");
 		match.debug_leave();
 		return true;

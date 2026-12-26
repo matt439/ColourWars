@@ -462,10 +462,10 @@ private:
 	std::string pending_presentation_text_;
 	void load_tune_documents();
 	int tune_file_index(std::string_view file) const;
-	DebugStatus tune_value(const std::string& path, const std::string& word, bool restart);
+	DebugStatus tune_value(const std::string& path, const std::optional<std::string>& word, bool restart);
 	DebugStatus tune_validate_and_apply(int file, const std::string& candidate,
 		const std::string& edited_path);
-	DebugStatus tune_reset(const std::string& what);
+	DebugStatus tune_reset(const std::optional<std::string>& what);
 	DebugStatus tune_save(const std::string& which, bool force);
 	std::vector<std::string> tune_diff_lines(const std::string& which);
 

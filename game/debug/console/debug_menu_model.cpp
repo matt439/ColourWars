@@ -3,6 +3,7 @@
 
 #if COLOURWARS_DEV_TOOLS
 #include "game/debug/console/debug_menu_model.h"
+#include "game/debug/commands/debug_tokenizer.h"
 #include "game/debug/debug_director_impl.h"
 #include "game/debug/tune/tune_scope.h"
 
@@ -58,7 +59,7 @@ std::vector<DebugMenuRow> DebugMenuModel::collect()
 		for (const std::string& choice : choices)
 		{
 			rows.push_back({ Kind::choice, choice, choice == current ? "current" : "",
-				head + " " + choice, true });
+				head + " " + quote_word(choice), true });
 		}
 		if (rows.empty())
 		{

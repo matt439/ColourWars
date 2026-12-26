@@ -107,6 +107,7 @@ private:
 	float heading_ = 1.0f;
 	int turn_in_ = 0;
 	int blocked_steps_ = 0;
+	bool last_requested_move_ = false;
 };
 
 // Walks, and jumps when blocked or now and then, holding for a random

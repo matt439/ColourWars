@@ -122,12 +122,15 @@ PlayerInputData WalkBot::think(const BotSeatView& view)
 	{
 		this->hold_jump(input, false);
 		this->blocked_steps_ = 0;
+		this->last_requested_move_ = false;
 		return input;
 	}
-	// The velocity is the result of the last step's walking.
-	this->blocked_steps_ = std::fabs(view.self.velocity.x) < still_speed ?
+	// The velocity is the result of the last step's walking; only count it
+	// as blocked when the previous step actually requested horizontal movement.
+	this->blocked_steps_ = (this->last_requested_move_ && std::fabs(view.self.velocity.x) < still_speed) ?
 		this->blocked_steps_ + 1 : 0;
 	input.x_movement = this->walk_direction(view);
+	this->last_requested_move_ = input.x_movement != 0.0f;
 	input.left_analog_stick = Vector2F(input.x_movement, 0.0f);
 	this->decorate(input, view);
 	return input;
