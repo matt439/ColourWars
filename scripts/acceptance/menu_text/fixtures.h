@@ -422,8 +422,8 @@ namespace menu_text_acceptance
 
     struct Variants : acceptance::JsonVariants
     {
-        Variants(const std::filesystem::path& content, const std::filesystem::path& folder) :
-            acceptance::JsonVariants(content / "presentation.json", L"menu-text", folder) {}
+        explicit Variants(const std::filesystem::path& content) :
+            acceptance::JsonVariants(content / "presentation.json", L"menu-text") {}
 
         template<class Edit>
         Presentation load(Edit edit)

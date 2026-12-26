@@ -223,7 +223,7 @@ namespace
                 "Story figure inherited ordinary idle motion");
         }
         require(seen_rest && seen_lean && shots > 0, "Real-player comparison missed quiet posing or paid fire");
-        std::cout << "PASS quiet character: reduced-effects Player preserves five tools' shots, travel, collision, ammo, health, aim and muzzle; story/reset remain clean\n";
+        std::cout << "PASS quiet character: reduced-effects Player preserves six tools' shots, travel, collision, ammo, health, aim and muzzle; story/reset remain clean\n";
     }
 
     void check_live_preference(World& world)

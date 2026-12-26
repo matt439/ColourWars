@@ -89,7 +89,8 @@ namespace
 			{"turbulence", {1488.0f, 5016.0f}, {4256.0f, 5176.0f}, 17, 24, "hill_7"},
 			{"close_quarters", {1792.0f, 4652.0f}, {3952.0f, 4812.0f}, 22, 24, "workbench"},
 			{"crossfeed", {1672.0f, 564.0f}, {2260.0f, 892.0f}, 9, 11, "hill_b"},
-			{"press_tower", {132.0f, 644.0f}, {3212.0f, 812.0f}, 23, 25, "sign_b"}
+			{"press_tower", {132.0f, 644.0f}, {3212.0f, 812.0f}, 23, 25, "sign_b"},
+			{"sluice_works", {400.0f, 804.0f}, {2980.0f, 964.0f}, 19, 21, "valve_hoist"}
 		};
 		const auto found = std::find_if(std::begin(expected), std::end(expected),
 			[&](const Expected& entry) { return stage == entry.stage; });

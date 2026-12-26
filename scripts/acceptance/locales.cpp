@@ -388,8 +388,8 @@ int main(int argc, char** argv)
     {
         require(argc == 2, "Usage: locales.exe <staged game directory>");
         const std::filesystem::path content(argv[1]);
-        const std::filesystem::path scratch =
-            std::filesystem::absolute(argv[0]).parent_path() / "locale-fixtures";
+        const acceptance::ScratchDirectory scratch_dir(L"locales");
+        const std::filesystem::path& scratch = scratch_dir.root();
         World world(content);
         const GameTuning tuning((content / "tuning.json").string().c_str());
         // The manifest's stages, read as startup reads them.

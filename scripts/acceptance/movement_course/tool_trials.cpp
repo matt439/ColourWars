@@ -42,7 +42,7 @@ namespace movement_course_acceptance
         // Gamepad: once an aimed tool receives an explicit direction, the
         // neutral/deadzoned stick must retain it independently of movement.
         for (const WeaponType type : { WeaponType::sprayer, WeaponType::sniper,
-            WeaponType::mister, WeaponType::bucket })
+            WeaponType::mister, WeaponType::bucket, WeaponType::umbrella })
         {
             Run run(s, standing_on(s, lane, lane.rectangle.center().x), Vector2F::zero, type);
             run.settle();
@@ -150,10 +150,11 @@ namespace movement_course_acceptance
         const Surface& block = s.course.named("low_ceiling");
         const Surface& step = s.course.named("short_step");
         for (const WeaponType type : { WeaponType::sprayer, WeaponType::roller, WeaponType::sniper,
-            WeaponType::mister, WeaponType::bucket })
+            WeaponType::mister, WeaponType::bucket, WeaponType::umbrella })
         {
             const char* name = type == WeaponType::sprayer ? "sprayer" : type == WeaponType::roller ? "roller" :
-                type == WeaponType::sniper ? "sniper" : type == WeaponType::mister ? "mister" : "bucket";
+                type == WeaponType::sniper ? "sniper" : type == WeaponType::mister ? "mister" :
+                type == WeaponType::bucket ? "bucket" : "umbrella";
             // Fire for 90 ticks while sweeping aim from `first` to `last`, then
             // let flying paint settle. Walking into a face lets the roller paint
             // by contact. A muzzle inside cover paints through the launch

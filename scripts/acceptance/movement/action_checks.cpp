@@ -5,7 +5,7 @@
 #include <cmath>
 #include <iostream>
 
-// Death and respawn, the five paid tools, cooldown, empty tanks, hurt, and
+// Death and respawn, the six paid tools, cooldown, empty tanks, hurt, and
 // cosmetic action equivalence.
 namespace movement_acceptance
 {
@@ -228,7 +228,7 @@ namespace movement_acceptance
         hurt->player->on_contact(shot, Vector2F::zero, 0);
         require(hurt->player->animation_state() == PlayerAnimationState::idle,
             "ignored paint damage displayed hurt");
-        std::cout << "PASS action events: five paid tools and releases, held cooldown, empty tanks, accepted/ignored hurt\n";
+        std::cout << "PASS action events: six paid tools and releases, held cooldown, empty tanks, accepted/ignored hurt\n";
 
         // Change only action durations, then run the same interrupted match.
         // Different visible clips must leave physics, resources and launch

@@ -210,7 +210,26 @@ namespace user_stages_acceptance
 
 	void check_directory(const std::filesystem::path& scratch)
 	{
-		// Point LOCALAPPDATA at scratch, never the player's profile.
+		// Point LOCALAPPDATA at scratch, never the player's profile, and restore on exit.
+		struct LocalAppDataGuard
+		{
+			std::optional<std::wstring> prior;
+			LocalAppDataGuard()
+			{
+				wchar_t* value = nullptr;
+				std::size_t length = 0;
+				if (_wdupenv_s(&value, &length, L"LOCALAPPDATA") == 0 && value != nullptr)
+				{
+					this->prior = value;
+					std::free(value);
+				}
+			}
+			~LocalAppDataGuard()
+			{
+				if (this->prior) { _wputenv_s(L"LOCALAPPDATA", this->prior->c_str()); }
+				else { _wputenv_s(L"LOCALAPPDATA", L""); }
+			}
+		} restore;
 		const std::filesystem::path profile = fresh(scratch / "profile");
 		require(_wputenv_s(L"LOCALAPPDATA", profile.c_str()) == 0, "Cannot isolate LOCALAPPDATA");
 		require(path_from_utf8(directory_consts::user_stage_directory()) == profile / "ColourWars" / "stages",

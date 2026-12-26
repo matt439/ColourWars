@@ -3,6 +3,7 @@
 #include "game/objects/level/level_loaded_info.h"
 #include "game/objects/level/stage.h"
 #include "scripts/acceptance/support/probe.h"
+#include "scripts/acceptance/support/scratch.h"
 #include "scripts/acceptance/support/stage_catalog.h"
 
 #include <algorithm>
@@ -252,7 +253,8 @@ int main(int argc, char** argv)
 		require(argc == 2, "Usage: stage_selection.exe <game/content directory>");
 		check_mapping();
 		check_shipped_stages(argv[1]);
-		check_invalid_metadata(argv[1], std::filesystem::absolute(argv[0]).parent_path());
+		const acceptance::ScratchDirectory scratch(L"stage-selection");
+		check_invalid_metadata(argv[1], scratch.root());
 		std::cout << "PASS stage selection: shipped order and rotation, explicit-only stages, Random mapping without an immediate repeat, defaults and rejection guards.\n";
 		return 0;
 	});

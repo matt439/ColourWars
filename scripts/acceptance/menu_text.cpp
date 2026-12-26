@@ -16,7 +16,7 @@ int main(int argc, char** argv)
     {
         require(argc == 2, "Usage: menu_text.exe <staged content directory>");
         const std::filesystem::path content(argv[1]);
-        Variants variants(content, std::filesystem::absolute(argv[0]).parent_path() / "menu-text-fixtures");
+        Variants variants(content);
         World world(content);
         const Presentation defaults((content / "presentation.json").string().c_str());
         check_defaults(defaults);

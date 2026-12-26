@@ -182,8 +182,8 @@ int main(int argc, char** argv)
     {
         require(argc == 2, "Usage: text_wrap.exe <staged content directory>");
         const std::filesystem::path content(argv[1]);
-        const std::filesystem::path scratch = std::filesystem::absolute(argv[0]).parent_path() / "text-wrap-fixtures";
-        std::filesystem::create_directories(scratch);
+        const acceptance::ScratchDirectory scratch_dir(L"text-wrap");
+        const std::filesystem::path& scratch = scratch_dir.root();
 
         RenderResources render;
         add_monospace(render);

@@ -70,7 +70,7 @@ namespace acceptance::route_run
     }
 
     Map::Map(const std::filesystem::path& path, std::string stage_label) :
-        label(std::move(stage_label)), info(path.string().c_str())
+        label(std::move(stage_label)), info(labrador::path_to_utf8(path).c_str())
     {
         this->info.validate();
         const JsonValue entries = this->info.collision_objects_json();
@@ -126,8 +126,8 @@ namespace acceptance::route_run
     }
 
     Services::Services(const std::filesystem::path& content, const std::string& stage, std::string label) :
-        tuning((content / "tuning.json").string().c_str()),
-        presentation((content / "presentation.json").string().c_str()),
+        tuning(labrador::path_to_utf8(content / "tuning.json").c_str()),
+        presentation(labrador::path_to_utf8(content / "presentation.json").c_str()),
         map(content / "levels" / (stage + ".json"), std::move(label)),
         builder(&this->render, &this->preferences, &this->tuning.paint())
     {

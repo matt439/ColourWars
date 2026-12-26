@@ -55,8 +55,8 @@ namespace
 	// Copies of the authored tuning with one edit, written beside this case.
 	struct Fixtures : acceptance::JsonVariants
 	{
-		Fixtures(const std::filesystem::path& content, const std::filesystem::path& folder) :
-			acceptance::JsonVariants(content / "tuning.json", L"tunnelling-tuning", folder) {}
+		explicit Fixtures(const std::filesystem::path& content) :
+			acceptance::JsonVariants(content / "tuning.json", L"tunnelling-tuning") {}
 
 		// A fixture file of its own, beside the tuning variants.
 		std::filesystem::path write_text(const std::string& name, const std::string& text) const
@@ -289,8 +289,7 @@ int main(int argc, char** argv)
 		require(argc == 2, "Usage: tunnelling.exe <game/content directory>");
 		const std::filesystem::path content = argv[1];
 		World world(content);
-		Fixtures fixtures(content,
-			std::filesystem::absolute(argv[0]).parent_path() / "tunnelling-fixtures");
+		Fixtures fixtures(content);
 		check_shipped(world, content);
 		check_rejections(world, content, fixtures);
 		check_swept_exemption(world, content);

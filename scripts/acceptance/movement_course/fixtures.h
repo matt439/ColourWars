@@ -4,8 +4,7 @@
 // tolerances, the input, aim and pad helpers, the authored course and its
 // Gap routes, the Services main builds, the Run that steps one real Player
 // through a fresh Scene, the placement and drive helpers, and the trials
-// main calls. structure_paintable.h is included plainly here; tool_trials.cpp
-// includes it first with private opened, so this include is then a no-op.
+// main calls.
 #include "game/config/play_settings.h"
 #include "game/contracts/simulation.h"
 #include "game/config/tuning.h"

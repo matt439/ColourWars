@@ -97,6 +97,7 @@ Cases = @(
         SlowInDebug = $true
     }
     @{
+        # Optional CLI sub-modes (--tools, --escape, --exchange) are manual-only design checks.
         Name = 'turbulence_blockout'
         StartRank = 13
     }
@@ -262,12 +263,14 @@ Cases = @(
         Group = 'opt-in'
     }
     @{
+        # Optional CLI sub-modes (--routes, --replay, --pressure, --local-roles) are manual-only design checks.
         Name = 'turbulence_movers'
         Quick = $true
         Group = 'opt-in'
         LinkEditorDocument = $true
     }
     @{
+        # Optional CLI sub-modes (--tools, --comparison) are manual-only design checks.
         Name = 'turbulence_slopes'
         Quick = $true
         Group = 'opt-in'

@@ -17,6 +17,7 @@
 #include "engine/render/visual.h"
 #include "engine/math/triangle.h"
 #include "scripts/acceptance/support/probe.h"
+#include "scripts/acceptance/support/scratch.h"
 #include "scripts/acceptance/support/stage_catalog.h"
 
 #include <algorithm>
@@ -460,8 +461,8 @@ int main(int argc, char** argv)
 		check_miniature_ramps(world);
 		check_miniature_rejections(world);
 		check_cloud_clock(world);
-		check_cloud_rejections(world, tuning,
-			std::filesystem::absolute(argv[0]).parent_path() / "terrain-fixtures");
+		const acceptance::ScratchDirectory scratch(L"terrain");
+		check_cloud_rejections(world, tuning, scratch.root());
 		std::cout << "PASS terrain: " << stages << " stages fully materialled, every drawing inside "
 			"its collision shape and deterministic, shadows under real undersides, untinted "
 			"backdrops on paper, shared sealed finishes clipped to exposed faces, quantized miniature silhouettes, "

@@ -63,8 +63,8 @@ namespace
 
     struct Variants : acceptance::JsonVariants
     {
-        Variants(const std::filesystem::path& content, const std::filesystem::path& folder) :
-            acceptance::JsonVariants(content / "presentation.json", L"menu-presentation", folder) {}
+        explicit Variants(const std::filesystem::path& content) :
+            acceptance::JsonVariants(content / "presentation.json", L"menu-presentation") {}
 
         template<class Edit>
         Presentation load(Edit edit)
@@ -852,7 +852,7 @@ int main(int argc, char** argv)
     {
         require(argc == 2, "Usage: menu_presentation.exe <staged content directory>");
         const std::filesystem::path content(argv[1]);
-        Variants variants(content, std::filesystem::absolute(argv[0]).parent_path() / "menu-presentation-fixtures");
+        Variants variants(content);
         World world(content);
         const Presentation defaults((content / "presentation.json").string().c_str());
         check_defaults(defaults);
