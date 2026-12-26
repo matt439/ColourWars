@@ -1,5 +1,6 @@
-# Verify the tracked Ogg Vorbis music streams match scripts/audio/runtime-bank.json.
-# Absent streams retain the manifest's optional silent fallback unless REQUIRE_MUSIC is ON.
+# Verify the tracked Ogg Vorbis music streams match scripts/audio/runtime-bank.json
+# and cmake/runtime_assets.cmake. Absent streams retain the manifest's optional
+# silent fallback unless REQUIRE_MUSIC is ON.
 cmake_minimum_required(VERSION 3.26)
 if(NOT DEFINED MUSIC_DIR)
     message(FATAL_ERROR "check_music_streams.cmake needs MUSIC_DIR")
@@ -7,12 +8,33 @@ endif()
 if(NOT DEFINED RECEIPT)
     set(RECEIPT "${CMAKE_CURRENT_LIST_DIR}/../scripts/audio/runtime-bank.json")
 endif()
+include("${CMAKE_CURRENT_LIST_DIR}/runtime_assets.cmake")
 file(READ "${RECEIPT}" receipt)
 string(JSON stream_count LENGTH "${receipt}" music_streams)
 if(stream_count EQUAL 0)
     message(FATAL_ERROR "music streams: receipt lists no music_streams entries")
 endif()
 math(EXPR last "${stream_count} - 1")
+
+# The receipt and the reviewed runtime list must name the same music streams.
+set(runtime_music "")
+foreach(asset IN LISTS COLOURWARS_RUNTIME_ASSETS)
+    if(asset MATCHES "^music/(.+)$")
+        list(APPEND runtime_music "${CMAKE_MATCH_1}")
+    endif()
+endforeach()
+set(receipt_music "")
+foreach(index RANGE ${last})
+    string(JSON file_name GET "${receipt}" music_streams ${index} file)
+    list(APPEND receipt_music "${file_name}")
+endforeach()
+list(SORT runtime_music)
+set(sorted_receipt "${receipt_music}")
+list(SORT sorted_receipt)
+if(NOT runtime_music STREQUAL sorted_receipt)
+    message(FATAL_ERROR "music streams: scripts/audio/runtime-bank.json and cmake/runtime_assets.cmake name different tracks")
+endif()
+
 foreach(index RANGE ${last})
     string(JSON id GET "${receipt}" music_streams ${index} id)
     string(JSON file_name GET "${receipt}" music_streams ${index} file)

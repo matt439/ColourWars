@@ -4,6 +4,7 @@
 #include "game/objects/opening/countdown_cards.h"
 #include "game/config/presentation/presentation.h"
 #include "game/debug/debug_overlay_draw.h"
+#include "game/debug/dev_tools.h"
 #include "game/input/input_slots.h"
 #include "game/objects/hud/teammate_markers.h"
 #include "game/objects/hud/player_identity_hud.h"
@@ -165,10 +166,13 @@ void Level::draw_player_overlay(int view_index, DrawList& list) const
 		!this->practice() && this->stage_entry_bounds().width <= 0.0f,
 		this->sub_hud_cue(*player));
 
-	if (player->showing_debug())
+	if constexpr (dev_tools::enabled)
 	{
-		this->debug_text_->draw_debug_info(list, player,
-			this->projectile_count_, this->simulation_dt_, this->debug_frame_ms_);
+		if (player->showing_debug())
+		{
+			this->debug_text_->draw_debug_info(list, player,
+				this->projectile_count_, this->simulation_dt_, this->debug_frame_ms_);
+		}
 	}
 }
 

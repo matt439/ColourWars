@@ -37,7 +37,7 @@ class LinkChecks(unittest.TestCase):
 
         with mock.patch.object(Path, "read_text", counted):
             self.assertEqual(Checker(self.root).check(["docs/source.md", "docs/target.md"]), [])
-        self.assertCountEqual(reads, [self.root / "docs/source.md", self.root / "docs/target.md"])
+        self.assertCountEqual(reads, [self.root.resolve() / "docs/source.md", self.root.resolve() / "docs/target.md"])
 
     def test_slug_follows_github(self) -> None:
         self.assertEqual(slug("Shipping-bot routes and team trials (`POL#41`)"),

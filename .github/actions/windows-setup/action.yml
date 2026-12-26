@@ -1,5 +1,10 @@
 name: Windows C++ setup
 description: Share vcpkg binaries, runner diagnostics and the MSVC environment across Windows jobs.
+inputs:
+  triplet:
+    description: vcpkg target triplet for cache key isolation.
+    required: false
+    default: x64-windows
 runs:
   using: composite
   steps:
@@ -14,12 +19,23 @@ runs:
 
     # Package hashes include the compiler, which moves with the runner image.
     # Both workflows must use this key so nightly warms master's cache for PRs.
+    # Keep triplets separate so the ASan leg and x64-windows legs do not evict
+    # each other on a cache miss (and editing the ASan triplet does not bust x64-windows).
     - name: Cache vcpkg binaries
+      if: inputs.triplet != 'x64-windows-asan'
       uses: actions/cache@v6
       with:
         path: ~/AppData/Local/vcpkg/archives
-        key: colourwars-vcpkg-${{ steps.vcpkg.outputs.image }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/x64-windows-asan.cmake') }}
-        restore-keys: colourwars-vcpkg-${{ steps.vcpkg.outputs.image }}-
+        key: colourwars-vcpkg-${{ inputs.triplet }}-${{ steps.vcpkg.outputs.image }}-${{ hashFiles('vcpkg.json') }}
+        restore-keys: colourwars-vcpkg-${{ inputs.triplet }}-${{ steps.vcpkg.outputs.image }}-
+
+    - name: Cache vcpkg binaries (ASan triplet)
+      if: inputs.triplet == 'x64-windows-asan'
+      uses: actions/cache@v6
+      with:
+        path: ~/AppData/Local/vcpkg/archives
+        key: colourwars-vcpkg-${{ inputs.triplet }}-${{ steps.vcpkg.outputs.image }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/x64-windows-asan.cmake') }}
+        restore-keys: colourwars-vcpkg-${{ inputs.triplet }}-${{ steps.vcpkg.outputs.image }}-
 
     - name: Set up MSVC
       shell: pwsh

@@ -18,3 +18,4 @@ colourwars_packaged_document("game/art/sources/fonts/licenses/CourierPrime-OFL.t
 colourwars_packaged_document("external/rapidjson/license.txt" "licenses/rapidjson-LICENSE.txt")
 colourwars_packaged_vcpkg_notice(sdl3 "licenses/SDL3-LICENSE.txt")
 colourwars_packaged_vcpkg_notice(stb "licenses/stb-LICENSE.txt")
+colourwars_packaged_vcpkg_notice(lodepng "licenses/lodepng-LICENSE.txt")

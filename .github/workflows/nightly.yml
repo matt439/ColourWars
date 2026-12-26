@@ -72,6 +72,8 @@ jobs:
 
       # This save warms the cache the pull request workflow restores.
       - uses: ./.github/actions/windows-setup
+        with:
+          triplet: ${{ matrix.asan && 'x64-windows-asan' || 'x64-windows' }}
 
       # The analysis report configures and builds for itself.
       - name: Configure
@@ -165,6 +167,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          set -o pipefail
           title='Nightly sweep failed'
           issue=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
           if [ -n "$issue" ]; then

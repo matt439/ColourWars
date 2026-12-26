@@ -90,6 +90,7 @@ try {
         palette = 'blue_orange'
         weapons = @('sprayer', 'roller', 'sprayer', 'roller')
         adapter_policy = if ($HostedSoftwareFunctional) { 'hosted_software_functional_only' } elseif ($AllowSoftwareAdapter) { 'debug_hardware_or_software' } else { 'hardware_only' }
+        hardware_acceptance = $false
         adapter_kind = 'unreported'
         device_line = ''
         rendering_scope = 'Scripted visual checks on the recorded adapter; software rendering establishes no hardware visual acceptance, and this probe establishes no performance acceptance.'

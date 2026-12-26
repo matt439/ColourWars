@@ -1,4 +1,5 @@
 #include "game/pch.h"
+#include "game/debug/dev_tools.h"
 #include "game/objects/pitch_variation.h"
 #include "game/objects/weapons/blocked_shot_feedback.h"
 #include "game/objects/player/player.h"
@@ -1165,9 +1166,12 @@ void Player::update(float dt)
 		throw std::logic_error("Player cannot update unknown state " +
 			std::to_string(static_cast<int>(this->state_)));
 	}
-    if (this->input_.toggle_debug)
+    if constexpr (dev_tools::enabled)
     {
-        this->showing_debug_ = !this->showing_debug_;
+        if (this->input_.toggle_debug)
+        {
+            this->showing_debug_ = !this->showing_debug_;
+        }
     }
 
     // Regenerate up to the configured starting health while alive. Paint

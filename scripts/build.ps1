@@ -78,12 +78,17 @@ try {
     $vcvars = Join-Path $vs 'VC/Auxiliary/Build/vcvars64.bat'
     $vcvarsLog = Join-Path $root "out/vcvars-$Preset.log"
     $previous = $ErrorActionPreference
+    $previousOutputEncoding = [Console]::OutputEncoding
     try {
         $ErrorActionPreference = 'Continue'
-        $environment = & cmd.exe /d /s /c "`"$vcvars`" >`"$vcvarsLog`" 2>&1 && set"
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $environment = & cmd.exe /d /s /c "chcp 65001 >nul && `"$vcvars`" >`"$vcvarsLog`" 2>&1 && set"
         $vcvarsExit = $LASTEXITCODE
     }
-    finally { $ErrorActionPreference = $previous }
+    finally {
+        [Console]::OutputEncoding = $previousOutputEncoding
+        $ErrorActionPreference = $previous
+    }
     if ($vcvarsExit -ne 0) {
         if (Test-Path -LiteralPath $vcvarsLog) { Get-Content -LiteralPath $vcvarsLog | ForEach-Object { Write-Host $_ } }
         throw "Loading Visual Studio's C++ environment failed. Repair the C++ workload and Windows SDK in Visual Studio Installer. Details: $vcvarsLog"

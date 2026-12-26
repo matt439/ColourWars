@@ -58,6 +58,20 @@ class HostedVisualPolicy(unittest.TestCase):
             source = (ROOT / path).read_text(encoding="utf-8")
             self.assertIn("adapter_policy = if ($HostedSoftwareFunctional) { 'hosted_software_functional_only' } else { 'hardware_only' }", source)
             self.assertIn('hardware_acceptance = $false', source)
+        movement = (ROOT / 'scripts/check-movement-feedback.ps1').read_text(encoding="utf-8")
+        self.assertIn("adapter_policy = if ($HostedSoftwareFunctional) { 'hosted_software_functional_only' }", movement)
+        self.assertIn('hardware_acceptance = $false', movement)
+
+    def test_movement_feedback_policy_and_diagnostic_order(self):
+        source = (ROOT / 'scripts/probes/movement_feedback_visual.cpp').read_text(encoding='utf-8')
+        self.assertIn('static_assert(admits_device(RenderDeviceKind::hardware, false, false, false));', source)
+        self.assertIn('static_assert(!admits_device(RenderDeviceKind::software, false, false, false));', source)
+        self.assertIn('static_assert(admits_device(RenderDeviceKind::software, false, false, true));', source)
+        self.assertIn('static_assert(!admits_device(RenderDeviceKind::hardware, true, false, true));', source)
+        self.assertIn('static_assert(!admits_device(RenderDeviceKind::null_device, false, false, true));', source)
+        wrapper = (ROOT / 'scripts/check-movement-feedback.ps1').read_text(encoding='utf-8')
+        self.assertLess(wrapper.index('if ($process.ExitCode -ne 0)'),
+                        wrapper.index('if ($deviceLines.Count -ne 1'))
 
 
 if __name__ == '__main__':

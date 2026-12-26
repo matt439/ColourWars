@@ -1681,10 +1681,13 @@ as the game. In Release:
   [record](review/2026-11-10-project-review.md#developer-text-panel-ships-in-release-rev13)).
   `fixed_action_bindings()` binds `GameAction::debug` to F1 and pad Back only
   under `COLOURWARS_DEV_TOOLS`, so in Release the action has no source and
-  `PlayerInputData::toggle_debug` is always false. The draw path,
-  `Player::showing_debug_` and the input field stay (always off), so no class
-  layout depends on the gate, and F1 stays outside the rebinding domain in both
-  builds. The Controls help, `presentation.json`, `qps-ploc.json` and the
+  `PlayerInputData::toggle_debug` is always false. The `level_draw.cpp` call
+  site and `player.cpp` toggle branch are gated with
+  `if constexpr (dev_tools::enabled)` so Release `/OPT:REF` strips the
+  unreachable `DebugText` strings from `ColourWars.exe`, while
+  `Level::debug_text_`, `Player::showing_debug_`, the input field and the
+  `DebugText` method definitions stay (for ABI parity and Release
+  `painter_visual` checks). The Controls help, `presentation.json`, `qps-ploc.json` and the
   README carry no "Debug" row any more; this page is the panel's only
   documentation. The `action_bindings` and `input_bindings` probes check the
   binding in each build (F1 and Back toggle in Debug, nothing in Release), and
