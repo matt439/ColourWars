@@ -35,6 +35,13 @@ void StageCatalog::add(StageDefinition definition)
 	{
 		this->level_infos_.add(definition.stage.name, std::move(definition.info));
 	}
+	const auto existing = std::find_if(this->stages_.begin(), this->stages_.end(),
+		[&definition](const Stage& stage) { return stage.name == definition.stage.name; });
+	if (existing != this->stages_.end())
+	{
+		*existing = std::move(definition.stage);
+		return;
+	}
 	this->stages_.push_back(std::move(definition.stage));
 }
 

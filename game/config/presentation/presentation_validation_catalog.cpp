@@ -116,5 +116,7 @@ void Presentation::validate_stage_counts(const RenderResources& render, size_t t
 		throw std::runtime_error(this->source_path_ + ": " + hint_key + ": " + error.what());
 	}
 	const RectangleF bounds = Validation::check_stage_hint_fit(*this, render, briefing, hint_key, hint);
-	Validation::check_stage_briefing_card(*this, briefing, hint_key, bounds);
+	const RectangleF combined = RectangleF::union_of(
+		Validation::stage_briefing_rows_bounds(*this, render, briefing), bounds);
+	Validation::check_stage_briefing_card(*this, briefing, hint_key, combined);
 }

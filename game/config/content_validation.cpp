@@ -92,7 +92,7 @@ void validate_stage_objects(const GameTuning& tuning, const LevelObjectBuilder& 
 		}
 		catch (const std::invalid_argument& error)
 		{
-			throw std::runtime_error(std::string("moving structure admission: ") + error.what());
+			throw std::runtime_error("'" + info.source_path() + "': moving structure admission: " + error.what());
 		}
 	}
 	tuning.validate_match_sounds(render, audio, info.sound_bank_name());

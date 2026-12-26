@@ -102,7 +102,16 @@ void Presentation::Validation::validate_home_actions() const
         main.home_spacing.y, std::nullopt, main.art);
     RectangleF quick(main.home_quick_position, fixed_menu_size("menu_text.quick_match.title",
         this->presentation.menu_text_.quick_title, this->presentation.menu_.detail_font));
-    check_fixed_paper("main_menu.home_quick_position", quick, main.home_box_size, main.art.focus_padding);
+    const RectangleF home_paper = menu_geometry::footer_paper(main.home_box_size, this->presentation.menu_.footer_y);
+    RectangleF quick_card = quick;
+    quick_card.inflate(main.art.focus_padding);
+    const Vector2F home_bottom = home_paper.position() + home_paper.size() - Vector2F(main.art.shadow_offset);
+    if (!finite_rectangle(quick_card) || quick_card.x < home_paper.x || quick_card.y < home_paper.y ||
+        quick_card.right() > home_bottom.x || quick_card.bottom() > home_bottom.y)
+    {
+        throw std::runtime_error(this->presentation.source_path_ +
+            ": main_menu.home_quick_position must fit its menu paper including focus padding and shade.");
+    }
     quick.inflate(main.art.focus_padding);
     RectangleF guide(main.home_help_position, fixed_menu_size("How to play",
         this->presentation.menu_text_.item(MenuItem::how_to_play), this->presentation.menu_.item_font));
@@ -133,6 +142,15 @@ void Presentation::Validation::validate_credits_text() const
     const RectangleF heading(main.credits_heading_position,
         fixed_menu_size("menu_text.items.how_to_play", words.item(MenuItem::how_to_play), style.heading_font));
     check_fixed_paper("menu_text.items.how_to_play", heading, main.credits_box_size, Vector2F::zero);
+    if (heading.bottom() > main.credits_position.y)
+        throw std::runtime_error(this->presentation.source_path_ +
+            ": menu_text.items.how_to_play must end before main_menu.credits.position.y.");
+    const RectangleF credits_heading(main.credits_heading_position,
+        fixed_menu_size("menu_text.headings.credits", words.heading(MenuHeading::credits), style.heading_font));
+    check_fixed_paper("menu_text.headings.credits", credits_heading, main.credits_box_size, Vector2F::zero);
+    if (credits_heading.bottom() > main.credits_position.y)
+        throw std::runtime_error(this->presentation.source_path_ +
+            ": menu_text.headings.credits must end before main_menu.credits.position.y.");
     RectangleF next(main.credits_back_position,
         fixed_menu_size("menu_text.learn.next", words.learn_next, style.item_font));
     const auto back_size = fixed_menu_size("menu_text.items.back", words.item(MenuItem::back), style.item_font);
@@ -146,7 +164,7 @@ void Presentation::Validation::validate_credits_text() const
     // The starter review is authored separately from Credits. Validate the same
     // fitting area used at runtime, but refuse copy that would become too small.
     const std::string quick_key = "main_menu.quick_match";
-    RectangleF quick_heading(main.quick_heading_position, fixed_menu_size(quick_key,
+    RectangleF quick_heading(main.quick_heading_position, fixed_menu_size("menu_text.quick_match.title",
         words.quick_title, style.heading_font));
     check_fixed_paper(quick_key + ".heading_position", quick_heading, main.credits_box_size, Vector2F::zero);
     const Vector2F quick_available = menu_geometry::quick_match_body_area(paper, main);
@@ -185,9 +203,10 @@ void Presentation::Validation::validate_credits_text() const
     const Vector2F quick_positions[]{main.quick_start_position,main.quick_customise_position,main.quick_back_position};
     const std::wstring quick_labels[]{words.quick_start,words.quick_customise,words.item(MenuItem::back)};
     const char* quick_keys[]{"start_position","customise_position","back_position"};
+    const char* quick_text_keys[]{"menu_text.quick_match.start","menu_text.quick_match.customise","menu_text.items.back"};
     for(size_t i=0;i<std::size(quick_positions);++i)
     {
-        RectangleF action(quick_positions[i],fixed_menu_size(quick_key,quick_labels[i],style.item_font));
+        RectangleF action(quick_positions[i],fixed_menu_size(quick_text_keys[i],quick_labels[i],style.item_font));
         check_fixed_paper(quick_key+"."+quick_keys[i],action,main.credits_box_size,main.art.focus_padding);
         action.inflate(main.art.focus_padding);
         if(previous.bottom()>action.y) throw std::runtime_error(this->presentation.source_path_+

@@ -40,6 +40,7 @@ struct Presentation::Validation
         // after the summaries (the expanded card and the Stage paper).
         std::vector<std::pair<const char*, RectangleF>> briefing_rows;
         RectangleF random_navigation;
+        RectangleF preview_edge;
     };
     struct ControlsGeometry
     {
@@ -186,6 +187,8 @@ struct Presentation::Validation
 	void check_briefing_card(const RectangleF& stage_briefing, const std::string& key, RectangleF bounds) const;
 	static RectangleF check_stage_hint_fit(const Presentation& presentation, const labrador::RenderResources& render,
 		const RectangleF& stage_briefing, const std::string& key, const std::wstring& text);
+	static RectangleF stage_briefing_rows_bounds(const Presentation& presentation,
+		const labrador::RenderResources& render, const RectangleF& stage_briefing);
 	static void check_stage_briefing_card(const Presentation& presentation,
 		const RectangleF& stage_briefing, const std::string& key, RectangleF bounds);
 	Vector2F options_value_position(int row) const;

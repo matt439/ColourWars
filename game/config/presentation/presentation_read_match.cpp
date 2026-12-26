@@ -144,14 +144,15 @@ namespace
 				}
 				else
 				{
-					require_known_keys(edit_json, { "stroke", "remove", "points" });
 					edit.stroke = read_index(edit_json, "stroke");
 					if (edit_json.has("remove") && edit_json.boolean("remove"))
 					{
+						require_known_keys(edit_json, { "stroke", "remove" });
 						edit.edit = FigureSlipStroke::Edit::remove;
 					}
 					else
 					{
+						require_known_keys(edit_json, { "stroke", "remove", "points" });
 						edit.points = read_pen_points(edit_json);
 					}
 				}
@@ -338,6 +339,11 @@ namespace presentation_read
 		hud.ammo_top_margin = read_unit(json, "ammo_top_margin");
 		hud.health_top_margin = read_unit(json, "health_top_margin");
 		hud.box_size = read_positive_vector(json, "box_size");
+		if (hud.box_size.x > hud.right_margin || hud.box_size.y > 1.0f)
+		{
+			throw std::runtime_error(json.where() +
+				": 'box_size' must fit inside the viewport (x <= right_margin, y <= 1).");
+		}
 		hud.box_fill_border = read_non_negative(json, "box_fill_border");
 		hud.health_colour = read_colour(json, "health_colour");
 
@@ -361,6 +367,12 @@ namespace presentation_read
 		hud.player_identity_colour = read_colour(identity, "colour");
 		hud.player_identity_shadow_colour = read_colour(identity, "shadow_colour");
 		hud.player_identity_padding = read_vector_unchecked(identity, "padding");
+		if (!std::isfinite(hud.player_identity_padding.x) || !std::isfinite(hud.player_identity_padding.y) ||
+			hud.player_identity_padding.x < 0.0f || hud.player_identity_padding.y < 0.0f ||
+			hud.player_identity_padding.x > 64.0f || hud.player_identity_padding.y > 64.0f)
+		{
+			throw std::runtime_error(identity.where() + ": 'padding' must be within [0, 64] on both axes.");
+		}
 		hud.player_identity_reference_width = read_positive(identity, "reference_width");
 
 		return hud;
@@ -1077,7 +1089,7 @@ namespace presentation_read
 			signal.beat_duration > 0.5f || signal.pulse > 0.15f)
 		{
 			throw std::runtime_error(countdown_art.where() +
-				": keyline_width <= 8, shadow_offset <= 16, beat_duration <= 0.5 and pulse <= 0.15 required.");
+				": keyline_width <= 8, shadow_offset from 0 to 16, beat_duration <= 0.5 and pulse <= 0.15 required.");
 		}
 		if (intro.stage_entry_size.x <= intro.controls_padding.x * 2.0f + signal.shadow_offset ||
 			intro.stage_entry_size.y <= intro.controls_padding.y * 2.0f + signal.shadow_offset ||

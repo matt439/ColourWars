@@ -657,7 +657,7 @@ namespace menu_text_acceptance
         {
             d["results_menu"]["contribution_font"].SetString("menu_contribution_teams");
             d["results_menu"]["contribution_position"]["x"].SetFloat(x); d["results_menu"]["contribution_spacing"].SetFloat(46.0f);
-            d["results_menu"]["fill"]["box_size"]["x"].SetFloat(1264.0f);
+            d["results_menu"]["fill"]["box_size"]["x"].SetFloat(1140.0f);
             d["menu_text"]["results"]["contribution_heading"].SetString("R");
             d["menu_text"]["records"]["new_best"].SetString("R {percentage}"); d["menu_text"]["records"]["stage_best"].SetString("R {percentage}");
             d["menu_text"]["results"]["contribution_team_a"].SetString(" {A}~"); d["menu_text"]["results"]["contribution_team_b"].SetString("^{B} ");

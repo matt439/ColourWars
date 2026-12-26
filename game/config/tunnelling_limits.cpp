@@ -109,6 +109,10 @@ void check_stage_tunnelling(const GameTuning& tuning,
 	const LevelObjectBuilder& builder, const JsonValue& collision_objects,
 	float seconds_per_step)
 {
+	if (!std::isfinite(seconds_per_step) || !(seconds_per_step > 0.0f))
+	{
+		throw std::invalid_argument("check_stage_tunnelling requires a finite positive seconds_per_step.");
+	}
 	const std::vector<DiscreteMover> movers = discrete_movers(tuning, seconds_per_step);
 	const std::vector<std::unique_ptr<CollisionObject>> objects =
 		builder.build_collision_objects(collision_objects, TeamColour{});

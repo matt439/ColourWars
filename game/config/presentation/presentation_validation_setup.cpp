@@ -365,6 +365,19 @@ void Presentation::Validation::validate_team_and_weapon_labels(const RosterPaper
 		RectangleF weapon_tile(weapon_canvas_position, main.weapon_select.size);
 		weapon_tile.inflate(this->presentation.menu_.icon_padding);
 		weapon_tile.inflate(this->presentation.menu_.rule_height);
+		if (player == 0)
+		{
+			const float inset_limit = std::max(0.0f,
+				std::min(this->presentation.menu_.icon_padding.x, this->presentation.menu_.icon_padding.y));
+			const float min_face = this->presentation.menu_.rule_height * 6.0f + main.setup_shadow_offset;
+			if (!finite_rectangle(weapon_tile) ||
+				!(std::min(weapon_tile.width, weapon_tile.height) - inset_limit * 2.0f > min_face))
+			{
+				throw std::runtime_error(this->presentation.source_path_ +
+					": main_menu.weapon_select.size must leave enough tile face inside icon_padding, "
+					"rule_height and setup shadow offset.");
+			}
+		}
 		RectangleF weapon_contents = weapon_tile;
 		const Vector2F name_position = weapon_canvas_position + Vector2F(0.0f,
 			main.weapon_select.size.y + this->presentation.menu_.icon_padding.y + this->presentation.menu_.rule_height);

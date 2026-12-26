@@ -42,6 +42,13 @@ void Presentation::Validation::validate_results_records(StageGeometry& geometry)
 				"above the prompt and to the right of the contribution heading.");
 		}
 	}
+	if (!finite_rectangle(contribution_heading) || !results_panel.contains(contribution_heading) ||
+		contribution_heading.y < results_fill_bottom || contribution_heading.bottom() > results.proceed_y)
+	{
+		throw std::runtime_error(this->presentation.source_path_ +
+			": results_menu.contribution_position and menu_text.results.contribution_heading "
+			"must fit the Results panel below the score bar and above the prompt.");
+	}
 	geometry.results_panel = results_panel;
 	geometry.results_fill_right = results_fill_right;
 	geometry.results_fill_bottom = results_fill_bottom;
@@ -169,7 +176,8 @@ void Presentation::Validation::validate_results_lines(const StageGeometry& stage
 				" must fit unscaled inside the Results paper.");
 		}
 	};
-	check_results_centered("single_match_heading", this->presentation.menu_text_.results.single_match_heading,
+	check_results_centered("single_match_heading",
+		this->presentation.menu_text_.results.single_match_heading,
 		this->presentation.menu_.heading_font, results.heading_y);
 	check_results_centered("proceed", this->presentation.menu_text_.results.proceed,
 		this->presentation.menu_.detail_font, results.proceed_y);
@@ -196,14 +204,18 @@ void Presentation::Validation::validate_results_lines(const StageGeometry& stage
 				" must fit its half of the Results action row with its focus card and arrow.");
 		}
 	}
-	check_results_centered("series_team_a_wins", this->presentation.menu_text_.results.series_team_a_wins,
-		this->presentation.menu_.detail_font, results.session_result_y);
-	check_results_centered("series_team_b_wins", this->presentation.menu_text_.results.series_team_b_wins,
-		this->presentation.menu_.detail_font, results.session_result_y);
-	check_results_centered("draw_no_win", this->presentation.menu_text_.results.draw_no_win,
-		this->presentation.menu_.detail_font, results.session_result_y);
-	check_results_centered("series_continues", this->presentation.menu_text_.results.series_continues,
-		this->presentation.menu_.detail_font, results.session_result_y);
+	// menu_text explicitly requires per-role full-paper containment without
+	// cross-row or cross-plate collision rejection; read_results_menu already
+	// enforces origin y ordering.
+	for (const auto& [role, text] : {
+		std::pair("series_team_a_wins", &this->presentation.menu_text_.results.series_team_a_wins),
+		std::pair("series_team_b_wins", &this->presentation.menu_text_.results.series_team_b_wins),
+		std::pair("draw_no_win", &this->presentation.menu_text_.results.draw_no_win),
+		std::pair("series_continues", &this->presentation.menu_text_.results.series_continues) })
+	{
+		check_results_centered(role, *text,
+			this->presentation.menu_.detail_font, results.session_result_y);
+	}
 	// Measure every reachable ledger, including single-match Sessions.
 	// Session completion prevents both teams reaching the target.
 	try
@@ -246,12 +258,14 @@ void Presentation::Validation::validate_results_lines(const StageGeometry& stage
 	{
 		throw std::runtime_error(round_where + " must fit unscaled inside the Results paper for every positive int round.");
 	}
-	check_results_centered("competitive_team_a_wins", this->presentation.menu_text_.results.competitive_team_a_wins,
-		this->presentation.menu_.item_font, results.winner_y);
-	check_results_centered("competitive_team_b_wins", this->presentation.menu_text_.results.competitive_team_b_wins,
-		this->presentation.menu_.item_font, results.winner_y);
-	check_results_centered("competitive_draw", this->presentation.menu_text_.results.competitive_draw,
-		this->presentation.menu_.item_font, results.winner_y);
+	for (const auto& [role, text] : {
+		std::pair("competitive_team_a_wins", &this->presentation.menu_text_.results.competitive_team_a_wins),
+		std::pair("competitive_team_b_wins", &this->presentation.menu_text_.results.competitive_team_b_wins),
+		std::pair("competitive_draw", &this->presentation.menu_text_.results.competitive_draw) })
+	{
+		check_results_centered(role, *text,
+			this->presentation.menu_.item_font, results.winner_y);
+	}
 	// These are reference rendering outputs, not a restriction on the public
 	// float arithmetic or percentage_text's spellings. Wrappers accept the
 	// caller's already-rendered value without parsing or sanitizing it.
@@ -292,7 +306,8 @@ void Presentation::Validation::validate_results_lines(const StageGeometry& stage
 	for (int tenth = 0; tenth <= 1000; ++tenth)
 	{
 		const std::wstring percentage = std::to_wstring(tenth / 10) + L"." + std::to_wstring(tenth % 10) + L"%";
-		check_results_centered("solo_coverage", this->presentation.menu_text_.results.solo_coverage_line(percentage),
+		check_results_centered("solo_coverage",
+			this->presentation.menu_text_.results.solo_coverage_line(percentage),
 			this->presentation.menu_.item_font, results.winner_y);
 		const std::wstring team_a = this->presentation.menu_text_.results.team_a_percentage_line(percentage);
 		const std::wstring team_b = this->presentation.menu_text_.results.team_b_percentage_line(percentage);
@@ -304,6 +319,23 @@ void Presentation::Validation::validate_results_lines(const StageGeometry& stage
 			this->presentation.opening_.percent_font);
 		std::ignore = fixed_menu_size("menu_text.results.team_b_percentage at monitor", team_b,
 			this->presentation.opening_.percent_font);
+	}
+	const RectangleF fill_box = menu_geometry::results_fill_box(results);
+	const float mark_y = fill_box.y + (fill_box.height - results.team_mark_size.y) / 2.0f;
+	const RectangleF team_a_mark_box(Vector2F(
+		fill_box.x - results.team_mark_gap - results.team_mark_size.x, mark_y), results.team_mark_size);
+	const RectangleF team_b_mark_box(Vector2F(
+		fill_box.right() + results.team_mark_gap, mark_y), results.team_mark_size);
+	const Vector2F mark_a_size = fixed_menu_size("results_menu.team_mark A", L"A", this->presentation.menu_.item_font);
+	const Vector2F mark_b_size = fixed_menu_size("results_menu.team_mark B", L"B", this->presentation.menu_.item_font);
+	const RectangleF mark_a_bounds(team_a_mark_box.center() - mark_a_size / 2.0f, mark_a_size);
+	const RectangleF mark_b_bounds(team_b_mark_box.center() - mark_b_size / 2.0f, mark_b_size);
+	if (!finite_rectangle(team_a_mark_box) || !finite_rectangle(team_b_mark_box) ||
+		!results_panel.contains(team_a_mark_box) || !results_panel.contains(team_b_mark_box) ||
+		!results_panel.contains(mark_a_bounds) || !results_panel.contains(mark_b_bounds))
+	{
+		throw std::runtime_error(this->presentation.source_path_ +
+			": results_menu team A/B marks must fit inside the Results panel.");
 	}
     for(const auto& field : {std::pair("share_basis", &this->presentation.menu_text_.results.share_basis),
         std::pair("empty_share_basis", &this->presentation.menu_text_.results.empty_share_basis)})

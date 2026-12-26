@@ -8,6 +8,10 @@
 #include "game/config/presentation/presentation.h"
 #include "game/config/tuning.h"
 
+#include <map>
+#include <string>
+#include <tuple>
+
 // The Music and SFX volumes of the Controls page, as two engine sound groups
 // (engine/audio/sound_group.h). The engine multiplies a sound's group volume
 // into every level it sends, so an emitter plays at its authored level and
@@ -15,6 +19,28 @@
 // anyone re-pushing it on resume.
 namespace sound_groups
 {
+	// Incremental conflict checker across a batch of candidate stages so a
+	// folder scan avoids rebuilding the seen sound map for every file.
+	class ConflictChecker
+	{
+	public:
+		ConflictChecker(const GameTuning& tuning, const Presentation& presentation,
+			const labrador::Registry<LevelLoadedInfo>& level_infos, const StageList& stages);
+
+		void check(const GameTuning& tuning, const LevelLoadedInfo& candidate,
+			const Stage& stage) const;
+		void add(const GameTuning& tuning, const LevelLoadedInfo& candidate,
+			const Stage& stage);
+
+	private:
+		using SoundKey = std::tuple<std::string, std::string, bool>;
+		struct Entry
+		{
+			std::string key;
+			SoundGroupRole group;
+		};
+		std::map<SoundKey, Entry> seen_;
+	};
 	// Load-time, after the manifest and validate_game_content. Adds the two
 	// groups to `audio` the first time and puts every sound the content names
 	// in one: the stages' music and end stings and the menu and results music
