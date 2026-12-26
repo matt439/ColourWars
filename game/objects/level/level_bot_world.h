@@ -39,6 +39,7 @@ public:
     std::optional<labrador::Vector2F> active_fill_beacon(PlayerTeam viewer) const override;
     // Exact scoring tiles in Scene paintable-role order (Level::paint_surfaces).
     std::vector<PaintSurfaceSample> paint_surfaces() const override;
+    void fill_paint_surfaces(std::vector<PaintSurfaceSample>& out) const override;
     std::vector<labrador::RectangleF> obstacles(PlayerTeam permitted) const override;
     std::vector<MatchBotSupport> supports(PlayerTeam permitted) const override;
     std::vector<MatchBotRamp> ramps() const override;

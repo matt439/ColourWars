@@ -191,7 +191,11 @@ private:
 	int easy_pace_ = 0;
 	bool has_route_goal_ = false;
 	bool has_territory_goal_ = false;
+	bool has_descent_goal_ = false;
 	bool topping_up_ = false;
+	bool ascent_crossing_ = false;
+	float ascent_target_anchor_ = 0.0f;
+	std::vector<std::uint8_t> obstacle_one_way_;
 	bool climbing_ramp_ = false;
 	int ramp_steps_left_ = 0;
 	MatchBotRamp ramp_;
@@ -265,6 +269,7 @@ private:
 	void steer_finish(const MatchBotObservation& view, PlayerInputData& input);
 	bool clear_ramp_path(const MatchBotObservation& view, labrador::Vector2F from,
 		labrador::Vector2F to, const MatchBotRamp& ramp) const;
+	bool obstacle_one_way(size_t index, const MatchBotObservation& view) const;
 	bool obstacle_ahead(const MatchBotObservation& view) const;
 	bool obstacle_in_direction(const MatchBotObservation& view, float direction) const;
 	bool ledge_ahead(const MatchBotObservation& view) const;

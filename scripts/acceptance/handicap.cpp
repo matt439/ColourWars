@@ -347,7 +347,8 @@ namespace
     class RideProbe final : public SeatInputFilter
     {
     public:
-        RideProbe(const GameTuning& tuning, const MatchSetup& settings) : driver(&tuning, settings, 7751) {}
+        RideProbe(const GameTuning& tuning, const MatchSetup& settings, std::uint64_t seed = 7751)
+            : driver(&tuning, settings, seed) {}
         bool replaces_bot_inputs() const override { return true; }
         void filter_seats(std::vector<PlayerInputData>& seats, const Level& level) override
         {
@@ -379,61 +380,81 @@ namespace
         return static_cast<int>(std::min(budget, 3600.0)) - 1;
     }
 
-    // Returns the first refilling window's length at this tuning and level.
+    // Returns a distinguishing refilling window's length at this tuning and level.
     int observe_refilling_window(navigation::World& world, int level)
     {
         const MatchSetup settings = ride_roster(level);
-        std::unique_ptr<Level> match = world.build(settings);
-        const std::vector<PlayerInputData> physical = navigation::physical_inputs();
-        for (int tick = 0; tick < 900 && match->state() != LevelState::active; ++tick)
-        { match->update(physical, navigation::dt); }
-        require(match->state() == LevelState::active, "The Boost bot fixture did not finish its countdown");
-        require(match->player(1).handicap() == level, "The Boost bot seat lost its roster handicap");
-        std::optional<RectangleF> mover;
-        for (const MatchBotSupport& support : match->bot_supports())
-        {
-            if (support.one_way && support.paintable && support.bounds.width == 320.0f &&
-                support.bounds.height == 20.0f && support.bounds.center().x < 2000.0f) { mover = support.bounds; }
-        }
-        require(mover.has_value(), "The Boost bot fixture lost Team A's mover");
         const Vector2F size = world.assets.tuning.player().size;
-        require(match->place_player(1, Vector2F(mover->center().x - size.x * 0.5f, mover->top() - size.y)),
-            "The Boost bot fixture could not place its bot on the mover");
-        RideProbe probe(world.assets.tuning, settings);
-        int open = -1;
-        float open_ammo = 0.0f;
-        bool open_refilling = false, pending = false;
-        for (int tick = 0; tick < 1200; ++tick)
+        const std::vector<PlayerInputData> physical = navigation::physical_inputs();
+        bool saw_matching_window = false;
+        for (const std::uint64_t seed : { 7751ull, 7752ull, 7753ull, 7754ull, 7755ull })
         {
-            match->update(physical, navigation::dt, &probe);
-            if (pending)
+            std::unique_ptr<Level> match = world.build(settings);
+            for (int tick = 0; tick < 900 && match->state() != LevelState::active; ++tick)
+            { match->update(physical, navigation::dt); }
+            require(match->state() == LevelState::active, "The Boost bot fixture did not finish its countdown");
+            require(match->player(1).handicap() == level, "The Boost bot seat lost its roster handicap");
+            std::optional<RectangleF> mover;
+            for (const MatchBotSupport& support : match->bot_supports())
             {
-                pending = false;
-                if (probe.after)
-                { open = tick; open_ammo = probe.ammo; open_refilling = probe.refilling; }
+                if (support.one_way && support.paintable && support.bounds.width == 320.0f &&
+                    support.bounds.height == 20.0f && support.bounds.center().x < 2000.0f) { mover = support.bounds; }
             }
-            else if (!probe.before && probe.after)
+            require(mover.has_value(), "The Boost bot fixture lost Team A's mover");
+            require(match->place_player(1, Vector2F(mover->center().x - size.x * 0.5f, mover->top() - size.y)),
+                "The Boost bot fixture could not place its bot on the mover");
+            RideProbe probe(world.assets.tuning, settings, seed);
+            int open = -1;
+            float open_ammo = 0.0f;
+            bool open_refilling = false, pending = false;
+            for (int tick = 0; tick < 1200; ++tick)
             {
-                if (probe.riding)
-                { open = tick; open_ammo = probe.ammo; open_refilling = probe.refilling; }
-                else { pending = true; open = -1; open_refilling = false; }
-            }
-            if (probe.before && !probe.after && open >= 0 && open_refilling)
-            {
-                const int length = tick - open;
-                for (int other = 0; other < handicaps::count; ++other)
+                match->update(physical, navigation::dt, &probe);
+                if (pending)
                 {
-                    const int expected = refilling_window(world.assets.tuning, open_ammo,
-                        world.assets.tuning.handicap(other).paint_refill);
-                    require((length == expected) == (other == level),
-                        "A boosted bot's refilling window did not use its own level's paint_refill");
+                    pending = false;
+                    if (probe.after)
+                    { open = tick; open_ammo = probe.ammo; open_refilling = probe.refilling; }
                 }
-                std::cout << "MEASURE boost bot underfoot=" << world.assets.tuning.player().paint_underfoot.enabled
-                    << " level=" << level << " observed_ammo=" << open_ammo << " window=" << length << '\n';
-                return length;
+                else if (!probe.before && probe.after)
+                {
+                    if (probe.riding)
+                    { open = tick; open_ammo = probe.ammo; open_refilling = probe.refilling; }
+                    else { pending = true; open = -1; open_refilling = false; }
+                }
+                if (probe.before && !probe.after && open >= 0 && open_refilling)
+                {
+                    const int length = tick - open;
+                    const int own_expected = refilling_window(world.assets.tuning, open_ammo,
+                        world.assets.tuning.handicap(level).paint_refill);
+                    require(length == own_expected,
+                        "A boosted bot's refilling window did not match its own level's paint_refill "
+                        "(level=" + std::to_string(level) + " ammo=" + std::to_string(open_ammo) +
+                        " length=" + std::to_string(length) + " expected=" + std::to_string(own_expected) + ")");
+                    saw_matching_window = true;
+                    bool distinguishes = true;
+                    for (int other = 0; other < handicaps::count; ++other)
+                    {
+                        if (other == level) { continue; }
+                        const int expected = refilling_window(world.assets.tuning, open_ammo,
+                            world.assets.tuning.handicap(other).paint_refill);
+                        if (length == expected) { distinguishes = false; break; }
+                    }
+                    open = -1;
+                    open_refilling = false;
+                    if (distinguishes)
+                    {
+                        std::cout << "MEASURE boost bot underfoot=" << world.assets.tuning.player().paint_underfoot.enabled
+                            << " level=" << level << " seed=" << seed << " observed_ammo=" << open_ammo
+                            << " window=" << length << '\n';
+                        return length;
+                    }
+                }
             }
         }
-        throw std::runtime_error("The Boost bot fixture never opened a refilling finishing window");
+        throw std::runtime_error(saw_matching_window
+            ? "The Boost bot fixture found no refilling window distinguishing all Boost levels"
+            : "The Boost bot fixture never opened a refilling finishing window");
     }
 
     void check_bot_refill(const std::filesystem::path& content)

@@ -110,7 +110,6 @@ bool MatchBotDriver::clear_sight(const BotWorld& world, const std::vector<BotPla
 
 MatchBotObservation MatchBotDriver::build_observation(const BotWorld& world, MatchBot& bot, size_t seat,
 	const BotBody& player, const std::vector<PlayerTeam>& gates,
-	const std::vector<PaintSurfaceSample>& surfaces,
 	const std::vector<RectangleF>& shared_obstacles,
 	const std::vector<MatchBotSupport>& shared_supports,
 	const std::vector<MatchBotRamp>& ramps,
@@ -223,10 +222,15 @@ MatchBotObservation MatchBotDriver::build_observation(const BotWorld& world, Mat
 		});
 		// A lead built during cooldown can still fire on expiry. Our own
 		// existing lead needs no more trigger paint once tapped after unlock.
+		// When an arena-wide fill_beacon is active, upward-facing target tops
+		// may be occluded from below even when a vertical trigger face is visible.
+		const bool has_unowned_target = fill && (
+			(view.fill_beacon.has_value() && fill->has_unowned_targets) ||
+			std::any_of(fill->target_tiles.begin(), fill->target_tiles.end(),
+				[&](const BotFillTile& tile) { return tile.team != player.team; }));
 		if (fill && fill->last_team != player.team &&
 			(fill->leader != player.team || fill->needs_trigger_tap) &&
-			std::any_of(fill->target_tiles.begin(), fill->target_tiles.end(),
-				[&](const BotFillTile& tile) { return tile.team != player.team; }))
+			has_unowned_target)
 		{
 			const float reach_squared = view.engage_distance * view.engage_distance;
 			for (const BotFillTile& tile : fill->trigger_tiles)
@@ -242,81 +246,98 @@ MatchBotObservation MatchBotDriver::build_observation(const BotWorld& world, Mat
 			});
 		}
 	}
+	return view;
+}
+
+void MatchBotDriver::populate_paint_observation(const BotWorld& world, MatchBot& bot,
+	const BotBody& player, const std::vector<PlayerTeam>& gates,
+	const std::vector<PaintSurfaceSample>& surfaces,
+	const std::vector<BotPlantedSub>& planted,
+	MatchBotObservation& view) const
+{
+	if (surfaces.empty()) { return; }
 	const bool replan = bot.needs_territory();
-	if ((replan || support_shot(bot, player)) && !surfaces.empty())
+	const bool need_support = bot.riding() ||
+		(support_shot(bot, player) && view.enemies.empty() && view.enemy_sprinklers.empty());
+	if (!replan && !need_support) { return; }
+	const float sight = this->tuning_->bots().sight_distance;
+	const auto sees = [&](Vector2F from, Vector2F to)
+	{ return clear_sight(world, planted, player.team, from, to); };
+	view.support_scanned = true;
+	const bool deliberate = bot.deliberate(view.weapon);
+	const float thickness = this->tuning_->paint().thickness;
+	const float lip_reject_radius = view.engage_distance + thickness + view.size.x * 0.1f;
+	const float lip_reject_sq = lip_reject_radius * lip_reject_radius;
+	// Guarantee a local scoring face can be considered even when a
+	// small deck is missed by all of Easy's global random samples.
+	// Keep this separate from movement candidates and their RNG draws.
+	float best_support_cost = (std::numeric_limits<float>::max)();
+	float best_other_cost = (std::numeric_limits<float>::max)();
+	std::optional<match_bot_territory::SupportTop> other;
+	view.support_unpainted = 0;
+	for (const PaintSurfaceSample& surface : surfaces)
 	{
-		view.support_scanned = true;
-		const bool deliberate = bot.deliberate(view.weapon);
-		// Guarantee a local scoring face can be considered even when a
-		// small deck is missed by all of Easy's global random samples.
-		// Keep this separate from movement candidates and their RNG draws.
-		float best_support_cost = (std::numeric_limits<float>::max)();
-		float best_other_cost = (std::numeric_limits<float>::max)();
-		std::optional<match_bot_territory::SupportTop> other;
-		view.support_unpainted = 0;
-		for (const PaintSurfaceSample& surface : surfaces)
+		if (surface.team == player.team) { continue; }
+		const std::optional<match_bot_territory::SupportTop> top = match_bot_territory::support_top_point(
+			view, surface, thickness);
+		if (top) { ++view.support_unpainted; }
+		if (!top)
 		{
-			if (surface.team == player.team) { continue; }
-			const std::optional<match_bot_territory::SupportTop> top = match_bot_territory::support_top_point(
-				view, surface, this->tuning_->paint().thickness);
-			if (top) { ++view.support_unpainted; }
-			if (!top)
-			{
-				// Off this support, only a slow straight shot that lands qualifies.
-				if (!deliberate) { continue; }
-				const std::optional<match_bot_territory::SupportTop> lip = match_bot_territory::scoring_top_point(
-					view, surface, this->tuning_->paint().thickness);
-				if (!lip) { continue; }
-				const Vector2F gap = lip->point - view.center;
-				const float cost = std::fabs(gap.x) + std::fabs(gap.y) * 2.0f;
-				if (cost < best_other_cost && gap.length() <= view.engage_distance &&
-					match_bot_territory::top_launch_lands(view, lip->bounds, gap.angle(), *this->tuning_) &&
-					sees(view.center, lip->point)) { best_other_cost = cost; other = lip; }
-				continue;
-			}
-			const Vector2F gap = top->point - view.center;
+			// Off this support, only a slow straight shot that lands qualifies.
+			if (!deliberate || surface.face != PaintSurfaceFace::top) { continue; }
+			const Vector2F rough_center = (surface.corners[0] + surface.corners[2]) * 0.5f;
+			if (Vector2F::distance_squared(rough_center, view.center) > lip_reject_sq) { continue; }
+			const std::optional<match_bot_territory::SupportTop> lip = match_bot_territory::scoring_top_point(
+				view, surface, thickness);
+			if (!lip) { continue; }
+			const Vector2F gap = lip->point - view.center;
 			const float cost = std::fabs(gap.x) + std::fabs(gap.y) * 2.0f;
-			if (gap.length() > view.engage_distance) { continue; }
-			// A deliberate tool also needs this nominal angle to land.
-			const bool aimable = cost < best_support_cost &&
-				match_bot_territory::top_launch_clear(view, top->point, *this->tuning_, bot.difficulty()) &&
-				(!deliberate || match_bot_territory::top_launch_lands(view, top->bounds, gap.angle(), *this->tuning_));
-			if ((!aimable && view.support_open) || !sees(view.center, top->point)) { continue; }
-			view.support_open = true;
-			if (aimable) { view.support_paint = top->point; view.support_bounds = top->bounds; best_support_cost = cost; }
+			if (cost < best_other_cost && gap.length() <= view.engage_distance &&
+				match_bot_territory::top_launch_lands(view, lip->bounds, gap.angle(), *this->tuning_) &&
+				sees(view.center, lip->point)) { best_other_cost = cost; other = lip; }
+			continue;
 		}
-		// The support underfoot keeps priority over a lower or farther lip.
-		if (!view.support_paint && other) { view.support_paint = other->point; view.support_bounds = other->bounds; }
-		// Random territory sampling stays replan-only: the same draws.
-		if (replan)
+		const Vector2F gap = top->point - view.center;
+		const float cost = std::fabs(gap.x) + std::fabs(gap.y) * 2.0f;
+		if (gap.length() > view.engage_distance) { continue; }
+		// A deliberate tool also needs this nominal angle to land.
+		const bool aimable = cost < best_support_cost &&
+			match_bot_territory::top_launch_clear(view, top->point, *this->tuning_, bot.difficulty()) &&
+			(!deliberate || match_bot_territory::top_launch_lands(view, top->bounds, gap.angle(), *this->tuning_));
+		if ((!aimable && view.support_open) || !sees(view.center, top->point)) { continue; }
+		view.support_open = true;
+		if (aimable) { view.support_paint = top->point; view.support_bounds = top->bounds; best_support_cost = cost; }
+	}
+	// The support underfoot keeps priority over a lower or farther lip.
+	if (!view.support_paint && other) { view.support_paint = other->point; view.support_bounds = other->bounds; }
+	// Random territory sampling stays replan-only: the same draws.
+	if (replan)
+	{
+		const int count = this->tuning_->bot(bot.difficulty()).territory_candidates;
+		for (int index = 0; index < count; ++index)
 		{
-			const int count = this->tuning_->bot(bot.difficulty()).territory_candidates;
-			for (int index = 0; index < count; ++index)
+			const PaintSurfaceSample& surface = surfaces[static_cast<size_t>(bot.random() % surfaces.size())];
+			if (surface.team == player.team) { continue; }
+			const Vector2F point = paint_point(surface, thickness + view.size.x * 0.05f);
+			if (Vector2F::distance_squared(point, view.center) > sight * sight) { continue; }
+			if (sees(view.center, point))
 			{
-				const PaintSurfaceSample& surface = surfaces[static_cast<size_t>(bot.random() % surfaces.size())];
-				if (surface.team == player.team) { continue; }
-				const Vector2F point = paint_point(surface, this->tuning_->paint().thickness + view.size.x * 0.05f);
-				if (Vector2F::distance_squared(point, view.center) > sight * sight) { continue; }
-				if (sees(view.center, point))
+				view.territory.push_back(point);
+				if (surface.team != PlayerTeam::none)
 				{
-					view.territory.push_back(point);
-					if (surface.team != PlayerTeam::none)
-					{
-						view.enemy_territory.push_back(point);
-					}
+					view.enemy_territory.push_back(point);
 				}
-				else if (!gates.empty() && world.traversal_line_of_sight(view.center, point, player.team))
+			}
+			else if (!gates.empty() && world.traversal_line_of_sight(view.center, point, player.team))
+			{
+				view.route_territory.push_back(point);
+				if (surface.team != PlayerTeam::none)
 				{
-					view.route_territory.push_back(point);
-					if (surface.team != PlayerTeam::none)
-					{
-						view.enemy_territory.push_back(point);
-					}
+					view.enemy_territory.push_back(point);
 				}
 			}
 		}
 	}
-	return view;
 }
 
 void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& world)
@@ -340,7 +361,6 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 		participant_count > 0 ? static_cast<size_t>(participant_count) : size_t{ 0 } });
 	std::vector<std::optional<BotBody>> bodies(limit);
 	bool any_alive = false;
-	bool wants_territory = false;
 	for (size_t seat = 0; seat < limit; ++seat)
 	{
 		MatchBot* bot = this->bots_[seat].get();
@@ -351,11 +371,7 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 		{ bot->replan_traversal(); }
 		const bool alive = player.alive && player.health > 0.0f;
 		any_alive = any_alive || alive;
-		wants_territory = wants_territory || (alive &&
-			(bot->needs_territory() || support_shot(*bot, player)));
 	}
-	const std::vector<PaintSurfaceSample> surfaces = wants_territory ? world.paint_surfaces() :
-		std::vector<PaintSurfaceSample>{};
 	const bool need_shared_geometry = any_alive && gates.empty();
 	const std::vector<RectangleF> obstacles = need_shared_geometry ?
 		world.obstacles(PlayerTeam::none) : std::vector<RectangleF>{};
@@ -363,12 +379,38 @@ void MatchBotDriver::drive(std::vector<PlayerInputData>& seats, const BotWorld& 
 		world.supports(PlayerTeam::none) : std::vector<MatchBotSupport>{};
 	const std::vector<MatchBotRamp> ramps = any_alive ? world.ramps() : std::vector<MatchBotRamp>{};
 	const std::vector<BotPlantedSub> planted = any_alive ? world.planted_subs() : std::vector<BotPlantedSub>{};
+	std::vector<MatchBotObservation> views(limit);
+	bool wants_surfaces = false;
 	for (size_t seat = 0; seat < limit; ++seat)
 	{
 		if (!bodies[seat]) { continue; }
 		MatchBot* bot = this->bots_[seat].get();
-		const MatchBotObservation view = this->build_observation(
-			world, *bot, seat, *bodies[seat], gates, surfaces, obstacles, supports, ramps, planted);
-		seats[seat] = bot->think(view);
+		views[seat] = this->build_observation(
+			world, *bot, seat, *bodies[seat], gates, obstacles, supports, ramps, planted);
+		if (views[seat].alive && (bot->needs_territory() || bot->riding() ||
+			(support_shot(*bot, *bodies[seat]) && views[seat].enemies.empty() &&
+				views[seat].enemy_sprinklers.empty())))
+		{
+			wants_surfaces = true;
+		}
+	}
+	if (wants_surfaces)
+	{
+		world.fill_paint_surfaces(this->paint_surfaces_scratch_);
+	}
+	else
+	{
+		this->paint_surfaces_scratch_.clear();
+	}
+	for (size_t seat = 0; seat < limit; ++seat)
+	{
+		if (!bodies[seat]) { continue; }
+		MatchBot* bot = this->bots_[seat].get();
+		if (views[seat].alive)
+		{
+			this->populate_paint_observation(world, *bot, *bodies[seat], gates,
+				this->paint_surfaces_scratch_, planted, views[seat]);
+		}
+		seats[seat] = bot->think(views[seat]);
 	}
 }

@@ -30,9 +30,10 @@ bool MatchBot::clear_route(const MatchBotObservation& view, Vector2F center) con
 bool MatchBot::clear_route(const MatchBotObservation& view, Vector2F from, Vector2F to) const
 {
 	const Vector2F half = view.size * 0.5f;
-	for (const RectangleF& barrier : view.obstacles)
+	for (size_t index = 0; index < view.obstacles.size(); ++index)
 	{
-		if (is_one_way_obstacle(view.supports, barrier)) { continue; }
+		if (this->obstacle_one_way(index, view)) { continue; }
+		const RectangleF& barrier = view.obstacles[index];
 		// Sweep the body, retaining ramp/slab AABBs as conservative barriers.
 		// Positive interiors only: feet moving along a support top or ending
 		// exactly on it remain clear. Clip in double rather than perturbing a
@@ -45,9 +46,10 @@ bool MatchBot::clear_route(const MatchBotObservation& view, Vector2F from, Vecto
 bool MatchBot::clear_standing(const MatchBotObservation& view, Vector2F center) const
 {
 	const Vector2F half = view.size * 0.5f;
-	for (const RectangleF& obstacle : view.obstacles)
+	for (size_t index = 0; index < view.obstacles.size(); ++index)
 	{
-		if (is_one_way_obstacle(view.supports, obstacle)) { continue; }
+		if (this->obstacle_one_way(index, view)) { continue; }
+		const RectangleF& obstacle = view.obstacles[index];
 		// Positive interiors only: feet touching the support top are valid.
 		if (center.x + half.x > obstacle.left() && center.x - half.x < obstacle.right() &&
 			center.y + half.y > obstacle.top() && center.y - half.y < obstacle.bottom()) { return false; }
@@ -97,6 +99,6 @@ void MatchBot::choose_descent(const MatchBotObservation& view)
 		if (distance >= nearest || distance > this->tuning_->bots().sight_distance ||
 			!this->clear_standing(view, candidate)) { continue; }
 		if (this->clear_route(view, candidate))
-		{ nearest = distance; this->goal_ = candidate; this->has_goal_ = true; }
+		{ nearest = distance; this->goal_ = candidate; this->has_goal_ = true; this->has_descent_goal_ = true; }
 	}
 }

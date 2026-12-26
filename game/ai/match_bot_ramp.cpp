@@ -20,12 +20,13 @@ bool MatchBot::clear_ramp_path(const MatchBotObservation& view, Vector2F from,
 	Vector2F to, const MatchBotRamp& ramp) const
 {
 	bool skipped_ramp = false;
-	for (const RectangleF& obstacle : view.obstacles)
+	for (size_t index = 0; index < view.obstacles.size(); ++index)
 	{
+		const RectangleF& obstacle = view.obstacles[index];
 		// Only a path constructed along this known hypotenuse can disregard
 		// its AABB. All other ramp/slab bounds remain conservative barriers.
 		if (!skipped_ramp && obstacle == ramp.bounds) { skipped_ramp = true; continue; }
-		if (!is_one_way_obstacle(view.supports, obstacle) &&
+		if (!this->obstacle_one_way(index, view) &&
 			crosses_interior(from, to, obstacle, view.size * 0.5f)) { return false; }
 	}
 	return true;

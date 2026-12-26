@@ -70,6 +70,7 @@ struct BotFillObservation
 	float own_trigger_share = 0.0f;
 	bool ready = false;
 	bool needs_trigger_tap = false;
+	bool has_unowned_targets = false;
 };
 
 // What the shipping bots may ask of a running match (HYG#40). Nothing here
@@ -97,6 +98,11 @@ public:
 	virtual std::optional<labrador::Vector2F> active_fill_beacon(PlayerTeam) const
 	{ return std::nullopt; }
 	virtual std::vector<PaintSurfaceSample> paint_surfaces() const = 0;
+	// Reuses `out` across calls to avoid per-tick heap allocations.
+	virtual void fill_paint_surfaces(std::vector<PaintSurfaceSample>& out) const
+	{
+		out = this->paint_surfaces();
+	}
 	// Conservative traversal bounds. A permitted team's open gates are neither
 	// obstacles nor standing supports; none retains all structural bounds.
 	virtual std::vector<labrador::RectangleF> obstacles(PlayerTeam permitted) const = 0;
