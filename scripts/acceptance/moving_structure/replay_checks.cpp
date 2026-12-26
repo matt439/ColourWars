@@ -53,11 +53,11 @@ namespace
     // variants (ROAD#22), are refused by version.
     void legacy_bytes(const std::filesystem::path& path)
     {
-        ReplayFile file = header(); file.build = "legacy"; file.dt_bits = 0; file.seed = 0;
+        ReplayFile file = header(); file.build = "legacy"; file.dt_bits = 0x3f800000u; file.seed = 0;
         MatchSetup untimed = file.tape.settings(); untimed.set_duration(std::nullopt); file.tape.start(0, untimed);
         file.final_print.seats.emplace_back();
         const std::string expected =
-            "{\n  \"version\": 3,\n  \"build\": \"legacy\",\n  \"dt\": \"0\",\n"
+            "{\n  \"version\": 3,\n  \"build\": \"legacy\",\n  \"dt\": \"3f800000\",\n"
             "  \"tuning_hash\": \"0000000000000000\",\n  \"presentation_hash\": \"0000000000000000\",\n"
             "  \"tune_diff\": [],\n  \"cheats\": { \"god\": false, \"infinite_ammo\": false },\n"
             "  \"settings\": {\n    \"stage\": \"manual-moving-fixture\",\n    \"best_of\": 1,\n"
@@ -81,7 +81,7 @@ namespace
         // Version 6 always writes the round seed (HYG#39).
         std::string version_6 = version_5;
         version_6.replace(version_6.find("\"version\": 5"), 12, "\"version\": 6");
-        const std::string old_dt = "\"dt\": \"0\",\n";
+        const std::string old_dt = "\"dt\": \"3f800000\",\n";
         version_6.replace(version_6.find(old_dt), old_dt.size(), old_dt + "  \"seed\": \"0\",\n");
         // Version 7 changes only the motion block's schema; static bytes match 6's.
         std::string version_7 = version_6;

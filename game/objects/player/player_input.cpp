@@ -80,11 +80,15 @@ SlotInput PlayerInput::pad_input(const Gamepads& gamepads, int device, int slot)
 	const ActionSample shoot = action(GameAction::shoot);
 	FireToggle& toggle = this->fire_toggles_[static_cast<std::size_t>(slot)];
 	const bool toggles = this->preferences_->toggle_fire_enabled(slot);
-	if (!toggles || gamepads.just_connected(device) || toggle.device != device) { toggle = {}; toggle.device = device; }
-	else if (!shoot.pressed) { toggle.flipped = false; }
-	else if (!toggle.flipped || !same_snapshot(toggle.now, pad) || !same_snapshot(toggle.before, before))
+	if (!toggles || gamepads.just_connected(device)) { toggle = {}; toggle.device = device; }
+	else
 	{
-		toggle = { device, !toggle.firing, true, pad, before };
+		if (toggle.device != device) { toggle = {}; toggle.device = device; }
+		if (!shoot.pressed) { toggle.flipped = false; }
+		else if (!toggle.flipped || !same_snapshot(toggle.now, pad) || !same_snapshot(toggle.before, before))
+		{
+			toggle = { device, !toggle.firing, true, pad, before };
+		}
 	}
 	result.primary_shoot = toggles ? toggle.firing : shoot.held;
 	// Like jump, a button already held across a reconnect throws nothing.
