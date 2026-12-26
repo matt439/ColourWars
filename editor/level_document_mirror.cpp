@@ -172,23 +172,28 @@ namespace colourwars_editor
                     : std::string_view();
             if (type != object_type::structure_ramp &&
                 type != object_type::fixed_slab_paintable &&
-                !object.HasMember(key::rectangle) &&
-                object.HasMember(key::rectangle_tlbr) &&
-                object[key::rectangle_tlbr].IsObject())
+                object.HasMember(key::rectangle_tlbr))
             {
-                const Json& tlbr = object[key::rectangle_tlbr];
-                const double left = number(tlbr, "left");
-                const double top = number(tlbr, "top");
-                const Rect rect{ left, top, number(tlbr, "right") - left,
-                    number(tlbr, "bottom") - top };
-                check_rectangle(rect);
-                object.RemoveMember(key::rectangle_tlbr);
-                Json replacement(rapidjson::kObjectType);
-                replacement.AddMember("x", rect.x, allocator);
-                replacement.AddMember("y", rect.y, allocator);
-                replacement.AddMember("width", rect.width, allocator);
-                replacement.AddMember("height", rect.height, allocator);
-                object.AddMember(rapidjson::StringRef(key::rectangle), replacement, allocator);
+                if (object.HasMember(key::rectangle))
+                {
+                    object.RemoveMember(key::rectangle_tlbr);
+                }
+                else if (object[key::rectangle_tlbr].IsObject())
+                {
+                    const Json& tlbr = object[key::rectangle_tlbr];
+                    const double left = number(tlbr, "left");
+                    const double top = number(tlbr, "top");
+                    const Rect rect{ left, top, number(tlbr, "right") - left,
+                        number(tlbr, "bottom") - top };
+                    check_rectangle(rect);
+                    object.RemoveMember(key::rectangle_tlbr);
+                    Json replacement(rapidjson::kObjectType);
+                    replacement.AddMember("x", rect.x, allocator);
+                    replacement.AddMember("y", rect.y, allocator);
+                    replacement.AddMember("width", rect.width, allocator);
+                    replacement.AddMember("height", rect.height, allocator);
+                    object.AddMember(rapidjson::StringRef(key::rectangle), replacement, allocator);
+                }
             }
             if (type == object_type::structure_ramp &&
                 object.HasMember(key::triangle) && object[key::triangle].IsObject())

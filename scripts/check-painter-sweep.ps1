@@ -81,6 +81,7 @@ $dualModeLeaves = @(
     'ProgramTuneColourOnly',
     'RememberedSetupOnly',
     'RespawnPenTuneColoursOnly',
+    'ResumeOnly',
     'RevealTuneColoursOnly',
     'RouteWarningOnly',
     'RumbleOnly',

@@ -619,6 +619,7 @@ void ResultsMenuInitial::update_actions(const std::vector<ProcessedMenuInput>& i
 		if (input.action == MenuInputAction::proceed && this->activate_focus() == Activation::ran)
 		{
 			if (!this->save_arena_action_->hidden() &&
+				!this->focus_.enabled(this->save_arena_action_.get()) &&
 				this->focus_.focused(0) == this->save_arena_action_.get())
 			{
 				this->focus_.set_focused(0, this->proceed_.get());

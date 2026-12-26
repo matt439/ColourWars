@@ -711,6 +711,12 @@ void MatchOpening::update_acting(float dt, const OpeningClock& clock,
 		{
 			mine = FigureAct::slump;
 		}
+		if (mine == FigureAct::cheat && reduce)
+		{
+			// Under Reduce effects, suppress the 18 Hz knee shake, darting eyes, and
+			// animated sweat drop: hold steady eyes looking across at the rival.
+			mine = FigureAct::look_across;
+		}
 		this->acts_[participant] = mine;
 
 		// Each figure out of step with the others.
@@ -722,12 +728,8 @@ void MatchOpening::update_acting(float dt, const OpeningClock& clock,
 		{
 		case FigureAct::cheat:
 			// Knees shaking: a jitter of the whole figure, a few times a second.
-			// Suppressed under Reduce effects.
-			if (!reduce)
-			{
-				pose.offset.x = (static_cast<int>(time * 18.0f) % 2 == 0 ? 1.0f : -1.0f) *
-					look.shake * player->rectangle().width;
-			}
+			pose.offset.x = (static_cast<int>(time * 18.0f) % 2 == 0 ? 1.0f : -1.0f) *
+				look.shake * player->rectangle().width;
 			break;
 		case FigureAct::celebrate:
 			// Landed once the results are up, or kept still under Reduce effects.
@@ -786,20 +788,10 @@ void MatchOpening::draw_acting(DrawList& list, const std::vector<Player*>& playe
 			draw_player_eyes(Vector2F(across, 0.0f));
 			break;
 		case FigureAct::cheat:
-		{
-			const bool reduce = this->preferences_ != nullptr && this->preferences_->reduce_effects;
-			if (reduce)
-			{
-				draw_player_eyes(Vector2F(across, -0.2f));
-			}
-			else
-			{
-				// Darting: one side, then the other, never at the person.
-				draw_player_eyes(Vector2F(std::sin(time * 4.3f) > 0.0f ? 1.0f : -1.0f, -0.2f));
-				this->acting_->draw_sweat(list, figure, right, time);
-			}
+			// Darting: one side, then the other, never at the person.
+			draw_player_eyes(Vector2F(std::sin(time * 4.3f) > 0.0f ? 1.0f : -1.0f, -0.2f));
+			this->acting_->draw_sweat(list, figure, right, time);
 			break;
-		}
 		case FigureAct::slump:
 			draw_player_eyes(Vector2F(0.0f, 1.0f));
 			break;

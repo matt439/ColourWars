@@ -185,7 +185,9 @@ namespace
 #include "scripts/probes/painter_visual/hud/supply_checks.h"
 #include "scripts/probes/painter_visual/fixtures/resume_fixture.h"
 #include "scripts/probes/painter_visual/hud/music_flow_checks.h"
+#if COLOURWARS_DEV_TOOLS
 #include "scripts/probes/painter_visual/hud/debug_frame_text_checks.h"
+#endif
 #include "scripts/probes/painter_visual/menus/resume_checks.h"
 #include "scripts/probes/painter_visual/menus/end_menu_checks.h"
 #include "scripts/probes/painter_visual/menus/end_heading_checks.h"
