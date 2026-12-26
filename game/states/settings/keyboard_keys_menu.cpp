@@ -145,7 +145,8 @@ void KeyboardKeysMenu::refresh_capture_status()
 	if (this->capture_.phase() == KeyboardKeyCapture::Phase::holding)
 	{
 		this->set_status(copy.release_key(controls_text::desktop_label(copy.labels,
-			this->capture_.candidate_control(), this->data()->keyboard())));
+			this->capture_.candidate_control(), this->data()->keyboard()),
+			this->data()->keyboard()));
 	}
 	else if (this->capture_.phase() == KeyboardKeyCapture::Phase::cancelling)
 	{

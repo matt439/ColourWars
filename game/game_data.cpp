@@ -95,45 +95,45 @@ const Registry<LevelLoadedInfo>* GameData::level_infos() const
 
 ResolutionManager* GameData::resolution_manager() const
 {
-	return this->application_->resolution_manager();
+	return this->application_ != nullptr ? this->application_->resolution_manager() : nullptr;
 }
 
 RenderResources* GameData::render_resources() const
 {
-	return this->application_->render_resources();
+	return this->application_ != nullptr ? this->application_->render_resources() : nullptr;
 }
 
 AudioResources* GameData::audio_resources() const
 {
-	return this->application_->audio_resources();
+	return this->application_ != nullptr ? this->application_->audio_resources() : nullptr;
 }
 
 Gamepads* GameData::gamepads() const
 {
-	return this->application_->gamepads();
+	return this->application_ != nullptr ? this->application_->gamepads() : nullptr;
 }
 
 Keyboard* GameData::keyboard() const
 {
-	return this->application_->keyboard();
+	return this->application_ != nullptr ? this->application_->keyboard() : nullptr;
 }
 
 Mouse* GameData::mouse() const
 {
-	return this->application_->mouse();
+	return this->application_ != nullptr ? this->application_->mouse() : nullptr;
 }
 
 ViewportManager* GameData::viewport_manager() const
 {
-	return this->application_->viewport_manager();
+	return this->application_ != nullptr ? this->application_->viewport_manager() : nullptr;
 }
 
 ThreadPool* GameData::thread_pool() const
 {
-	return this->application_->thread_pool();
+	return this->application_ != nullptr ? this->application_->thread_pool() : nullptr;
 }
 
 const Partitioner* GameData::partitioner() const
 {
-	return this->application_->partitioner();
+	return this->application_ != nullptr ? this->application_->partitioner() : nullptr;
 }

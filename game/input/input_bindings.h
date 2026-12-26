@@ -173,8 +173,8 @@ std::optional<PadAction> pad_control_conflict(const PadProfile& profile,
 // Jump, Drop (beside Down), Shoot, Pause (beside Escape) and Sub.
 ActionBindings effective_action_bindings(const InputBindings& preferences);
 // Also replace the selected physical slot's Jump, Shoot, Pause and Sub sources.
-// A trigger used for Shoot keeps the shoot threshold; on Jump or Pause it uses
-// the jump threshold. Invalid slots throw out_of_range.
+// A trigger used for Shoot keeps the shoot threshold; on Jump, Pause or Sub it
+// uses the jump threshold. Invalid slots throw out_of_range.
 ActionBindings effective_action_bindings(const InputBindings& preferences, int pad_slot);
 
 // One pad profile as the save spells it: { "jump": ["a", "lt"], "shoot":

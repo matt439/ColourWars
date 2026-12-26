@@ -115,14 +115,7 @@ void GameMenu::on_match_ended(const MatchReturn& result)
 {
 	const auto apply_reclaimed_devices = [&]
 	{
-		for (int slot = 0; slot < input_slots::pad_count; ++slot)
-		{
-			const int device = result.pad_devices[static_cast<size_t>(slot)];
-			if (this->match_setup_->player_index_for_slot(slot) != -1 && device >= 0)
-			{
-				(void)this->match_setup_->move_to_device(slot, device);
-			}
-		}
+		(void)this->match_setup_->set_pad_devices(result.pad_devices);
 	};
 	switch (result.action)
 	{
@@ -595,7 +588,25 @@ void GameLevel::step_match(const std::vector<SlotInput>& inputs, float dt,
 			}
 		}
 	}
+	const auto alive_before = [&]
+	{
+		std::array<bool, max_players> alive{};
+		for (int i = 0; i < this->level_->player_count() && i < max_players; ++i)
+		{
+			alive[static_cast<std::size_t>(i)] = this->level_->player(i).state() != PlayerState::dead;
+		}
+		return alive;
+	}();
 	this->level_->update(commands.seats, dt, &this->tape_recorder_);
+	for (int i = 0; i < this->level_->player_count() && i < max_players; ++i)
+	{
+		const Player& participant = this->level_->player(i);
+		if (alive_before[static_cast<std::size_t>(i)] && participant.state() == PlayerState::dead &&
+			!this->level_->is_bot(i))
+		{
+			this->player_input_->release_toggle(participant.player_num());
+		}
+	}
 	if (!gate.focused) { this->level_->pause_audio(); }
 	this->drain_rumble(dt, gate);
 }

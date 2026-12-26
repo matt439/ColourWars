@@ -1684,7 +1684,6 @@ void Player::place_at(const Vector2F& top_left)
     this->set_air_time(0.0f);
     this->supported_this_tick_ = false;
     this->hit_ceiling_this_tick_ = false;
-    colourwars::MovingObject::set_rotation(0.0f);
     colourwars::MovingObject::set_velocity(Vector2F::zero);
 }
 

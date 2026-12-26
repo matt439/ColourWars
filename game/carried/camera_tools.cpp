@@ -2,7 +2,7 @@
 // Carried from Labrador v0.2.0; v0.3.0 removes this type (730dd99,
 // "A game that used one should copy the class ... into its own source").
 // Shape unchanged; it lives in colourwars:: so it can never be ambiguous with
-// an engine type. See docs/review/engine-reports.md, HYG#25.
+// an engine type. See docs/records/engine-reports-closed.md, HYG#25.
 #include "game/carried/camera_tools.h"
 
 #include <algorithm>
@@ -15,7 +15,7 @@ namespace colourwars
 	namespace
 	{
 		// The scroll border, as a fraction of the viewport and with a floor in
-		// pixels. Private to the one function that reads them: these tune how the
+		// world units. Private to the one function that reads them: these tune how the
 		// camera chases a player and configure nothing else (CONVENTIONS,
 		// Constants and enumerators).
 		constexpr float default_border_ratio_left = 0.4f;
@@ -106,7 +106,7 @@ namespace colourwars
 			viewport_size.y * default_border_ratio_bottom
 		};
 
-		// Half the viewport is a hard geometric limit and the pixel floor is a
+		// Half the viewport is a hard geometric limit and the world-unit floor is a
 		// preference, so the limit is applied last and wins. It has to: with
 		// opposing borders each capped at half, left + right can never exceed
 		// the width and top + bottom can never exceed the height, which is the
@@ -120,7 +120,7 @@ namespace colourwars
 		// two-player - the default resolution, and what an unparseable save
 		// file coerces to - each pane is 1280x360 and both vertical floors are
 		// 250 against a ceiling of 180, so a floor that won would put top_edge
-		// 140 px *below* bottom_edge, and a motionless player would satisfy
+		// 140 world units *below* bottom_edge, and a motionless player would satisfy
 		// both branches in turn, every frame.
 		result.left = std::min(std::max(result.left, min_border_left),
 			viewport_size.x / 2.0f);

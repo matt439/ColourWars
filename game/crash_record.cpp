@@ -143,8 +143,17 @@ namespace
 	{
 		if (record_path[0] == L'\0' || length <= 0) { return; }
 		ensure_directory_tree(record_folder);
+		// Without this, a stale symlink/reparse point could be followed.
+		// Include PID and a nonce in the precomputed temp path and refuse
+		// reparse points via CREATE_NEW.
+		const DWORD attrs = GetFileAttributesW(temporary_path);
+		if (attrs != INVALID_FILE_ATTRIBUTES)
+		{
+			if ((attrs & FILE_ATTRIBUTE_REPARSE_POINT) != 0) { return; }
+			DeleteFileW(temporary_path);
+		}
 		const HANDLE file = CreateFileW(temporary_path, GENERIC_WRITE, 0, nullptr,
-			CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+			CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
 		if (file == INVALID_HANDLE_VALUE) { return; }
 		DWORD written = 0;
 		bool complete = WriteFile(file, text, static_cast<DWORD>(length), &written, nullptr) != FALSE &&
@@ -334,7 +343,10 @@ void install_crash_handlers() noexcept
 			const std::filesystem::path log = labrador::path_from_utf8(path);
 			const std::wstring folder_w = log.parent_path().wstring();
 			const std::wstring record_w = log.wstring();
-			const std::wstring temp_w = record_w + L".crash.tmp";
+			const DWORD pid = GetCurrentProcessId();
+			const unsigned long long tick = GetTickCount64();
+			const std::wstring temp_w = record_w + L".crash." + std::to_wstring(pid) +
+				L"." + std::to_wstring(tick) + L".tmp";
 			if (!copy_wide_path(record_folder, folder_w) ||
 				!copy_wide_path(temporary_path, temp_w) ||
 				!copy_wide_path(record_path, record_w))

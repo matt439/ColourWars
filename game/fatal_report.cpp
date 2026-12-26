@@ -1,6 +1,7 @@
 #include "game/pch.h"
 #include "game/fatal_report.h"
 #include "game/build_info.h"
+#include "game/config/environment.h"
 #include "game/directory_consts.h"
 #include "game/save/atomic_file.h"
 #include "engine/core/file_path.h"
@@ -96,7 +97,7 @@ void FatalReport::capture(const std::exception_ptr& failure)
 	catch (const std::exception& error)
 	{
 		const char* diagnostic = error.what();
-		this->append_message(diagnostic);
+		this->append_message(diagnostic_to_utf8(diagnostic).c_str());
 		Cause cause;
 		if (const auto* system = dynamic_cast<const std::system_error*>(&error))
 		{
@@ -171,7 +172,7 @@ std::wstring FatalReport::dialog_text(const std::string& saved_path) const
 	text += "\n\nReport this at https://github.com/matt439/ColourWars/issues. "
 		"Press Ctrl+C to copy this message and include it in your report.";
 	if (!saved_path.empty()) { text += " Attach last-error.log too; it does not contain the error message."; }
-	return labrador::widen(text);
+	return wide_diagnostic(text);
 }
 
 int format_record_header(char* buffer, std::size_t size, FailurePhase phase) noexcept

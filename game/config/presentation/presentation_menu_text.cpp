@@ -696,8 +696,8 @@ std::wstring StageScanMenuText::progress(size_t file, size_t files, size_t page,
 		  { L"{page}", std::to_wstring(page) }, { L"{pages}", std::to_wstring(pages) } });
 }
 
-std::wstring KeyboardKeysMenuText::release_key(std::wstring_view label) const
-{ return controls_text::key_line(this->labels, this->capture_release, label); }
+std::wstring KeyboardKeysMenuText::release_key(std::wstring_view label, const labrador::Keyboard* keyboard) const
+{ return controls_text::key_line(this->labels, this->capture_release, label, keyboard); }
 
 const std::wstring& KeyboardKeysMenuText::row(size_t index) const
 {

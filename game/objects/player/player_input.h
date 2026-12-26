@@ -41,6 +41,8 @@ public:
 	// play stops reading pads - a new round, Pause, Results, focus loss - so
 	// firing never resumes on its own; the next Shoot press starts it again.
 	void release_toggles();
+	// Stop one pad slot's toggle-fire firing (e.g. on death or respawn).
+	void release_toggle(int slot);
 
 private:
 	SlotInput pad_input(const labrador::Gamepads& gamepads,

@@ -320,10 +320,20 @@ namespace
     // Copies the save beside itself as save_data.<tag>-<n>.json, taking the
     // first free n. copy_file never replaces an existing file, so an earlier
     // copy is never lost. Returns the copy, or nothing with `ec` saying why.
+    // Guard save reads and backup copies against oversized/corrupt local files.
+    constexpr std::uintmax_t max_save_file_bytes = 8u * 1024u * 1024u;
+
     std::optional<std::filesystem::path> copy_save_aside(const std::filesystem::path& save,
         const wchar_t* tag, std::error_code& ec)
     {
         ec.clear();
+        const std::uintmax_t size = std::filesystem::file_size(save, ec);
+        if (ec) { return std::nullopt; }
+        if (size > max_save_file_bytes)
+        {
+            ec = std::make_error_code(std::errc::file_too_large);
+            return std::nullopt;
+        }
         for (int copy = 1; copy <= 999; ++copy)
         {
             const std::filesystem::path aside = save.parent_path() / (save.stem().wstring() +
@@ -387,6 +397,12 @@ namespace
 
 SaveData Save::load_from_json(const char* json_path, int& saved_version) const
 {
+    std::error_code size_error;
+    const std::uintmax_t file_bytes = std::filesystem::file_size(path_from_utf8(json_path), size_error);
+    if (!size_error && file_bytes > max_save_file_bytes)
+    {
+        throw std::runtime_error("Save file exceeds the maximum supported size.");
+    }
     const JsonDocument document = read_json_file(json_path);
     const JsonValue root = document.root();
 

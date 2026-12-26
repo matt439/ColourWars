@@ -23,7 +23,7 @@ Projectile::Projectile(const Vector2F& velocity,
     const Vector2F& origin,
     SpriteFlip flip,
     float layer_depth) :
-    colourwars::MovingObject(velocity, rotation),
+    colourwars::MovingObject(velocity),
     colourwars::AnimationObject(strip, render_resources, color, rotation, origin, flip, layer_depth),
     tuning_(tuning),
     player_num_(player_num),

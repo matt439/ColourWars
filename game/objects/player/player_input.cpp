@@ -169,6 +169,14 @@ void PlayerInput::release_toggles()
 	this->fire_toggles_.fill(FireToggle{});
 }
 
+void PlayerInput::release_toggle(int slot)
+{
+	if (input_slots::is_pad(slot))
+	{
+		this->fire_toggles_[static_cast<std::size_t>(slot)] = FireToggle{};
+	}
+}
+
 std::vector<SlotInput> PlayerInput::player_inputs(
 	const std::array<int, input_slots::pad_count>& devices)
 {

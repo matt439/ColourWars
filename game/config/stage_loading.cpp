@@ -3,6 +3,7 @@
 #include "engine/core/file_path.h"
 #include "game/config/content_validation.h"
 #include "game/config/drawable_text.h"
+#include "game/config/environment.h"
 #include "game/objects/level/level_object_builder.h"
 #include "game/config/sound_groups.h"
 #include "game/contracts/level_format.h"
@@ -78,7 +79,7 @@ UserStageScan load_user_stages(const std::filesystem::path& directory,
 		if (error)
 		{
 			scan.refused.push_back(refusal(path_to_utf8(directory),
-				"cannot read the folder: " + error.message()));
+				"cannot read the folder: " + ansi_to_utf8(error.message())));
 		}
 		return scan;
 	}
@@ -100,7 +101,7 @@ UserStageScan load_user_stages(const std::filesystem::path& directory,
 	if (error)
 	{
 		scan.refused.push_back(refusal(path_to_utf8(directory),
-			"cannot list the folder: " + error.message()));
+			"cannot list the folder: " + ansi_to_utf8(error.message())));
 		return scan;
 	}
 	// File-name order, so the Stage Select order does not depend on the
@@ -154,7 +155,7 @@ UserStageScan load_user_stages(const std::filesystem::path& directory,
 		}
 		catch (const std::exception& failure)
 		{
-			scan.refused.push_back(refusal(label.empty() ? "a file" : label, failure.what()));
+			scan.refused.push_back(refusal(label.empty() ? "a file" : label, diagnostic_to_utf8(failure.what())));
 		}
 		catch (...)
 		{
@@ -241,7 +242,7 @@ UserStageScan UserStageFolder::rescan()
 		this->catalog_->remove_user_stages();
 		result.accepted.clear();
 		result.refused.push_back(refusal(path_to_utf8(this->directory_),
-			std::string("every user stage left out: ") + failure.what()));
+			std::string("every user stage left out: ") + diagnostic_to_utf8(failure.what())));
 	}
 	this->report(result);
 	this->latest_scan_ = result;

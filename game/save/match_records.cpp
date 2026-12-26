@@ -129,7 +129,10 @@ void MatchRecordsSection::read(const JsonValue& root, SaveData& data) const
 		return;
 	}
 	const JsonValue entries = root.array(this->key());
-	for (size_t index = 0; index < entries.size(); ++index)
+	constexpr size_t max_record_entries = 1024;
+	constexpr size_t max_stage_id_length = 128;
+	const size_t limit = std::min(entries.size(), max_record_entries);
+	for (size_t index = 0; index < limit; ++index)
 	{
 		// One malformed entry is skipped; the rest of the board survives.
 		try
@@ -137,6 +140,7 @@ void MatchRecordsSection::read(const JsonValue& root, SaveData& data) const
 			const JsonValue entry = entries.at(index);
 			StageRecord record;
 			record.stage = entry.identifier("stage");
+			if (record.stage.size() > max_stage_id_length) { continue; }
 			const auto count = [&entry](const char* name, int& destination)
 			{
 				try

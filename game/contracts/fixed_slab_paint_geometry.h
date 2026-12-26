@@ -77,10 +77,11 @@ inline PaintPolygon canonical_slab_paint_polygon(const PaintPolygon& represented
     {
         const auto checked = [&](double actual, double canonical)
         {
-            const float old_value = as_float(actual), new_value = as_float(canonical);
-            const float scale = std::max({ slab_span, std::abs(old_value), std::abs(new_value) });
+            (void)as_float(actual);
+            const float new_value = as_float(canonical);
+            const float scale = std::max(slab_span, std::abs(new_value));
             const float ulp = std::nextafter(scale, std::numeric_limits<float>::infinity()) - scale;
-            if (std::abs(actual - canonical) > 4.0 * ulp)
+            if (!std::isfinite(ulp) || std::abs(actual - canonical) > 4.0 * ulp)
             { throw std::invalid_argument("Fixed slab paint reconstruction exceeds four coordinate ULPs"); }
         };
         checked(represented[index].x, result[index].x);
@@ -94,6 +95,8 @@ inline PaintPolygon canonical_slab_paint_polygon(const PaintPolygon& represented
 inline std::vector<std::pair<float, float>> exposed_slab_paint_edge(const PaintPolygon& polygon,
     float extent, bool along_x, bool leading, std::span<const PaintFaceRectangle> obstacles)
 {
+    if (!std::isfinite(extent) || !(extent > 0.0f))
+    { throw std::invalid_argument("A fixed slab requires a finite positive paint edge extent"); }
     const std::size_t begin_index = along_x ? (leading ? 0u : 3u) : (leading ? 0u : 1u);
     const std::size_t end_index = along_x ? (leading ? 1u : 2u) : (leading ? 3u : 2u);
     const PaintPoint start = polygon[begin_index], finish = polygon[end_index];

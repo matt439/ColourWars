@@ -18,6 +18,8 @@
 #include "game/input/controls_copy.h"
 #include "game/objects/sub_type.h"
 
+namespace labrador { class Keyboard; }
+
 enum class MenuHeading
 {
 	home, options, credits, controls_audio, pad_sticks, players, join_players,
@@ -72,7 +74,7 @@ struct KeyboardKeysMenuText
 	std::wstring capture_release, capture_rejected, capture_conflict, capture_cancelled, debug_collision;
 	// menu_text.controls.labels, copied when read, which release_key names.
 	ControlLabels labels;
-	std::wstring release_key(std::wstring_view label) const;
+	std::wstring release_key(std::wstring_view label, const labrador::Keyboard* keyboard = nullptr) const;
 	// Index by KeyboardAction: move_left, move_right, jump, drop, shoot, pause, sub.
 	const std::wstring& row(size_t index) const;
 };

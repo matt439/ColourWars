@@ -499,7 +499,8 @@ Locales Locales::read(const std::string& directory)
 	const bool exists = std::filesystem::exists(index_path, error);
 	if (error)
 	{
-		throw std::runtime_error("'" + path_to_utf8(index_path) + "' could not be checked: " + error.message());
+		throw std::runtime_error("'" + path_to_utf8(index_path) + "' could not be checked: " +
+			ansi_to_utf8(error.message()));
 	}
 	if (!exists)
 	{

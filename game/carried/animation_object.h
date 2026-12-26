@@ -3,7 +3,7 @@
 // Carried from Labrador v0.2.0; v0.3.0 removes this type (730dd99,
 // "A game that used one should copy the class ... into its own source").
 // Shape unchanged; it lives in colourwars:: so it can never be ambiguous with
-// an engine type. See docs/review/engine-reports.md, HYG#25.
+// an engine type. See docs/records/engine-reports-closed.md, HYG#25.
 
 #include "engine/render/sprite_sheet_object.h"
 #include "engine/render/colour.h"
@@ -52,7 +52,6 @@ namespace colourwars
 		void reset();
 		void stop();
 		void play();
-		void pause();
 		void set_frame_time(float frame_time);
 		void set_frame_time_to_default();
 
@@ -63,17 +62,12 @@ namespace colourwars
 		// frame time and resets the clock. The pair form resolves nothing and
 		// is the one for per-frame code; it throws std::out_of_range, at the
 		// call, if the pair is unresolved or names a slot this object's table
-		// does not have. The name form resolves first and assigns after, so a
-		// name that does not resolve throws and leaves the object as it was.
+		// does not have.
 		void set_animation_strip_and_reset(labrador::RenderResources::SheetStrip strip);
-		void set_animation_strip_and_reset(const std::string& sprite_sheet,
-			const std::string& animation_strip);
 
 		// No camera parameter; see TextureObject.
 		virtual void draw(labrador::DrawList& draw_list,
 			const labrador::RectangleF& destination_rectangle) const;
-		virtual void draw(labrador::DrawList& draw_list,
-			const labrador::Vector2F& position, float scale = 1.0f) const;
 
 		// See TextureObject::draw_with - lets a caller vary colour and flip per
 		// draw without assigning them to this shared object first.

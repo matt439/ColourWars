@@ -2,7 +2,7 @@
 // Carried from Labrador v0.2.0; v0.3.0 removes this type (730dd99,
 // "A game that used one should copy the class ... into its own source").
 // Shape unchanged; it lives in colourwars:: so it can never be ambiguous with
-// an engine type. See docs/review/engine-reports.md, HYG#25.
+// an engine type. See docs/records/engine-reports-closed.md, HYG#25.
 #include "game/carried/ui_text_drop_shadow.h"
 
 using namespace labrador;
@@ -47,11 +47,16 @@ namespace colourwars
 	}
 	RectangleF UiTextDropShadow::bounds() const
 	{
+		const RectangleF text = this->text_bounds();
+		if (this->text().empty() || text.width <= 0.0f || text.height <= 0.0f)
+		{
+			return text;
+		}
 		// Both draws, not just the text: the shadow is offset and can carry its
 		// own scale, so it is measured at its own position rather than assumed
 		// to sit inside the text's box.
 		return RectangleF::union_of(
-			this->text_bounds(),
+			text,
 			this->text_bounds_at(this->position() + this->shadow_offset(),
 				this->shadow_scale()));
 	}

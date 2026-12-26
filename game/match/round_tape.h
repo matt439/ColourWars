@@ -83,6 +83,8 @@ private:
 	std::vector<std::vector<PlayerInputData>> seats_;
 	std::vector<float> dts_;
 	std::vector<Gap> gaps_;
+	// Playback cursor into gaps_ so apply_gaps stays O(1) amortized.
+	mutable std::size_t next_gap_ = 0;
 };
 
 // Whether the End menu offers Watch Replay over `on_screen`, the level the
@@ -95,7 +97,7 @@ bool offers_watch_replay(const RoundTape& tape, const Level& on_screen);
 class RoundTapeRecorder final : public SeatInputFilter
 {
 public:
-	explicit RoundTapeRecorder(RoundTape* tape) : tape_(tape) {}
+	explicit RoundTapeRecorder(RoundTape* tape);
 
 	// Before each Level::update: the filter that follows this one, and the
 	// step's dt, which filter_seats does not see.
@@ -115,7 +117,7 @@ private:
 class RoundTapePlayer final : public SeatInputFilter
 {
 public:
-	RoundTapePlayer(const RoundTape* tape, int first) : tape_(tape), step_(first) {}
+	RoundTapePlayer(const RoundTape* tape, int first);
 
 	void filter_seats(std::vector<PlayerInputData>& seats, const Level& level) override;
 	bool replaces_bot_inputs() const override { return true; }
