@@ -76,9 +76,9 @@ void MainMenuWeaponSelect::update_page(float /*dt*/)
 		}
 		else if (inputs[i].action == MenuInputAction::proceed)
 		{
-			this->play_wave(this->confirm_sound_);
 			if (loadout.proceed())
 			{
+				this->play_wave(this->confirm_sound_);
 				this->player_widgets_[i]->motion.press();
 			}
 		}

@@ -699,6 +699,9 @@ std::wstring StageScanMenuText::progress(size_t file, size_t files, size_t page,
 std::wstring KeyboardKeysMenuText::release_key(std::wstring_view label, const labrador::Keyboard* keyboard) const
 { return controls_text::key_line(this->labels, this->capture_release, label, keyboard); }
 
+std::wstring KeyboardKeysMenuText::release_clear() const
+{ return format_label_template(this->capture_release, { { L"{key}", this->labels.none } }); }
+
 const std::wstring& KeyboardKeysMenuText::row(size_t index) const
 {
 	const std::array<const std::wstring*, 7> rows{ &this->move_left, &this->move_right, &this->jump,

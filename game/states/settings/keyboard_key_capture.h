@@ -36,6 +36,7 @@ public:
 	labrador::Key candidate() const { return this->candidate_.key; }
 	std::optional<labrador::Key> result() const;
 	const DesktopControl& candidate_control() const { return this->candidate_; }
+	bool is_holding_clear_key() const { return this->clear_key_ != labrador::Key::none; }
 	std::optional<DesktopControl> control_result() const { return this->result_; }
 	bool focus_cancelled() const { return this->focus_cancelled_; }
 private:

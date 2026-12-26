@@ -56,6 +56,7 @@ void GameLevel::start_replay()
 	// may have changed since, as Paused Options keeps a built arena.
 	this->level_ = this->level_builder_->build_level(round, this->round_palette_,
 		OpeningMode::off, MatchRandom(this->tape_.seed()), this->start_ == MatchStart::menu);
+	this->level_->set_keyboard(this->data()->keyboard());
 	this->level_->set_pad_devices(round.pad_devices());
 	this->level_->set_profile_names(this->worn_profile_names());
 	this->level_->set_player_cheats(this->tape_.damage_immune(), this->tape_.infinite_ammo());
@@ -65,9 +66,14 @@ void GameLevel::start_replay()
 		this->tape_.step_before_end(this->data()->tuning()->match().replay);
 	this->level_->set_arena_view(this->timelapse_speed_ > 0);
 	this->replay_phase_ = ReplayPhase::preparing;
+	if (this->timelapse_speed_ == 0 && this->replay_first_ == 0 && !this->replay_player_->finished())
+	{
+		// Leave start_countdown immediately on short rounds so opening cards do not flash.
+		this->step_replay();
+	}
 	this->menu_input_->reset_actions();
 	const SuspensionGate gate = this->gate();
-	if (!gate.focused) { this->level_->pause_audio(); }
+	if (!gate.focused || gate.clock_paused) { this->level_->pause_audio(); }
 	this->sync_rumble(gate);
 	this->data()->application()->reset_elapsed_time();
 }
@@ -200,9 +206,18 @@ bool GameLevel::update_replay(float dt, const SuspensionGate& gate)
 			// A time-lapse stays silent: its steps run many to a frame.
 			if (this->timelapse_speed_ == 0)
 			{
-				sound_groups::apply(*this->data()->audio_resources(),
-					this->data()->settings_session()->play_settings());
-				this->sync_audio_groups(this->gate().focused);
+				const SuspensionGate current_gate = this->gate();
+				if (current_gate.focused && !current_gate.clock_paused)
+				{
+					sound_groups::apply(*this->data()->audio_resources(),
+						this->data()->settings_session()->play_settings());
+					this->sync_audio_groups(true);
+					this->level_->resume();
+				}
+				else
+				{
+					this->level_->pause_audio();
+				}
 				this->level_->emphasise_players();
 			}
 		}

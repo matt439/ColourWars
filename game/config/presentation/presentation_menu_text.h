@@ -75,6 +75,9 @@ struct KeyboardKeysMenuText
 	// menu_text.controls.labels, copied when read, which release_key names.
 	ControlLabels labels;
 	std::wstring release_key(std::wstring_view label, const labrador::Keyboard* keyboard = nullptr) const;
+	// Clear-key prompt for Pause (also) using the localized None label without
+	// loosening controls_text::key_line's strict A-Z/Space/mouse contract.
+	std::wstring release_clear() const;
 	// Index by KeyboardAction: move_left, move_right, jump, drop, shoot, pause, sub.
 	const std::wstring& row(size_t index) const;
 };

@@ -68,7 +68,7 @@ bool RosterSetupPage::round_replay() const
 void RosterSetupPage::return_to_round_menu()
 {
 	this->context()->transition_to(std::make_unique<EndMenuInitial>(
-		this->menu_context(), *this->between_rounds_, this->replay_));
+		this->menu_context(), *this->between_rounds_, this->replay_, false));
 }
 
 int RosterSetupPage::player_count() const

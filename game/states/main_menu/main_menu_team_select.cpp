@@ -86,9 +86,9 @@ void MainMenuTeamSelect::update_page(float /*dt*/)
 			}
 			else
 			{
-				this->play_wave(this->confirm_sound_);
 				if (this->confirmations_[i] != ConfirmationState::confirmed)
 				{
+					this->play_wave(this->confirm_sound_);
 					this->player_widgets_[i]->motion.press();
 				}
 				this->confirmations_[i] = ConfirmationState::confirmed;
