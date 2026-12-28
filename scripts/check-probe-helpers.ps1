@@ -70,9 +70,14 @@ foreach ($preset in 'x64-debug', 'x64-release', 'x64-asan') {
     Assert-Helper ($contract.CompileArguments -contains ('/external:I' + (ConvertTo-ProbeResponsePath (Join-Path $repo 'external/rapidjson/include')))) "$preset client RapidJSON include"
     Assert-Helper ($contract.CompileArguments -contains $(if ($debug) { '/MDd' } else { '/DNDEBUG' })) "$preset runtime flags"
     Assert-Helper ($contract.Asan -eq $asan -and ($contract.CompileArguments -contains '/fsanitize=address') -eq $asan -and
-        ($contract.CompileArguments -contains '/Z7') -eq $asan) "$preset sanitizer flags"
+        ($contract.CompileArguments -contains '/Z7') -eq $asan -and
+        ($contract.CompileArguments -notcontains '/D_DISABLE_OPTIONAL_ANNOTATION')) "$preset sanitizer flags"
     Assert-Helper ($contract.SanitizerRuntimeDirectory -eq $(if ($asan) { $repo } else { $null })) "$preset sanitizer runtime folder"
     if ($asan) {
+        $cache.CMAKE_CXX_FLAGS = '/EHsc /fsanitize=address /D_DISABLE_OPTIONAL_ANNOTATION'
+        Write-Cache $cache $cachePath
+        $optionalDisabled = Get-ProbeBuild -Repo $repo -Preset $preset -RequiredContent 'presentation.json'
+        Assert-Helper ($optionalDisabled.CompileArguments -contains '/D_DISABLE_OPTIONAL_ANNOTATION') "$preset propagates /D_DISABLE_OPTIONAL_ANNOTATION"
         foreach ($flags in '/EHsc', '/EHsc /fsanitize=address,fuzzer') {
             $cache.CMAKE_CXX_FLAGS = $flags
             Write-Cache $cache $cachePath
