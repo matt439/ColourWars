@@ -71,11 +71,16 @@ function Get-ProbeBuild {
         throw "The probe requires this checkout and the selected d3d11/sdl3/sdl3 $triplet preset."
     }
     $sanitizerRuntimeDirectory = $null
+    $disableOptionalAnnotation = $false
     if ($asan) {
-        if (-not $cache.ContainsKey('CMAKE_CXX_FLAGS') -or
-            @($cache.CMAKE_CXX_FLAGS -split '\s+') -cnotcontains '/fsanitize=address') {
+        if (-not $cache.ContainsKey('CMAKE_CXX_FLAGS')) {
             throw 'The x64-asan build was not configured with /fsanitize=address.'
         }
+        $cxxFlags = @($cache.CMAKE_CXX_FLAGS -split '\s+')
+        if ($cxxFlags -cnotcontains '/fsanitize=address') {
+            throw 'The x64-asan build was not configured with /fsanitize=address.'
+        }
+        $disableOptionalAnnotation = $cxxFlags -ccontains '/D_DISABLE_OPTIONAL_ANNOTATION'
         # The runtime DLL ships beside the compiler, and must be that compiler's.
         $sanitizerRuntimeDirectory = Split-Path -Parent $cache.CMAKE_CXX_COMPILER
         $runtime = Join-Path $sanitizerRuntimeDirectory 'clang_rt.asan_dynamic-x86_64.dll'
@@ -106,7 +111,10 @@ function Get-ProbeBuild {
     if ($debug) { $arguments += '/MDd' } else { $arguments += @('/MD', '/DNDEBUG') }
     # /Z7 keeps the debug information in each object, so parallel probe
     # compiles share no .pdb; the link then writes the .pdb reports symbolise from.
-    if ($asan) { $arguments += @('/fsanitize=address', '/Z7') }
+    if ($asan) {
+        $arguments += @('/fsanitize=address', '/Z7')
+        if ($disableOptionalAnnotation) { $arguments += '/D_DISABLE_OPTIONAL_ANNOTATION' }
+    }
     foreach ($include in @($Repo, (Join-Path $Repo 'external/labrador'), (Join-Path $build 'generated'))) {
         $arguments += '/I' + (ConvertTo-ProbeResponsePath $include)
     }

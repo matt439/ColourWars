@@ -181,10 +181,11 @@ void Level::resolve_projectile_movement()
 	{
 		if (const auto canopy = player->canopy())
 		{
-			if (clipped_count < clipped_canopies.size())
+			if (clipped_count < static_cast<std::size_t>(max_players))
 			{
-				clipped_canopies[clipped_count++] = Projectile::clip_canopy_to_cover(
+				clipped_canopies[clipped_count] = Projectile::clip_canopy_to_cover(
 					player->center(), canopy->bounds, this->structures_.projectile_targets());
+				++clipped_count;
 			}
 			this->canopy_holders_.push_back(player);
 		}

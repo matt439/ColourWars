@@ -748,13 +748,20 @@ nothing outside `external/` ran AddressSanitizer or `/analyze`.
 Two configure and build presets were added to `CMakePresets.json`. Neither
 changes a CMake file or anything under `external/`.
 
-- `x64-asan` is RelWithDebInfo with `/fsanitize=address`. Debug cannot be
-  used: its `/RTC1` is refused alongside the sanitizer. RelWithDebInfo already
-  writes debug information, so reports are symbolised and warning C5072 (ASan
-  without debug information) cannot fire under the engine's `/WX`; `_DEBUG` is
-  off, so class layouts and the case list are Release's. It is not Release, so
+- `x64-asan` is RelWithDebInfo with `/fsanitize=address` and
+  `/D_DISABLE_OPTIONAL_ANNOTATION`. Debug cannot be used: its `/RTC1` is
+  refused alongside the sanitizer. RelWithDebInfo already writes debug
+  information, so reports are symbolised and warning C5072 (ASan without debug
+  information) cannot fire under the engine's `/WX`; `_DEBUG` is off, so class
+  layouts and the case list are Release's. It is not Release, so
   `cmake/release_package.cmake` refuses to package it. Its linker flags turn
   incremental linking off, which the sanitizer does not support.
+  `/D_DISABLE_OPTIONAL_ANNOTATION` works around an MSVC 19.52 `/O2`
+  speculative-load bug (`microsoft/STL#6291`) where reading a guarded
+  `std::optional<Entry>` triggers a false-positive `use-after-poison` on
+  disengaged storage (first hit on hosted `windows-2025-vs2026` at
+  `scripts/probes/level_editor_dpi/ramp_hit_checks.h:60`). `std::vector` and
+  `std::string` container-overflow annotations remain active.
 - `x64-analyze` is Debug, so the developer console is analysed too, with
   `/analyze /analyze:WX- /analyze:external-`. `/analyze:WX-` keeps analysis
   warnings as warnings under `/WX`; the build completes whatever they say.
@@ -766,21 +773,24 @@ reach `rc.exe` as a directory compile option would.
 
 vcpkg uses an overlay triplet, [`x64-windows-asan`](../cmake/triplets/x64-windows-asan.cmake),
 which is stock `x64-windows` except that lodepng is compiled with
-`/fsanitize=address`. `SDL3` (`SDL3.dll`) is a DLL, so only its import
+`/fsanitize=address` (and, for C++, `/D_DISABLE_OPTIONAL_ANNOTATION` to match
+the preset). `SDL3` (`SDL3.dll`) is a DLL, so only its import
 library is linked and it keeps the stock flags; `stb` is header-only and
-compiles directly with `/fsanitize=address`. `lodepng`, which came in with
+compiles directly with the preset flags. `lodepng`, which came in with
 the engine's PNG loader at the 2026-11-13 pin bump, is the static library, so its
 objects join the link. On the stock triplet the 2026-11-13 scheduled night
 failed with LNK2038 (`annotate_string`, `annotate_vector` and `annotate_optional`
-`0` against `1`). Building it with the flag keeps the STL's container annotations
-in agreement across the link without `_DISABLE_VECTOR_ANNOTATION`, so
-container-overflow checks stay on. A new static vcpkg port joins the triplet's
+`0` against `1`). Building it with the matching flags keeps the STL's container
+annotations in agreement across the link (`annotate_optional=0`, with
+`annotate_string=1` and `annotate_vector=1`) without `_DISABLE_VECTOR_ANNOTATION`,
+so container-overflow checks stay on. A new static vcpkg port joins the triplet's
 `PORT` list. The cost is that nothing inside `SDL3.dll` is checked, and that
 the asan leg's packages are keyed apart from the other presets'.
 
 `run-acceptance.ps1 -Preset x64-asan` runs Release's default list. Through
-`probe-build.ps1` the probes compile with `/fsanitize=address /Z7` (`/Z7` so
-parallel compiles share no `.pdb`), and the runner puts the configured
+`probe-build.ps1` the probes compile with `/fsanitize=address /Z7` (and
+`/D_DISABLE_OPTIONAL_ANNOTATION` when the configured `x64-asan` cache carries
+it; `/Z7` so parallel compiles share no `.pdb`), and the runner puts the configured
 compiler's folder on the probes' `PATH`, because the runtime DLL
 (`clang_rt.asan_dynamic-x86_64.dll`) ships beside `cl.exe` and must be that
 toolset's; the preflight refuses a build configured without the flag or a
